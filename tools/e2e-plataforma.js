@@ -556,6 +556,10 @@ function servidor(sitio) {
     const cdp = await ctxSw.newCDPSession(q);
     const inst = await cdp.send('Page.getInstallabilityErrors');
     const man = await cdp.send('Page.getAppManifest');
+    /* «in-incognito» lo dice el contexto efímero de Playwright (las versiones
+       nuevas de Chromium lo tratan como incógnito), no el manifest ni el
+       service worker: no cuenta. Cualquier otro error, sí. */
+    inst.installabilityErrors = (inst.installabilityErrors || []).filter((e) => e.errorId !== 'in-incognito');
     if ((inst.installabilityErrors || []).length || (man.errors || []).length) {
       throw new Error(JSON.stringify(inst.installabilityErrors) + ' ' + JSON.stringify(man.errors));
     }
