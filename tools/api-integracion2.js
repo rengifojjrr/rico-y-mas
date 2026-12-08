@@ -171,15 +171,15 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     /* ================= Pagos: completar a total y reembolso extra ================= */
     await rpc('rym_carrito_poner', { p_sesion: s.r_compra, p_sku: 'SKU-TEC-0450', p_cant: 1 });
     const dir = await rpc('rym_direccion_agregar', { p_sesion: s.r_compra, p_datos: { nombre: 'Casa', destinatario: 'Compradora Integración Dos',
-      cedula_destinatario: 'V-20333444', telefono_destinatario: '0412-555-6677', estado: 'Carabobo', ciudad: 'Valencia', municipio: 'Naguanagua',
-      parroquia: 'Naguanagua', linea: 'Av. Universidad, Res. Ola Dos, Torre 2, Apto 5-B', referencia: 'Frente a la plaza', codigo: '2005', predeterminada: true } });
-    const datos = { entrega: 'domicilio', direccion_id: dir.dato, metodo: 'pago_movil' };
+      telefono_destinatario: '+53 5 555 6677', provincia_id: 'HAB', municipio_id: 'HAB-playa', linea: 'Calle 42 #512, Edificio Ola Dos, apto 5',
+      entre_calles: 'entre 5ta y 7ma', reparto: 'Miramar', referencia: 'Frente a la plaza', carnet: '880202-23456', predeterminada: true } });
+    const datos = { entrega: 'domicilio', direccion_id: dir.dato, metodo: 'zelle' };
     const cot = await rpc('rym_checkout_cotizar', { p_sesion: s.r_compra, p_datos: datos });
-    const ch = await rpc('rym_checkout_crear', { p_sesion: s.r_compra, p_datos: Object.assign({}, datos,
-      { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
+    const ch = await rpc('rym_checkout_crear', { p_sesion: s.r_compra, p_datos: Object.assign({ acepta_terminos: true }, datos,
+      { esperado: { total_usd: cot.dato && cot.dato.total_usd } }) });
     const ped = ch.dato && ch.dato.pedidos && ch.dato.pedidos[0];
-    const rep = await rpc('rym_pago_reportar', { p_sesion: s.r_compra, p_id: ch.dato && ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567',
-      cedula: 'V-20333444', referencia: 'PM-' + (70000000 + (Date.now() % 9000000)), fecha: hoy() } });
+    const rep = await rpc('rym_pago_reportar', { p_sesion: s.r_compra, p_id: ch.dato && ch.dato.pago, p_datos: { correo: 'compradora.dos@correo.test',
+      titular: 'Compradora Integración Dos', banco: 'Bank of America', referencia: 'ZL-' + (70000000 + (Date.now() % 9000000)), fecha: hoy() } });
     const con = await rpc('rym_conciliar_pago', { p_sesion: s.r_fin, p_id: ch.dato && ch.dato.pago });
     ok(dir.ok && ch.ok && rep.ok && con.ok && ped, 'una persona real compra y una cuenta real de finanzas concilia su pago',
       [dir.texto, ch.texto, rep.texto, con.texto].join(' | ').slice(0, 240));
@@ -319,11 +319,11 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     {
       const uB = idDe('baja');
       const b = json(`begin;
-        update rym.usuarios set telefono = '04125550199', terminos_version = '2026-10-beta' where id = ${lit(uB)};
-        insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(uB)}, 'otorgar', '04125550199', 'prueba');
+        update rym.usuarios set telefono = '+5355550199', terminos_version = '2026-10-beta' where id = ${lit(uB)};
+        insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(uB)}, 'otorgar', '+5355550199', 'prueba');
         insert into rym.chat_lecturas (pedido_id, usuario_id, ultimo) values ('RM-2026-00431', ${lit(uB)}, 3);
-        insert into rym.tickets (id, usuario_id, rol, categoria, asunto, sla_vence) values ('SOP-INTEG2', ${lit(uB)}, 'comprador', 'cuenta', 'Mi teléfono es 0414-555-1234', now() + interval '1 day');
-        insert into rym.ticket_mensajes (ticket_id, autor_id, lado, autor, texto) values ('SOP-INTEG2', ${lit(uB)}, 'cliente', 'Tú', 'Llámenme al 0414-555-1234, vivo en la Av. Bolívar.');
+        insert into rym.tickets (id, usuario_id, rol, categoria, asunto, sla_vence) values ('SOP-INTEG2', ${lit(uB)}, 'comprador', 'cuenta', 'Mi teléfono es +53 5 555 1234', now() + interval '1 day');
+        insert into rym.ticket_mensajes (ticket_id, autor_id, lado, autor, texto) values ('SOP-INTEG2', ${lit(uB)}, 'cliente', 'Tú', 'Llámenme al +53 5 555 1234, vivo en la Calle Obispo.');
         insert into rym.ticket_mensajes (ticket_id, autor_id, lado, autor, texto) values ('SOP-INTEG2', null, 'soporte', 'Soporte Rico y Más · Ana', 'Te escribimos por aquí.');
         insert into rym.archivos (proposito, bucket, ruta, entidad, propietario, tipo, bytes, reserva, estado)
           values ('soporte', 'rym-privado', 'soporte/${uB}/0c0c0c0c-0000-4000-8000-000000000001.pdf', ${lit(uB)}, ${lit(uB)}, 'application/pdf', 1000, 1000, 'listo');
@@ -338,7 +338,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         rollback;`);
       const msj = b.msj || [];
       ok(Number(b.consent) === 0 && Number(b.lecturas) === 0 && b.ticket === 'Caso de una cuenta eliminada|cerrado' &&
-         msj.length === 2 && /^cliente\|Cuenta eliminada\|\(Mensaje borrado/.test(msj[0]) && /^soporte\|/.test(msj[1]) && !/0414|Bolívar/.test(JSON.stringify(msj)) &&
+         msj.length === 2 && /^cliente\|Cuenta eliminada\|\(Mensaje borrado/.test(msj[0]) && /^soporte\|/.test(msj[1]) && !/555 1234|Obispo/.test(JSON.stringify(msj)) &&
          b.archivo === 'descartado' && Number(b.legales) >= 1,
         'la baja borra el consentimiento de WhatsApp y las lecturas del chat, deja sus casos de soporte sin texto ni adjuntos y conserva las aceptaciones legales',
         JSON.stringify(b).slice(0, 300));
@@ -377,7 +377,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
           on conflict (usuario_id) do update set activo = true;
           update rym.sesiones set elevada_hasta = now() + interval '1 hour'
           where usuario_id in (select id from rym.usuarios where email in (${lit(REALES.admin.email)}, ${lit(REALES.fin.email)}))`);
-    /* La compra de quien tiene la sesión (agencia, pago móvil) con un cupón:
+    /* La compra de quien tiene la sesión (a domicilio, con Zelle) con un cupón:
        {aplicado, descuento, pago} o {…, error}. Vacía antes su carrito. */
     const COMPRAR = `create function pg_temp.comprar(sa text, p_items jsonb, p_cupon text) returns jsonb language plpgsql as $f$
       declare q jsonb; c jsonb; x jsonb;
@@ -386,9 +386,9 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         for x in select * from jsonb_array_elements(p_items) loop
           perform public.rym_carrito_poner(sa, x ->> 0, (x ->> 1)::integer);
         end loop;
-        q := public.rym_checkout_cotizar(sa, jsonb_build_object('entrega', 'agencia', 'metodo', 'pago_movil', 'cupon', p_cupon));
+        q := public.rym_checkout_cotizar(sa, jsonb_build_object('entrega', 'domicilio', 'metodo', 'zelle', 'cupon', p_cupon));
         begin
-          c := public.rym_checkout_crear(sa, jsonb_build_object('entrega', 'agencia', 'metodo', 'pago_movil', 'cupon', p_cupon,
+          c := public.rym_checkout_crear(sa, jsonb_build_object('entrega', 'domicilio', 'metodo', 'zelle', 'cupon', p_cupon, 'acepta_terminos', true,
                                            'esperado', jsonb_build_object('total_usd', (q ->> 'total_usd')::numeric)));
           return jsonb_build_object('aplicado', q -> 'cupon' -> 'aplicado', 'descuento', (q ->> 'descuento_usd')::numeric, 'pago', c ->> 'pago');
         exception when others then
@@ -483,7 +483,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         'el cupón con el presupuesto justo para un uso aplica en dos comercios y gasta exactamente su presupuesto', JSON.stringify(tres).slice(0, 300));
       ok(cuatro.pago && Number(cuatro.vendidas) === 2 && Number(cuatro.descuento) === 20,
         'la relámpago del primer comercio ve sus unidades sin descontar las que el mismo pago ya registró', JSON.stringify(cuatro).slice(0, 300));
-      ok(cinco.pago && cinco.st === 'RMPAG' && /compra mínima de \$100\.00/.test(cinco.e || '') && /cancela el pago completo/.test(cinco.e || '') &&
+      ok(cinco.pago && cinco.st === 'RMPAG' && /compra mínima de \$100,00/.test(cinco.e || '') && /cancela el pago completo/.test(cinco.e || '') &&
          JSON.stringify(cinco.pedidos) === '["cancelado","cancelado"]' && cinco.estado === 'cancelado' && cinco.uso && Number(cinco.uso.gastado_usd) === 0,
         'cancelar un pedido de un pago con el cupón de Rico y Más no deja el resto bajo la compra mínima (RMPAG): se cancela el pago completo y el cupón deja de contarlo',
         JSON.stringify(cinco).slice(0, 300));
@@ -680,17 +680,16 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
             'umbral_alto', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 10000000}'),
             'umbral', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 1000}'),
             'tasa_url', pg_temp.intento(sf, 'tasa_bcv', '{"url": "https://tasa.atacante.example/v1", "horas_alerta": 24, "variacion_max_pct": 15}'),
-            'tasa_var', pg_temp.intento(sf, 'tasa_bcv', '{"url": "https://ve.dolarapi.com/v1/dolares/oficial", "horas_alerta": 24, "variacion_max_pct": 100}'),
             'valor', (select valor #>> '{}' from rym.ajustes where clave = 'sitio_url'),
             'umbral_valor', (select valor -> 'umbral_doble_usd' from rym.ajustes where clave = 'reembolsos'));
           v_id := (select id from rym.cambios_config where clave = 'sitio_url' and estado = 'pendiente' order by id desc limit 1);
           begin perform public.rym_cambio_decidir(sf, v_id, true, 'Aprobado'); exception when others then e := sqlerrm; end;
           -- un dominio que la persona dueña del proyecto autorizó por SQL
-          insert into rym_privado.secretos (nombre, valor) values ('hosts_sitio_url', 'rym.com.ve www.rym.com.ve')
+          insert into rym_privado.secretos (nombre, valor) values ('hosts_sitio_url', 'ricoymas.example www.ricoymas.example')
           on conflict (nombre) do update set valor = excluded.valor;
           update rym.cambios_config set estado = 'anulado' where clave = 'sitio_url' and estado = 'pendiente';
           res := res || jsonb_build_object('aprobar_fin', e,
-            'autorizado', pg_temp.intento(sa, 'sitio_url', '"https://www.rym.com.ve"'),
+            'autorizado', pg_temp.intento(sa, 'sitio_url', '"https://www.ricoymas.example"'),
             'admin', (select jsonb_object_agg(x ->> 'clave', jsonb_build_object('doble', x -> 'doble', 'seguridad', x -> 'seguridad'))
                       from jsonb_array_elements(public.rym_ajustes_admin(sf) -> 'ajustes') x
                       where x ->> 'clave' in ('sitio_url', 'envios', 'funciones_url', 'reembolsos', 'tasa_bcv', 'conciliacion', 'riesgo', 'analitica', 'moderacion')));
@@ -704,11 +703,12 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         'sitio_url y las direcciones de las funciones: solo el superadministrador, con doble aprobación de otro superadministrador y a un dominio autorizado',
         JSON.stringify(aj).slice(0, 300));
       const ad = aj.admin || {};
+      /* (Rico y Más cobra solo en dólares: no hay tasa automática del BCV que cambiar; las tareas, en api-plataforma.js) */
       ok(/hasta 5\.000 USD/.test(aj.umbral_alto || '') && aj.umbral === 'true' && Number(aj.umbral_valor) === 200 &&
-         /dominio autorizado/.test(aj.tasa_url || '') && /hasta 50 %/.test(aj.tasa_var || '') &&
-         ['reembolsos', 'tasa_bcv', 'conciliacion', 'riesgo', 'analitica', 'sitio_url', 'envios', 'funciones_url'].every((k) => ad[k] && ad[k].doble === true) &&
+         /^error/.test(aj.tasa_url || '') && !('tasa_bcv' in ad) &&
+         ['reembolsos', 'conciliacion', 'riesgo', 'analitica', 'sitio_url', 'envios', 'funciones_url'].every((k) => ad[k] && ad[k].doble === true) &&
          ad.moderacion && ad.moderacion.doble === false && ad.sitio_url.seguridad === true && ad.reembolsos.seguridad === false,
-        'el umbral de los reembolsos, la tasa automática, la conciliación, el riesgo y la analítica piden la segunda aprobación, con topes y la fuente de la tasa autorizada',
+        'el umbral de los reembolsos, la conciliación, el riesgo y la analítica piden la segunda aprobación, con topes (y ya no hay tasa del BCV que ajustar)',
         JSON.stringify(aj).slice(0, 300));
     }
 
@@ -716,24 +716,24 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     {
       const rg = json(`begin;
         insert into rym.listas_negras (tipo, valor, motivo, por, demo)
-        values ('cedula', rym_privado.valor_lista('cedula', 'V-27111919'), 'Fraude confirmado: cédula de una persona real', 'Finanzas (real)', false),
-               ('cuenta', '01340000000000000014', 'Cuenta usada en un fraude real', 'Finanzas (real)', false);
-        insert into rym.usuarios (email, clave_hash, nombre, rol, cedula) values ('integ2-cedula@rym-local.test', 'x', 'Persona Real', 'comprador', 'V-30555919');
+        values ('cedula', rym_privado.valor_lista('cedula', '90010112345'), 'Fraude confirmado: carnet de una persona real', 'Finanzas (real)', false),
+               ('cuenta', 'ACH0000000000014', 'Cuenta usada en un fraude real', 'Finanzas (real)', false);
+        insert into rym.usuarios (email, clave_hash, nombre, rol, cedula) values ('integ2-cedula@rym-local.test', 'x', 'Persona Real', 'comprador', '91020212345');
         create function pg_temp.probar(so text, sa text, sf text) returns jsonb language plpgsql as $f$
         declare v_demo uuid := 'a0000000-0000-4000-8000-000000000001';
                 v_real uuid := (select id from rym.usuarios where email = ${lit(REALES.compra.email)});
                 res jsonb;
         begin
           res := jsonb_build_object(
-            'demo_lista', rym_privado.riesgo_pedido(v_demo, '{"pagador": {"cedula": "V-27111919"}}') -> 'motivos',
-            'demo_dato', rym_privado.riesgo_pedido(v_demo, '{"pagador": {"cedula": "V-30555919"}}') -> 'motivos',
-            'real_lista', rym_privado.riesgo_pedido(v_real, '{"pagador": {"cedula": "V-27111919"}}') -> 'motivos',
-            'real_dato', rym_privado.riesgo_pedido(v_real, '{"pagador": {"cedula": "V-30555919"}}') -> 'motivos',
+            'demo_lista', rym_privado.riesgo_pedido(v_demo, '{"pagador": {"cedula": "90010112345"}}') -> 'motivos',
+            'demo_dato', rym_privado.riesgo_pedido(v_demo, '{"pagador": {"cedula": "91020212345"}}') -> 'motivos',
+            'real_lista', rym_privado.riesgo_pedido(v_real, '{"pagador": {"cedula": "90010112345"}}') -> 'motivos',
+            'real_dato', rym_privado.riesgo_pedido(v_real, '{"pagador": {"cedula": "91020212345"}}') -> 'motivos',
             'comercio_visto', rym_privado.seller_lista_negra('SEL-014', true),
             'comercio_control', rym_privado.seller_lista_negra('SEL-014'),
             'panel_demo', (select jsonb_agg(x ->> 'id') from jsonb_array_elements(public.rym_riesgo_panel(sf) -> 'comercios') x));
-          update rym.listas_negras set demo = true where valor = '01340000000000000014';
-          update rym.usuarios set cedula = 'V-27111919' where id = v_demo;
+          update rym.listas_negras set demo = true where valor = 'ACH0000000000014';
+          update rym.usuarios set cedula = '90010112345' where id = v_demo;
           return res || jsonb_build_object('comercio_demo', rym_privado.seller_lista_negra('SEL-014', true),
             'ops_sin_riesgo', public.rym_comprador_360(so, v_demo) -> 'riesgo' -> 'listas_negras',
             'super_demo', public.rym_comprador_360(sa, v_demo) -> 'riesgo' -> 'listas_negras');
@@ -743,7 +743,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       const reglas = (m) => (m || []).map((x) => x.regla);
       ok(!reglas(rg.demo_lista).includes('lista_negra') && !reglas(rg.demo_dato).includes('dato_compartido') &&
          reglas(rg.real_lista).includes('lista_negra') && reglas(rg.real_dato).includes('dato_compartido'),
-        'una cuenta de prueba ya no consulta la lista negra real ni si una cédula es de una persona registrada (riesgo_pedido solo mira lo de la demo); una real, sí',
+        'una cuenta de prueba ya no consulta la lista negra real ni si un carnet es de una persona registrada (riesgo_pedido solo mira lo de la demo); una real, sí',
         JSON.stringify(rg).slice(0, 300));
       ok(rg.comercio_visto === null && /cuenta/.test(rg.comercio_control || '') && !(rg.panel_demo || []).includes('SEL-014') &&
          /cuenta/.test(rg.comercio_demo || '') && rg.ops_sin_riesgo === null &&
