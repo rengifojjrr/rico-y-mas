@@ -62,7 +62,7 @@ const UA = {
   firefoxMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Gecko/20100101 Firefox/127.0'
 };
 const SELLO = Date.now().toString(36);
-const correo = (n) => `${n}-${SELLO}@correo-demo.ve`;
+const correo = (n) => `${n}-${SELLO}@correo-demo.test`;
 /* Contraseña aleatoria de esta corrida (nunca una fija publicada en el código). */
 const CL = (n) => n + '-' + crypto.randomBytes(12).toString('base64url');
 const ipAzar = () => '127.' + [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 250)).join('.');
@@ -145,7 +145,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
      también si algo falla a medias. */
   async function limpiar() {
     if (BD) {
-      const patron = lit('%-' + SELLO + '@correo-demo.ve');
+      const patron = lit('%-' + SELLO + '@correo-demo.test');
       psql(`delete from rym.reembolsos where pedido_id like ${lit('RM-BAJA-' + SELLO + '%')};
             delete from rym.pedidos where id like ${lit('RM-BAJA-' + SELLO + '%')};
             delete from rym.invitaciones where email like ${patron} or seller_id in (select seller_id from rym.usuarios where email like ${patron} and rol = 'seller')
@@ -264,22 +264,23 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
 
   /* ================= Registro ================= */
   const B1 = { email: correo('bea'), clave: CL('bea1'), ip: ipAzar() };
-  const reg = await llamarDesde(B1.ip, 'rym_registrar', { p_email: B1.email, p_clave: B1.clave, p_nombre: 'Bea Prueba', p_telefono: '0414-555-1234', p_terminos: VERSION });
+  const reg = await llamarDesde(B1.ip, 'rym_registrar', { p_email: B1.email, p_clave: B1.clave, p_nombre: 'Bea Prueba', p_telefono: '(305) 555-1234', p_terminos: VERSION });
   B1.sesion = reg.dato && reg.dato.sesion;
   const p1 = B1.sesion ? (await rpc('rym_perfil', { p_sesion: B1.sesion })).dato : null;
-  ok(p1 && p1.telefono === '+584145551234' && p1.terminosVersion === VERSION && p1.terminosFecha && !p1.telefonoVerificado && p1.rol === 'comprador',
-    'el registro guarda el teléfono normalizado (+58) y la versión y fecha de los términos', JSON.stringify(p1).slice(0, 200));
+  /* (quien compra vive fuera, sobre todo en EE. UU.: 10 cifras se entienden +1) */
+  ok(p1 && p1.telefono === '+13055551234' && p1.terminosVersion === VERSION && p1.terminosFecha && !p1.telefonoVerificado && p1.rol === 'comprador',
+    'el registro guarda el teléfono normalizado (+1 de EE. UU.) y la versión y fecha de los términos', JSON.stringify(p1).slice(0, 200));
   B1.id = p1 && p1.id;
   if (B1.id) CREADAS.push(B1);
   const ip2 = ipAzar();
   const CLX = CL('larga');
   const regMalT = await llamarDesde(ip2, 'rym_registrar', { p_email: correo('t'), p_clave: CLX, p_nombre: 'Tere Prueba', p_telefono: null, p_terminos: '2020-viejos' });
-  const regMalTel = await llamarDesde(ip2, 'rym_registrar', { p_email: correo('t2'), p_clave: CLX, p_nombre: 'Tere Prueba', p_telefono: '0418-123-4567', p_terminos: VERSION });
+  const regMalTel = await llamarDesde(ip2, 'rym_registrar', { p_email: correo('t2'), p_clave: CLX, p_nombre: 'Tere Prueba', p_telefono: '+53 9123 4567', p_terminos: VERSION });
   const regViejo = await llamarDesde(ip2, 'rym_registrar', { p_email: correo('viejo'), p_clave: CLX, p_nombre: 'Vicente Prueba' });
   const entraViejo = await rpcAcceso('rym_acceder', { p_email: correo('viejo'), p_clave: CLX });
-  ok(/términos vigentes/.test(regMalT.texto) && /teléfono de Venezuela/.test(regMalTel.texto) &&
+  ok(/términos vigentes/.test(regMalT.texto) && /teléfono con su código de país/.test(regMalTel.texto) &&
      regViejo.dato && !regViejo.dato.sesion && /términos vigentes/.test(regViejo.dato.error) && /incorrectos/.test(entraViejo.texto),
-    'el registro exige los términos vigentes y un teléfono de Venezuela; la firma de tres parámetros tampoco crea una cuenta sin términos',
+    'el registro exige los términos vigentes y un teléfono válido (+1 o un número de Cuba que existe); la firma de tres parámetros tampoco crea una cuenta sin términos',
     regMalT.texto + ' | ' + regMalTel.texto + ' | ' + regViejo.texto.slice(0, 120));
   if (real) {
     await rpc('rym_ajuste_guardar', { p_sesion: real.sesion, p_clave: 'registro_activo', p_valor: false });
@@ -293,11 +294,12 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   }
 
   /* ================= Perfil ================= */
-  const pf = await rpc('rym_perfil_guardar', { p_sesion: B1.sesion, p_datos: { nombre: 'Beatriz Prueba', cedula: 'v-12.345.678', telefono: '+58 424 555 9876' } });
-  ok(pf.ok && pf.dato.nombre === 'Beatriz Prueba' && pf.dato.cedula === 'V-12345678' && pf.dato.telefono === '+584245559876' && !pf.dato.telefonoVerificado,
-    'el perfil guarda nombre, cédula y teléfono normalizados', pf.texto.slice(0, 200));
+  /* (el documento es el carnet de identidad cubano o un pasaporte: letras y números, en mayúsculas) */
+  const pf = await rpc('rym_perfil_guardar', { p_sesion: B1.sesion, p_datos: { nombre: 'Beatriz Prueba', cedula: 'k12 345-678', telefono: '+53 5 555 9876' } });
+  ok(pf.ok && pf.dato.nombre === 'Beatriz Prueba' && pf.dato.cedula === 'K12345678' && pf.dato.telefono === '+5355559876' && !pf.dato.telefonoVerificado,
+    'el perfil guarda nombre, documento de identidad y teléfono normalizados', pf.texto.slice(0, 200));
   const malas = [
-    [{ cedula: 'X-1' }, /cédula/], [{ telefono: '0418-123-4567' }, /teléfono de Venezuela/], [{ nombre: 'Sistema' }, /lo usa el sistema/], [{ nombre: 'A' }, /entre 2 y 80/]
+    [{ cedula: 'X-1' }, /documento de identidad/], [{ telefono: '+53 9123 4567' }, /código de país/], [{ nombre: 'Sistema' }, /lo usa el sistema/], [{ nombre: 'A' }, /entre 2 y 80/]
   ];
   for (const [d, re] of malas) {
     const r = await rpc('rym_perfil_guardar', { p_sesion: B1.sesion, p_datos: d });
@@ -325,7 +327,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
       'el código verifica el correo una sola vez (el incorrecto descuenta intentos)', m1.texto + ' ' + bien.texto + ' ' + otraVez.texto);
     const t1 = await rpc('rym_verificacion_enviar', { p_sesion: B1.sesion, p_tipo: 'telefono' });
     const canales = psql(`select string_agg(canal, ',' order by canal) from rym.salida where plantilla = 'verificar_telefono' and usuario_id = ${lit(B1.id)}`);
-    const codT = codigoDe(bandeja('verificar_telefono', '+584245559876'));
+    const codT = codigoDe(bandeja('verificar_telefono', '+5355559876'));
     let ultimo = null;
     for (let i = 0; i < 5; i++) ultimo = await rpc('rym_verificacion_confirmar', { p_sesion: B1.sesion, p_tipo: 'telefono', p_codigo: codT === '222222' ? '333333' : '222222' });
     const tarde = await rpc('rym_verificacion_confirmar', { p_sesion: B1.sesion, p_tipo: 'telefono', p_codigo: codT });
@@ -333,14 +335,14 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
       'el código del teléfono va por WhatsApp y SMS y se bloquea tras 5 intentos', canales + ' | ' + tarde.texto);
     psql(`update rym.codigos_verificacion set creado = now() - interval '2 minutes' where usuario_id = ${lit(B1.id)}`);
     await rpc('rym_verificacion_enviar', { p_sesion: B1.sesion, p_tipo: 'telefono' });
-    const codT2 = codigoDe(bandeja('verificar_telefono', '+584245559876'));
+    const codT2 = codigoDe(bandeja('verificar_telefono', '+5355559876'));
     const t2 = await rpc('rym_verificacion_confirmar', { p_sesion: B1.sesion, p_tipo: 'telefono', p_codigo: codT2 });
     ok(t2.dato && t2.dato.ok && (await rpc('rym_perfil', { p_sesion: B1.sesion })).dato.telefonoVerificado, 'con un código nuevo el teléfono queda verificado', t2.texto);
-    const cambio = await rpc('rym_perfil_guardar', { p_sesion: B1.sesion, p_datos: { telefono: '0412-555-0000' } });
+    const cambio = await rpc('rym_perfil_guardar', { p_sesion: B1.sesion, p_datos: { telefono: '305-555-0000' } });
     ok(cambio.ok && !cambio.dato.telefonoVerificado, 'un teléfono nuevo deja de estar verificado', cambio.texto.slice(0, 120));
     psql(`update rym.codigos_verificacion set creado = now() - interval '2 minutes' where usuario_id = ${lit(B1.id)}`);
     await rpc('rym_verificacion_enviar', { p_sesion: B1.sesion, p_tipo: 'telefono' });
-    const codT3 = codigoDe(bandeja('verificar_telefono', '+584125550000'));
+    const codT3 = codigoDe(bandeja('verificar_telefono', '+13055550000'));
     psql(`update rym.codigos_verificacion set expira = now() - interval '1 second' where usuario_id = ${lit(B1.id)} and usado_el is null`);
     const vencido = await rpc('rym_verificacion_confirmar', { p_sesion: B1.sesion, p_tipo: 'telefono', p_codigo: codT3 });
     ok(/venció/.test(vencido.texto), 'un código vencido (15 minutos) ya no sirve', vencido.texto);
@@ -577,12 +579,13 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
       'al aceptar se crea la cuenta con el rol (una sola vez) y se entra con su correo', acep.texto + ' ' + otraVez.texto);
     const dup = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: B1.email, p_rol: 'ops', p_datos: {} });
     const malRol = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: correo('pr'), p_rol: 'precios', p_datos: {} });
-    const malRif = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: correo('rif'), p_rol: 'seller', p_datos: { comercio: 'Comercio Raro', ciudad: 'Coro', rif: 'XYZ' } });
-    /* con la forma correcta pero el dígito verificador errado: el expediente no nacería con un RIF que no se puede guardar */
-    const malDv = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: correo('rif'), p_rol: 'seller', p_datos: { comercio: 'Comercio Raro', ciudad: 'Coro', rif: 'J-41234567-0' } });
-    ok(/ya tiene una cuenta activa/.test(dup.texto) && /operaciones, finanzas, superadministrador o un comercio nuevo/.test(malRol.texto) && /RIF/.test(malRif.texto) &&
-       /dígito verificador/.test(malDv.texto),
-      'no se invita a un correo con cuenta, a un rol de comercio sin comercio ni con un RIF inválido (ni con su dígito verificador errado)',
+    const malRif = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: correo('rif'), p_rol: 'seller', p_datos: { comercio: 'Comercio Raro', ciudad: 'Santiago de Cuba', rif: 'XYZ' } });
+    /* el número fiscal (NIT) no tiene dígito verificador (era el RIF venezolano): con la forma de un número pero menos de
+       4 cifras tampoco vale; el expediente no nacería con un número que después no se puede guardar */
+    const malDv = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: correo('rif'), p_rol: 'seller', p_datos: { comercio: 'Comercio Raro', ciudad: 'Santiago de Cuba', rif: 'NIT-012' } });
+    ok(/ya tiene una cuenta activa/.test(dup.texto) && /operaciones, finanzas, superadministrador, repartidor o un comercio nuevo/.test(malRol.texto) && /NIT/.test(malRif.texto) &&
+       /NIT/.test(malDv.texto),
+      'no se invita a un correo con cuenta, a un rol de comercio sin comercio ni con un número fiscal (NIT) inválido (ni con menos de 4 cifras)',
       dup.texto + ' | ' + malRol.texto + ' | ' + malRif.texto + ' | ' + malDv.texto);
     /* una cuenta de finanzas real (para comprobar que operaciones no la alcanza) */
     FIN = { email: correo('fin'), clave: CL('fin1') };
@@ -608,7 +611,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     }
   }
   if (real && SP) {
-    const invS = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: SP.email, p_rol: 'seller', p_datos: { comercio: SP.comercio, ciudad: 'Valencia', rif: 'j-40123456-9' } });
+    const invS = await rpc('rym_invitar', { p_sesion: real.sesion, p_email: SP.email, p_rol: 'seller', p_datos: { comercio: SP.comercio, ciudad: 'La Habana', rif: 'nit 0100.123-4567' } });
     const tokS = tokenDe(invS.dato && invS.dato.enlace);
     const verS = await rpc('rym_invitacion_ver', { p_token: tokS });
     const acS = await rpc('rym_invitacion_aceptar', { p_token: tokS, p_nombre: 'Sara Comercio', p_clave: SP.clave, p_terminos: VERSION });
@@ -617,8 +620,8 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     ok(verS.dato.comercioNuevo && acS.dato.ok && /^SEL-\d{3,}$/.test(SP.sellerId || ''), 'el comercio nuevo se crea al aceptar la invitación (seller principal)', acS.texto);
     if (BD) {
       ok(psql(`select s.estado || '|' || k.rif || '|' || (select string_agg(estado, ',') from rym.seller_documentos d where d.seller_id = s.id)
-               from rym.sellers s join rym.sellers_kyc k on k.seller_id = s.id where s.id = ${lit(SP.sellerId)}`) === 'en_revision|J-40123456-9|pendiente,pendiente,pendiente,pendiente',
-         'queda en revisión para el KYC, con su RIF y los 4 documentos pendientes');
+               from rym.sellers s join rym.sellers_kyc k on k.seller_id = s.id where s.id = ${lit(SP.sellerId)}`) === 'en_revision|NIT01001234567|pendiente,pendiente,pendiente,pendiente',
+         'queda en revisión para el KYC, con su número fiscal (NIT) normalizado y los 4 documentos pendientes');
     }
     const notifSA = ((await rpc('rym_cargar', { p_sesion: real.sesion })).dato.notificaciones || []).some((n) => n.texto.indexOf(SP.comercio) >= 0);
     ok(notifSA, 'el superadministrador recibe el aviso del comercio por homologar');
@@ -876,7 +879,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
       ok(/sigue operando/.test(bjSP.texto), 'el seller principal de un comercio que sigue operando no se da de baja (primero se suspende el comercio)', bjSP.texto);
       const ped2 = 'RM-BAJA-' + SELLO + '-2';
       psql(`insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier, costo_envio_usd, tasa, metodo, ref, creado)
-            values (${lit(ped2)}, ${lit(B2.id)}, 'SEL-014', 'por_aceptar', 'agencia', 'Agencia de prueba', 'MRW (demo)', 2.5, 36.2, 'Pago Móvil', 'PM-${(Date.now() + 7) % 100000000}', now())`);
+            values (${lit(ped2)}, ${lit(B2.id)}, 'SEL-014', 'por_aceptar', 'domicilio', 'Calle 23 #456, Plaza de la Revolución', 'Reparto Rico y Más', 2.5, 1, 'Zelle', 'ZL-${(Date.now() + 7) % 100000000}', now())`);
       const bjB2 = await rpc('rym_admin_baja', { p_sesion: real.sesion, p_usuario: B2.id, p_motivo: 'Lo pidió por correo' });
       psql(`delete from rym.pedidos where id = ${lit(ped2)}`);
       ok(/pedidos o reclamos en curso/.test(bjB2.texto), 'una compradora con pedidos en curso tampoco se da de baja por la administración', bjB2.texto);
@@ -896,33 +899,49 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   }
 
   /* ================= Libreta de direcciones ================= */
-  const comp = { nombre: 'Casa', destinatario: 'Bea Prueba', cedula_destinatario: 'v 12345678', telefono_destinatario: '0412-555-1111',
-    estado: 'Carabobo', ciudad: 'Valencia', municipio: 'Naguanagua', parroquia: 'Naguanagua', linea: 'Av. Universidad, Res. Los Mangos, Torre 2, Apto 5-B',
-    referencia: 'Frente a la panadería', codigo: '2005', predeterminada: false };
+  /* Quién recibe en Cuba: nombre y apellidos, móvil +53, provincia y municipio de la lista, calle y número, entre
+     calles y reparto; opcionales el teléfono alterno, las referencias, una persona autorizada y el carnet (11 dígitos). */
+  const comp = { nombre: 'Casa', destinatario: 'Bea Prueba Gómez', telefono_destinatario: '5 211 1111', provincia_id: 'SCU',
+    municipio_id: 'SCU-santiago-de-cuba', linea: 'Calle Enramadas #305', entre_calles: 'entre Carnicería y Calvario', reparto: 'Centro histórico',
+    telefono_alterno: '22 62 1234', referencia: 'Frente a la panadería', carnet: '850101-12345', predeterminada: false };
   const d1 = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: comp });
-  const d2 = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, { nombre: 'Trabajo', predeterminada: true }) });
+  const d2 = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, { nombre: 'Trabajo', carnet: '', predeterminada: true }) });
   const dirs = () => rpc('rym_cargar', { p_sesion: B1.sesion }).then((r) => (r.dato.direcciones || []));
+  const carnets = async () => (await rpc('rym_direcciones_carnet', { p_sesion: B1.sesion })).dato || {};
   let lst = await dirs();
   const x1 = lst.find((d) => d.id === d1.dato);
   const x2 = lst.find((d) => d.id === d2.dato);
-  ok(x1 && x1.estado === 'Carabobo' && x1.cedula_destinatario === 'V-12345678' && x1.telefono_destinatario === '+584125551111' && x1.telefono === '+584125551111' &&
-     x1.referencia === 'Frente a la panadería' && !x1.predeterminada && x2.predeterminada,
-    'la dirección guarda estado, parroquia, referencia y quién recibe (normalizados); la nueva predeterminada desplaza a la anterior', JSON.stringify(x1).slice(0, 200));
+  const cn1 = await carnets();
+  ok(x1 && x1.provincia_id === 'SCU' && x1.estado === 'Santiago de Cuba' && x1.municipio_id === 'SCU-santiago-de-cuba' && x1.municipio === 'Santiago de Cuba' &&
+     x1.telefono_destinatario === '+5352111111' && x1.telefono === '+5352111111' && x1.telefono_alterno === '+5322621234' &&
+     x1.entre_calles === 'entre Carnicería y Calvario' && x1.reparto === 'Centro histórico' && x1.referencia === 'Frente a la panadería' &&
+     !('carnet' in x1) && cn1[d1.dato] === '•••••••2345' && !(d2.dato in cn1) && !x1.predeterminada && x2.predeterminada,
+    'la dirección guarda provincia, municipio, entre calles, reparto, referencia y quién recibe (normalizados; el carnet, aparte y enmascarado); la nueva predeterminada desplaza a la anterior',
+    JSON.stringify(x1).slice(0, 200) + ' ' + JSON.stringify(cn1));
+  /* (el estado, la parroquia, la cédula venezolana y el código postal se reemplazaron por los datos de Cuba) */
   const errs = [
-    [{ estado: 'Narnia' }, /estado de la lista/], [{ telefono_destinatario: '123' }, /teléfono de quien recibe/],
-    [{ destinatario: '' }, /quién recibe/], [{ cedula_destinatario: 'J-1' }, /cédula de quien recibe/], [{ codigo: 'ABC' }, /código postal/]
+    [{ municipio_id: 'SCU-narnia' }, /provincia y el municipio de la lista/], [{ provincia_id: 'HAB' }, /provincia y el municipio de la lista/],
+    [{ telefono_destinatario: '123' }, /móvil de quien recibe/], [{ telefono_destinatario: '+53 7 830 1234' }, /móvil de quien recibe/],
+    [{ destinatario: 'Bea' }, /nombre y los apellidos de quien recibe/], [{ entre_calles: '' }, /entre qué calles/],
+    [{ reparto: '' }, /reparto o el consejo popular/], [{ carnet: '1234' }, /11 dígitos/],
+    [{ autorizado_nombre: 'Luis Gómez Pérez' }, /persona autorizada/]
   ];
   for (const [cambio, re] of errs) {
     const r = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, cambio) });
     ok(!r.ok && re.test(r.texto), 'la dirección rechaza ' + JSON.stringify(cambio), r.texto);
   }
+  /* el formato heredado (una línea y un municipio sueltos, sin quién recibe) ya no sirve para entregar en Cuba */
   const vieja2 = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: { nombre: 'Formato anterior', linea: 'Calle 1, casa 2', municipio: 'Libertador', telefono: '—' } });
-  ok(vieja2.ok, 'el formato anterior (sin estado) se sigue aceptando', vieja2.texto);
-  const ed = await rpc('rym_direccion_editar', { p_sesion: B1.sesion, p_id: d1.dato, p_datos: Object.assign({}, comp, { nombre: 'Casa de mamá', estado: 'Lara', ciudad: 'Barquisimeto' }) });
+  ok(!vieja2.ok && /nombre y los apellidos de quien recibe/.test(vieja2.texto), 'el formato anterior (sin quién recibe ni municipio de la lista) se rechaza', vieja2.texto);
+  await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, { nombre: 'Casa de la abuela', carnet: '' }) });
+  const sinCarnet = Object.assign({}, comp, { nombre: 'Casa de mamá', provincia_id: 'GTM', municipio_id: 'GTM-baracoa' });
+  delete sinCarnet.carnet;
+  const ed = await rpc('rym_direccion_editar', { p_sesion: B1.sesion, p_id: d1.dato, p_datos: sinCarnet });
   const edAjena = await rpc('rym_direccion_editar', { p_sesion: s.comprador, p_id: d1.dato, p_datos: comp });
   lst = await dirs();
-  ok(ed.ok && lst.find((d) => d.id === d1.dato).nombre === 'Casa de mamá' && lst.find((d) => d.id === d1.dato).estado === 'Lara' &&
-     !edAjena.ok && /No encontramos esa dirección/.test(edAjena.texto), 'se edita la dirección propia (la ajena «no existe»)', edAjena.texto);
+  const xe = lst.find((d) => d.id === d1.dato) || {};
+  ok(ed.ok && xe.nombre === 'Casa de mamá' && xe.estado === 'Guantánamo' && xe.municipio === 'Baracoa' && (await carnets())[d1.dato] === '•••••••2345' &&
+     !edAjena.ok && /No encontramos esa dirección/.test(edAjena.texto), 'se edita la dirección propia sin perder su carnet (la ajena «no existe»)', ed.texto + ' ' + edAjena.texto);
   const pd = await rpc('rym_direccion_predeterminada', { p_sesion: B1.sesion, p_id: d1.dato });
   lst = await dirs();
   ok(pd.ok && lst.filter((d) => d.predeterminada).map((d) => d.id).join() === d1.dato, 'se elige la predeterminada (solo una)', pd.texto);
@@ -936,7 +955,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   /* ================= Baja de la cuenta ================= */
   B3 = { email: correo('baja'), clave: CL('baja1') };
   B3.nombre = 'Berta Baja ' + SELLO;
-  const reg3 = await llamarDesde(ipAzar(), 'rym_registrar', { p_email: B3.email, p_clave: B3.clave, p_nombre: B3.nombre, p_telefono: '04145550199', p_terminos: VERSION });
+  const reg3 = await llamarDesde(ipAzar(), 'rym_registrar', { p_email: B3.email, p_clave: B3.clave, p_nombre: B3.nombre, p_telefono: '+1 305 555 0199', p_terminos: VERSION });
   B3.sesion = reg3.dato.sesion;
   B3.id = reg3.dato.usuario.id;
   await rpc('rym_direccion_agregar', { p_sesion: B3.sesion, p_datos: comp });
@@ -950,12 +969,12 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   if (BD) {
     pedido = 'RM-BAJA-' + SELLO;
     psql(`insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier, costo_envio_usd, tasa, metodo, ref, creado)
-          values (${lit(pedido)}, ${lit(B3.id)}, 'SEL-014', 'pago_por_verificar', 'agencia', 'Agencia de prueba', 'MRW (demo)', 2.5, 36.2, 'Pago Móvil', 'PM-${Date.now() % 100000000}', now())`);
+          values (${lit(pedido)}, ${lit(B3.id)}, 'SEL-014', 'pago_por_verificar', 'domicilio', 'Calle 23 #456, Plaza de la Revolución', 'Reparto Rico y Más', 2.5, 1, 'Zelle', 'ZL-${Date.now() % 100000000}', now())`);
     const enCurso = await rpc('rym_cuenta_eliminar', { p_sesion: B3.sesion, p_clave: B3.clave, p_confirmacion: 'ELIMINAR' });
     ok(/pedidos o reclamos en curso/.test(enCurso.texto), 'con un pedido en curso la cuenta no se elimina', enCurso.texto);
     /* conciliado y cancelado: queda un reembolso por enviar */
     psql(`update rym.pedidos set estado = 'cancelado' where id = ${lit(pedido)};
-          insert into rym.reembolsos (pedido_id, monto_usd, monto_bs, tasa, motivo) values (${lit(pedido)}, 72.50, 2624.50, 36.2, 'Cancelación de la prueba')`);
+          insert into rym.reembolsos (pedido_id, monto_usd, monto_bs, tasa, motivo) values (${lit(pedido)}, 72.50, 72.50, 1, 'Cancelación de la prueba')`);
     const conReembolso = await rpc('rym_cuenta_eliminar', { p_sesion: B3.sesion, p_clave: B3.clave, p_confirmacion: 'ELIMINAR' });
     const sigue = psql(`select (activo and telefono is not null)::text from rym.usuarios where id = ${lit(B3.id)}`);
     ok(conReembolso.dato && /reembolso que todavía no se ha enviado/.test(conReembolso.dato.error) && sigue === 'true',
