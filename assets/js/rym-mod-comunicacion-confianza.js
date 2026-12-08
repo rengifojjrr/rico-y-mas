@@ -256,8 +256,11 @@
     }
     /* justo debajo de «Confirmar pedido» (con el carrito vacío no hay nada que aceptar) */
     if (vista === 'tienda/checkout') {
+      /* el checkout del concepto ya trae la casilla de los términos */
       var accion = raiz.querySelector('[data-rail-accion]');
-      if (accion && !raiz.querySelector('[data-legal-checkout]')) accion.insertAdjacentHTML('afterend', enlacesCheckout());
+      if (accion && accion.querySelector('[data-confirmar]') && !raiz.querySelector('[data-acepta-terminos], [data-legal-checkout]')) {
+        accion.insertAdjacentHTML('afterend', enlacesCheckout());
+      }
     }
     raiz.querySelectorAll('[data-denunciar]:not([data-denunciar-ok])').forEach(function (b) {
       b.setAttribute('data-denunciar-ok', '1');
