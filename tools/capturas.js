@@ -48,8 +48,10 @@ const COMBO = 'RYM-COM-0001';
   const errores = [];
 
   async function contexto(ancho, alto) {
+    /* a 375 px, un teléfono de verdad: pantalla táctil (pointer: coarse, los objetivos de 44 px) */
+    const movil = ancho < 1024;
     const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 2,
-      serviceWorkers: 'block', locale: 'es-ES', timezoneId: 'America/New_York' });
+      hasTouch: movil, isMobile: movil, serviceWorkers: 'block', locale: 'es-ES', timezoneId: 'America/New_York' });
     await ctx.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(e.message.split('\n')[0]));

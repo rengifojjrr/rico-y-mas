@@ -166,7 +166,7 @@ SQL
     echo "fecha=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "pg_dump=$("${BIN}pg_dump" --version)"
     echo "servidor=$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c 'show server_version')"
-    echo "funciones_tm=$(grep -c '^CREATE OR REPLACE FUNCTION public.tm_' "$tmp/funciones.sql" || true)"
+    echo "funciones_rym=$(grep -c '^CREATE OR REPLACE FUNCTION public.rym_' "$tmp/funciones.sql" || true)"
     cat "$tmp/huellas.txt"
   } > "$tmp/manifiesto.txt"
   tar -C "$tmp" -cf "$salida" esquemas.dump funciones.sql buckets.sql manifiesto.txt
@@ -212,7 +212,7 @@ restaurar() {
   fi
   secuencias_sql | "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" > /dev/null || falla "hay secuencias por detrás de sus columnas"
   local esperadas reales
-  esperadas="$(sed -n 's/^funciones_tm=//p' "$tmp/manifiesto.txt")"
+  esperadas="$(sed -n 's/^funciones_rym=//p' "$tmp/manifiesto.txt")"
   reales="$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rym\_%'")"
   [ "$esperadas" = "$reales" ] || falla "se esperaban $esperadas funciones rym_* y hay $reales"
   "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" -c "notify pgrst, 'reload schema'" > /dev/null
