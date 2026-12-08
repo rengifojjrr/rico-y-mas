@@ -114,8 +114,9 @@ function fotoEntrega() {
     await m.locator('[name=autorizado_telefono]').fill('53456789');
     await m.locator('[data-ok]').click();
     await m.waitFor({ state: 'detached', timeout: 15000 });
-    await p.locator('[data-chk-destino]').waitFor({ timeout: 15000 });
-    const destino = await p.locator('[data-chk-destino]').innerText();
+    await p.locator('[data-chk-destino]', { hasText: 'Olga Martínez Ruiz' }).waitFor({ timeout: 15000 })
+      .catch(() => {});
+    const destino = await p.locator('[data-chk-destino]').innerText().catch(() => '(sin resumen)');
     if (!/Olga Martínez Ruiz/.test(destino) || !/Centro Habana/.test(destino) || !/Rafael Martínez Ruiz/.test(destino)) {
       throw new Error('el resumen de entrega no muestra a quién y dónde: ' + destino);
     }

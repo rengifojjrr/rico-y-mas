@@ -945,6 +945,9 @@
       if (id) { c.dir = id; c.dirRecien = id; c.envios = {}; }
       c.clave = null; c.error = null;
       cotizar();
+      /* ya: sin esperar la cotización, para que no quede a la vista el
+         resumen de la persona anterior («Recibe: …») mientras se calcula */
+      RYM._avisar('propio');
     });
     form.addEventListener('change', function (ev) {
       var el = ev.target;
