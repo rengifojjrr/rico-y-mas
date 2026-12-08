@@ -467,7 +467,7 @@ create function public.rym_archivo_preparar(p_sesion text, p_proposito text, p_e
                                            p_bytes bigint, p_nombre text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   pr rym.archivo_propositos;
   v_tipo text := lower(trim(coalesce(p_tipo, '')));
   v_entidad text := trim(coalesce(p_entidad, ''));
@@ -542,7 +542,7 @@ end $$;
 create function public.rym_archivo_confirmar(p_sesion text, p_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   a rym.archivos;
   pr rym.archivo_propositos;
   v_obj jsonb;

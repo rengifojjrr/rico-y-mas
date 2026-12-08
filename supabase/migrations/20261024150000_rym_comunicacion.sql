@@ -1275,7 +1275,7 @@ end $$;
 create function public.rym_avisos_guardar(p_sesion text, p_cambios jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   x jsonb;
   n integer := 0;
 begin
@@ -1307,7 +1307,7 @@ end $$;
 create function public.rym_whatsapp_consentimiento(p_sesion text, p_otorgar boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
 begin
   if p_otorgar is null then
     raise exception 'Indica si aceptas o retiras el consentimiento.';
@@ -2192,7 +2192,7 @@ end $$;
 create function public.rym_legal_aceptar(p_sesion text, p_clave text, p_version text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   d rym.documentos_legales := rym_privado.legal_vigente(p_clave);
 begin
   if d.clave is null then
@@ -2673,7 +2673,7 @@ end $$;
 create function public.rym_ticket_responder(p_sesion text, p_id text, p_texto text, p_adjuntos uuid[], p_interno boolean) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   t rym.tickets;
   v_texto text := btrim(coalesce(p_texto, ''));
   v_adj uuid[] := coalesce(p_adjuntos, '{}');
@@ -4149,7 +4149,7 @@ create or replace function public.rym_archivo_preparar(p_sesion text, p_proposit
                                                       p_bytes bigint, p_nombre text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas']);
+  yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor']);
   pr rym.archivo_propositos;
   v_tipo text := lower(trim(coalesce(p_tipo, '')));
   v_entidad text := trim(coalesce(p_entidad, ''));

@@ -2130,7 +2130,16 @@ begin
                                 or (v_ver and p_yo.rol in ('finanzas', 'superadmin') and (not v_demo or not rym_privado.comprador_real(v_comprador)))
         when 'chat' then p_yo.id = v_comprador or (v_comercio and p_yo.seller_id = v_seller and v_seller_ve)
         -- guía y entrega
-        else (v_comercio and p_yo.seller_id = v_seller and v_seller_ve) or v_equipo or (v_ver and p_yo.id = v_comprador) end;
+        else (v_comercio and p_yo.seller_id = v_seller and v_seller_ve) or v_equipo or (v_ver and p_yo.id = v_comprador)
+             -- el repartidor (Cuba): sube la foto de un pedido en camino que le
+             -- toca y ve la de los que él entregó (del_repartidor es de Cuba)
+             or (p_proposito = 'entrega' and p_yo.rol = 'repartidor'
+                 and exists (select 1 from rym.pedidos x where x.id = p_entidad
+                             and (x.estado = 'despachado'
+                                  or (v_ver and x.estado in ('entregado', 'cerrado') and x.repartidor_id = p_yo.id))
+                             and rym_privado.del_repartidor(p_yo, x)
+                             -- la cuenta de prueba, solo los pedidos de la demo
+                             and (not v_demo or not rym_privado.pedido_real(x)))) end;
     end if;
   end if;
   -- nunca NULL: quien llama hace «not archivo_permitido(…)»
