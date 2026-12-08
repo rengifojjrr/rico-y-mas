@@ -1128,7 +1128,7 @@
     ['largo_cm', 'largoCm', ''],
     ['ancho_cm', 'anchoCm', ''],
     ['alto_cm', 'altoCm', ''],
-    ['iva', 'iva', 'general (16 %) o exento.'],
+    ['iva', 'iva', 'general (hoy 0 %) o exento.'],
     ['umbral_stock', 'stockMinimo', 'Aviso de stock bajo.'],
     ['precio_minimo', 'precioMinimo', 'Solo el seller principal.']
   ];
