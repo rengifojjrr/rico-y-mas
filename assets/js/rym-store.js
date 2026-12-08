@@ -351,14 +351,14 @@
       falla('Has creado muchos pedidos en la última hora: inténtalo más tarde.');
     }
 
-    var envio;
-    if (datos.tipo === 'agencia') {
-      envio = { tipo: 'agencia', dir: 'Agencia MRW La Candelaria, Caracas', courier: 'MRW (demo)', costoUsd: 2.5 };
-    } else {
-      var d = (estado.direcciones[s.email] || []).find(function (x) { return x.id === datos.direccionId; });
-      if (!d) falla('Elige una dirección de entrega válida.');
-      envio = { tipo: 'domicilio', dir: d.linea + ', ' + d.municipio, courier: 'Zoom (demo)', costoUsd: 4 };
-    }
+    /* Rico y Más entrega a domicilio en Cuba: a la persona de la libreta,
+       en la franja elegida (tarifa de ejemplo de su zona). */
+    var d = (estado.direcciones[s.email] || []).find(function (x) { return x.id === datos.direccionId; });
+    if (!d) falla('Elige a quién le llega el pedido.');
+    if (!d.municipio_id && !d.municipioId) falla('Completa esa dirección con la provincia y el municipio.');
+    var envio = { tipo: 'domicilio', courier: 'Reparto Rico y Más (demo)', franja: datos.franja || null,
+      dir: [d.linea, d.entre_calles, d.reparto, d.municipio, d.provincia].filter(Boolean).join(', '),
+      destinatario: d.destinatario || '', telefono: d.telefono_destinatario || '' };
 
     /* Un pedido por seller (regla del marketplace): agrupamos. */
     var porSeller = {};
@@ -376,7 +376,7 @@
       var id = 'RM-2026-' + String(num).padStart(5, '0');
       var nuevo = {
         id: id, compradorEmail: s.email, sellerId: sid,
-        items: porSeller[sid], envio: clonar(envio),
+        items: porSeller[sid], envio: Object.assign(clonar(envio), { costoUsd: datos.envios && datos.envios[sid] != null ? datos.envios[sid] : 3.5 }),
         tasa: estado.config.tasa, estado: 'pago_por_verificar', liquidacion: null,
         ref: ref, metodo: datos.metodo, creado: ahora(), creadoMs: Date.now(),
         timeline: [{ fecha: ahora(), actor: s.nombre,

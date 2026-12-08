@@ -76,7 +76,7 @@ PAGINAS = {
     'tienda/cuenta': ('Mi cuenta', None), 'tienda/direcciones': ('Direcciones', None), 'tienda/favoritos': ('Favoritos', None),
     'tienda/pago': ('Pago del pedido', None), 'tienda/recibo': ('Recibo', None), 'tienda/reembolsos': ('Reembolsos', None),
 }
-TITULO_AREA = {'seller': 'Seller Center', 'admin': 'Backoffice', 'acceso': 'Acceso', 'ayuda': 'Ayuda', 'legal': 'Legal'}
+TITULO_AREA = {'seller': 'Seller Center', 'admin': 'Backoffice', 'reparto': 'Reparto', 'acceso': 'Acceso', 'ayuda': 'Ayuda', 'legal': 'Legal'}
 
 # --- Rendimiento: módulos por superficie ---------------------------------------
 # Superficie de una página: 'seller' y 'admin' son las suyas; las demás áreas
@@ -109,6 +109,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-crecimiento-riesgo.js': ['admin'],
     'rym-mod-crecimiento-seller.js': ['seller', 'admin/marketing'],
     'rym-mod-crecimiento-tienda.js': ['tienda'],
+    'rym-mod-cuba-tienda.js': ['tienda'],
     'rym-mod-catalogo-seller.js': ['seller'],
     'rym-mod-cuentas-acceso.js': ['acceso'],
     'rym-mod-cuentas-admin.js': ['admin', 'seller'],
@@ -120,6 +121,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-pagos-seller.js': ['seller'],
     'rym-mod-pagos-tienda.js': ['tienda'],
     'rym-mod-plataforma-admin.js': ['admin'],
+    'rym-mod-reparto.js': ['reparto'],
 }
 NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-cuba.js', 'rym-ui.js', 'rym-app.js',
           'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']
@@ -155,7 +157,7 @@ PLANTILLA = """<!DOCTYPE html>
 
 SOCIAL = """%(canonica)s<meta property="og:site_name" content="Rico y Más"/>
 <meta property="og:type" content="website"/>
-<meta property="og:locale" content="es_VE"/>
+<meta property="og:locale" content="es_US"/>
 <meta property="og:title" content="%(titulo)s"/>
 <meta property="og:description" content="%(descripcion)s"/>
 %(og_url)s<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.png"/>
@@ -198,7 +200,7 @@ def vistas():
 
 
 def superficie(area):
-    return area if area in ('seller', 'admin') else 'tienda'
+    return area if area in ('seller', 'admin', 'reparto') else 'tienda'
 
 
 def modulos():

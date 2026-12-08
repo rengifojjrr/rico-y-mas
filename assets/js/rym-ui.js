@@ -43,6 +43,13 @@
     cancelado:          { t: 'Cancelado',          tono: 'rojo',   i: 'cancel' },
     reembolsado:        { t: 'Reembolsado',        tono: 'ambar',  i: 'undo' },
     devolucion:         { t: 'En devolución',      tono: 'ambar',  i: 'assignment_return' },
+    /* lo que lee quien compra (entrega en Cuba) */
+    c_recibido:         { t: 'Recibido',           tono: 'ambar',  i: 'schedule' },
+    c_pago:             { t: 'Pago confirmado',    tono: 'azul',   i: 'verified' },
+    c_fallida:          { t: 'Entrega fallida',    tono: 'rojo',   i: 'report' },
+    c_reprogramado:     { t: 'Reprogramado',       tono: 'ambar',  i: 'event' },
+    c_direccion:        { t: 'Revisa la dirección', tono: 'rojo',  i: 'wrong_location' },
+    c_reembolso:        { t: 'Cancelado (con reembolso)', tono: 'rojo', i: 'undo' },
     /* producto */
     publicado:   { t: 'Publicado',    tono: 'verde', i: 'check_circle' },
     en_revision: { t: 'En revisión',  tono: 'ambar', i: 'schedule' },

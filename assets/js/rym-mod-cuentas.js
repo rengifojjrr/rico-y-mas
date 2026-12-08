@@ -34,9 +34,9 @@
     /* el formato del sitio («24/10/2026 07:43 am», hora de Cuba), el mismo de pagos y pedidos */
     return UI.fechaHora(d);
   };
-  K.ROLES = ['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas'];
+  K.ROLES = ['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor'];
   var NOMBRES = { comprador: 'Comprador', seller: 'Seller principal', precios: 'Gestor de precios', operador: 'Operador',
-    superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas' };
+    superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas', repartidor: 'Repartidor' };
   K.nombreRol = function (rol) { return NOMBRES[rol] || rol || ''; };
 
   K.titulo = function (t, extra) {

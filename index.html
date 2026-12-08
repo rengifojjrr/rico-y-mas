@@ -190,13 +190,15 @@
   var GRUPOS = [
     { nombre: 'Tienda',        icono: 'shopping_bag',    roles: ['comprador'] },
     { nombre: 'Seller Center', icono: 'storefront',      roles: ['seller', 'precios', 'operador'] },
-    { nombre: 'Backoffice',    icono: 'account_balance', roles: ['superadmin', 'ops', 'finanzas'] }
+    { nombre: 'Backoffice',    icono: 'account_balance', roles: ['superadmin', 'ops', 'finanzas'] },
+    { nombre: 'Reparto',       icono: 'local_shipping',  roles: ['repartidor'] }
   ];
   var NOMBRES = { comprador: 'Comprador', seller: 'Seller principal', precios: 'Gestor de precios',
-    operador: 'Operador', superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas' };
+    operador: 'Operador', superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas', repartidor: 'Repartidor' };
   var INICIOS = { comprador: 'app/tienda/inicio.html', seller: 'app/seller/panel.html',
     precios: 'app/seller/catalogo.html', operador: 'app/seller/pedidos.html',
-    superadmin: 'app/admin/panel.html', ops: 'app/admin/pedidos.html', finanzas: 'app/admin/conciliacion.html' };
+    superadmin: 'app/admin/panel.html', ops: 'app/admin/pedidos.html', finanzas: 'app/admin/conciliacion.html',
+    repartidor: 'app/reparto/index.html' };
 
   var usuarios = RYM.estado.usuarios;
   var pasos = {};
@@ -234,9 +236,9 @@
   function destino(rol) {
     var volver = new URLSearchParams(location.search).get('volver') || '';
     var area = { comprador: 'tienda', seller: 'seller', precios: 'seller', operador: 'seller',
-      superadmin: 'admin', ops: 'admin', finanzas: 'admin' }[rol];
+      superadmin: 'admin', ops: 'admin', finanzas: 'admin', repartidor: 'reparto' }[rol];
     /* (el centro de ayuda, p. ej. el formulario de Contacto, es de todos los roles) */
-    if (/^app\/(tienda|seller|admin|ayuda)\/[a-z][a-z-]*\.html(\?[\w=&%.,-]*)?$/.test(volver) &&
+    if (/^app\/(tienda|seller|admin|reparto|ayuda)\/[a-z][a-z-]*\.html(\?[\w=&%.,-]*)?$/.test(volver) &&
         (volver.indexOf('app/' + area + '/') === 0 || volver.indexOf('app/tienda/') === 0 || volver.indexOf('app/ayuda/') === 0)) return volver;
     return INICIOS[rol];
   }

@@ -247,22 +247,35 @@
   }
 
   /* Datos del destinatario (lo que el servidor deja ver a ese rol). */
+  /* «+53 5 234 5678» y el enlace para llamar. */
+  function telefonoCuba(t) {
+    if (!t) return '';
+    var m = /^\+53(\d)(\d{3})(\d{4})$/.exec(t);
+    return '<a class="rym-tocable justify-end text-secondary hover:underline rym-num" href="tel:' + esc(String(t).replace(/[^0-9+]/g, '')) + '">' +
+      esc(m ? '+53 ' + m[1] + ' ' + m[2] + ' ' + m[3] : t) + '</a>';
+  }
+  /* Quién recibe en Cuba: la persona y sus teléfonos, la dirección con sus
+     entre calles y su reparto, las referencias, la persona autorizada y el
+     carnet enmascarado (solo el repartidor y Operaciones). */
   function destinatario(d) {
     if (!d) return '<p class="font-body-sm text-body-sm text-on-surface-variant">Sin datos del destinatario.</p>';
     if (d.oculto) {
       return '<p class="flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant">' + ic('visibility_off', 'text-[18px] shrink-0') +
         '<span>Los datos de contacto se ocultan cuando el pedido deja de estar activo.' +
-        (d.ciudad || d.estado ? ' Destino: ' + esc([d.ciudad, d.estado].filter(Boolean).join(', ')) + '.' : '') +
+        (d.municipio || d.provincia ? ' Destino: ' + esc([d.municipio, d.provincia].filter(Boolean).join(', ')) + '.' : '') +
         (d.nombre ? ' Destinatario: ' + esc(d.nombre) + (d.telefono ? ' · ' + esc(d.telefono) : '') + '.' : '') + '</span></p>';
     }
     return '<dl data-destinatario>' +
       fila('Recibe', esc(d.nombre)) +
-      fila('Documento de identidad', d.cedula ? '<span class="font-data-mono text-data-mono">' + esc(d.cedula) + '</span>' : '<span class="text-on-surface-variant">no indicada</span>') +
-      fila('Teléfono', d.telefono ? '<a class="rym-tocable justify-end text-secondary hover:underline" href="tel:' + esc(String(d.telefono).replace(/[^0-9+]/g, '')) + '">' + esc(d.telefono) + '</a>'
-        : '<span class="text-on-surface-variant">no indicado</span>') +
+      fila('Móvil', d.telefono ? telefonoCuba(d.telefono) : '<span class="text-on-surface-variant">no indicado</span>') +
+      (d.telefono_alterno ? fila('Teléfono alterno', telefonoCuba(d.telefono_alterno)) : '') +
       fila('Dirección', esc(d.direccion)) +
-      fila('Referencia', d.referencia ? esc(d.referencia) : '') +
-      fila('Zona', esc(sinRepetir([d.parroquia, d.municipio, d.ciudad, d.estado]).join(', '))) +
+      (d.entre_calles ? fila('Entre calles', esc(d.entre_calles)) : '') +
+      (d.reparto ? fila('Reparto', esc(d.reparto)) : '') +
+      fila('Municipio', esc(sinRepetir([d.municipio, d.provincia]).join(', '))) +
+      (d.referencia ? fila('Referencias', esc(d.referencia)) : '') +
+      (d.autorizado_nombre ? fila('Autorizado', esc(d.autorizado_nombre) + (d.autorizado_telefono ? ' · ' + telefonoCuba(d.autorizado_telefono) : '')) : '') +
+      (d.carnet ? fila('Carnet', '<span class="font-data-mono text-data-mono">' + esc(d.carnet) + '</span>') : '') +
       '</dl>';
   }
 
@@ -470,7 +483,7 @@
     fecha: fecha, fechaHora: fechaHora, restante: restante, cuenta: cuenta,
     MOTIVOS: MOTIVOS, INCIDENCIAS: INCIDENCIAS, ALCANCES: ALCANCES, BUCKETS: BUCKETS, chip: chip,
     avisoServidor: avisoServidor, cargandoHtml: cargandoHtml, errorHtml: errorHtml, tarjeta: tarjeta, fila: fila,
-    linea: linea, destinatario: destinatario, selectCourier: selectCourier, campo: campo, modalFormulario: modalFormulario,
+    linea: linea, destinatario: destinatario, telefono: telefonoCuba, selectCourier: selectCourier, campo: campo, modalFormulario: modalFormulario,
     CLASE_INPUT: CLASE_INPUT, CLASE_SELECT: CLASE_SELECT, CLASE_AREA: CLASE_AREA, falla: falla, rastreo: rastreo,
     etiquetaHtml: etiquetaHtml, pickingHtml: pickingHtml, vImprimir: vImprimir, despuesImprimir: despuesImprimir
   };

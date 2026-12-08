@@ -95,7 +95,7 @@
   function perfil(u) {
     return u ? { uid: u.id, email: u.email, nombre: u.nombre, rol: u.rol, sellerId: u.sellerId, mfa: !!u.mfa,
       telefono: u.telefono || null, correoVerificado: !!u.correoVerificado, telefonoVerificado: !!u.telefonoVerificado,
-      demo: !!u.demo, totp: !!u.totp, obliga2fa: !!u.obliga2fa } : null;
+      demo: !!u.demo, totp: !!u.totp, obliga2fa: !!u.obliga2fa, ubicacion: u.ubicacion || null } : null;
   }
 
   /* Llamada cruda a una función. Si la sesión venció, se olvida aquí mismo
@@ -213,8 +213,10 @@
       return true;
     });
   }
+  /* (el servidor aún no eleva la sesión del repartidor —rym_elevar no
+     admite ese rol—: su cuenta de prueba entra sin el paso de la demo) */
   function mfaPendiente() {
-    return !!(sesionActual && sesionActual.mfa && !sesionActual.totp && leer(MFA) !== sesionActual.uid);
+    return !!(sesionActual && sesionActual.mfa && !sesionActual.totp && sesionActual.rol !== 'repartidor' && leer(MFA) !== sesionActual.uid);
   }
 
   /* ---------------------------------------------------------------------
@@ -249,7 +251,10 @@
           condicion: r.condicion || 'nuevo', garantiaMeses: r.garantia_meses == null ? null : r.garantia_meses,
           garantiaQuien: r.garantia_quien || null, origen: r.origen || '', contenidoCaja: r.contenido_caja || '',
           pesoKg: num(r.peso_kg), largoCm: num(r.largo_cm), anchoCm: num(r.ancho_cm), altoCm: num(r.alto_cm),
-          iva: r.iva || 'general', precioMinimo: num(r.precio_minimo), stockMinimo: r.stock_minimo == null ? null : r.stock_minimo
+          iva: r.iva || 'general', precioMinimo: num(r.precio_minimo), stockMinimo: r.stock_minimo == null ? null : r.stock_minimo,
+          /* Cuba: tipo de envío y etiquetas (el catálogo público aún no los trae: «regular») */
+          tipoEnvio: r.tipo_envio || 'regular', marcaPropia: !!r.marca_propia, precioAnteriorUsd: num(r.precio_anterior_usd),
+          topePedido: r.tope_pedido == null ? null : r.tope_pedido, ofertaHasta: r.oferta_hasta || null, envioGratis: !!r.envio_gratis
         };
       }),
       /* catálogo (ola 1): árbol de categorías, atributos, más vendidos, favoritos y avisos */
@@ -324,7 +329,12 @@
         pagoId: r.pago_id || null, montoBs: num(r.monto_bs), comisionPct: num(r.comision_pct), tarifaUsd: num(r.tarifa_usd),
         descuentoUsd: num(r.descuento_usd) || 0, descuentoRymUsd: num(r.descuento_rym_usd) || 0, ivaUsd: num(r.iva_usd) || 0,
         igtfUsd: num(r.igtf_usd) || 0, exentoUsd: num(r.exento_usd) || 0, creditoUsd: num(r.credito_usd) || 0, envioDias: r.envio_dias || null,
-        destino: r.destino || null, pagoVence: r.pago_vence || null, vencido: !!r.vencido_el
+        destino: r.destino || null, pagoVence: r.pago_vence || null, vencido: !!r.vencido_el,
+        /* Cuba: grupo de entrega, franja y lo que pasó en la puerta */
+        tipoEnvio: r.tipo_envio || 'regular', franja: r.franja || null, fechaEntrega: r.fecha_entrega || null,
+        entregaEstado: r.entrega_estado || null, entregaIntentos: r.entrega_intentos || 0, entregaFallidaEl: r.entrega_fallida_el || null,
+        entregaMotivo: r.entrega_motivo || null, recibioNombre: r.recibio_nombre || null, recibioQuien: r.recibio_quien || null,
+        direccionErrorEl: r.direccion_error_el || null, direccionErrorDetalle: r.direccion_error_detalle || null
       };
     });
 
@@ -366,8 +376,10 @@
         return { id: r.id, nombre: r.nombre, linea: r.linea, municipio: r.municipio, ciudad: r.ciudad,
           codigo: r.codigo, telefono: r.telefono, predeterminada: r.predeterminada,
           estado: r.estado || null, parroquia: r.parroquia || null, referencia: r.referencia || null,
-          destinatario: r.destinatario || null, cedulaDestinatario: r.cedula_destinatario || null,
-          telefonoDestinatario: r.telefono_destinatario || null };
+          destinatario: r.destinatario || null, telefonoDestinatario: r.telefono_destinatario || null,
+          provinciaId: r.provincia_id || null, municipioId: r.municipio_id || null, entreCalles: r.entre_calles || null,
+          reparto: r.reparto || null, telefonoAlterno: r.telefono_alterno || null,
+          autorizadoNombre: r.autorizado_nombre || null, autorizadoTelefono: r.autorizado_telefono || null };
       }).sort(function (a, b) { return (b.predeterminada ? 1 : 0) - (a.predeterminada ? 1 : 0); });   /* la predeterminada primero (el checkout la propone) */
       e.carritos[s.email] = (d.carrito || []).map(function (r) { return { sku: r.sku, cant: r.cant }; });
     } else {
@@ -379,11 +391,11 @@
   /* El actor de un evento llega como «Nombre (rol)» o solo el rol
      («superadmin»): con el nombre del rol para personas («Ana (Finanzas)»). */
   var NOMBRE_ROL = { comprador: 'Comprador', seller: 'Seller principal', precios: 'Gestor de precios', operador: 'Operador',
-    superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas' };
+    superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas', repartidor: 'Repartidor' };
   function conRol(t) {
     var x = String(t == null ? '' : t);
     if (NOMBRE_ROL[x]) return NOMBRE_ROL[x];
-    return x.replace(/\((superadmin|ops|finanzas|seller|precios|operador|comprador)\)$/, function (m, r) { return '(' + NOMBRE_ROL[r] + ')'; });
+    return x.replace(/\((superadmin|ops|finanzas|seller|precios|operador|comprador|repartidor)\)$/, function (m, r) { return '(' + NOMBRE_ROL[r] + ')'; });
   }
   /* «PAG-2026-00008 · pago_movil PM-…» (auditoría de pagos): el método con
      su nombre (rym-mod-pagos.js, en las páginas que lo cargan). */

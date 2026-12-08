@@ -42,21 +42,16 @@
   }
   var OPCION = 'flex items-start gap-2 p-3 rounded-btn border border-outline-variant mb-2 cursor-pointer has-[:checked]:border-secondary has-[:checked]:bg-secondary-container/30';
 
+  /* El municipio al que no llega (rym-mod-cuba-tienda.js) o ''. */
+  function noLlega(p) { return p && RYM.ubicacion ? RYM.ubicacion.noLlega(p) : ''; }
   function subtotalUsd(items) {
     return Math.round(items.reduce(function (t, i) { return t + RYM.producto(i.sku).precioUsd * i.cant; }, 0) * 100) / 100;
-  }
-  function sellersDe(items) {
-    var vistos = {};
-    items.forEach(function (i) { vistos[RYM.producto(i.sku).sellerId] = true; });
-    return Object.keys(vistos).length;
   }
 
   /* =====================================================================
      Carrito
      ===================================================================== */
-  var COSTO_ENVIO = { agencia: 2.5, domicilio: 4 };
-
-  function resumenPedidoRail(items, costoEnvioUsd) {
+  function resumenPedidoRail(items, costoEnvioUsd, entregas) {
     var sub = subtotalUsd(items);
     var total = sub + (costoEnvioUsd || 0);
     return '<div class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 sticky top-4">' +
@@ -65,7 +60,7 @@
       '<div class="flex justify-between"><dt class="text-on-surface-variant">Productos (' +
         items.reduce(function (t, i) { return t + i.cant; }, 0) + ')</dt><dd>' + esc(RYM.fmtPrecio(sub)) + '</dd></div>' +
       '<div class="flex justify-between"><dt class="text-on-surface-variant">Envío' +
-        (costoEnvioUsd != null && sellersDe(items) > 1 ? ' (' + sellersDe(items) + ' paquetes)' : '') + '</dt><dd data-envio>' +
+        (costoEnvioUsd != null && entregas > 1 ? ' (' + entregas + ' entregas)' : '') + '</dt><dd data-envio>' +
         (costoEnvioUsd != null ? esc(RYM.fmtPrecio(costoEnvioUsd)) : 'por calcular') + '</dd></div>' +
       '<div class="flex justify-between border-t border-outline-variant pt-2 mt-2 font-bold text-body-md">' +
         '<dt>Total</dt><dd class="text-right"><span data-total-bs>' + esc(RYM.fmtUsd(total)) + '</span></dd></div>' +
@@ -102,7 +97,12 @@
         '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' +
         href('app/tienda/resultados.html') + '">' + ic('search', 'text-[18px]') + 'Explorar el catálogo</a>');
     }
+    var fuera = items.filter(function (i) { return noLlega(RYM.producto(i.sku)); });
     return tituloSeccion('Tu carrito') + lineasNoDisponibles() +
+      (fuera.length ? '<div data-carrito-no-llega class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-error bg-error-container/40 px-4 py-3 mb-4 font-body-sm text-body-sm text-on-error-container">' +
+        ic('block', 'text-[18px]') + '<span class="flex-1 min-w-[12rem]"><strong>' + (fuera.length === 1 ? 'Un producto no llega' : fuera.length + ' productos no llegan') + ' a ' +
+        esc(RYM.ubicacion.municipio().nombre) + '.</strong> Quítalos del carrito o elige otra ubicación para pagar.</span>' +
+        '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar ubicación</button></div>' : '') +
       '<div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 lg:gap-6 items-start">' +
       '<div class="rounded-card border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant">' +
       items.map(function (i) {
@@ -118,8 +118,10 @@
           '<div class="min-w-0">' +
           /* (py-3 -my-3: 44 px de blanco táctil sin mover el texto) */
           '<a class="inline-block py-3 -my-3 font-body-md text-body-md text-on-surface hover:text-secondary leading-snug break-words" href="' + href('app/tienda/producto.html?sku=' + p.sku) + '">' + esc(p.nombre) + '</a>' +
-          '<p class="font-body-sm text-body-sm ' + (disponible >= i.cant + 1 ? 'text-tertiary' : 'text-warning') + ' mt-0.5">' +
-            (disponible >= i.cant + 1 ? 'Disponible' : 'Quedan pocas unidades') + '</p></div>' +
+          (noLlega(p) ? '<p data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error mt-0.5">' + ic('block', 'text-[16px] mt-0.5 shrink-0') +
+            'No llega a ' + esc(noLlega(p)) + '</p>'
+          : '<p class="font-body-sm text-body-sm ' + (disponible >= i.cant + 1 ? 'text-tertiary' : 'text-warning') + ' mt-0.5">' +
+            (disponible >= i.cant + 1 ? 'Disponible' : 'Quedan pocas unidades') + '</p>') + '</div>' +
           '<div class="sm:col-start-3 sm:row-start-1 sm:text-right">' + UI.precio(p.precioUsd * i.cant) + '</div>' +
           '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 sm:col-start-2">' +
             '<span class="inline-flex items-center rounded-btn border border-outline-variant" role="group" aria-label="Cantidad">' +
@@ -156,7 +158,9 @@
     });
     var rail = raiz.querySelector('[data-rail-accion]');
     if (rail) {
-      rail.innerHTML = btn('Continuar la compra', { estilo: 'primario', icono: 'arrow_forward', attr: 'data-checkout', clase: 'w-full' });
+      var bloqueado = RYM.carrito().some(function (i) { return noLlega(RYM.producto(i.sku)); });
+      rail.innerHTML = btn('Continuar la compra', { estilo: 'primario', icono: 'arrow_forward', attr: 'data-checkout' + (bloqueado ? ' disabled' : ''), clase: 'w-full' }) +
+        (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">Quita lo que no llega a ' + esc(RYM.ubicacion.municipio().nombre) + ' para continuar.</p>' : '');
       rail.querySelector('[data-checkout]').addEventListener('click', function () {
         if (s && s.rol === 'comprador') location.href = href('app/tienda/checkout.html');
         else location.href = href('index.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
@@ -165,7 +169,7 @@
   }
 
   /* =====================================================================
-     Checkout — modo local (el de siempre: referencia al confirmar)
+     Checkout — lo común: quién recibe en Cuba, la franja y el horario
      ===================================================================== */
   function vacioCheckout() {
     var items = RYM.carrito();
@@ -181,100 +185,246 @@
     return null;
   }
 
-  /* Lo elegido sobrevive al repintado cuando el servidor avisa de que los
-     precios cambiaron. */
-  var pendiente = { ref: '', dir: null, metodo: null };
+  function entregasCuba() {
+    var a = RYM.crec && RYM.crec.ajustesPublicos ? RYM.crec.ajustesPublicos() : null;
+    return (a && a.entregas_cuba) || {};
+  }
+  var FRANJAS_BASE = ['9:00 a 13:00', '14:00 a 18:00'];
+  function franjasDe(cot) {
+    var f = cot && cot.franjas && cot.franjas.length ? cot.franjas : entregasCuba().franjas;
+    return f && f.length ? f : FRANJAS_BASE;
+  }
+  function textoHorario() {
+    var e = entregasCuba();
+    return 'Entregamos de ' + (e.hora_inicio != null ? e.hora_inicio : 8) + ':00 a ' + (e.hora_fin != null ? e.hora_fin : 20) +
+      ':00 (hora de Cuba). Los plazos cuentan desde que confirmamos tu pago.';
+  }
+  function avisoEntrega(temporada) {
+    return '<p data-chk-horario class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant mb-3">' +
+      ic('schedule', 'text-[18px] shrink-0 mt-0.5') + '<span>' + esc(textoHorario()) + '</span></p>' +
+      (temporada ? '<p data-aviso-temporada role="status" class="flex items-start gap-1.5 rounded-btn bg-warning-container text-on-warning-container px-3 py-2 mb-3 font-body-sm text-body-sm">' +
+        ic('campaign', 'text-[18px] shrink-0 mt-0.5') + '<span>' + esc(temporada) + '</span></p>' : '');
+  }
+  function htmlFranjas(franjas, elegida) {
+    return '<fieldset data-chk-franjas class="mb-4"><legend class="' + ETIQUETA + '">¿En qué franja prefieres recibir?</legend>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + franjas.map(function (f) {
+        return '<label class="' + OPCION.replace(' mb-2', '').replace('items-start', 'items-center') + ' min-h-[48px]">' +
+          '<input type="radio" name="franja" value="' + esc(f) + '"' + (f === elegida ? ' checked' : '') + ' class="text-secondary focus:ring-secondary/40"/>' +
+          '<span class="font-body-sm text-body-sm font-bold text-on-surface rym-num">' + esc(f) + '</span></label>';
+      }).join('') + '</div><p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">El repartidor llama al móvil de quien recibe antes de llegar.</p></fieldset>';
+  }
+
+  /* La dirección elegida: la marcada si sigue en la libreta y está completa
+     (con provincia y municipio de Cuba); si no, la predeterminada o la primera
+     completa. Las incompletas se ofrecen para completarlas. */
+  function completa(d) { return !!RYM.direcciones.campos(d).municipioId; }
+  function dirElegida(dirs, actual) {
+    var ok = dirs.filter(completa);
+    if (actual && ok.some(function (d) { return d.id === actual; })) return actual;
+    var pre = ok.find(function (d) { return d.predeterminada; }) || ok[0];
+    return pre ? pre.id : null;
+  }
+  function tarjetasDestinatario(dirs, elegida) {
+    var D = RYM.direcciones;
+    return dirs.map(function (d) {
+      var c = D.campos(d);
+      var cuerpo = '<span class="min-w-0 flex-1"><span class="flex flex-wrap items-baseline gap-x-2">' +
+          '<span data-destinatario-nombre class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(c.destinatario || c.nombre) + '</span>' +
+          (c.destinatario && c.nombre ? '<span class="font-body-sm text-body-sm text-on-surface-variant">' + esc(c.nombre) + '</span>' : '') + '</span>' +
+        '<span class="block font-body-sm text-body-sm text-on-surface-variant break-words">' + esc(D.resumen(d) || d.linea || '') + '</span>' +
+        (c.telefono ? '<span class="block font-body-sm text-body-sm text-on-surface-variant rym-num">' + esc(D.legible(c.telefono)) + '</span>' : '') +
+        (c.autNombre ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">También puede recibir: ' + esc(c.autNombre) + '</span>' : '');
+      if (!c.municipioId) {
+        return '<div data-dir-incompleta="' + esc(d.id) + '" class="flex flex-wrap items-start gap-2 p-3 rounded-btn border border-dashed border-outline-variant mb-2">' +
+          ic('error', 'text-[18px] mt-0.5 text-error shrink-0') + cuerpo +
+          '<span class="block mt-1 font-body-sm text-body-sm text-error">Le faltan la provincia y el municipio en Cuba.</span></span>' +
+          btn('Completar', { attr: 'data-completar-dir="' + esc(d.id) + '"', clase: 'shrink-0 min-h-[44px]' }) + '</div>';
+      }
+      return '<label class="' + OPCION + '"><input type="radio" name="dir" value="' + esc(d.id) + '"' + (elegida === d.id ? ' checked' : '') +
+        ' class="mt-1 text-secondary focus:ring-secondary/40"/>' + cuerpo + '</span></label>';
+    }).join('') +
+    (dirs.length ? '' : '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Todavía no tienes a quién enviarle: agrega a la persona que recibe en Cuba.</p>') +
+    btn('Agregar destinatario', { icono: 'person_add', attr: 'data-chk-nuevo-dest', clase: 'min-h-[44px]' });
+  }
+  function enlazarDestinatarios(raiz, dirs, alElegir) {
+    var n = raiz.querySelector('[data-chk-nuevo-dest]');
+    if (n) n.addEventListener('click', function () { RYM.direcciones.abrir(null, alElegir); });
+    raiz.querySelectorAll('[data-completar-dir]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var d = dirs.find(function (x) { return String(x.id) === b.getAttribute('data-completar-dir'); });
+        if (d) RYM.direcciones.abrir(d, alElegir);
+      });
+    });
+  }
+
+  function fechaCorta(v) { return v ? (RYM.log ? RYM.log.fecha(v) : String(v).slice(0, 10)) : ''; }
+  function plazoTexto(e) {
+    if (!e || e.dias_min == null) return '';
+    var d = e.dias_min === e.dias_max ? String(e.dias_min) : e.dias_min + '–' + e.dias_max;
+    return 'Llega en ' + d + ' día' + (String(d) === '1' ? '' : 's') +
+      (e.fecha_min && e.fecha_max ? ' (entre el ' + fechaCorta(e.fecha_min) + ' y el ' + fechaCorta(e.fecha_max) + ')' : '');
+  }
+  var TIPO_NOMBRE = { regular: 'Envío regular', pesado: 'Envío pesado', refrigerado: 'Envío refrigerado', express: 'Envío Express' };
+  function nombreTipo(t) { return TIPO_NOMBRE[t] || 'Envío'; }
+  /* Una entrega (un comercio y un tipo de envío): plazo, costo, y la nota
+     discreta cuando la tarifa es de ejemplo. */
+  function htmlGrupo(x, extra) {
+    var e = x.envio || {};
+    var cant = x.items.reduce(function (t, i) { return t + (i.cant || 0); }, 0);
+    var costo = e.gratis || (e.costo_usd != null && P().n(e.costo_usd) === 0) ? '<span class="text-tertiary">Gratis</span>'
+      : e.costo_usd != null ? esc(P().usd(e.costo_usd)) : '';
+    var notas = [];
+    if (e.gratis_desde_usd && !e.gratis) notas.push('Gratis desde ' + P().usd(e.gratis_desde_usd) + ' de este comercio');
+    if (e.tarifa_ejemplo) notas.push('Tarifa de ejemplo');
+    return '<div data-chk-grupo="' + esc(x.grupo) + '" class="rounded-btn border border-outline-variant p-3 mb-3 last:mb-0">' +
+      '<div class="flex flex-wrap items-baseline justify-between gap-x-3"><p class="font-body-sm text-body-sm font-bold text-on-surface">' +
+        esc(x.nombre) + ' <span class="font-normal text-on-surface-variant">· ' + esc(TIPO_NOMBRE[x.tipo_envio] ? nombreTipo(x.tipo_envio) : x.tipo_envio_nombre || 'Envío') + '</span></p>' +
+        '<p data-grupo-costo class="font-body-sm text-body-sm font-bold rym-num">' + costo + '</p></div>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant">' + cant + ' producto' + (cant === 1 ? '' : 's') +
+        (plazoTexto(e) ? ' · <span data-grupo-plazo>' + esc(plazoTexto(e)) + '</span>' : '') + '</p>' +
+      (notas.length ? '<p class="font-body-sm text-body-sm text-on-surface-variant opacity-80">' + esc(notas.join(' · ')) + '</p>' : '') +
+      (extra || '') + '</div>';
+  }
+  /* Express: la fecha la elige quien compra (desde la primera posible y hasta
+     los días del ajuste, sin domingos). */
+  function isoDia(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function htmlFecha(x, valor) {
+    var hoy = new Date();
+    var min = (x.envio && x.envio.fecha_min) || isoDia(new Date(hoy.getTime() + 86400000));
+    var max = isoDia(new Date(hoy.getTime() + (entregasCuba().fecha_elegida_dias || 14) * 86400000));
+    return '<div class="mt-2"><label class="' + ETIQUETA + '" for="chk-fecha">Fecha de entrega (Express)</label>' +
+      '<input id="chk-fecha" type="date" name="fecha-entrega" min="' + esc(String(min).slice(0, 10)) + '" max="' + max + '" value="' + esc(valor || '') + '" class="' + CAMPO.replace('w-full', 'w-full max-w-[14rem]') + '"/>' +
+      '<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Opcional. Sin domingos ni feriados; si no eliges, llega en el plazo de arriba.</p>' +
+      '<p data-err-fecha class="hidden mt-1 font-body-sm text-body-sm text-error"></p></div>';
+  }
+  function domingo(iso) { var d = new Date(iso + 'T12:00:00'); return !isNaN(d) && d.getDay() === 0; }
+
+  /* =====================================================================
+     Checkout — modo local (tarifas de ejemplo y referencia al confirmar)
+     ===================================================================== */
+  /* Lo elegido sobrevive al repintado. */
+  var pendiente = { ref: '', dir: null, metodo: null, franja: null };
+
+  function gruposLocales(items, dirId, email) {
+    var d = (RYM.estado.direcciones[email] || []).find(function (x) { return x.id === dirId; });
+    var m = d ? CU().municipio(RYM.direcciones.campos(d).municipioId) : null;
+    var cob = m && RYM.ubicacion ? RYM.ubicacion.emulada(m) : null;
+    var g = {}, orden = [];
+    items.forEach(function (i) {
+      var p = RYM.producto(i.sku);
+      var tipo = RYM.ubicacion ? RYM.ubicacion.tipo(p) : 'regular';
+      var k = p.sellerId + ':' + tipo;
+      if (!g[k]) { g[k] = { grupo: k, seller_id: p.sellerId, nombre: RYM.seller(p.sellerId).nombre, tipo_envio: tipo, items: [], sub: 0 }; orden.push(k); }
+      g[k].items.push(i);
+      g[k].sub += p.precioUsd * i.cant;
+    });
+    return orden.sort().map(function (k) {
+      var x = g[k];
+      var z = cob && cob.zonas[x.tipo_envio];
+      x.llega = !!z && cob.llega.some(function (l) { return l.seller_id === x.seller_id && l.tipo === x.tipo_envio; });
+      x.municipio = m ? m.nombre : '';
+      if (z) {
+        var gratis = z.gratis_desde_usd != null && x.sub >= z.gratis_desde_usd;
+        x.envio = { dias_min: z.dias_min, dias_max: z.dias_max, gratis_desde_usd: z.gratis_desde_usd, tarifa_ejemplo: true,
+          gratis: gratis, costo_usd: gratis ? 0 : z.tarifa_usd };
+      }
+      return x;
+    });
+  }
+  function CU() { return RYM.cuba; }
 
   function vCheckoutLocal(q, s) {
     var vacio = vacioCheckout();
     if (vacio) return vacio;
     var items = RYM.carrito();
     var dirs = RYM.estado.direcciones[s.email] || [];
-    var dirElegida = pendiente.dir && (pendiente.dir === '__agencia__' || dirs.some(function (d) { return d.id === pendiente.dir; }))
-      ? pendiente.dir : (dirs.length ? (dirs.find(function (d) { return d.predeterminada; }) || dirs[0]).id : '__agencia__');
-    var envioInicial = (dirElegida === '__agencia__' ? COSTO_ENVIO.agencia : COSTO_ENVIO.domicilio) * sellersDe(items);
+    pendiente.dir = dirElegida(dirs, pendiente.dir);
+    var franjas = franjasDe(null);
+    if (franjas.indexOf(pendiente.franja) < 0) pendiente.franja = franjas[0];
+    var grupos = pendiente.dir ? gruposLocales(items, pendiente.dir, s.email) : [];
+    var fuera = grupos.filter(function (x) { return !x.llega; });
+    var envio = grupos.reduce(function (t, x) { return t + (x.envio ? x.envio.costo_usd : 0); }, 0);
+    var metodo = pendiente.metodo === 'Transferencia' ? 'Transferencia' : 'Zelle';
     return tituloSeccion('Finalizar compra') +
     '<div class="grid lg:grid-cols-[1fr_340px] gap-6 items-start"><form data-checkout data-subtotal="' + subtotalUsd(items) +
-      '" data-paquetes="' + sellersDe(items) + '" class="space-y-4">' +
-      paso(1, 'Entrega',
-        (dirs.length ? dirs.map(function (d) {
-          return '<label class="' + OPCION + '">' +
-            '<input type="radio" name="dir" value="' + esc(d.id) + '"' + (dirElegida === d.id ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-            '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(d.nombre) + '</span>' +
-            '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(d.linea) + ', ' + esc(d.municipio) + ' · ' + esc(d.telefono) + '</span></span></label>';
-        }).join('') : '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">No tienes direcciones guardadas: agrega una en <a class="text-secondary hover:underline" href="' + href('app/tienda/direcciones.html') + '">Direcciones</a> o usa retiro en agencia.</p>') +
-        '<label class="' + OPCION.replace(' mb-2', '') + '">' +
-          '<input type="radio" name="dir" value="__agencia__"' + (dirElegida === '__agencia__' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-          '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Retiro en agencia</span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Agencia MRW La Candelaria, Caracas · costo reducido</span></span></label>') +
-      paso(2, 'Pago',
+      '" data-envio-total="' + envio + '" data-bloqueado="' + (!pendiente.dir || fuera.length ? '1' : '') + '" class="space-y-4 min-w-0" novalidate>' +
+      paso(1, '¿Quién recibe en Cuba?', '<div data-chk-destinatarios>' + tarjetasDestinatario(dirs, pendiente.dir) + '</div>') +
+      paso(2, 'Entrega',
+        avisoEntrega('') + htmlFranjas(franjas, pendiente.franja) +
+        (!pendiente.dir ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Elige o agrega a quién le llega para calcular la entrega.</p>'
+          : grupos.map(function (x) {
+            return x.llega ? htmlGrupo(x)
+              : '<div data-chk-no-llega="' + esc(x.grupo) + '" class="flex items-start gap-1.5 rounded-btn bg-error-container text-on-error-container px-3 py-2 mb-3 font-body-sm text-body-sm">' +
+                ic('block', 'text-[18px] shrink-0 mt-0.5') + '<span>' + esc(x.nombre) + ' no llega a ' + esc(x.municipio) + ' con ' + esc(nombreTipo(x.tipo_envio).toLowerCase()) +
+                '. Quita esos productos del carrito o elige otra dirección.</span></div>';
+          }).join(''))) +
+      paso(3, 'Pago',
         '<p class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2 mb-3">' +
         ic('science', 'text-[16px]') + 'Modo demo: no se pide ningún dato bancario y no se mueve dinero real.</p>' +
         '<label class="' + OPCION + '">' +
-          '<input type="radio" name="metodo" value="Pago Móvil"' + (pendiente.metodo !== 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-          '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Pago Móvil</span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga a la cuenta de la demo y registra la referencia</span></span></label>' +
+          '<input type="radio" name="metodo" value="Zelle"' + (metodo === 'Zelle' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
+          '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Zelle</span>' +
+          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga a la cuenta de la demo y registra el código de confirmación</span></span></label>' +
         '<label class="' + OPCION.replace(' mb-2', ' mb-3') + '">' +
-          '<input type="radio" name="metodo" value="Transferencia"' + (pendiente.metodo === 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
+          '<input type="radio" name="metodo" value="Transferencia"' + (metodo === 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Transferencia bancaria</span>' +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant">Cuenta demo del marketplace · registra la referencia</span></span></label>' +
         '<label class="' + ETIQUETA + '" for="chk-ref">Número de referencia</label>' +
-        '<input id="chk-ref" name="ref" value="' + esc(pendiente.ref) + '" placeholder="Ej.: PM-123456" class="w-full max-w-xs h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-data-mono text-data-mono focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none"/>' +
+        '<input id="chk-ref" name="ref" value="' + esc(pendiente.ref) + '" placeholder="Ej.: ZL-123456" class="w-full max-w-xs h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-data-mono text-data-mono focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none"/>' +
         '<p data-err-ref class="hidden mt-1 font-body-sm text-body-sm text-error"></p>') +
-      paso(3, 'Revisar y confirmar',
+      paso(4, 'Revisar y confirmar',
         items.map(function (i) {
           var p = RYM.producto(i.sku);
           return '<div class="flex items-center gap-3 py-2 border-b border-outline-variant last:border-0">' +
             UI.imgProducto(p, 'w-12 h-12 object-cover') +
-            '<span class="flex-1 font-body-sm text-body-sm">' + esc(p.nombre) + ' × ' + i.cant +
+            '<span class="flex-1 min-w-0 font-body-sm text-body-sm break-words">' + esc(p.nombre) + ' × ' + i.cant +
             '<span class="block text-on-surface-variant">Vendido por ' + esc(RYM.seller(p.sellerId).nombre) + '</span></span>' +
             '<span class="font-body-sm text-body-sm font-bold">' + esc(RYM.fmtPrecio(p.precioUsd * i.cant)) + '</span></div>';
         }).join('') +
         '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Al confirmar aceptas los términos de la beta. Los precios están en dólares (USD).</p>') +
-    '</form><div>' + resumenPedidoRail(items, envioInicial) + '</div></div>';
+    '</form><div>' + resumenPedidoRail(items, pendiente.dir ? envio : null, grupos.length) + '</div></div>';
   }
 
-  function despuesCheckoutLocal(raiz) {
+  function despuesCheckoutLocal(raiz, q, s) {
     var rail = raiz.querySelector('[data-rail-accion]');
     if (!rail) return;
     var form = raiz.querySelector('[data-checkout]');
+    var dirs = RYM.estado.direcciones[s.email] || [];
     var subtotal = parseFloat(form.getAttribute('data-subtotal'));
-    var paquetes = parseInt(form.getAttribute('data-paquetes'), 10) || 1;
-    form.querySelectorAll('[name=dir]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        var envio = (r.value === '__agencia__' ? COSTO_ENVIO.agencia : COSTO_ENVIO.domicilio) * paquetes;
-        raiz.querySelector('[data-envio]').textContent = RYM.fmtUsd(envio);
-        raiz.querySelector('[data-total-bs]').textContent = RYM.fmtUsd(subtotal + envio);
-      });
+    function repintar() { RYM._avisar('propio'); }
+    enlazarDestinatarios(raiz, dirs, function (id) { if (id) pendiente.dir = id; repintar(); });
+    form.addEventListener('change', function (ev) {
+      var el = ev.target;
+      if (el.name === 'dir') { pendiente.dir = el.value; repintar(); }
+      else if (el.name === 'franja') pendiente.franja = el.value;
+      else if (el.name === 'metodo') pendiente.metodo = el.value;
     });
-    rail.innerHTML = btn('Confirmar pedido y registrar pago', { estilo: 'primario', icono: 'lock', attr: 'data-confirmar', clase: 'w-full' });
+    form.addEventListener('input', function (ev) { if (ev.target.name === 'ref') pendiente.ref = ev.target.value; });
+    form.addEventListener('submit', function (ev) { ev.preventDefault(); });
+    var bloqueado = !!form.getAttribute('data-bloqueado');
+    rail.innerHTML = btn('Confirmar pedido y registrar pago', { estilo: 'primario', icono: 'lock', attr: 'data-confirmar' + (bloqueado ? ' disabled' : ''), clase: 'w-full min-h-[44px] disabled:opacity-50' }) +
+      (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">' + (pendiente.dir ? 'Algún producto no llega a esa dirección.' : 'Elige a quién le llega.') + '</p>' : '');
     rail.querySelector('[data-confirmar]').addEventListener('click', function () {
-      var f = raiz.querySelector('[data-checkout]');
-      var ref = f.querySelector('[name=ref]').value.trim();
-      var err = f.querySelector('[data-err-ref]');
+      var ref = form.querySelector('[name=ref]').value.trim();
+      var err = form.querySelector('[data-err-ref]');
       var malRef = RYM.errorReferencia(ref);
       if (malRef) {
         err.textContent = malRef;
         err.classList.remove('hidden');
-        f.querySelector('[name=ref]').focus();
+        form.querySelector('[name=ref]').focus();
         return;
       }
       err.classList.add('hidden');
-      var dir = f.querySelector('[name=dir]:checked');
-      var esAgencia = !dir || dir.value === '__agencia__';
-      var datos = {
-        tipo: esAgencia ? 'agencia' : 'domicilio',
-        direccionId: esAgencia ? null : dir.value,
-        metodo: f.querySelector('[name=metodo]:checked').value,
-        ref: ref,
-        totalUsd: subtotal
-      };
+      var grupos = gruposLocales(RYM.carrito(), pendiente.dir, s.email);
+      var envios = {};
+      grupos.forEach(function (x) { envios[x.seller_id] = (envios[x.seller_id] || 0) + (x.envio ? x.envio.costo_usd : 0); });
+      var datos = { tipo: 'domicilio', direccionId: pendiente.dir, metodo: form.querySelector('[name=metodo]:checked').value,
+        ref: ref, franja: pendiente.franja, envios: envios, totalUsd: subtotal };
       UI.accion(this, function () { return RYM.crearPedido(datos); }, function (ids) {
-        pendiente = { ref: '', dir: null, metodo: null };
+        pendiente = { ref: '', dir: null, metodo: null, franja: null };
         location.href = href('app/tienda/confirmacion.html?ids=' + ids.join(','));
       }, 'No se pudo crear el pedido', function (e) {
         if (/precios de tu carrito cambiaron/.test(UI.mensajeError(e))) {
-          pendiente = { ref: ref, dir: dir ? dir.value : null, metodo: datos.metodo };
           RYM.refrescar().catch(function (e2) {
             UI.toast('No se pudieron traer los precios vigentes', UI.mensajeError(e2), 'error');
           });
@@ -284,23 +434,21 @@
   }
 
   /* =====================================================================
-     Checkout — con el servidor (un pago, varios sellers)
+     Checkout — con el servidor (un pago; una entrega por comercio y tipo)
      ===================================================================== */
   /* Lo elegido vive aquí (sobrevive a los repintados); la cotización del
      servidor también, con la clave de lo que se cotizó. */
   var chk = null;
   function estadoChk() {
     if (!chk) {
-      chk = { dir: null, metodo: null, envios: {}, cupon: '', borradorCupon: '', usarCredito: false, doc: '', razon: '', agCiudad: '', agEstado: '',
+      chk = { dir: null, metodo: null, envios: {}, franja: null, fecha: '', cupon: '', borradorCupon: '', usarCredito: false, doc: '', razon: '',
         cot: null, clave: null, error: null, enCurso: null, turno: 0, foco: null };
     }
     return chk;
   }
   function datosCot() {
     var c = estadoChk();
-    var agencia = c.dir === '__agencia__';
-    return { entrega: agencia ? 'agencia' : 'domicilio', direccion_id: agencia ? null : c.dir, metodo: c.metodo || 'pago_movil',
-      agencia: agencia && (c.agCiudad || c.agEstado) ? { ciudad: c.agCiudad || null, estado: c.agEstado || null } : null,
+    return { entrega: 'domicilio', direccion_id: c.dir, metodo: c.metodo, franja: c.franja || null, fecha_entrega: c.fecha || null,
       envios: c.envios, cupon: c.cupon || null, usar_credito: !!c.usarCredito };
   }
   function claveCot() {
@@ -310,6 +458,7 @@
 
   function cotizar() {
     var c = estadoChk();
+    if (!c.dir || !c.metodo) return;
     var clave = claveCot();
     if (c.enCurso === clave) return;
     c.enCurso = clave;
@@ -322,6 +471,7 @@
     RYM.api('rym_checkout_cotizar', { p_datos: datosCot() }).then(function (r) {
       if (turno !== c.turno) return;
       c.cot = r; c.clave = clave; c.error = null;
+      if (r && r.franja && !c.franja) c.franja = r.franja;
     }, function (e) {
       if (turno !== c.turno) return;
       c.cot = null; c.clave = clave; c.error = UI.mensajeError(e);
@@ -336,69 +486,57 @@
     });
   }
 
+  /* Los métodos en bolívares no son de Rico y Más (se paga desde fuera, en
+     dólares o USDT): no se ofrecen aunque sigan en la lista del servidor. */
+  function ofrecible(x) { return x.moneda !== 'VES'; }
   function metodosActivos() {
     var m = P().metodos();
-    return m.listo ? m.dato.filter(function (x) { return x.activo; }) : null;
+    return m.listo ? m.dato.filter(function (x) { return x.activo && ofrecible(x); }) : null;
   }
 
-  /* «3 %», «16 %», «$349,69»: sin partirse a la mitad */
+  /* «3 %», «$349,69»: sin partirse a la mitad */
   function unido(t) { return '<span class="rym-num">' + esc(t) + '</span>'; }
 
   function htmlDestino(cot) {
     if (!cot || !cot.destino) return '';
     var d = cot.destino;
+    var tel = d.telefono_destinatario ? RYM.direcciones.legible(d.telefono_destinatario) : '';
     return '<p data-chk-destino class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('person', 'text-[16px] mt-0.5 shrink-0') +
-      '<span class="min-w-0">' + (d.tipo === 'agencia' ? 'Retira' : 'Recibe') + ': <strong class="text-on-surface">' + esc(d.destinatario || '') + '</strong>' +
-      (d.cedula ? ' · C.I. ' + unido(d.cedula) : '') + (d.telefono_destinatario ? ' · Tel. ' + unido(d.telefono_destinatario) : '') +
-      (d.tipo === 'agencia' ? (d.ciudad ? ' · en ' + esc(d.ciudad) + (d.estado ? ' (' + esc(d.estado) + ')' : '') : '') + ' · lleva tu documento de identidad.' : '') +
-      ' <a class="text-secondary font-semibold hover:underline" href="' + href('app/tienda/direcciones.html') + '">Cambiar en Direcciones</a></span></p>';
+      '<span class="min-w-0">Recibe: <strong class="text-on-surface">' + esc(d.destinatario || '') + '</strong>' + (tel ? ' · ' + unido(tel) : '') +
+      (d.municipio ? ' · en ' + esc(d.municipio) + (d.provincia ? ', ' + esc(d.provincia) : '') : '') +
+      (d.autorizado_nombre ? ' · también puede recibir ' + esc(d.autorizado_nombre) : '') + '</span></p>';
   }
 
-  /* Las opciones de envío de cada comercio: a la vista la elegida y la más
-     barata; las demás, plegadas en «Ver N opciones más» (un comercio con
-     seis couriers ya no llena dos pantallas). */
+  /* Cada entrega: un comercio y un tipo de envío (con su plazo y su costo).
+     Si un comercio ofrece más de una opción, se elige ahí mismo. */
   function htmlEnvios(c, cot) {
-    if (!cot) return c.error ? P().fallo(c.error) : P().cargando('Calculando las opciones de envío…');
-    c.enviosAbiertos = c.enviosAbiertos || {};
+    if (!c.dir) return '<p class="font-body-sm text-body-sm text-on-surface-variant">Elige o agrega a quién le llega para calcular la entrega.</p>';
+    if (!cot) return c.error ? P().fallo(c.error) : P().cargando('Calculando la entrega…');
     return cot.sellers.map(function (sv) {
-      function opcion(o) {
-        var elegida = sv.envio && sv.envio.clave === o.clave;
-        return '<label class="' + OPCION + '">' +
-          '<input type="radio" name="envio-' + esc(sv.seller_id) + '" data-envio-seller="' + esc(sv.seller_id) + '" value="' + esc(o.clave) + '"' +
-            (elegida ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-          /* el precio en la línea del courier y la descripción a todo el ancho debajo
-             (antes el precio era una columna y la descripción quedaba en 160 px) */
-          '<span class="flex-1 min-w-0"><span class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(o.courier || 'Courier') + '</span>' +
-            '<span class="font-body-sm text-body-sm font-bold rym-num">' + esc(P().usd(o.costo_usd)) + '</span></span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(o.descripcion || '') +
-            (o.dias_min ? ' · ' + unido(o.dias_min + '–' + o.dias_max) + ' días hábiles' : '') + '</span></span></label>';
-      }
       var ops = sv.opciones || [];
-      var visibles = ops;
-      var resto = [];
-      if (ops.length > 3) {
-        var barata = ops.reduce(function (m, o) { return P().n(o.costo_usd) < P().n(m.costo_usd) ? o : m; }, ops[0]);
-        var elegida = ops.filter(function (o) { return sv.envio && sv.envio.clave === o.clave; })[0] || ops[0];
-        visibles = ops.filter(function (o) { return o === elegida || o === barata; });
-        resto = ops.filter(function (o) { return visibles.indexOf(o) < 0; });
+      var extra = '';
+      if (ops.length > 1) {
+        extra = '<div class="mt-2">' + ops.map(function (o) {
+          var elegida = sv.envio && sv.envio.clave === o.clave;
+          return '<label class="' + OPCION + '">' +
+            '<input type="radio" name="envio-' + esc(sv.grupo) + '" data-envio-grupo="' + esc(sv.grupo) + '" value="' + esc(o.clave) + '"' +
+              (elegida ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
+            '<span class="flex-1 min-w-0"><span class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(o.descripcion || o.zona || 'Entrega a domicilio') + '</span>' +
+              '<span class="font-body-sm text-body-sm font-bold rym-num">' + (o.gratis ? 'Gratis' : esc(P().usd(o.costo_usd))) + '</span></span>' +
+            '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(plazoTexto(o)) + '</span></span></label>';
+        }).join('') + '</div>';
       }
-      return '<div class="mb-3 last:mb-0"><p class="font-body-sm text-body-sm font-bold text-on-surface mb-1">' + esc(sv.nombre) +
-        ' <span class="font-normal text-on-surface-variant">· ' + sv.items.length + ' producto' + (sv.items.length === 1 ? '' : 's') + '</span></p>' +
-        visibles.map(opcion).join('') +
-        (resto.length ? '<details data-mas-envios="' + esc(sv.seller_id) + '"' + (c.enviosAbiertos[sv.seller_id] ? ' open' : '') + ' class="group">' +
-          '<summary class="inline-flex items-center gap-1 min-h-[40px] cursor-pointer list-none [&::-webkit-details-marker]:hidden font-label-md text-label-md text-secondary">' +
-            '<span class="group-open:hidden">Ver ' + resto.length + ' opci' + (resto.length === 1 ? 'ón' : 'ones') + ' más</span><span class="hidden group-open:inline">Ver menos opciones</span>' +
-            ic('expand_more', 'text-[18px] transition group-open:rotate-180') + '</summary>' +
-          '<div class="mt-2">' + resto.map(opcion).join('') + '</div></details>' : '') + '</div>';
+      if (sv.tipo_envio === 'express') extra += htmlFecha(sv, c.fecha);
+      return htmlGrupo(sv, extra);
     }).join('');
   }
 
   function htmlMetodos(c) {
     var m = P().metodos();
     if (!m.listo) return m.error ? P().fallo(m.error, 'metodos') : P().cargando('Cargando los métodos de pago…');
-    return m.dato.map(function (x) {
+    return m.dato.filter(ofrecible).map(function (x) {
       var moneda = x.moneda === 'USDT' ? 'en USDT' : 'en dólares';
-      /* el recargo por pagar en divisas, solo si hay uno vigente (hoy es 0 %) */
+      /* el recargo del método, solo si hay uno vigente */
       var recargo = x.igtf && c.cot && P().n(c.cot.igtf_pct) > 0 ? P().pct(c.cot.igtf_pct) : '';
       if (!x.activo) {
         return '<div class="flex items-start gap-2 p-3 rounded-btn border border-dashed border-outline-variant mb-2 opacity-70">' + ic('block', 'text-[18px] mt-0.5') +
@@ -409,13 +547,13 @@
         '<input type="radio" name="metodo" value="' + esc(x.id) + '"' + (c.metodo === x.id ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
         '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(x.nombre) + '</span>' +
         '<span class="block font-body-sm text-body-sm text-on-surface-variant">Pagas ' + moneda +
-          (recargo ? ' · se suma el IGTF (' + unido(recargo) + ')' : '') + '. Después de confirmar te mostramos el monto exacto y a quién pagar.</span></span></label>';
+          (recargo ? ' · se suma un recargo del ' + unido(recargo) : '') + '. Después de confirmar te mostramos el monto exacto y a quién pagar.</span></span></label>';
     }).join('');
   }
 
   function htmlCredito(c, cot) {
     if (!cot || !(P().n(cot.credito_disponible) > 0)) return '';
-    return '<label class="flex items-start gap-2 mt-1 font-body-sm text-body-sm cursor-pointer">' +
+    return '<label class="flex items-start gap-2 mt-1 font-body-sm text-body-sm cursor-pointer min-h-[44px]">' +
       '<input type="checkbox" name="usar-credito"' + (c.usarCredito ? ' checked' : '') + ' class="mt-0.5 rounded text-secondary focus:ring-secondary/40"/>' +
       '<span>Usar mi crédito en Rico y Más (disponible: <strong>' + esc(P().usd(cot.credito_disponible)) + '</strong>)</span></label>';
   }
@@ -424,13 +562,13 @@
     var cant = items.reduce(function (t, i) { return t + i.cant; }, 0);
     if (!cot) {
       return c.error ? '<p class="font-body-sm text-body-sm text-error mb-2">' + esc(c.error) + '</p>' + btn('Reintentar', { icono: 'refresh', attr: 'data-recotizar' })
-        : '<p class="font-body-sm text-body-sm text-on-surface-variant">Calculando el total…</p>';
+        : '<p class="font-body-sm text-body-sm text-on-surface-variant">' + (c.dir ? 'Calculando el total…' : 'Elige a quién le llega para ver el total.') + '</p>';
     }
     var f = P().filaMonto;
     var lineas = f('Productos (' + cant + ')', esc(P().usd(cot.subtotal_usd)));
     if (P().n(cot.descuento_usd) > 0) lineas += f('Descuentos', '−' + esc(P().usd(cot.descuento_usd)));
-    lineas += f('Envío' + (cot.sellers.length > 1 ? ' (' + cot.sellers.length + ' paquetes)' : ''), esc(P().usd(cot.envio_usd)));
-    if (P().n(cot.igtf_usd) > 0) lineas += f('IGTF ' + unido(P().pct(cot.igtf_pct)) + ' (pago en divisas)', esc(P().usd(cot.igtf_usd)));
+    lineas += f('Envío' + (cot.sellers.length > 1 ? ' (' + cot.sellers.length + ' entregas)' : ''), esc(P().usd(cot.envio_usd)));
+    if (P().n(cot.igtf_usd) > 0) lineas += f('Recargo del método de pago (' + unido(P().pct(cot.igtf_pct)) + ')', esc(P().usd(cot.igtf_usd)));
     if (P().n(cot.credito_usd) > 0) lineas += f('Crédito en Rico y Más', '−' + esc(P().usd(cot.credito_usd)));
     var aPagar = P().monto(cot.total_usd, cot.moneda === 'USDT' ? 'USDT' : 'USD');
     return '<dl class="space-y-1.5 font-body-sm text-body-sm">' + lineas +
@@ -438,9 +576,7 @@
         '<dd class="text-right"><span data-total-bs class="rym-num">' + esc(P().usd(cot.total_usd)) + '</span></dd></div></dl>' +
       (P().n(cot.total_usd) > 0 && cot.metodo ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface"><strong>A pagar: ' + unido(aPagar) + '</strong> por ' + esc(cot.metodo.nombre) + '</p>' : '') +
       (P().n(cot.total_usd) === 0 ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface"><strong>Tu crédito cubre todo el pedido.</strong></p>' : '') +
-      /* el IVA, solo si hay uno vigente (hoy es 0 %) */
-      (P().n(cot.iva_usd) > 0 ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">IVA incluido en los precios (' + unido(P().pct(cot.iva_pct)) + '): ' + unido(P().usd(cot.iva_usd)) +
-        (cot.sellers.some(function (sv) { return P().n(sv.exento_usd) > 0; }) ? ' · hay productos exentos' : '') + '.</p>' : '');
+      (cot.franja ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Franja: <span class="rym-num">' + esc(cot.franja) + '</span> (hora de Cuba)</p>' : '');
   }
 
   function botonConfirmar(c, cot) {
@@ -460,46 +596,31 @@
     var items = RYM.carrito();
     var c = estadoChk();
     var dirs = RYM.estado.direcciones[s.email] || [];
-    if (!c.dir || (c.dir !== '__agencia__' && !dirs.some(function (d) { return d.id === c.dir; }))) {
-      var pre = dirs.find(function (d) { return d.predeterminada; }) || dirs[0];
-      c.dir = pre ? pre.id : '__agencia__';
-    }
+    var antes = c.dir;
+    c.dir = dirElegida(dirs, c.dir);
+    if (c.dir !== antes) c.envios = {};
     var activos = metodosActivos();
     if (activos && activos.length && !activos.some(function (x) { return x.id === c.metodo; })) c.metodo = activos[0].id;
-    if (!c.metodo) c.metodo = 'pago_movil';
     var cot = cotizacionVigente();
+    var franjas = franjasDe(cot);
+    if (c.franja && franjas.indexOf(c.franja) < 0) c.franja = null;
     var porSeller = {};
     items.forEach(function (i) { var p = RYM.producto(i.sku); (porSeller[p.sellerId] = porSeller[p.sellerId] || []).push(i); });
 
     return tituloSeccion('Finalizar compra') +
     '<div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 lg:gap-6 items-start"><form data-checkout-v2 class="space-y-4 min-w-0" novalidate>' +
-      paso(1, 'Entrega',
-        dirs.map(function (d) {
-          return '<label class="' + OPCION + '">' +
-            '<input type="radio" name="dir" value="' + esc(d.id) + '"' + (c.dir === d.id ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-            '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(d.nombre) + '</span>' +
-            '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(d.linea) + ', ' + esc(d.municipio) + ', ' + esc(d.ciudad) + '</span></span></label>';
-        }).join('') +
-        (dirs.length ? '' : '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">No tienes direcciones guardadas: agrega una en <a class="text-secondary hover:underline" href="' + href('app/tienda/direcciones.html') + '">Direcciones</a> o retira en una agencia.</p>') +
-        '<label class="' + OPCION.replace(' mb-2', '') + '">' +
-          '<input type="radio" name="dir" value="__agencia__"' + (c.dir === '__agencia__' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
-          '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Retiro en agencia del courier</span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Cada comercio despacha a la agencia que elijas abajo.</span></span></label>' +
-        (c.dir === '__agencia__' ? '<div data-chk-agencia class="grid sm:grid-cols-2 gap-3 mt-2">' +
-          campo('chk-ag-estado', 'Estado donde retiras', 'name="ag-estado" maxlength="40" value="' + esc(c.agEstado || (cot && cot.destino && cot.destino.estado) || '') + '"') +
-          campo('chk-ag-ciudad', 'Ciudad donde retiras', 'name="ag-ciudad" maxlength="80" value="' + esc(c.agCiudad || (cot && cot.destino && cot.destino.ciudad) || '') + '"',
-            cot && cot.destino && !cot.destino.ciudad ? 'Escribe la ciudad para cotizar el envío a la agencia correcta.' : 'Si no la cambias, es la de tu dirección principal.') +
-          '</div>' : '') +
-        htmlDestino(cot)) +
-      paso(2, 'Envío por comercio', '<div data-chk-envios>' + htmlEnvios(c, cot) + '</div>') +
+      paso(1, '¿Quién recibe en Cuba?', '<div data-chk-destinatarios>' + tarjetasDestinatario(dirs, c.dir) + '</div>' + htmlDestino(cot)) +
+      paso(2, 'Entrega',
+        avisoEntrega(cot && cot.aviso_temporada) + htmlFranjas(franjas, c.franja || (cot && cot.franja) || franjas[0]) +
+        '<div data-chk-envios>' + htmlEnvios(c, cot) + '</div>') +
       paso(3, 'Método de pago', '<div data-chk-metodos>' + htmlMetodos(c) + '</div><div data-chk-credito>' + htmlCredito(c, cot) + '</div>') +
       paso(4, 'Cupón y factura',
         '<label class="' + ETIQUETA + '" for="chk-cupon">Cupón de descuento</label>' +
         '<div class="flex flex-wrap gap-2"><input id="chk-cupon" name="cupon" value="' + esc(c.borradorCupon || c.cupon) + '" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: BIENVENIDA" class="' + CAMPO.replace('w-full', 'flex-1 min-w-[10rem] uppercase placeholder:normal-case') + '"/>' +
-          btn('Aplicar', { attr: 'data-aplicar-cupon' }) + (c.cupon ? btn('Quitar', { attr: 'data-quitar-cupon' }) : '') + '</div>' +
+          btn('Aplicar', { attr: 'data-aplicar-cupon', clase: 'min-h-[44px]' }) + (c.cupon ? btn('Quitar', { attr: 'data-quitar-cupon', clase: 'min-h-[44px]' }) : '') + '</div>' +
         (cot && cot.cupon && cot.cupon.mensaje ? '<p data-chk-cupon class="mt-1 font-body-sm text-body-sm text-error">' + esc(cot.cupon.mensaje) + '</p>'
           : cot && cot.cupon && cot.cupon.aplicado ? '<p data-chk-cupon class="mt-1 font-body-sm text-body-sm text-tertiary">Cupón ' + esc(cot.cupon.codigo) + ' aplicado.</p>' : '') +
-        '<details data-chk-fiscal class="mt-4 group"' + (c.doc || c.fiscalAbierto ? ' open' : '') + '><summary class="inline-flex items-center gap-1 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-body-sm text-body-sm font-semibold text-secondary">' +
+        '<details data-chk-fiscal class="mt-4 group"' + (c.doc || c.fiscalAbierto ? ' open' : '') + '><summary class="inline-flex items-center gap-1 min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden font-body-sm text-body-sm font-semibold text-secondary">' +
           'Datos para la factura (opcional)' + ic('expand_more', 'text-[18px] transition group-open:rotate-180') + '</summary>' +
           '<div class="grid sm:grid-cols-2 gap-3 mt-3">' +
             campo('chk-doc', 'Documento de identidad o identificación fiscal', 'name="doc" value="' + esc(c.doc) + '" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 01234567890"') +
@@ -517,7 +638,7 @@
                 '<span class="shrink-0 font-body-sm text-body-sm font-bold rym-num">' + esc(RYM.fmtPrecio(p.precioUsd * i.cant)) + '</span></div>';
             }).join('');
         }).join('') +
-        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Se crea un pedido por comercio y un solo pago para todos, en dólares.</p>') +
+        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Se crea un pedido por comercio y tipo de envío, y un solo pago para todos, en dólares.</p>') +
     '</form><div class="min-w-0"><div id="chk-resumen" data-chk-rail class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 lg:sticky lg:top-4 scroll-mt-4">' +
       '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">Resumen</h2>' +
       '<div data-chk-resumen>' + htmlResumen(c, cot, items) + '</div>' +
@@ -564,22 +685,33 @@
     });
   }
 
-  function despuesCheckoutRemoto(raiz) {
+  function despuesCheckoutRemoto(raiz, q, s) {
     var form = raiz.querySelector('[data-checkout-v2]');
     if (!form) return;
     var c = estadoChk();
     barraTotal(raiz);
-    form.querySelectorAll('[data-mas-envios]').forEach(function (d) {
-      d.addEventListener('toggle', function () { c.enviosAbiertos[d.getAttribute('data-mas-envios')] = d.open; });
+    enlazarDestinatarios(raiz, RYM.estado.direcciones[s.email] || [], function (id) {
+      if (id) { c.dir = id; c.envios = {}; }
+      c.clave = null; c.error = null;
+      cotizar();
     });
     form.addEventListener('change', function (ev) {
       var el = ev.target;
       if (el.name === 'dir') { c.dir = el.value; c.envios = {}; }
       else if (el.name === 'metodo') c.metodo = el.value;
-      else if (el.hasAttribute('data-envio-seller')) c.envios[el.getAttribute('data-envio-seller')] = el.value;
+      else if (el.name === 'franja') c.franja = el.value;
+      else if (el.hasAttribute('data-envio-grupo')) c.envios[el.getAttribute('data-envio-grupo')] = el.value;
       else if (el.name === 'usar-credito') c.usarCredito = el.checked;
-      else if (el.name === 'ag-ciudad') c.agCiudad = el.value.trim();
-      else if (el.name === 'ag-estado') c.agEstado = el.value.trim();
+      else if (el.name === 'fecha-entrega') {
+        var err = form.querySelector('[data-err-fecha]');
+        if (el.value && domingo(el.value)) {
+          err.textContent = 'Los domingos no entregamos: elige otro día.';
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        c.fecha = el.value;
+      }
       else return;
       fijarComoPintado(form);
       cotizar();
@@ -629,7 +761,7 @@
         fiscal = { documento: doc, razon_social: c.razon.trim() };
       }
       if (err) err.classList.add('hidden');
-      var datos = Object.assign(datosCot(), { fiscal: fiscal, esperado: { total_usd: cot.total_usd, total_bs: cot.total_bs } });
+      var datos = Object.assign(datosCot(), { franja: c.franja || cot.franja, fiscal: fiscal, esperado: { total_usd: cot.total_usd, total_bs: cot.total_bs } });
       UI.accion(confirmar, function () { return RYM.api('rym_checkout_crear', { p_datos: datos }); }, function (r) {
         chk = null;
         location.href = href('app/tienda/confirmacion.html?ids=' + (r.pedidos || []).join(',') + '&pago=' + encodeURIComponent(r.pago));

@@ -253,6 +253,7 @@
     var disp = disponible(p);
     var variantes = o.variantes || 1;
     var desde = variantes > 1 && o.min != null && o.max != null && o.min < o.max;
+    var ub = RYM.ubicacion, nl = ub && disp > 0 ? ub.noLlega(p) : '';
     return '<div class="relative">' +
       '<a class="group flex flex-col gap-2 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
         href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' +
@@ -264,9 +265,10 @@
                : UI.precio(p.precioUsd)) +
         (variantes > 1 ? '<span class="font-body-sm text-body-sm text-secondary">' + variantes + ' opciones</span>' : '') +
         (p.condicion && p.condicion !== 'nuevo' ? '<span class="font-label-sm text-label-sm text-on-surface-variant">' + esc(CONDICION[p.condicion] || p.condicion) + '</span>' : '') +
-        '<span class="font-body-sm text-body-sm ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
-        /* sin fecha fija: el plazo real depende del destino (Logística, en la ficha) */
-        (disp > 3 ? 'Envía desde ' + esc(RYM.seller(p.sellerId).ciudad) : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span></a>' +
+        /* sin fecha fija: el plazo depende del municipio (la ficha lo promete); lo que no llega a la ubicación, se dice */
+        (nl ? '<span data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error">' + ic('block', 'text-[16px] mt-0.5 shrink-0') + 'No llega a ' + esc(nl) + '</span>'
+          : '<span class="font-body-sm text-body-sm ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
+            (disp > 3 ? (ub ? 'Llega a ' + esc(ub.municipio().nombre) : 'Entrega a domicilio en Cuba') : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span>') + '</a>' +
       corazon(p.sku, 'absolute top-3 right-3') +
       '</div>';
   }

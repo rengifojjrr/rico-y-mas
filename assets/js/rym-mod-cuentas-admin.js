@@ -156,7 +156,7 @@
     var cerrarModal = function () { };
     function pintar(velo, u) {
       var asignables = (permisos || []).filter(function (p) { return p.asignableA.indexOf(u.rol) >= 0 && (yo.rol === 'superadmin'); });
-      var interno = ['ops', 'finanzas', 'superadmin'].indexOf(u.rol) >= 0;
+      var interno = ['ops', 'finanzas', 'superadmin', 'repartidor'].indexOf(u.rol) >= 0;
       var puedeRol = yo.rol === 'superadmin' && u.gestiona && interno && u.id !== yo.uid;
       velo.querySelector('[data-ficha]').innerHTML =
         '<div class="flex flex-wrap items-start justify-between gap-2 mb-3"><div>' +
@@ -182,7 +182,7 @@
             (u.puedeBaja ? btn('Dar de baja', { estilo: 'peligro', icono: 'person_remove', attr: 'data-f="baja"' }) : '') +
           '</div><div data-f-enlace></div>' : '') +
         (puedeRol ? '<div class="flex flex-wrap items-end gap-2 mb-3"><div><label class="block font-label-md text-label-md mb-1" for="f-rol">Rol del personal interno</label>' +
-          '<select id="f-rol" data-f-rol class="' + C.CAMPO + '">' + ['ops', 'finanzas', 'superadmin'].map(function (r) {
+          '<select id="f-rol" data-f-rol class="' + C.CAMPO + '">' + ['ops', 'finanzas', 'superadmin', 'repartidor'].map(function (r) {
             return '<option value="' + r + '"' + (r === u.rol ? ' selected' : '') + '>' + esc(C.nombreRol(r)) + '</option>'; }).join('') +
           '</select></div>' + btn('Cambiar rol', { attr: 'data-f="rol"' }) + '</div>' : '') +
         (u.gestiona && yo.rol === 'superadmin' && asignables.length ? '<fieldset class="mb-3"><legend class="font-label-md text-label-md mb-1">Permisos asignados</legend>' +
@@ -303,7 +303,8 @@
         '<label class="inline-flex items-center gap-2 mr-4 font-body-sm text-body-sm"><input type="radio" name="tipo" value="interno" checked/> Personal interno</label>' +
         '<label class="inline-flex items-center gap-2 font-body-sm text-body-sm"><input type="radio" name="tipo" value="comercio"/> Un comercio nuevo</label></fieldset>' +
         '<div data-solo="interno"><label class="block font-label-md text-label-md mb-1" for="inv-rol">Rol</label><select id="inv-rol" name="rol" class="' + C.CAMPO + '">' +
-        '<option value="ops">Operaciones</option><option value="finanzas">Finanzas</option><option value="superadmin">Superadministrador</option></select></div>' +
+        '<option value="ops">Operaciones</option><option value="finanzas">Finanzas</option><option value="superadmin">Superadministrador</option>' +
+        '<option value="repartidor">Repartidor (entregas en Cuba)</option></select></div>' +
         '<div data-solo="comercio" hidden class="sm:col-span-2 grid sm:grid-cols-3 gap-3">' +
         C.entrada({ nombre: 'comercio', etiqueta: 'Nombre del comercio', placeholder: 'Comercial Ejemplo LLC' }) +
         C.entrada({ nombre: 'ciudad', etiqueta: 'Ciudad', placeholder: 'Miami' }) +
