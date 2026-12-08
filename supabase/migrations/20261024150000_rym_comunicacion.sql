@@ -735,15 +735,11 @@ language sql immutable set search_path = '' as $$
          '\m(idiota|estafador(es)?|maldit[oa]s?|mierda|co[ñn]o|marico|mamaguevo|hijo\s+de\s+puta|hdp|pendej[oa]s?|imb[eé]cil(es)?|gonorrea)\M)'), false)
 $$;
 
--- Teléfono venezolano (o internacional con su código) en formato E.164 sin
--- el «+»: el que piden wa.me y la API de WhatsApp. null si no lo parece.
+-- Teléfono en formato E.164 sin el «+»: el que piden wa.me y la API de
+-- WhatsApp. null si no lo parece (mismas reglas que las cuentas).
 create function rym_privado.telefono_e164(p text) returns text
 language sql immutable set search_path = '' as $$
-  select case when d ~ '^58(2|4)[0-9]{9}$' then d
-              when d ~ '^0(2|4)[0-9]{9}$' then '58' || substr(d, 2)
-              when d ~ '^(2|4)[0-9]{9}$' then '58' || d
-              when coalesce(p, '') like '+%' and d ~ '^[1-9][0-9]{7,14}$' then d end
-  from (select regexp_replace(coalesce(p, ''), '[^0-9]', '', 'g') as d) x
+  select nullif(ltrim(coalesce(rym_privado.normalizar_telefono(p), ''), '+'), '')
 $$;
 
 -- El lado de una persona en una conversación.
@@ -1084,7 +1080,7 @@ begin
   if e.ultima is null or cardinality(v_canales) = 0 then
     if e.ultima > now() - interval '30 minutes' then
       return jsonb_build_object('llamada', false, 'motivo', 'La función no tiene proveedores configurados (lo informó a las ' ||
-        to_char(e.ultima at time zone 'America/Caracas', 'HH24:MI') || '): se vuelve a probar cada 30 minutos.');
+        to_char(e.ultima at time zone 'America/Havana', 'HH24:MI') || '): se vuelve a probar cada 30 minutos.');
     end if;
     v_canales := array['correo', 'whatsapp'];
   end if;
@@ -3242,7 +3238,7 @@ begin
                                                                  rym_privado.logistica('reclamo_no_llego_habiles', 2)::integer));
     if now() < v_desde then
       raise exception 'La entrega se prometió hasta el %: podrás reportar que no llegó desde el %.',
-        rym_privado.fecha_corta(e.fecha_prometida), rym_privado.fecha_corta((v_desde at time zone 'America/Caracas')::date);
+        rym_privado.fecha_corta(e.fecha_prometida), rym_privado.fecha_corta((v_desde at time zone 'America/Havana')::date);
     end if;
   elsif v.estado <> 'entregado' or v.liquidacion is distinct from 'retenido'
      or v.entregado_el < now() - make_interval(days => cfg.ventana_reclamo_dias) then
@@ -3445,7 +3441,7 @@ declare
   v_espera timestamptz;
   v_vuelta boolean;
 begin
-  select * into d from rym.disputas where id = p_id or (pedido_id = p_id and p_id like 'TM-%') limit 1;
+  select * into d from rym.disputas where id = p_id or (pedido_id = p_id and p_id like 'RM-%') limit 1;
   v_lado := rym_privado.disputa_lado(yo, d);
   if v_lado is null then
     return jsonb_build_object('error', 'No encontramos ese reclamo.');
@@ -3993,11 +3989,11 @@ begin
       vuelta_nota = null, vuelta_por = null
   where disputa_id = d.id;
   insert into rym.disputa_mensajes (disputa_id, autor_id, lado, autor, texto, adjuntos)
-  values (d.id, yo.id, 'comprador', 'Comprador', 'Envío de vuelta: pagué ' || rym_privado.fmt_bs(v_bs) || ' (unos ' || rym_privado.fmt_usd(v_usd) ||
+  values (d.id, yo.id, 'comprador', 'Comprador', 'Envío de vuelta: pagué ' || rym_privado.fmt_usd(v_bs) || ' (unos ' || rym_privado.fmt_usd(v_usd) ||
           ' a la tasa de hoy). Adjunto el recibo para el reintegro.', v_recibo);
   perform rym_privado.notificar('rol:ops', 'El comprador reportó el envío de vuelta del reclamo ' || d.id || ' para su reintegro', 'local_shipping',
     'admin/disputas.html?id=' || d.id);
-  perform rym_privado.auditar(yo, 'Envío de vuelta reportado', d.id || ' · ' || rym_privado.fmt_bs(v_bs));
+  perform rym_privado.auditar(yo, 'Envío de vuelta reportado', d.id || ' · ' || rym_privado.fmt_usd(v_bs));
   return jsonb_build_object('ok', true, 'usd', v_usd);
 end $$;
 

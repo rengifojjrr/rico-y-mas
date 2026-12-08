@@ -514,22 +514,22 @@ function psql(consulta) {
     const kh = await rpc('rym_kardex', { p_sesion: s.hogar, p_sku: 'SKU-TEC-0450', p_antes: null });
     ok(!kh.ok && /no encontrado/.test(kh.texto), 'otro comercio no ve el kardex ajeno', kh.texto);
   } else omitida('otro comercio no ve el kardex ajeno');
-  await rpc('rym_aceptar_pedido', { p_sesion: s.oper, p_id: 'TM-2026-00434' });
-  await rpc('rym_marcar_listo', { p_sesion: s.oper, p_id: 'TM-2026-00434', p_peso: 2 });
+  await rpc('rym_aceptar_pedido', { p_sesion: s.oper, p_id: 'RM-2026-00434' });
+  await rpc('rym_marcar_listo', { p_sesion: s.oper, p_id: 'RM-2026-00434', p_peso: 2 });
   /* con courier, el despacho lleva la guía (Logística: rym_despachar_guia) */
-  const desp = await rpc('rym_despachar_guia', { p_sesion: s.oper, p_id: 'TM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM43401' } });
+  const desp = await rpc('rym_despachar_guia', { p_sesion: s.oper, p_id: 'RM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM43401' } });
   const k3 = await kardex(s.vend, 'SKU-MOT-0777');
-  ok(desp.ok && k3[0] && k3[0].tipo === 'venta' && k3[0].cantidad === -1 && k3[0].ref === 'TM-2026-00434', 'el despacho deja la venta en el kardex con su pedido', JSON.stringify(k3[0]));
+  ok(desp.ok && k3[0] && k3[0].tipo === 'venta' && k3[0].cantidad === -1 && k3[0].ref === 'RM-2026-00434', 'el despacho deja la venta en el kardex con su pedido', JSON.stringify(k3[0]));
   await elevarReal();
   await rpc('rym_resolver_disputa', { p_sesion: equipo, p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null });
   /* el reembolso va después de la inspección (Logística); esta devolución no
      tiene guía de vuelta, así que Operaciones la registra con una nota */
-  const insp = await rpc('rym_devolucion_inspeccionar', { p_sesion: equipo, p_id: 'TM-2026-00428', p_resultado: 'apto',
+  const insp = await rpc('rym_devolucion_inspeccionar', { p_sesion: equipo, p_id: 'RM-2026-00428', p_resultado: 'apto',
     p_nota: 'Llegó completo a la oficina del comercio', p_foto: null });
   ok(insp.ok, 'Operaciones inspecciona la devolución antes de cerrarla', insp.texto);
-  const dev = await rpc('rym_cerrar_devolucion', { p_sesion: equipo, p_id: 'TM-2026-00428', p_recibida: true });
+  const dev = await rpc('rym_cerrar_devolucion', { p_sesion: equipo, p_id: 'RM-2026-00428', p_recibida: true });
   const k4 = await kardex(s.vend, 'SKU-MOT-0832');
-  ok(dev.ok && k4[0] && k4[0].tipo === 'devolucion' && k4[0].cantidad === 2 && k4[0].ref === 'TM-2026-00428', 'la devolución recibida queda en el kardex', JSON.stringify(k4[0]));
+  ok(dev.ok && k4[0] && k4[0].tipo === 'devolucion' && k4[0].cantidad === 2 && k4[0].ref === 'RM-2026-00428', 'la devolución recibida queda en el kardex', JSON.stringify(k4[0]));
   const um = await rpc('rym_stock_umbral', { p_sesion: s.oper, p_sku: 'SKU-TEC-0450', p_umbral: 30 });
   await rpc('rym_stock_movimiento', { p_sesion: s.oper, p_sku: 'SKU-TEC-0450', p_tipo: 'ajuste', p_cantidad: -4, p_motivo: 'Conteo físico' });
   const notOp = (await carga(s.oper)).notificaciones;

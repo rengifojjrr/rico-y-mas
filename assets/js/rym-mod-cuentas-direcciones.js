@@ -1,9 +1,10 @@
 /* =========================================================================
    Rico y Más — Libreta de direcciones del comprador (cuentas)
    -------------------------------------------------------------------------
-   tienda/direcciones: estado (los 24 de Venezuela), ciudad, municipio,
-   parroquia, dirección, punto de referencia, quién recibe (nombre, cédula y
-   teléfono) y la predeterminada; crear, editar, elegir la predeterminada y
+   tienda/direcciones: estado (lista provisional heredada de la copia, se
+   reemplaza aparte), ciudad, municipio, parroquia, dirección, punto de
+   referencia, quién recibe (nombre, documento de identidad y teléfono) y la
+   predeterminada; crear, editar, elegir la predeterminada y
    borrar. El servidor valida todo (rym_direccion_agregar / _editar /
    _predeterminada / _quitar).
    En modo local agregar y borrar siguen funcionando como antes (la
@@ -18,27 +19,35 @@
     'Distrito Capital', 'Falcón', 'Guárico', 'La Guaira', 'Lara', 'Mérida', 'Miranda', 'Monagas', 'Nueva Esparta',
     'Portuguesa', 'Sucre', 'Táchira', 'Trujillo', 'Yaracuy', 'Zulia'];
 
-  /* Teléfono de Venezuela → +58…, '' si viene vacío o null si no vale (las
-     mismas reglas que el servidor). */
+  /* Teléfono internacional → +…, '' si viene vacío o null si no vale (las
+     mismas reglas que el servidor, rym_privado.normalizar_telefono): con
+     «+» o «00» y de 8 a 15 cifras; sin ellos, 8 cifras son de Cuba (+53) y
+     10, de Estados Unidos (+1). */
   function telefono(v) {
-    var d = String(v || '').replace(/[^0-9+]/g, '');
-    if (!d) return '';
-    if (/^\+58/.test(d)) d = d.slice(3);
-    else if (/^0058/.test(d)) d = d.slice(4);
-    else if (/^58[24]\d{9}$/.test(d)) d = d.slice(2);
-    else if (/^0[24]\d{9}$/.test(d)) d = d.slice(1);
-    return /^(2[1-9]\d{8}|4(12|14|16|22|24|26)\d{7})$/.test(d) ? '+58' + d : null;
+    var t = String(v || '').trim();
+    if (!t) return '';
+    var d = t.replace(/[^0-9]/g, '');
+    if (!/^\+/.test(t)) {
+      if (/^00[1-9]/.test(d)) d = d.slice(2);
+      else if (/^[2-7]\d{7}$/.test(d)) d = '53' + d;
+      else if (/^[2-9]\d{9}$/.test(d)) d = '1' + d;
+      else if (!/^1[2-9]\d{9}$/.test(d) && !/^53[2-7]\d{7}$/.test(d)) return null;
+    }
+    return /^[1-9]\d{7,14}$/.test(d) && (!/^53/.test(d) || /^53[2-7]\d{7}$/.test(d)) ? '+' + d : null;
   }
+  /* Documento de identidad (rym_privado.normalizar_cedula): sin espacios,
+     puntos ni guiones, de 5 a 20 letras o números y con 3 cifras seguidas. */
   function cedula(v) {
-    var c = String(v || '').toUpperCase().replace(/[\s.]/g, '');
+    var c = String(v || '').toUpperCase().replace(/[\s.\-]/g, '');
     if (!c) return '';
-    if (/^\d+$/.test(c)) c = 'V' + c;
-    c = c.replace(/^([VE])-?/, '$1-');
-    return /^[VE]-[1-9]\d{4,8}$/.test(c) ? c : null;
+    return /^[A-Z0-9]{5,20}$/.test(c) && /[0-9]{3}/.test(c) ? c : null;
   }
+  /* «+53 5 1234567» o «+1 305 555 0123»; los demás, como vienen. */
   function legible(t) {
-    var m = /^\+58(\d{3})(\d{3})(\d{4})$/.exec(t || '');
-    return m ? '+58 ' + m[1] + '-' + m[2] + '-' + m[3] : (t || '');
+    var cu = /^\+53(\d)(\d{7})$/.exec(t || '');
+    if (cu) return '+53 ' + cu[1] + ' ' + cu[2];
+    var us = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(t || '');
+    return us ? '+1 ' + us[1] + ' ' + us[2] + ' ' + us[3] : (t || '');
   }
 
   /* Dirección del estado (remoto: camelCase; local: como se guardó). */
@@ -54,7 +63,7 @@
 
   function tarjeta(d) {
     var c = campos(d);
-    /* sin partes repetidas («Chacao, Chacao, Caracas») */
+    /* sin partes repetidas («Plaza, Plaza, La Habana») */
     var vistos = {};
     var lugar = [c.parroquia, c.municipio, c.ciudad, c.estado].filter(function (x) {
       var k = String(x || '').trim().toLowerCase();
@@ -84,7 +93,7 @@
     return RYM.cuentas.titulo('Mis direcciones', btn('Agregar dirección', { estilo: 'primario', icono: 'add', attr: 'data-nueva' })) +
       (dirs.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-4xl">' + dirs.map(tarjeta).join('') + '</div>'
         : UI.vacio('place', 'Sin direcciones guardadas', 'Agrega tu primera dirección para agilizar el checkout.')) +
-      '<p class="mt-4 max-w-4xl font-body-sm text-body-sm text-on-surface-variant">Hasta 20 direcciones. Quien recibe el pedido debe mostrar su cédula al courier; el pedido guarda una copia de la dirección al crearse, así que editarla después no cambia los pedidos en curso.</p>';
+      '<p class="mt-4 max-w-4xl font-body-sm text-body-sm text-on-surface-variant">Hasta 20 direcciones. Quien recibe el pedido debe mostrar su documento de identidad al courier; el pedido guarda una copia de la dirección al crearse, así que editarla después no cambia los pedidos en curso.</p>';
   }
 
   function formulario(d) {
@@ -94,8 +103,8 @@
       '<form data-form-dir novalidate class="grid sm:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto pr-1">' +
       E({ nombre: 'nombre', etiqueta: 'Nombre de la dirección', valor: c.nombre, placeholder: 'Casa, Oficina…', clase: 'sm:col-span-2' }) +
       E({ nombre: 'destinatario', etiqueta: 'Quién recibe', valor: c.destinatario, auto: 'name', placeholder: 'Nombre y apellido' }) +
-      E({ nombre: 'cedula_destinatario', etiqueta: 'Cédula de quien recibe', valor: c.cedula, placeholder: 'V-12345678', opcional: true, attr: 'autocapitalize="characters" spellcheck="false"' }) +
-      E({ nombre: 'telefono_destinatario', etiqueta: 'Teléfono de quien recibe', tipo: 'tel', valor: c.telefono, auto: 'tel', placeholder: '+58 412 1234567' }) +
+      E({ nombre: 'cedula_destinatario', etiqueta: 'Documento de identidad de quien recibe', valor: c.cedula, placeholder: 'Ej.: 85010112345', opcional: true, attr: 'autocapitalize="characters" spellcheck="false" maxlength="20"' }) +
+      E({ nombre: 'telefono_destinatario', etiqueta: 'Teléfono de quien recibe', tipo: 'tel', valor: c.telefono, auto: 'tel', placeholder: '+53 5 1234567' }) +
       '<div><label class="block font-label-md text-label-md text-on-surface mb-1" for="dir-estado">Estado</label>' +
       '<select id="dir-estado" name="estado" class="' + RYM.cuentas.CAMPO + '"><option value="">Elige el estado…</option>' +
       ESTADOS.map(function (e) { return '<option' + (e === c.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' +
@@ -128,8 +137,8 @@
         var falta = !v.nombre ? 'Ponle un nombre a la dirección (Casa, Oficina…).'
           : !v.destinatario ? 'Escribe quién recibe el pedido.'
           : !v.telefono_destinatario ? 'Escribe el teléfono de quien recibe.'
-          : telefono(v.telefono_destinatario) === null ? 'Escribe un teléfono de Venezuela con su código (por ejemplo +58 412 1234567).'
-          : cedula(v.cedula_destinatario) === null ? 'Escribe la cédula como V-12345678 o E-12345678 (o déjala vacía).'
+          : telefono(v.telefono_destinatario) === null ? 'Escribe el teléfono con su código de país (por ejemplo +53 5 1234567).'
+          : cedula(v.cedula_destinatario) === null ? 'Revisa el documento de identidad: de 5 a 20 letras o números, con al menos 3 cifras seguidas (o déjalo vacío).'
           : !v.estado ? 'Elige el estado.'
           : !v.ciudad ? 'Escribe la ciudad.'
           : !v.municipio ? 'Escribe el municipio.'

@@ -3,8 +3,8 @@
    -------------------------------------------------------------------------
    · admin/riesgo: los pagos retenidos por riesgo (sus pedidos no se
      liquidan hasta que una persona los libera) y los recientes de riesgo
-     medio o alto con sus motivos, las listas negras (cédula, teléfono,
-     cuenta bancaria, RIF, correo) y los compradores marcados.
+     medio o alto con sus motivos, las listas negras (documento, teléfono,
+     cuenta bancaria, identificación fiscal, correo) y los compradores marcados.
    · El puntaje de cada pago en la conciliación (Pagos) y en el detalle 360
      del pedido (gancho pedido.ops, Logística).
    Una cuenta de prueba ve solo lo de la demo y no cambia nada (las listas y
@@ -16,7 +16,7 @@
   function C() { return RYM.crec; }
 
   var TONO = { alto: 'rojo', medio: 'ambar', bajo: 'verde' };
-  var TIPOS = { cedula: 'Cédula', telefono: 'Teléfono', cuenta: 'Cuenta bancaria', rif: 'RIF', correo: 'Correo' };
+  var TIPOS = { cedula: 'Documento de identidad', telefono: 'Teléfono', cuenta: 'Cuenta bancaria', rif: 'Identificación fiscal', correo: 'Correo' };
 
   function chipRiesgo(r, conMotivos) {
     if (!r) return '';

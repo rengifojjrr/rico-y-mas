@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 /**
  * Genera los íconos de la app (PWA) y la imagen para compartir desde el logo
- * de Rico y Más: el símbolo «storefront» de Material Symbols en blanco sobre el
- * azul de la marca (#0b2545), como en el acceso y la cabecera de la tienda.
+ * de Rico y Más (tools/marca/logo-512.png: el logo entero, recortado en círculo
+ * con transparencia y sin tocar el dibujo). Fuera del recorte va un campo
+ * blanco limpio, como pide el manual sobre fondos de color.
  *
- *   NODE_PATH=$(npm root -g) node tools/iconos.js
+ *   node tools/iconos.js
  *
- * Escribe en assets/img/app/:
- *   icono-16.png, icono-32.png      favicon
+ * Escribe en assets/img/app:
+ *   icono-16.png, icono-32.png      favicon (el disco solo, sin campo)
  *   icono-180.png                   apple-touch-icon (iOS redondea las esquinas)
- *   icono-192.png, icono-512.png    manifest, propósito «any» (esquinas redondeadas)
+ *   icono-192.png, icono-512.png    manifest, propósito «any»
  *   icono-mascara-512.png           manifest, propósito «maskable» (fondo entero,
- *                                   el símbolo dentro de la zona segura del 80 %)
+ *                                   el logo dentro de la zona segura del 80 %)
  *   compartir.png                   1200×630, vista previa al compartir (Open Graph)
- * Usa las fuentes del repositorio (sin red). Regenerar es idempotente salvo
- * diferencias de rasterizado entre versiones de Chromium.
+ * Usa las fuentes del repositorio (sin red).
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,40 +22,40 @@ const { chromium } = require('playwright');
 
 const RAIZ = path.join(__dirname, '..');
 const DESTINO = path.join(RAIZ, 'assets', 'img', 'app');
-const AZUL = '#0b2545';
-const fuente = (f) => 'data:font/woff2;base64,' + fs.readFileSync(path.join(RAIZ, 'assets', 'fuentes', f)).toString('base64');
+const ROJO = '#b10b16';
+const MARFIL = '#f8f2db';
+const datos = (f, tipo) => 'data:' + tipo + ';base64,' + fs.readFileSync(path.join(RAIZ, f)).toString('base64');
+const LOGO = datos('tools/marca/logo-512.png', 'image/png');
 
 const ESTILO = `
-@font-face{font-family:'MS';src:url('${fuente('material-symbols-subset.woff2')}') format('woff2');}
-@font-face{font-family:'Inter';font-weight:400 700;src:url('${fuente('inter.woff2')}') format('woff2');}
+@font-face{font-family:'Open Sans';font-weight:400 700;src:url('${datos('assets/fuentes/opensans.woff2', 'font/woff2')}') format('woff2');}
+@font-face{font-family:'Open Sans Condensed';font-style:italic;font-weight:700 900;src:url('${datos('assets/fuentes/opensans-condensada-italica.woff2', 'font/woff2')}') format('woff2');}
 html,body{margin:0;padding:0;background:transparent}
-.ic{font-family:'MS';font-feature-settings:'liga';line-height:1;color:#fff;display:block}
 `;
 
+/* el logo con su área libre (D/8) dentro del campo */
 function icono(tam, opciones) {
   const radio = opciones.redondo ? Math.round(tam * 0.22) : 0;
-  const simbolo = Math.round(tam * (opciones.escala || 0.62));
+  const logo = Math.round(tam * (opciones.escala || 0.8));
+  const fondo = opciones.fondo || '#ffffff';
   return `<!DOCTYPE html><html><head><style>${ESTILO}
-    .caja{width:${tam}px;height:${tam}px;border-radius:${radio}px;background:${AZUL};display:flex;align-items:center;justify-content:center}
-    .ic{font-size:${simbolo}px}</style></head>
-    <body><div class="caja"><span class="ic">storefront</span></div></body></html>`;
+    .caja{width:${tam}px;height:${tam}px;border-radius:${radio}px;background:${fondo};display:flex;align-items:center;justify-content:center}
+    img{width:${logo}px;height:${logo}px;display:block}</style></head>
+    <body><div class="caja"><img src="${LOGO}" alt=""/></div></body></html>`;
 }
 
 const COMPARTIR = `<!DOCTYPE html><html><head><style>${ESTILO}
-  .lienzo{width:1200px;height:630px;box-sizing:border-box;padding:72px 84px;background:${AZUL};color:#fff;
-    font-family:Inter,sans-serif;display:flex;flex-direction:column;justify-content:space-between;
-    background-image:radial-gradient(900px 420px at 85% -10%, rgba(37,99,235,.45), transparent 65%)}
-  .marca{display:flex;align-items:center;gap:28px}
-  .logo{width:128px;height:128px;border-radius:28px;background:#fff;display:flex;align-items:center;justify-content:center}
-  .logo .ic{color:${AZUL};font-size:84px}
-  h1{margin:0;font-size:84px;font-weight:700;letter-spacing:-1.5px}
-  .lema{margin:6px 0 0;font-size:36px;font-weight:500;color:#c7d6ec}
-  ul{margin:0;padding:0;list-style:none;display:flex;gap:18px;flex-wrap:wrap}
-  li{font-size:28px;font-weight:600;padding:12px 22px;border-radius:999px;background:rgba(255,255,255,.12)}
+  .lienzo{width:1200px;height:630px;box-sizing:border-box;padding:64px 76px;background:${ROJO};color:#fff;
+    font-family:'Open Sans',sans-serif;display:flex;align-items:center;gap:64px}
+  .campo{flex:none;width:360px;height:360px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+  .campo img{width:316px;height:316px;display:block}
+  .eyebrow{margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${MARFIL}}
+  h1{margin:0;font-family:'Open Sans Condensed','Open Sans',sans-serif;font-style:italic;font-weight:800;font-size:92px;line-height:.98}
+  .lema{margin:22px 0 0;font-size:32px;font-weight:600;color:${MARFIL}}
   </style></head><body><div class="lienzo">
-  <div class="marca"><div class="logo"><span class="ic">storefront</span></div>
-    <div><h1>Rico y Más</h1><p class="lema">Marketplace curado de Venezuela</p></div></div>
-  <ul><li>Comercios homologados</li><li>Precios en bolívares a la tasa del día</li><li>Protección en cada compra</li></ul>
+  <div class="campo"><img src="${LOGO}" alt=""/></div>
+  <div><p class="eyebrow">Tu mercado, más cerca</p><h1>Sabor que une a la familia.</h1>
+    <p class="lema">Compra desde fuera y entregamos a tu familia en Cuba.</p></div>
   </div></body></html>`;
 
 (async () => {
@@ -68,15 +68,17 @@ const COMPARTIR = `<!DOCTYPE html><html><head><style>${ESTILO}
     await p.setContent(htmlTexto);
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(50);
+    await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
     const ancla = await p.$('.caja, .lienzo');
     await ancla.screenshot({ path: path.join(DESTINO, archivo), omitBackground: !!transparente });
     process.stdout.write('· ' + archivo + '\n');
   }
   for (const [tam, archivo] of [[16, 'icono-16.png'], [32, 'icono-32.png'], [192, 'icono-192.png'], [512, 'icono-512.png']]) {
-    await foto(icono(tam, { redondo: true, escala: tam <= 32 ? 0.78 : 0.62 }), tam, tam, archivo, true);
+    /* en el favicon no cabe el campo: el disco solo, a todo el tamaño */
+    await foto(icono(tam, tam <= 32 ? { escala: 1, fondo: 'transparent' } : { redondo: true, escala: 0.8 }), tam, tam, archivo, true);
   }
-  await foto(icono(180, { redondo: false, escala: 0.6 }), 180, 180, 'icono-180.png', false);
-  await foto(icono(512, { redondo: false, escala: 0.5 }), 512, 512, 'icono-mascara-512.png', false);
+  await foto(icono(180, { redondo: false, escala: 0.8 }), 180, 180, 'icono-180.png', false);
+  await foto(icono(512, { redondo: false, escala: 0.7 }), 512, 512, 'icono-mascara-512.png', false);
   await foto(COMPARTIR, 1200, 630, 'compartir.png', false);
   await navegador.close();
   console.log('Íconos en ' + path.relative(RAIZ, DESTINO));

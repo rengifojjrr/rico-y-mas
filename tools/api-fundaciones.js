@@ -243,8 +243,8 @@ async function registrarComprador(rpc, datos) {
   const preparar = (rol, proposito, entidad, tipo, bytes) => rpc('rym_archivo_preparar', {
     p_sesion: s[rol], p_proposito: proposito, p_entidad: entidad, p_tipo: tipo || 'image/webp', p_bytes: bytes == null ? 1000 : bytes, p_nombre: 'prueba' });
   const permisos = [
-    ['comprador', 'comprobante', 'TM-2026-00434', true], ['otro', 'comprobante', 'TM-2026-00434', false],
-    ['seller', 'comprobante', 'TM-2026-00434', false], ['finanzas', 'comprobante', 'TM-2026-00434', false],
+    ['comprador', 'comprobante', 'RM-2026-00434', true], ['otro', 'comprobante', 'RM-2026-00434', false],
+    ['seller', 'comprobante', 'RM-2026-00434', false], ['finanzas', 'comprobante', 'RM-2026-00434', false],
     ['seller', 'producto', 'SKU-MOT-0832', true], ['operador', 'producto', 'SKU-MOT-0832', true],
     ['seller', 'producto', 'SEL-014', true], ['seller', 'producto', 'SKU-HOG-0110', false], ['seller', 'producto', 'SEL-009', false],
     ['precios', 'producto', 'SKU-MOT-0832', false], ['comprador', 'producto', 'SKU-MOT-0832', false], ['superadmin', 'producto', 'SKU-MOT-0832', false],
@@ -252,14 +252,14 @@ async function registrarComprador(rpc, datos) {
     ['seller', 'kyc', 'SEL-014', true], ['operador', 'kyc', 'SEL-014', false], ['superadmin', 'kyc', 'SEL-014', false],
     ['comprador', 'evidencia', 'DSP-0098', true], ['seller', 'evidencia', 'DSP-0098', true], ['ops', 'evidencia', 'DSP-0098', true],
     ['operador', 'evidencia', 'DSP-0098', false], ['finanzas', 'evidencia', 'DSP-0098', false], ['otro', 'evidencia', 'DSP-0098', false],
-    ['seller', 'guia', 'TM-2026-00434', true], ['operador', 'guia', 'TM-2026-00434', true], ['ops', 'guia', 'TM-2026-00434', true],
-    ['comprador', 'guia', 'TM-2026-00434', false], ['seller', 'guia', 'TM-2026-00433', false],
-    ['operador', 'entrega', 'TM-2026-00431', true], ['comprador', 'entrega', 'TM-2026-00431', false],
-    ['comprador', 'chat', 'TM-2026-00434', true], ['operador', 'chat', 'TM-2026-00434', true], ['ops', 'chat', 'TM-2026-00434', false],
-    ['otro', 'chat', 'TM-2026-00434', false],
+    ['seller', 'guia', 'RM-2026-00434', true], ['operador', 'guia', 'RM-2026-00434', true], ['ops', 'guia', 'RM-2026-00434', true],
+    ['comprador', 'guia', 'RM-2026-00434', false], ['seller', 'guia', 'RM-2026-00433', false],
+    ['operador', 'entrega', 'RM-2026-00431', true], ['comprador', 'entrega', 'RM-2026-00431', false],
+    ['comprador', 'chat', 'RM-2026-00434', true], ['operador', 'chat', 'RM-2026-00434', true], ['ops', 'chat', 'RM-2026-00434', false],
+    ['otro', 'chat', 'RM-2026-00434', false],
     ['finanzas', 'liquidacion', 'LIQ-2026-008', true], ['superadmin', 'liquidacion', 'LIQ-2026-008', true],
     ['seller', 'liquidacion', 'LIQ-2026-008', false], ['finanzas', 'liquidacion', 'LIQ-2099-001', false],
-    ['comprador', 'comprobante', 'TM-2099-99999', false], ['comprador', 'desconocido', 'TM-2026-00434', false]
+    ['comprador', 'comprobante', 'RM-2099-99999', false], ['comprador', 'desconocido', 'RM-2026-00434', false]
   ];
   const malPermisos = [];
   for (const [rol, proposito, entidad, permitido] of permisos) {
@@ -269,15 +269,15 @@ async function registrarComprador(rpc, datos) {
     if (r.ok !== permitido || (r.ok && !(ruta && ruta.startsWith(proposito + '/')))) malPermisos.push(`${rol}/${proposito}/${entidad}: ${r.texto.slice(0, 90)}`);
   }
   ok(!malPermisos.length, `cada propósito admite solo a quien corresponde (${permisos.length} casos)`, malPermisos.join(' | '));
-  const sinSesion = await rpc('rym_archivo_preparar', { p_sesion: null, p_proposito: 'comprobante', p_entidad: 'TM-2026-00434', p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' });
+  const sinSesion = await rpc('rym_archivo_preparar', { p_sesion: null, p_proposito: 'comprobante', p_entidad: 'RM-2026-00434', p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' });
   ok(!sinSesion.ok && /sesión expiró/.test(sinSesion.texto), 'sin sesión no se prepara ninguna subida', sinSesion.texto);
-  const t1 = await preparar('comprador', 'comprobante', 'TM-2026-00434', 'video/mp4');
+  const t1 = await preparar('comprador', 'comprobante', 'RM-2026-00434', 'video/mp4');
   ok(!t1.ok && /no se admite aquí: sube imágenes \(JPG, PNG o WebP\) o PDF/.test(t1.texto), 'un tipo no admitido se rechaza diciendo cuáles se admiten', t1.texto);
-  const t2 = await preparar('comprador', 'comprobante', 'TM-2026-00434', 'application/pdf', 6 * MB);
+  const t2 = await preparar('comprador', 'comprobante', 'RM-2026-00434', 'application/pdf', 6 * MB);
   ok(!t2.ok && /más de 5 MB/.test(t2.texto), 'un archivo más grande que el máximo del propósito se rechaza', t2.texto);
   const t3 = await preparar('comprador', 'evidencia', 'DSP-0098', 'video/mp4', 12 * MB);
   ok(t3.ok, 'la evidencia admite video MP4 de hasta 15 MB', t3.texto);
-  const t4 = await preparar('comprador', 'comprobante', 'TM-2026-00434', 'image/webp', 0);
+  const t4 = await preparar('comprador', 'comprobante', 'RM-2026-00434', 'image/webp', 0);
   ok(!t4.ok && /vacío/.test(t4.texto), 'un archivo vacío se rechaza', t4.texto);
 
   /* ================= Archivos: recorrido con Storage ================= */
@@ -331,12 +331,12 @@ async function registrarComprador(rpc, datos) {
 
   /* El servidor verifica lo que llegó a Storage, no lo que se declaró, y
      borra lo que no coincide. */
-  const f3 = await funcion(s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'TM-2026-00434', tipo: 'application/pdf', bytes: 1000, nombre: 'pago.pdf' });
+  const f3 = await funcion(s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'RM-2026-00434', tipo: 'application/pdf', bytes: 1000, nombre: 'pago.pdf' });
   const put3 = f3.ok ? await fetch(f3.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: pdfDe(5.5 * MB) }) : { ok: false };
   const c3 = await funcion(s.comprador, { accion: 'confirmar', id: f3.dato && f3.dato.id });
   ok(f3.ok && put3.ok && !c3.ok && /no coincide con el autorizado/.test(c3.texto),
     'un archivo más grande que lo autorizado no se confirma aunque Storage lo acepte', c3.texto);
-  const f4 = await funcion(s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'TM-2026-00434', tipo: 'application/pdf', bytes: 1000, nombre: 'pago.pdf' });
+  const f4 = await funcion(s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'RM-2026-00434', tipo: 'application/pdf', bytes: 1000, nombre: 'pago.pdf' });
   const put4 = f4.ok ? await fetch(f4.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'video/mp4' }, body: Buffer.alloc(200000, 7) }) : { ok: false };
   const c4 = await funcion(s.comprador, { accion: 'confirmar', id: f4.dato && f4.dato.id });
   ok(f4.ok && put4.ok && !c4.ok && /no coincide con el autorizado/.test(c4.texto),
@@ -354,7 +354,7 @@ async function registrarComprador(rpc, datos) {
   if (s.real) {
     await cuotas({ archivos_por_dia: 3 });
     const dia = [];
-    for (let i = 0; i < 4; i++) dia.push(await preparar('otro', 'evidencia', 'TM-2026-00999', 'image/webp'));
+    for (let i = 0; i < 4; i++) dia.push(await preparar('otro', 'evidencia', 'RM-2026-00999', 'image/webp'));
     /* («otro» no tiene pedidos: con su propio pedido sí podría; se prueba la cuota con una cuenta nueva) */
     const pedidoOtro = await rpc('rym_carrito_poner', { p_sesion: s.otro, p_sku: 'SKU-TEC-0450', p_cant: 1 });
     const crear = await rpc('rym_crear_pedido', { p_sesion: s.otro, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now()).slice(-7) });
@@ -439,7 +439,7 @@ async function registrarComprador(rpc, datos) {
       const k = Math.max(2, Math.ceil((T + 3) / 8));
       await cuotas({ archivos_por_dia: k, mb_por_usuario: 100000 });
       const ipA = ipAzar(), ipB = ipAzar();
-      const subirDesde = (ip) => funcionDesde(ip, s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'TM-2026-00434', tipo: 'image/webp', bytes: 1000, nombre: 'x.webp' });
+      const subirDesde = (ip) => funcionDesde(ip, s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'RM-2026-00434', tipo: 'image/webp', bytes: 1000, nombre: 'x.webp' });
       const deA = [];
       for (let i = 0; i <= k; i++) deA.push(await subirDesde(ipA));
       const deB = await subirDesde(ipB);
@@ -478,11 +478,11 @@ async function registrarComprador(rpc, datos) {
   if (BD) {
     const desde = Number(psql('select coalesce(max(id), 0) from rym.salida'));
     psql(`select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pago_confirmado',
-            '{"pedido": "TM-2026-00434", "monto": "$99.00 <b>", "enlace": "https://rym.example/p"}');
+            '{"pedido": "RM-2026-00434", "monto": "$99.00 <b>", "enlace": "https://rym.example/p"}');
           select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_correo', '{"codigo": "482913", "minutos": 15}');
           select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "111111", "minutos": 15}');
           select rym_privado.encolar('${idOtroUsuario}', 'recuperar_clave', '{"enlace": "https://rym.example/clave?token=SECRETO-OTRO", "minutos": 30}');
-          select rym_privado.encolar('${idOtroUsuario}', 'pago_confirmado', '{"pedido": "TM-2026-00999", "monto": "$10.00"}');`);
+          select rym_privado.encolar('${idOtroUsuario}', 'pago_confirmado', '{"pedido": "RM-2026-00999", "monto": "$10.00"}');`);
     const listar = async (ses) => {
       const r = await rpc('rym_salida_listar', { p_sesion: ses, p_estado: 'pendiente', p_antes: null });
       return (r.dato && r.dato.mensajes || []).filter((m) => m.id > desde);
@@ -494,7 +494,7 @@ async function registrarComprador(rpc, datos) {
     ok(pago && /Hola, María/.test(pago.cuerpo) && /\$99\.00 &lt;b&gt;/.test(pago.cuerpo) && pago.enlace === 'https://rym.example/p',
       'encolar rellena la plantilla del correo (con los datos escapados) y la deja pendiente', pago && pago.cuerpo);
     ok(!lo.some((m) => m.canal !== 'correo'), 'sin teléfono, solo sale por correo');
-    const deOtro = (l) => l.filter((m) => /SECRETO-OTRO|TM-2026-00999|archivos-/.test(JSON.stringify(m)));
+    const deOtro = (l) => l.filter((m) => /SECRETO-OTRO|RM-2026-00999|archivos-/.test(JSON.stringify(m)));
     ok(!deOtro(lo).length && !deOtro(lsup).length,
       'las cuentas de prueba (operaciones y superadmin) no ven los mensajes ni los datos de las personas reales', JSON.stringify(deOtro(lsup)).slice(0, 160));
     ok(cod && !/482913/.test(cod.cuerpo) && codSup && !/482913/.test(codSup.cuerpo),
@@ -531,7 +531,7 @@ async function registrarComprador(rpc, datos) {
           values ('a0000000-0000-4000-8000-000000000001', 'otorgar', '04125550101', 'prueba');
           insert into rym.preferencias_aviso (usuario_id, tipo, canal, activo)
           values ('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', 'correo', false) on conflict do nothing;
-          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "TM-2026-00431", "courier": "Zoom", "guia": "G-1"}');
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "RM-2026-00431", "courier": "Zoom", "guia": "G-1"}');
           select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "222222", "minutos": 15}');`);
     const canales = psql(`select string_agg(plantilla || ':' || canal, ',' order by id) from rym.salida
                           where id > ${desde} and plantilla in ('pedido_despachado', 'verificar_telefono')`);
@@ -546,30 +546,30 @@ async function registrarComprador(rpc, datos) {
   }
 
   /* ================= Reembolsos ================= */
-  const cx1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'Ya no lo necesito' });
-  const cx2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00433', p_motivo: null });
+  const cx1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'Ya no lo necesito' });
+  const cx2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00433', p_motivo: null });
   const rc = await rpc('rym_reembolsos', { p_sesion: s.comprador });
-  const r434 = (rc.dato || []).filter((r) => r.pedido_id === 'TM-2026-00434');
+  const r434 = (rc.dato || []).filter((r) => r.pedido_id === 'RM-2026-00434');
   ok(cx1.ok && cx2.ok && r434.length === 1 && Number(r434[0].monto_usd) === 99 && Number(r434[0].monto_bs) === 3583.8 &&
      r434[0].estado === 'pendiente' && !('por' in r434[0]),
     'cancelar un pedido ya conciliado crea su reembolso (productos + envío, en Bs. con la tasa del pedido)', rc.texto);
-  ok(!(rc.dato || []).some((r) => r.pedido_id === 'TM-2026-00433'), 'cancelar un pedido sin conciliar no crea reembolso');
+  ok(!(rc.dato || []).some((r) => r.pedido_id === 'RM-2026-00433'), 'cancelar un pedido sin conciliar no crea reembolso');
   const rd = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'reembolso', p_nota: null });
   const rf = await rpc('rym_reembolsos', { p_sesion: s.finanzas });
-  const r428 = (rf.dato || []).find((r) => r.pedido_id === 'TM-2026-00428');
+  const r428 = (rf.dato || []).find((r) => r.pedido_id === 'RM-2026-00428');
   ok(rd.ok && r428 && Number(r428.monto_usd) === 145 && r428.por === 'Sistema', 'un reclamo resuelto con reembolso lo crea', rf.texto);
   const nf = await rpc('rym_cargar', { p_sesion: s.finanzas });
-  ok(nf.dato.notificaciones.some((n) => /Reembolso de \$99\.00 por enviar \(TM-2026-00434\)/.test(n.texto)), 'finanzas recibe el aviso del reembolso por enviar');
+  ok(nf.dato.notificaciones.some((n) => /Reembolso de \$99\.00 por enviar \(RM-2026-00434\)/.test(n.texto)), 'finanzas recibe el aviso del reembolso por enviar');
   /* devolución recibida: entrega → reclamo → devolución → cierre */
-  await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: 'TM-2026-00431' });
-  const ad = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: 'TM-2026-00431', p_motivo: 'Producto incorrecto',
+  await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: 'RM-2026-00431' });
+  const ad = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: 'RM-2026-00431', p_motivo: 'Producto incorrecto',
     p_descripcion: 'Llegó otro modelo de monitor distinto al comprado.', p_evidencia: [] });
   await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: ad.dato, p_decision: 'devolucion', p_nota: null });
   /* (logística: el reembolso de una devolución va después de su inspección) */
-  await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_resultado: 'apto', p_nota: 'Llegó completo a la oficina del comercio', p_foto: null });
-  const dv = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_recibida: true });
+  await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'RM-2026-00431', p_resultado: 'apto', p_nota: 'Llegó completo a la oficina del comercio', p_foto: null });
+  const dv = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'RM-2026-00431', p_recibida: true });
   const rf2 = await rpc('rym_reembolsos', { p_sesion: s.superadmin });
-  const r431 = (rf2.dato || []).find((r) => r.pedido_id === 'TM-2026-00431');
+  const r431 = (rf2.dato || []).find((r) => r.pedido_id === 'RM-2026-00431');
   ok(ad.ok && dv.ok && r431 && Number(r431.monto_usd) === 144, 'una devolución recibida crea el reembolso', rf2.texto);
   for (const rol of ['seller', 'ops', 'operador']) {
     const r = await rpc('rym_reembolsos', { p_sesion: s[rol] });

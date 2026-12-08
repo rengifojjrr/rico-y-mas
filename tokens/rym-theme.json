@@ -1,113 +1,121 @@
 {
   "colors": {
-    "primary": "#0b2545",
+    "primary": "#b10b16",
     "on-primary": "#ffffff",
-    "primary-container": "#0b2545",
-    "on-primary-container": "#c7d6ec",
-    "primary-fixed": "#d5e3ff",
-    "primary-fixed-dim": "#b1c7f0",
-    "on-primary-fixed": "#001c3b",
-    "on-primary-fixed-variant": "#314769",
-    "inverse-primary": "#b1c7f0",
-    "secondary": "#2563eb",
+    "primary-container": "#b10b16",
+    "on-primary-container": "#f8f2db",
+    "primary-fixed": "#fbe3e4",
+    "primary-fixed-dim": "#f3b9bc",
+    "on-primary-fixed": "#410004",
+    "on-primary-fixed-variant": "#8c0911",
+    "inverse-primary": "#ffb3b0",
+    "secondary": "#8c0911",
     "on-secondary": "#ffffff",
-    "secondary-container": "#dbe7ff",
-    "on-secondary-container": "#123a86",
-    "secondary-fixed": "#dbe7ff",
-    "secondary-fixed-dim": "#b4c9ff",
-    "on-secondary-fixed": "#00174b",
-    "on-secondary-fixed-variant": "#1d4ed8",
-    "tertiary": "#0f766e",
+    "secondary-container": "#f8f2db",
+    "on-secondary-container": "#5c060b",
+    "secondary-fixed": "#f8f2db",
+    "secondary-fixed-dim": "#eadfb9",
+    "on-secondary-fixed": "#3a0306",
+    "on-secondary-fixed-variant": "#8c0911",
+    "tertiary": "#2e7d32",
     "on-tertiary": "#ffffff",
-    "tertiary-container": "#cdefe9",
-    "on-tertiary-container": "#0b544e",
-    "tertiary-fixed": "#cdefe9",
-    "tertiary-fixed-dim": "#80d5cb",
-    "on-tertiary-fixed": "#00201d",
-    "on-tertiary-fixed-variant": "#00504a",
+    "tertiary-container": "#e3f1e4",
+    "on-tertiary-container": "#1b5e20",
+    "tertiary-fixed": "#e3f1e4",
+    "tertiary-fixed-dim": "#a5d6a7",
+    "on-tertiary-fixed": "#0a2e0d",
+    "on-tertiary-fixed-variant": "#1b5e20",
     "error": "#ba1a1a",
     "on-error": "#ffffff",
     "error-container": "#ffdad6",
     "on-error-container": "#93000a",
     "warning": "#f59e0b",
-    "on-warning": "#172033",
+    "on-warning": "#272321",
     "warning-container": "#fef3c7",
     "on-warning-container": "#92400e",
-    "success": "#0f766e",
-    "success-container": "#cdefe9",
-    "on-success-container": "#0b544e",
-    "background": "#f8fafc",
-    "on-background": "#172033",
-    "surface": "#f8fafc",
-    "on-surface": "#172033",
-    "surface-dim": "#dbe0e7",
+    "success": "#2e7d32",
+    "success-container": "#e3f1e4",
+    "on-success-container": "#1b5e20",
+    "background": "#ffffff",
+    "on-background": "#272321",
+    "surface": "#ffffff",
+    "on-surface": "#272321",
+    "surface-dim": "#e8e1cf",
     "surface-bright": "#ffffff",
     "surface-container-lowest": "#ffffff",
-    "surface-container-low": "#f4f7fa",
-    "surface-container": "#eef2f7",
-    "surface-container-high": "#e7ecf3",
-    "surface-container-highest": "#dfe5ee",
-    "surface-variant": "#dfe5ee",
-    "on-surface-variant": "#44506a",
-    "surface-tint": "#2563eb",
-    "inverse-surface": "#172033",
-    "inverse-on-surface": "#f1f4f9",
-    "outline": "#74829f",
-    "outline-variant": "#dce3ec"
+    "surface-container-low": "#fdfbf4",
+    "surface-container": "#f8f2db",
+    "surface-container-high": "#f2ebd0",
+    "surface-container-highest": "#ece3c4",
+    "surface-variant": "#ece3c4",
+    "on-surface-variant": "#5b524c",
+    "surface-tint": "#b10b16",
+    "inverse-surface": "#272321",
+    "inverse-on-surface": "#f8f2db",
+    "outline": "#8a7f76",
+    "outline-variant": "#e6dcc3",
+    "rojo": "#b10b16",
+    "marfil": "#f8f2db",
+    "carbon": "#272321",
+    "promo": "#f40000",
+    "promo-texto": "#d90000"
   },
   "fontFamily": {
     "display-lg": [
-      "Inter",
+      "Open Sans Condensed",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "headline-lg": [
-      "Inter",
+      "Open Sans Condensed",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "headline-lg-mobile": [
-      "Inter",
+      "Open Sans Condensed",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "headline-md": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "headline-sm": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "body-lg": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "body-md": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "body-sm": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "label-md": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "label-sm": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
     "label-caps": [
-      "Inter",
+      "Open Sans",
       "system-ui",
       "sans-serif"
     ],
@@ -115,27 +123,36 @@
       "JetBrains Mono",
       "ui-monospace",
       "monospace"
+    ],
+    "sans": [
+      "Open Sans",
+      "system-ui",
+      "sans-serif"
+    ],
+    "titular": [
+      "Open Sans Condensed",
+      "Open Sans",
+      "system-ui",
+      "sans-serif"
     ]
   },
   "fontSize": {
     "display-lg": [
       "48px",
       {
-        "lineHeight": "56px",
-        "letterSpacing": "-0.02em",
+        "lineHeight": "52px",
         "fontWeight": "700"
       }
     ],
     "headline-lg": [
       "32px",
       {
-        "lineHeight": "40px",
-        "letterSpacing": "-0.01em",
+        "lineHeight": "38px",
         "fontWeight": "700"
       }
     ],
     "headline-lg-mobile": [
-      "24px",
+      "26px",
       {
         "lineHeight": "32px",
         "fontWeight": "700"
@@ -188,7 +205,7 @@
       "12px",
       {
         "lineHeight": "16px",
-        "fontWeight": "500"
+        "fontWeight": "600"
       }
     ],
     "label-caps": [
@@ -237,8 +254,8 @@
     "container-max": "1280px"
   },
   "boxShadow": {
-    "nivel-1": "0 1px 2px rgba(11, 37, 69, 0.04)",
-    "nivel-2": "0 4px 12px rgba(11, 37, 69, 0.05)",
-    "nivel-3": "0 4px 20px rgba(11, 37, 69, 0.08)"
+    "nivel-1": "0 1px 2px rgba(39, 35, 33, 0.05)",
+    "nivel-2": "0 4px 12px rgba(39, 35, 33, 0.07)",
+    "nivel-3": "0 4px 20px rgba(39, 35, 33, 0.10)"
   }
 }

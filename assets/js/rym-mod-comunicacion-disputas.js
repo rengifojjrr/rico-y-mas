@@ -174,7 +174,8 @@
   /* El envío de vuelta de una devolución que paga el comercio o Rico y Más: el
      comprador lo reporta con el recibo y Operaciones lo reintegra cuando la
      devolución se cierra con su reembolso. */
-  function bs(v) { return 'Bs. ' + Number(v || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  /* Solo dólares: el monto «_bs» que guarda el servidor es el mismo en USD. */
+  function bs(v) { return RYM.fmtUsd(Number(v || 0)); }
   function envioVueltaHtml(d) {
     var e = d.envio_vuelta;
     if (!e) return '';
@@ -185,7 +186,7 @@
       '<p class="flex flex-wrap items-center gap-2 mb-1"><strong class="font-body-sm text-body-sm">Envío de vuelta</strong>' +
         (est ? C().chip(est[0], est[1], 'local_shipping') : '') + '</p>' +
       '<p class="font-body-sm text-body-sm text-on-surface">Lo paga ' + esc(quien) + '. ' +
-        (e.estado ? 'El comprador reportó ' + esc(bs(e.bs)) + ' (unos ' + esc(C().usd(e.usd)) + ').' +
+        (e.estado ? 'El comprador reportó ' + esc(bs(e.bs)) + '.' +
             (e.reintegro_usd != null ? ' Reintegro: <strong>' + esc(C().usd(e.reintegro_usd)) + '</strong> (en «Mis reembolsos»).' : '')
           : d.lado === 'comprador' ? 'Si lo pagaste tú, repórtalo aquí con el recibo: te lo reintegramos cuando se cierre la devolución.'
           : 'El comprador reporta aquí lo que pagó, con el recibo.') + '</p>' +
@@ -302,7 +303,7 @@
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Nota para las partes</span>' +
       '<textarea name="nota" rows="3" maxlength="500" class="' + C().CLASE_AREA + '"></textarea></label>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant">El reembolso total devuelve lo que pagó el comprador (' +
-        esc(C().usd(d.reembolso_total_usd != null ? d.reembolso_total_usd : d.total_usd)) + ', con el envío y el IGTF). ' +
+        esc(C().usd(d.reembolso_total_usd != null ? d.reembolso_total_usd : d.total_usd)) + ', con el envío' + (Number(d.igtf_usd) > 0 ? ' y el IGTF' : '') + '). ' +
       'La decisión les llega al comprador, al comercio y a Finanzas; cada parte puede apelar una vez con evidencia nueva. ' +
       'Si se cierra a favor del comercio o con un reembolso parcial, los fondos siguen retenidos durante el plazo de apelación del comprador.</p>',
       'Resolver', function (f) {
@@ -400,7 +401,7 @@
 
   function reportarVuelta(d) {
     C().formulario('Envío de vuelta · ' + d.id,
-      '<label class="block"><span class="block font-label-md text-label-md mb-1">Lo que pagaste por el envío (Bs.)</span>' +
+      '<label class="block"><span class="block font-label-md text-label-md mb-1">Lo que pagaste por el envío (USD)</span>' +
       '<input name="monto" type="number" min="0.01" step="0.01" required class="' + C().CLASE_INPUT + '"/></label>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Adjunta el recibo de la agencia (foto o PDF):</p>' +
       C().adjuntos('vuelta:' + d.id, { proposito: 'evidencia', entidad: d.id, max: 5, texto: 'Adjuntar el recibo' }),
@@ -413,7 +414,7 @@
   function resolverVuelta(d) {
     var e = d.envio_vuelta || {};
     C().formulario('Envío de vuelta · ' + d.id,
-      '<p class="font-body-sm text-body-sm text-on-surface">El comprador reportó ' + esc(bs(e.bs)) + ' (unos ' + esc(C().usd(e.usd)) + '). Lo paga ' +
+      '<p class="font-body-sm text-body-sm text-on-surface">El comprador reportó ' + esc(bs(e.bs)) + '. Lo paga ' +
         (e.paga === 'seller' ? 'el comercio (se descuenta de su próxima liquidación)' : 'Rico y Más') + '.</p>' + C().listaArchivos(e.recibo) +
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Decisión</span><select name="aprobar" class="' + C().CLASE_INPUT + '">' +
         '<option value="1">Reintegrar</option><option value="0">No reintegrar</option></select></label>' +
@@ -629,7 +630,7 @@
         return '<article class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 mb-4" data-disputa-seller="' + esc(d.id) + '">' +
           '<div class="flex flex-wrap items-center gap-2 mb-2">' +
             '<span class="rym-id font-data-mono text-data-mono text-on-surface">' + esc(d.id) + '</span>' + UI.badge(d.estado) +
-            '<span class="font-body-sm text-body-sm text-on-surface-variant">sobre <span class="rym-id">' + esc(d.pedidoId) + '</span> · <span class="rym-num">' + esc(RYM.fmtBs(d.montoUsd, (RYM.pedido(d.pedidoId) || {}).tasa)) + '</span></span>' +
+            '<span class="font-body-sm text-body-sm text-on-surface-variant">sobre <span class="rym-id">' + esc(d.pedidoId) + '</span> · <span class="rym-num">' + esc(RYM.fmtUsd(d.montoUsd)) + '</span></span>' +
             (x && d.estado === 'abierta' && !x.respondida_en ? C().chip('Responde ' + C().hace(x.plazo_seller), new Date(x.plazo_seller) < Date.now() + 24 * 3600000 ? 'rojo' : 'ambar', 'timer') : '') +
             (x && x.solicitudes ? C().chip('Evidencia pedida', 'ambar', 'photo_camera') : '') +
             (x && x.apelacion ? C().chip('Apelación ' + x.apelacion, 'gris', 'gavel') : '') + '</div>' +
@@ -723,7 +724,7 @@
           '<div class="flex flex-wrap items-center gap-2 mb-2">' +
             '<span class="rym-id font-data-mono text-data-mono">' + esc(d.id) + '</span>' + UI.badge(d.estado) +
             '<span class="font-body-sm text-body-sm text-on-surface-variant"><span class="rym-id">' + esc(d.pedidoId) + '</span> · ' + esc((RYM.seller(d.sellerId) || {}).nombre || d.sellerId) + ' · productos <span class="rym-num">' +
-              esc(RYM.fmtBs(d.montoUsd, p && p.tasa)) + '</span>' + (reembolso ? ' · reembolso total <span class="rym-num">' + esc(reembolso) + '</span> (con el envío)' : '') + '</span>' +
+              esc(RYM.fmtUsd(d.montoUsd)) + '</span>' + (reembolso ? ' · reembolso total <span class="rym-num">' + esc(reembolso) + '</span> (con el envío)' : '') + '</span>' +
             (x && d.estado === 'abierta' && !x.respondida_en ? C().chip('Plazo del comercio: ' + C().hace(x.plazo_seller), 'ambar', 'timer') : '') +
             (x && x.solicitudes ? C().chip('Evidencia pedida', 'azul', 'photo_camera') : '') +
             (x && x.apelacion === 'pedida' ? C().chip('Apelación por revisar', 'rojo', 'gavel') : '') +

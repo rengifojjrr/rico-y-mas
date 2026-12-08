@@ -193,20 +193,20 @@
     var item = ITEM_MENU;
     return '' +
     '<header class="bg-primary-container text-on-primary">' +
-      '<div class="relative max-w-[1280px] mx-auto px-4 py-2 lg:py-0 lg:h-16 flex flex-wrap lg:flex-nowrap items-center gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-4">' +
-        '<a class="flex items-center gap-2 min-h-[44px] pr-1 rounded shrink-0" href="' + href('app/tienda/inicio.html') + '">' +
-          ic('storefront', 'text-[26px]') +
-          '<span class="font-bold text-[18px] tracking-tight">Rico y Más</span></a>' +
-        '<span class="hidden xl:inline-flex items-center gap-1 text-[12px] text-white/75 shrink-0">' +
-          ic('place', 'text-[16px]') + 'Entregar en ' + esc(RYM.estado.config.ciudadEntrega) + '</span>' +
+      '<div class="relative max-w-[1280px] mx-auto px-4 py-2 lg:py-0 lg:h-[72px] flex flex-wrap lg:flex-nowrap items-center gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-4">' +
+        /* el logo entero, recortado en círculo con transparencia (assets/img/marca) */
+        '<a class="flex items-center min-h-[44px] pr-1 rounded-full shrink-0" href="' + href('app/tienda/inicio.html') + '" aria-label="Rico y Más, inicio">' +
+          '<img src="' + href('assets/img/marca/logo-128.webp') + '" width="64" height="64" alt="Rico y Más" class="w-12 h-12 lg:w-16 lg:h-16 block"/></a>' +
+        '<span class="hidden xl:inline-flex items-center gap-1 pl-3 border-l border-white/40 font-label-md text-[14px] font-semibold shrink-0" data-ubicacion-cabecera>' +
+          ic('location_on', 'text-[20px]') + 'Entregar en ' + esc(RYM.estado.config.ciudadEntrega) + '</span>' +
         '<span class="flex-1 lg:hidden"></span>' +
-        '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex min-w-0 lg:min-w-[240px]" role="search" aria-label="Buscar en Rico y Más">' +
+        '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex items-center min-w-0 lg:min-w-[240px] h-11 pl-4 pr-1 rounded-full bg-white focus-within:ring-2 focus-within:ring-marfil" role="search" aria-label="Buscar en Rico y Más">' +
           '<input name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(buscado) + '" placeholder="Buscar productos y marcas…" aria-label="Buscar en Rico y Más" ' +
-            'class="w-full min-w-0 h-11 px-3 rounded-l-btn bg-white text-on-surface font-body-md text-body-md outline-none focus:ring-2 focus:ring-warning"/>' +
-          '<button class="inline-flex items-center justify-center h-11 w-12 shrink-0 rounded-r-btn bg-warning text-on-warning" aria-label="Buscar">' + ic('search') + '</button></form>' +
+            'class="w-full min-w-0 h-10 px-0 border-0 bg-transparent text-on-surface font-body-md text-body-md outline-none focus:ring-0"/>' +
+          '<button class="inline-flex items-center justify-center h-9 w-9 shrink-0 rounded-full bg-primary text-on-primary" aria-label="Buscar">' + ic('search', 'text-[20px]') + '</button></form>' +
         '<div class="sm:relative shrink-0" data-menu-cuenta>' +
           '<button class="flex flex-col items-start justify-center min-h-[44px] leading-tight px-2 rounded hover:bg-white/10" data-cuenta-btn aria-expanded="false" aria-controls="rym-panel-cuenta">' +
-            '<span class="text-[12px] text-white/80">' + (s || vuelta ? 'Hola, ' + esc((s || panel).nombre.split(' ')[0]) : 'Hola, identifícate') + '</span>' +
+            '<span class="text-[12px] text-white/90">' + (s || vuelta ? 'Hola, ' + esc((s || panel).nombre.split(' ')[0]) : 'Hola, identifícate') + '</span>' +
             '<span class="text-[13px] font-bold flex items-center">Cuenta ' + ic('expand_more', 'text-[16px]') + '</span></button>' +
           '<div data-cuenta-panel id="rym-panel-cuenta" hidden class="absolute left-2 right-2 sm:left-auto sm:right-0 top-full mt-1 sm:w-64 max-h-[75vh] overflow-y-auto overscroll-contain rounded-card border border-outline-variant bg-surface-container-lowest text-on-surface shadow-nivel-3 py-2 z-50">' +
           (s
@@ -229,48 +229,59 @@
           '</div></div>' +
         /* un usuario de panel no compra: en el lugar del carrito, su camino de vuelta */
         (vuelta ? '<a data-volver-panel class="flex items-center gap-1 min-h-[44px] px-2 rounded hover:bg-white/10 shrink-0" href="' + vuelta.href + '">' +
-          ic('arrow_back', 'text-[20px]') + '<span class="flex flex-col leading-tight"><span class="hidden sm:block text-[12px] text-white/75">Volver al</span>' +
+          ic('arrow_back', 'text-[20px]') + '<span class="flex flex-col leading-tight"><span class="hidden sm:block text-[12px] text-white/90">Volver al</span>' +
           '<span class="text-[13px] font-bold">' + esc(vuelta.texto) + '</span></span></a>' : '') +
         (s ? '<a class="hidden lg:flex flex-col justify-center min-h-[44px] leading-tight px-2 rounded hover:bg-white/10 shrink-0" href="' + href('app/tienda/pedidos.html') + '">' +
-          '<span class="text-[12px] text-white/75">Devoluciones</span><span class="text-[13px] font-bold">y pedidos</span></a>' : '') +
+          '<span class="text-[12px] text-white/90">Devoluciones</span><span class="text-[13px] font-bold">y pedidos</span></a>' : '') +
         (s ? '<div class="shrink-0">' + campanita(s) + '</div>' : '') +
         /* la insignia cuelga del icono (no del enlace): con el texto «Carrito» al lado ya no lo tapa */
         (vuelta ? '' : '<a class="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-1.5 rounded hover:bg-white/10 shrink-0" href="' + href('app/tienda/carrito.html') + '" aria-label="Carrito (' + nCarrito + ')">' +
           '<span class="relative inline-flex">' + ic('shopping_cart', 'text-[26px]') +
-          '<span class="absolute -top-1.5 -right-2.5 min-w-[20px] h-5 inline-flex items-center justify-center px-1 rounded-full bg-warning text-on-warning text-[12px] leading-none font-bold"' + (nCarrito ? '' : ' hidden') + '>' + nCarrito + '</span></span>' +
+          '<span class="absolute -top-1.5 -right-2.5 min-w-[20px] h-5 inline-flex items-center justify-center px-1 rounded-full bg-marfil text-primary text-[12px] leading-none font-bold"' + (nCarrito ? '' : ' hidden') + '>' + nCarrito + '</span></span>' +
           '<span class="hidden sm:inline text-[13px] font-bold">Carrito</span></a>') +
       '</div>' +
       /* categorías: se desplazan a lo ancho con el borde que se desvanece
          (data-desborda); «Ver todo» queda fijo a la derecha */
-      '<nav class="bg-[#12325c]" aria-label="Categorías"><div class="max-w-[1280px] mx-auto px-4 flex items-center gap-1">' +
+      '<nav class="bg-marfil" aria-label="Categorías"><div class="max-w-[1280px] mx-auto px-4 flex items-center gap-1">' +
         '<div class="rym-tira flex-1 min-w-0 gap-1 -ml-3">' +
         cats.map(function (c) {
-          return '<a class="inline-flex items-center h-11 px-3 rounded font-body-sm text-body-sm text-white/85 hover:bg-white/10 whitespace-nowrap" href="' +
+          return '<a class="inline-flex items-center h-11 px-3 rounded font-label-md text-[14px] font-semibold text-primary hover:bg-primary/5 whitespace-nowrap" href="' +
             href('app/tienda/resultados.html?cat=' + c.id) + '">' + esc(c.nombre) + '</a>';
         }).join('') + '</div>' +
-        '<a class="shrink-0 inline-flex items-center h-11 px-3 -mr-3 rounded font-body-sm text-body-sm text-warning font-semibold hover:bg-white/10 whitespace-nowrap" href="' + href('app/tienda/resultados.html') + '">Ver todo</a>' +
+        '<a class="shrink-0 inline-flex items-center gap-0.5 h-11 px-3 -mr-3 rounded font-label-md text-[14px] font-bold text-primary hover:bg-primary/5 whitespace-nowrap" href="' + href('app/tienda/resultados.html') + '">Ver todo' + ic('chevron_right', 'text-[18px]') + '</a>' +
       '</div></nav>' +
     '</header>';
   }
 
   function pieTienda(s) {
     var enlaces = navDe('pie', s);
-    return '<footer class="bg-primary-container text-white/70 mt-12">' +
-      '<div class="max-w-[1280px] mx-auto px-4 py-8 grid sm:grid-cols-3 gap-6 font-body-sm text-body-sm">' +
-      '<div><p class="font-bold text-white mb-2">Rico y Más</p><p>Marketplace curado de Venezuela. Sellers homologados, precios en Bs. con referencia en USD y protección en cada compra.</p></div>' +
-      '<div><p class="font-bold text-white mb-2">Ayuda</p><p>Compras, entregas y devoluciones se gestionan desde «Mis pedidos». Cada pedido tiene su línea de tiempo y su botón de reclamo.</p></div>' +
-      (DEMO ? '<div><p class="font-bold text-white mb-2">Versión beta</p><p>Datos ficticios y operaciones simuladas: aquí no se mueve dinero real ni se crean envíos reales.</p></div>'
-            : '<div><p class="font-bold text-white mb-2">Compra protegida</p><p>Pagas a Rico y Más y el comercio cobra cuando confirmas que recibiste tu pedido.</p></div>') +
+    var col = function (titulo, items) {
+      return '<div><p class="font-headline-sm text-[18px] font-bold text-primary mb-2">' + titulo + '</p><ul class="space-y-0.5">' +
+        items.map(function (i) {
+          return '<li><a class="inline-flex items-center min-h-[36px] text-on-surface hover:text-primary hover:underline" href="' + href(i[1]) + '">' + i[0] + '</a></li>';
+        }).join('') + '</ul></div>';
+    };
+    return '<footer class="bg-marfil text-on-surface mt-12">' +
+      '<div class="max-w-[1280px] mx-auto px-4 py-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] font-body-sm text-body-sm">' +
+        '<div class="flex items-center gap-5">' +
+          /* sobre marfil, el logo va en un campo blanco limpio */
+          '<span class="shrink-0 inline-flex items-center justify-center w-24 h-24 rounded-full bg-white"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="80" height="80" alt="Rico y Más" class="w-20 h-20"/></span>' +
+          '<p class="pl-5 border-l border-primary/40 font-titular italic font-extrabold text-[22px] leading-tight text-primary">Tu mercado, más cerca de tu familia.</p></div>' +
+        col('Compra', [['Catálogo', 'app/tienda/resultados.html'], ['Mis pedidos', 'app/tienda/pedidos.html'], ['Carrito', 'app/tienda/carrito.html']]) +
+        col('Ayuda', [['Entregas en Cuba', 'app/ayuda/inicio.html'], ['Devoluciones', 'app/ayuda/devoluciones.html'], ['Compra protegida', 'app/ayuda/compra-protegida.html']]) +
+        col('Conócenos', [['Sobre nosotros', 'app/ayuda/inicio.html'], ['Contacto', 'app/ayuda/contacto.html'], ['Vende con nosotros', 'app/ayuda/vendedores.html']]) +
       '</div>' +
-      (enlaces.length ? '<nav data-pie-enlaces aria-label="Más de Rico y Más" class="max-w-[1280px] mx-auto px-4 pb-6 flex flex-wrap gap-x-5 font-body-sm text-body-sm">' +
+      (DEMO ? '<p class="max-w-[1280px] mx-auto px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">Versión beta: datos ficticios y operaciones simuladas. Aquí no se mueve dinero real ni se hacen entregas reales.</p>' : '') +
+      (enlaces.length ? '<nav data-pie-enlaces aria-label="Más de Rico y Más" class="max-w-[1280px] mx-auto px-4 pb-2 flex flex-wrap gap-x-5 font-body-sm text-body-sm">' +
         enlaces.map(function (i) {
-          return '<a class="inline-flex items-center min-h-[44px] text-white/85 hover:text-white hover:underline" href="' + esc(enlace(i.href)) + '">' + esc(i.texto) + '</a>';
+          return '<a class="inline-flex items-center min-h-[44px] text-on-surface hover:text-primary hover:underline" href="' + esc(enlace(i.href)) + '">' + esc(i.texto) + '</a>';
         }).join('') + '</nav>' : '') +
       /* «Instalar la app»: lo muestra rym-plataforma.js cuando el navegador la ofrece */
       '<div class="max-w-[1280px] mx-auto px-4 pb-4"><button type="button" data-instalar hidden ' +
-        'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-btn border border-white/30 text-white font-label-md text-label-md hover:bg-white/10">' +
+        'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full border border-primary text-primary font-label-md text-label-md hover:bg-primary/5">' +
         ic('install_mobile', 'text-[18px]') + 'Instalar la app de Rico y Más</button></div>' +
-      '<div class="border-t border-white/10 py-3 text-center font-body-sm text-body-sm">© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</div></footer>';
+      '<div class="max-w-[1280px] mx-auto px-4"><div class="border-t border-primary/40 py-3 flex flex-wrap justify-between gap-2 font-body-sm text-body-sm">' +
+        '<span>Sabor que une a la familia.</span><span>© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</span></div></div></footer>';
   }
 
   /* ---------------------------------------------------------------------
@@ -377,9 +388,9 @@
     '<header class="bg-primary-container text-on-primary sticky top-0 z-40">' +
       '<div class="relative h-14 pl-1 pr-2 sm:px-4 flex items-center gap-1 sm:gap-2">' +
         '<button data-abrir-nav class="lg:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false" aria-controls="rym-menu-panel">' + ic('menu') + '</button>' +
-        '<span class="flex items-center gap-2 min-w-0">' + ic('storefront', 'shrink-0 text-[22px]') +
+        '<span class="flex items-center gap-2 min-w-0"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="40" height="40" alt="" class="w-10 h-10 shrink-0"/>' +
           '<span class="font-bold text-[15px] whitespace-nowrap truncate"><span class="hidden sm:inline">Rico y Más · </span>' + marca + '</span>' +
-          '<span class="hidden md:inline text-[12px] text-white/70 truncate">· ' + esc(sub) + '</span></span>' +
+          '<span class="hidden md:inline text-[12px] text-white/90 truncate">· ' + esc(sub) + '</span></span>' +
         '<span class="flex-1"></span>' +
         (DEMO || RYM.modo !== 'remoto' ? '<span class="inline-flex items-center gap-1 h-6 px-1.5 sm:px-2 rounded-full bg-warning text-on-warning text-[12px] font-bold shrink-0" title="' +
           (RYM.modo === 'remoto' ? 'Datos compartidos en la base de datos de la beta' : 'Datos guardados solo en este navegador') + '">' +
@@ -755,11 +766,11 @@
     });
   }
 
-  /* Un identificador («TM-2026-00434», «SKU-TEC-0301») o un importe
-     («Bs. 3.583,80», «$9.50 ref.», «−$2.00», «3 %») que es todo el texto de
+  /* Un identificador («RM-2026-00434», «SKU-TEC-0301») o un importe
+     («$3.583,80», «−$2,00», «3 %») que es todo el texto de
      su elemento no se parte a la mitad (rym.css [data-unido]). En los
      indicadores no: ahí la cifra puede bajar de línea antes que salirse. */
-  var RE_UNIDO = /^(?:[A-Z]{2,5}(?:-[A-Z0-9]{2,}){1,4}|[−–+-]?\s?(?:Bs\.|US\$|\$)\s?[\d.,]+(?:\s?ref\.)?|\(?[−–+-]?\d+(?:[.,]\d+)?\s?%\)?)$/;
+  var RE_UNIDO = /^(?:[A-Z]{2,5}(?:-[A-Z0-9]{2,}){1,4}|[−–+-]?\s?(?:US)?\$\s?[\d.,]+|\(?[−–+-]?\d+(?:[.,]\d+)?\s?%\)?)$/;
   function unirTextos(raiz) {
     raiz.querySelectorAll('span, a, strong, b, dd, dt, td, p, code, small, li, div').forEach(function (el) {
       if (el.children.length || el.hasAttribute('data-unido')) return;

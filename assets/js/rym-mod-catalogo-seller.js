@@ -55,7 +55,7 @@
     if (!d) return '';
     return '<div data-banner-deshacer class="flex flex-wrap items-center gap-2 rounded-btn bg-secondary-container text-on-secondary-container px-3 py-2 mb-4 font-body-sm text-body-sm">' +
       ic('history', 'text-[18px]') + '<span class="flex-1">' + esc(d.texto) + ' · puedes deshacerlo hasta las ' +
-      esc(new Date(d.hasta).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })) + '.</span>' +
+      esc(new Date(d.hasta).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })) + '.</span>' +
       btn('Deshacer', { icono: 'undo', attr: 'data-deshacer="' + esc(d.lote) + '"' }) + '</div>';
   }
   function enlazarDeshacer(raiz) {
@@ -169,7 +169,7 @@
         td(UI.badge(p.estado), 'hidden lg:table-cell') +
         td(editaPrecio
           ? '<label class="inline-flex items-center gap-1 font-data-mono text-data-mono">$<input data-precio="' + esc(p.sku) + '" type="number" inputmode="decimal" min="0" step="0.5" value="' + p.precioUsd + '" aria-label="Precio de ' + esc(p.sku) + '" class="w-24 sm:w-20 h-9 px-2 rounded-btn border border-outline-variant bg-surface-container-low text-right focus:border-secondary outline-none"/></label>' +
-            '<span class="block rym-num font-body-sm text-body-sm text-on-surface-variant mt-0.5">' + esc(RYM.fmtBs(p.precioUsd)) + '</span>'
+            '<span class="block rym-num font-body-sm text-body-sm text-on-surface-variant mt-0.5">' + esc(RYM.fmtPrecio(p.precioUsd)) + '</span>'
           : '<span class="rym-num font-data-mono text-data-mono">' + esc(RYM.fmtUsd(p.precioUsd)) + '</span>') +
         /* bajo lg, el disponible va debajo del stock físico (en la tableta la tabla cabe; en el teléfono la tarjeta es más corta) */
         td((editaStock
@@ -445,8 +445,8 @@
           campo('Ancho (cm)', 'anchoCm', base.anchoCm, 'text', 'inputmode="decimal"') +
           campo('Alto (cm)', 'altoCm', base.altoCm, 'text', 'inputmode="decimal"') + '</div>' +
         '<div class="grid sm:grid-cols-2 gap-4 mt-4">' +
-          selectCampo('IVA', 'iva', [['general', 'Alícuota general (16 %)'], ['exento', 'Exento']], base.iva || 'general') + '</div>' +
-        '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">El peso y las medidas sirven para cotizar el envío; el IVA, para la facturación.</p>') +
+          selectCampo('IVA', 'iva', [['general', 'Alícuota general (hoy 0 %)'], ['exento', 'Exento']], base.iva || 'general') + '</div>' +
+        '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">El peso y las medidas sirven para cotizar el envío. Hoy no se cobra IVA: el campo queda por si algún día aplica.</p>') +
 
       seccion('Inventario y precio', '<div class="grid sm:grid-cols-2 gap-4">' +
           campo('Umbral de stock bajo', 'stockMinimo', p ? p.stockMinimo : '', 'number', 'inputmode="numeric" min="0"', 'Te avisamos al llegar a este disponible (3 si lo dejas vacío).') +
@@ -1200,9 +1200,9 @@
     return '<span data-expediente="' + esc(e || 'incompleto') + '" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label-sm text-label-sm ' + x[1] + '">' + ic(x[2], 'text-[14px]') + x[0] + '</span>';
   }
   var AYUDA_DOC = {
-    1: 'RIF del comercio vigente (PDF o foto legible).',
+    1: 'Identificación fiscal del comercio vigente (PDF o foto legible).',
     2: 'Registro mercantil con la última modificación.',
-    3: 'Cédula del representante legal, por ambos lados.',
+    3: 'Documento de identidad del representante legal, por ambos lados.',
     4: 'Constancia bancaria o referencia de la cuenta donde cobras.'
   };
   function badgeDoc(d) {
@@ -1221,7 +1221,7 @@
     var x = RYM.seller(s.sellerId);
     if (!TIENDA || TIENDA.seller !== x.id) TIENDA = { seller: x.id, logo: undefined, portada: undefined, logoUrl: x.logo, portadaUrl: x.portada };
     var docs = [1, 2, 3, 4].map(function (n) {
-      return (x.docs || []).find(function (d) { return d.orden === n; }) || { orden: n, nombre: ['', 'RIF vigente', 'Registro mercantil', 'Cédula del representante', 'Constancia bancaria'][n], estado: 'pendiente' };
+      return (x.docs || []).find(function (d) { return d.orden === n; }) || { orden: n, nombre: ['', 'Identificación fiscal vigente', 'Registro mercantil', 'Documento del representante', 'Constancia bancaria'][n], estado: 'pendiente' };
     });
     function img(tipo) {
       var url = TIENDA[tipo + 'Url'];
@@ -1246,12 +1246,12 @@
       '<div class="grid lg:grid-cols-2 gap-4 mb-4">' +
       seccion('Datos del comercio',
         '<div class="space-y-3" data-form-kyc>' +
-          '<label class="block"><span class="block font-label-md text-label-md mb-1">Razón social' + falta(x.razonSocial) + '</span><input data-kyc="razonSocial" value="' + esc(x.razonSocial) + '" maxlength="160" placeholder="Como figura en tu RIF" autocomplete="organization" class="' + campoClase + '"/></label>' +
-          '<label class="block"><span class="block font-label-md text-label-md mb-1">RIF' + falta(x.rif && x.rif !== '—' ? x.rif : '') + '</span><input data-kyc="rif" value="' + esc(x.rif && x.rif !== '—' ? x.rif : '') + '" placeholder="J-12345678-9" autocapitalize="characters" class="' + campoClase + ' font-data-mono"/></label>' +
-          '<label class="block"><span class="block font-label-md text-label-md mb-1">Dirección fiscal' + falta(x.direccionFiscal) + '</span><textarea data-kyc="direccionFiscal" rows="3" maxlength="300" placeholder="Como figura en tu RIF" class="w-full px-3 py-2 rounded-btn border border-outline-variant bg-surface-container-low font-body-sm text-body-sm">' + esc(x.direccionFiscal) + '</textarea></label>' +
+          '<label class="block"><span class="block font-label-md text-label-md mb-1">Razón social' + falta(x.razonSocial) + '</span><input data-kyc="razonSocial" value="' + esc(x.razonSocial) + '" maxlength="160" placeholder="Como figura en tu identificación fiscal" autocomplete="organization" class="' + campoClase + '"/></label>' +
+          '<label class="block"><span class="block font-label-md text-label-md mb-1">Identificación fiscal' + falta(x.rif && x.rif !== '—' ? x.rif : '') + '</span><input data-kyc="rif" value="' + esc(x.rif && x.rif !== '—' ? x.rif : '') + '" placeholder="Ej.: 01234567890" maxlength="20" autocapitalize="characters" class="' + campoClase + ' font-data-mono"/></label>' +
+          '<label class="block"><span class="block font-label-md text-label-md mb-1">Dirección fiscal' + falta(x.direccionFiscal) + '</span><textarea data-kyc="direccionFiscal" rows="3" maxlength="300" placeholder="Como figura en tu identificación fiscal" class="w-full px-3 py-2 rounded-btn border border-outline-variant bg-surface-container-low font-body-sm text-body-sm">' + esc(x.direccionFiscal) + '</textarea></label>' +
           '<div class="grid sm:grid-cols-2 gap-3">' +
             '<label class="block"><span class="block font-label-md text-label-md mb-1">Ciudad de despacho</span><input data-kyc="ciudadDespacho" value="' + esc(x.ciudadDespacho || x.ciudad) + '" maxlength="80" class="' + campoClase + '"/></label>' +
-            '<label class="block"><span class="block font-label-md text-label-md mb-1">Teléfono' + falta(x.telefono) + '</span><input data-kyc="telefono" type="tel" value="' + esc(x.telefono) + '" placeholder="0412-1234567" inputmode="tel" autocomplete="tel" class="' + campoClase + '"/></label></div>' +
+            '<label class="block"><span class="block font-label-md text-label-md mb-1">Teléfono' + falta(x.telefono) + '</span><input data-kyc="telefono" type="tel" value="' + esc(x.telefono) + '" placeholder="+1 305 555 0123" inputmode="tel" autocomplete="tel" class="' + campoClase + '"/></label></div>' +
           '<p data-kyc-err class="hidden font-body-sm text-body-sm text-error"></p>' +
           btn('Guardar datos', { estilo: 'primario', icono: 'save', attr: 'data-guardar-kyc', clase: 'w-full sm:w-auto' }) + '</div>') +
       seccion('Documentos',
@@ -1298,7 +1298,7 @@
       var err = raiz.querySelector('[data-kyc-err]');
       err.classList.add('hidden');
       UI.accion(b, function () { return C().api('rym_kyc_guardar', { p_datos: d }, true); }, function (r) {
-        UI.toast('Datos guardados', 'RIF ' + r.rif + ' · ' + r.telefono, 'save');
+        UI.toast('Datos guardados', 'Identificación fiscal ' + r.rif + ' · ' + r.telefono, 'save');
       }, 'No se guardaron los datos', function (e) { err.textContent = UI.mensajeError(e); err.classList.remove('hidden'); });
     });
     raiz.querySelectorAll('[data-doc-orden]').forEach(function (li) {

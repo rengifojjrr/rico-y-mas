@@ -3,7 +3,7 @@
    -------------------------------------------------------------------------
    admin/usuarios (superadministrador; operaciones consulta compradores y,
      con el permiso «usuarios», los gestiona): buscar por correo, nombre,
-     teléfono o cédula; ficha con sesiones, bloqueo y desbloqueo con motivo,
+     teléfono o documento; ficha con sesiones, bloqueo y desbloqueo con motivo,
      enlace de recuperación (operaciones solo lo deja en la bandeja), rol del
      personal interno, permisos finos y baja administrativa; invitar
      personal interno o un comercio nuevo.
@@ -67,7 +67,7 @@
         UI.td(esc(K().nombreRol(u.rol)) + (u.comercio ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(u.comercio) + '</span>' : '')) +
         UI.td(etiquetaEstado(u)) + UI.td(esc(fechaHora(u.ultimoAcceso))) + UI.td(dosPasos(u.totp)) +
         UI.td(btn('Ver', { icono: 'visibility', clase: 'min-h-[32px] px-3', attr: 'data-ver-usuario="' + esc(u.id) + '"' }), 'text-right');
-    }), UI.vacio('person_search', 'Nadie coincide', 'Prueba con otra parte del correo, del nombre, del teléfono o de la cédula.'));
+    }), UI.vacio('person_search', 'Nadie coincide', 'Prueba con otra parte del correo, del nombre, del teléfono o del documento.'));
   }
 
   function vUsuarios(q, s) {
@@ -82,7 +82,7 @@
         '<p>Con el permiso «usuarios» también las bloquea, cierra sus sesiones y deja un enlace de recuperación en su bandeja (lo envía el superadministrador); el personal interno y los comercios los gestiona solo la superadministración.</p>', 'visibility') : '') +
       '<form data-buscar-usuarios novalidate role="search" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end mb-4">' +
       '<div class="col-span-2 sm:flex-1 sm:min-w-[220px]"><label class="block font-label-md text-label-md text-on-surface mb-1" for="us-texto">Buscar</label>' +
-      '<input id="us-texto" name="texto" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(estadoUsuarios.texto) + '" placeholder="Correo, nombre o cédula" class="' + C.CAMPO + '"/></div>' +
+      '<input id="us-texto" name="texto" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(estadoUsuarios.texto) + '" placeholder="Correo, nombre o documento" class="' + C.CAMPO + '"/></div>' +
       '<div class="min-w-0"><label class="block font-label-md text-label-md text-on-surface mb-1" for="us-rol">Rol</label>' +
       '<select id="us-rol" name="rol" class="' + C.CAMPO + ' pr-9"><option value="">Todos</option>' +
       C.ROLES.map(function (r) { return '<option value="' + r + '"' + (estadoUsuarios.rol === r ? ' selected' : '') + '>' + esc(C.nombreRol(r)) + '</option>'; }).join('') +
@@ -165,7 +165,7 @@
         '<dl class="grid grid-cols-[130px_1fr] gap-x-3 gap-y-1.5 font-body-sm text-body-sm mb-3">' +
         '<dt class="text-on-surface-variant">Rol</dt><dd>' + esc(C.nombreRol(u.rol)) + (u.comercio ? ' · ' + esc(u.comercio) + ' (' + esc(u.sellerId) + ')' : '') + '</dd>' +
         '<dt class="text-on-surface-variant">Teléfono</dt><dd>' + esc(u.telefono || '—') + (u.telefono ? (u.telefonoVerificado ? ' · verificado' : ' · sin verificar') : '') + '</dd>' +
-        '<dt class="text-on-surface-variant">Cédula</dt><dd>' + esc(u.cedula || '—') + '</dd>' +
+        '<dt class="text-on-surface-variant">Documento de identidad</dt><dd>' + esc(u.cedula || '—') + '</dd>' +
         '<dt class="text-on-surface-variant">Correo</dt><dd>' + (u.correoVerificado ? 'verificado' : 'sin verificar') + '</dd>' +
         '<dt class="text-on-surface-variant">2FA</dt><dd>' + (u.totp ? 'activa' : 'no') + '</dd>' +
         '<dt class="text-on-surface-variant">Creada</dt><dd>' + esc(C.fecha(u.creado)) + '</dd>' +
@@ -225,7 +225,7 @@
         });
       });
       if (f('baja')) f('baja').addEventListener('click', function () {
-        conMotivo('Dar de baja la cuenta', 'Se desactiva y se anonimizan su nombre, correo, teléfono y cédula; se cierran sus sesiones y se revocan sus invitaciones. ' +
+        conMotivo('Dar de baja la cuenta', 'Se desactiva y se anonimizan su nombre, correo, teléfono y documento de identidad; se cierran sus sesiones y se revocan sus invitaciones. ' +
           'Los pedidos y la auditoría se conservan. No se puede deshacer.', 'Dar de baja', true, function (motivo) {
           hacer(null, 'Dar de baja la cuenta', function () { return RYM.api('rym_admin_baja', { p_usuario: u.id, p_motivo: motivo }); },
             function () { UI.toast('Cuenta dada de baja', u.email, 'person_remove'); }, velo);
@@ -305,9 +305,9 @@
         '<div data-solo="interno"><label class="block font-label-md text-label-md mb-1" for="inv-rol">Rol</label><select id="inv-rol" name="rol" class="' + C.CAMPO + '">' +
         '<option value="ops">Operaciones</option><option value="finanzas">Finanzas</option><option value="superadmin">Superadministrador</option></select></div>' +
         '<div data-solo="comercio" hidden class="sm:col-span-2 grid sm:grid-cols-3 gap-3">' +
-        C.entrada({ nombre: 'comercio', etiqueta: 'Nombre del comercio', placeholder: 'Comercial Ejemplo, C.A.' }) +
-        C.entrada({ nombre: 'ciudad', etiqueta: 'Ciudad', placeholder: 'Valencia' }) +
-        C.entrada({ nombre: 'rif', etiqueta: 'RIF', placeholder: 'J-12345678-9', opcional: true }) + '</div>';
+        C.entrada({ nombre: 'comercio', etiqueta: 'Nombre del comercio', placeholder: 'Comercial Ejemplo LLC' }) +
+        C.entrada({ nombre: 'ciudad', etiqueta: 'Ciudad', placeholder: 'Miami' }) +
+        C.entrada({ nombre: 'rif', etiqueta: 'Identificación fiscal', placeholder: 'Ej.: 01234567890', opcional: true }) + '</div>';
     UI.modal('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">Invitar a ' + (quien === 'seller' ? 'tu equipo' : 'Rico y Más') + '</h3>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La persona recibe un enlace para fijar su nombre y su contraseña. Vence en 7 días.' +
       (quien === 'seller' ? '' : ' Un comercio nuevo entra en revisión: después se homologa en «Sellers y KYC».') + '</p>' +
@@ -455,7 +455,10 @@
   function enlaceEnvio(m, texto) {
     if (m.canal === 'whatsapp' || m.canal === 'sms') {
       var tel = String(m.destino || '').replace(/[^0-9]/g, '');
-      if (/^0\d{10}$/.test(tel)) tel = '58' + tel.slice(1);
+      /* sin código de país: 8 cifras son de Cuba (+53) y 10, de Estados Unidos (+1) */
+      if (/^[2-7]\d{7}$/.test(tel)) tel = '53' + tel;
+      else if (/^[2-9]\d{9}$/.test(tel)) tel = '1' + tel;
+      else if (/^00[1-9]/.test(tel)) tel = tel.slice(2);
       return tel ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texto) : '';
     }
     if (m.canal === 'correo' && /@/.test(m.destino || '')) {

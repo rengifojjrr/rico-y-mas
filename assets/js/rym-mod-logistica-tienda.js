@@ -37,7 +37,7 @@
     var L = RYM.log;
     if (!e) return '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">' + esc(p.envio.courier) + (p.guia ? ' · ' + esc(p.guia) : '') + '</p>';
     var partes = [esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))];
-    if (e.guia) partes.push((/^TM-GUIA-/.test(e.guia) ? 'etiqueta Rico y Más' : 'guía') + ' <span class="font-data-mono text-data-mono rym-id">' + esc(e.guia) + '</span>');
+    if (e.guia) partes.push((/^RM-GUIA-/.test(e.guia) ? 'etiqueta Rico y Más' : 'guía') + ' <span class="font-data-mono text-data-mono rym-id">' + esc(e.guia) + '</span>');
     var texto = '';
     if (['entregado', 'cerrado'].indexOf(p.estado) >= 0) texto = '';
     else if (p.estado === 'despachado' && e.en_agencia_en) texto = '<strong class="text-tertiary">Listo para retirar en la agencia</strong>';
@@ -137,17 +137,17 @@
       L.fila('Entrega', esc(p.envio.dir)) +
       L.fila('Envío', esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))) +
       (e.cobro_destino ? L.fila('Pago del envío', 'al retirar en la agencia (cobro en destino)') : '') +
-      /* la guía es la del courier; la referencia TM-GUIA-… es la etiqueta de Rico y Más que pega el comercio.
+      /* la guía es la del courier; la referencia RM-GUIA-… es la etiqueta de Rico y Más que pega el comercio.
          Con delivery propio o retiro en la tienda no hay courier: sin la fila de la guía. */
       (e.guia || ['propio', 'tienda'].indexOf(e.courier) < 0
-        ? L.fila(/^TM-GUIA-/.test(e.guia || '') ? 'Etiqueta Rico y Más' : 'Guía del courier', e.guia ? '<span class="font-data-mono text-data-mono rym-id" data-guia-real>' + esc(e.guia) + '</span>'
+        ? L.fila(/^RM-GUIA-/.test(e.guia || '') ? 'Etiqueta Rico y Más' : 'Guía del courier', e.guia ? '<span class="font-data-mono text-data-mono rym-id" data-guia-real>' + esc(e.guia) + '</span>'
           : (p.estado === 'despachado' ? 'pendiente: el comercio aún no la registra' : 'la da el courier al despachar')) : '') +
       (e.referencia && e.referencia !== e.guia ? L.fila('Etiqueta Rico y Más', '<span class="font-data-mono text-data-mono rym-id">' + esc(e.referencia) + '</span>') : '') +
       (d.tienda && (d.tienda.direccion || d.tienda.horario) ? L.fila('Retiro en', esc([d.tienda.direccion, d.tienda.horario].filter(Boolean).join(' · '))) : '') +
       '</dl>' + promesa +
       (e.guia ? '<p class="mt-2">' + L.rastreo(e) + '</p>' : '') +
       (p.estado === 'despachado' && e.en_agencia_en ? '<p class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-tertiary font-semibold">' +
-        ic('storefront', 'text-[18px]') + 'Tu pedido ya está en la agencia: retíralo con tu cédula.</p>' : '') +
+        ic('storefront', 'text-[18px]') + 'Tu pedido ya está en la agencia: retíralo con tu documento de identidad.</p>' : '') +
       (p.estado === 'despachado' && e.autoconfirmar_el && !p.disputaId ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Si no confirmas ni reportas un problema, ' +
         'la entrega se dará por recibida el ' + esc(L.fechaHora(e.autoconfirmar_el)) + '.</p>' : '');
   }
@@ -209,7 +209,7 @@
     var x = String(t || '');
     if (/^Incluido en la liquidaci[oó]n\b/i.test(x)) return '';
     if (/^Ventana de reclamo cerrada sin casos/i.test(x)) return 'Terminó el plazo para reclamar: tu compra quedó cerrada';
-    return x.replace(/\bguía (TM-GUIA-[\w-]+)/g, 'etiqueta Rico y Más $1').replace(/\s*·\s*(?:liquidaci[oó]n|fondos)\b[^·]*$/i, '');
+    return x.replace(/\bguía (RM-GUIA-[\w-]+)/g, 'etiqueta Rico y Más $1').replace(/\s*·\s*(?:liquidaci[oó]n|fondos)\b[^·]*$/i, '');
   }
   RYM.textoEventoComprador = textoEvento;
 
@@ -291,7 +291,6 @@
           /* con servidor, el recibo real lo ofrece Pagos («Recibo (no fiscal)»
              en este mismo pedido); sin él, el de la demo */
           (L.remoto() ? '' : btn('Descargar recibo (demo)', { icono: 'download', attr: 'data-recibo', clase: 'w-full' }));
-    var tasaTxt = Number(p.tasa).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
     return '<a class="inline-flex items-center gap-1 min-h-[40px] font-label-md text-label-md text-secondary hover:underline mb-1" href="' + href('app/tienda/pedidos.html') + '">' +
       ic('arrow_back', 'text-[16px]') + 'Mis pedidos</a>' +
@@ -317,15 +316,14 @@
           '<div class="space-y-1">' +
           p.items.map(function (i) {
             var pr = RYM.producto(i.sku);
-            return filaImporte(esc(pr ? pr.nombre : i.sku) + ' <span class="rym-num">× ' + i.cant + '</span>', '<strong>' + esc(RYM.fmtBs(i.precioUsd * i.cant, p.tasa)) + '</strong>');
+            return filaImporte(esc(pr ? pr.nombre : i.sku) + ' <span class="rym-num">× ' + i.cant + '</span>', '<strong>' + esc(RYM.fmtUsd(i.precioUsd * i.cant)) + '</strong>');
           }).join('') +
-          filaImporte('Envío', esc(RYM.fmtBs(p.envio.costoUsd, p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') +
-          /* lo cobrado (pagos, ola 1): descuentos, IGTF y el total en Bs. guardado al venderse */
-          ((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0) ? filaImporte('Descuentos', '−' + esc(RYM.fmtBs((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0), p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
-          (p.igtfUsd ? filaImporte('IGTF', esc(RYM.fmtBs(p.igtfUsd, p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
+          filaImporte('Envío', esc(RYM.fmtUsd(p.envio.costoUsd)), 'font-body-sm text-body-sm text-on-surface-variant') +
+          /* lo cobrado (pagos, ola 1): descuentos, IGTF (solo si lo hubo) y el total en dólares */
+          ((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0) ? filaImporte('Descuentos', '−' + esc(RYM.fmtUsd((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0))), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
+          (p.igtfUsd > 0 ? filaImporte('IGTF', esc(RYM.fmtUsd(p.igtfUsd)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           '</div>' +
           filaImporte('Total', esc(RYM.fmtTotalPedido(p)), 'font-body-md text-body-md font-bold border-t border-outline-variant mt-2 pt-2') +
-          '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 text-right"><span class="rym-num">' + esc(RYM.fmtUsd(RYM.cobradoPedidoUsd(p))) + ' ref.</span> · tasa <span class="rym-num">Bs. ' + esc(tasaTxt) + '</span></p>' +
           '<hr class="my-3 border-outline-variant"/>' +
           '<div data-envio-comprador>' + tarjetaEnvio(p, d) + '</div>' +
           '<p class="font-body-sm text-body-sm mt-1"><strong>Pago:</strong> ' + esc(p.metodo || 'Pago Móvil') + ' · ' +
@@ -380,7 +378,7 @@
             return RYM.cancelarPedido(id, motivo).catch(function (e) {
               /* el cupón de Rico y Más del pago pide una compra mínima que el resto
                  ya no alcanza: se ofrece cancelar el pago completo */
-              var pago = e && e.codigo === 'TMPAG' && /PAG-\d{4}-\d+/.exec(e.error || '');
+              var pago = e && e.codigo === 'RMPAG' && /PAG-\d{4}-\d+/.exec(e.error || '');
               if (!pago) throw e;
               return new Promise(function (ok, mal) {
                 UI.confirmar('Cancelar el pago completo', (e.error || '') + ' Se cancelan juntos todos sus pedidos por pagar y se libera su stock.',

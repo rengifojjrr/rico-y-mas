@@ -5,34 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Rico y Más · Acceso</title>
-<meta name="description" content="Acceso a la beta de Rico y Más: marketplace curado de Venezuela."/>
-<meta name="theme-color" content="#0b2545"/>
+<meta name="description" content="Rico y Más: compra desde fuera y entregamos a tu familia en Cuba. Sabor que une a la familia."/>
+<meta name="theme-color" content="#b10b16"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
 <link rel="apple-touch-icon" href="assets/img/app/icono-180.png"/>
 <link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
 <link rel="stylesheet" href="assets/css/rym.css"/>
-<style>body{font-family:Inter,system-ui,sans-serif}</style>
+<style>body{font-family:'Open Sans',system-ui,sans-serif}</style>
 </head>
 <body class="bg-background text-on-background min-h-screen flex flex-col">
 
 <div aria-hidden="true" class="fixed inset-0 -z-10 bg-background"
      style="background-image:
-       radial-gradient(900px 420px at 50% -8%, rgba(37,99,235,.10), transparent 65%),
-       linear-gradient(rgba(11,37,69,.045) 1px, transparent 1px),
-       linear-gradient(90deg, rgba(11,37,69,.045) 1px, transparent 1px);
-       background-size: auto, 32px 32px, 32px 32px;"></div>
+       linear-gradient(#b10b16, #b10b16),
+       radial-gradient(900px 480px at 50% 0, #f8f2db, transparent 70%);
+       background-size: 100% 6px, auto; background-repeat: no-repeat;"></div>
 
 <main class="flex-1 w-full flex items-start justify-center px-4 py-10" data-rym-propio>
   <div class="w-full max-w-[430px]">
 
     <div class="mb-6 text-center">
-      <span class="inline-flex items-center justify-center w-14 h-14 rounded-card bg-primary-container text-on-primary mb-3">
-        <span class="material-symbols-outlined text-[30px]" aria-hidden="true">storefront</span>
+      <span class="inline-flex items-center justify-center w-32 h-32 rounded-full bg-white mb-3">
+        <img src="assets/img/marca/logo-320.webp" width="112" height="112" alt="" class="w-28 h-28"/>
       </span>
-      <h1 class="font-headline-lg text-headline-lg text-primary-container">Rico y Más</h1>
-      <p class="font-body-md text-body-md text-on-surface-variant">Marketplace curado de Venezuela</p>
+      <h1 class="font-headline-lg text-headline-lg text-primary">Rico y Más</h1>
+      <p class="font-titular italic font-extrabold text-[22px] leading-tight text-primary">Sabor que une a la familia.</p>
+      <p class="mt-1 font-body-md text-body-md text-on-surface-variant">Compra desde fuera y lo entregamos a tu familia en Cuba.</p>
     </div>
 
     <div class="rounded-card border border-outline-variant bg-surface-container-lowest p-6 shadow-nivel-2">
@@ -130,10 +130,10 @@
         </div>
         <div class="mb-3">
           <label class="block font-label-md text-label-md text-on-surface mb-1" for="rg-telefono">Teléfono <span class="font-body-sm text-body-sm text-on-surface-variant">(opcional)</span></label>
-          <input id="rg-telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="+58 412 1234567" aria-describedby="rg-telefono-ayuda" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
+          <input id="rg-telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 305 555 0123" aria-describedby="rg-telefono-ayuda" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
           <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-telefono-err" role="alert">
             <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
-          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1" id="rg-telefono-ayuda">Para avisarte de tus pedidos. Un número de Venezuela (móvil o fijo).</p>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1" id="rg-telefono-ayuda">Para avisarte de tus pedidos. Con el código del país.</p>
         </div>
         <!-- la casilla y su texto corto son un blanco de 44 px; los documentos van en
              su propia línea (un toque cerca de la casilla no los abre) -->
@@ -388,7 +388,7 @@
     if (nombre.length < 2) { error('rg-nombre-err', 'Escribe tu nombre y apellido.'); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(correo)) { error('rg-correo-err', 'Escribe un correo válido.'); return; }
     if (clave.length < 8) { error('rg-clave-err', 'La contraseña necesita al menos 8 caracteres.'); return; }
-    if (telefono && !/^[+\d][\d\s().-]{6,}$/.test(telefono)) { error('rg-telefono-err', 'Escribe un teléfono de Venezuela (por ejemplo +58 412 1234567) o déjalo vacío.'); return; }
+    if (telefono && !/^[+\d][\d\s().-]{6,}$/.test(telefono)) { error('rg-telefono-err', 'Escribe tu teléfono con el código del país (por ejemplo +1 305 555 0123) o déjalo vacío.'); return; }
     if (!document.getElementById('rg-terminos').checked) { error('rg-terminos-err', 'Debes aceptar los términos para continuar.'); return; }
     if (RYM.modo === 'remoto' && ajustes.registro_activo === false) { error('rg-err', 'El registro de cuentas nuevas está pausado en este momento.'); return; }
     ocupar(form, true);

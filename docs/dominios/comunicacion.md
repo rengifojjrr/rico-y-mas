@@ -568,7 +568,7 @@ De los 17 hallazgos ninguno se descartó; cada uno tiene su prueba en
 
 Cambios mínimos en suites de otros dominios: `api-pagos.js` simula que
 venció el plazo de apelación de `DSP-0098` (y corre la tarea) antes de
-liquidar `TM-2026-00428`, y `api-integracion.js` acepta el pedido
+liquidar `RM-2026-00428`, y `api-integracion.js` acepta el pedido
 `cerrado/congelado` tras «liberar» (los fondos siguen retenidos durante la
 apelación).
 

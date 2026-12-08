@@ -82,8 +82,8 @@ const { iniciar } = require('./e2e-comun');
   await prueba('cada punto de gancho recibe los datos de su vista', async () => {
     const casos = [
       ['comprador', 'tienda/inicio', 'inicio.secciones', ['catalogo', 'length'], /^\d+$/],
-      ['comprador', 'tienda/pedido?id=TM-2026-00431', 'pedido.comprador', ['pedido', 'id'], /^TM-2026-00431$/],
-      ['seller', 'seller/pedido?id=TM-2026-00434', 'pedido.seller', ['pedido', 'id'], /^TM-2026-00434$/],
+      ['comprador', 'tienda/pedido?id=RM-2026-00431', 'pedido.comprador', ['pedido', 'id'], /^RM-2026-00431$/],
+      ['seller', 'seller/pedido?id=RM-2026-00434', 'pedido.seller', ['pedido', 'id'], /^RM-2026-00434$/],
       ['seller', 'seller/panel', 'panel.seller', ['sesion', 'sellerId'], /^SEL-014$/],
       ['superadmin', 'admin/panel', 'panel.admin', ['sesion', 'rol'], /^superadmin$/]
     ];
@@ -126,7 +126,7 @@ const { iniciar } = require('./e2e-comun');
 
   await prueba('RYM.qr genera un SVG del tamaño pedido', async () => {
     const r = await p.evaluate(() => {
-      const svg = RYM.qr('https://rym.example/pedido/TM-2026-00431?retiro=ñandú', 180);
+      const svg = RYM.qr('https://rym.example/pedido/RM-2026-00431?retiro=ñandú', 180);
       const caja = document.createElement('div');
       caja.innerHTML = svg;
       document.body.appendChild(caja);
@@ -143,7 +143,7 @@ const { iniciar } = require('./e2e-comun');
     await abrir('tienda/inicio');
     const r = await p.evaluate(() => {
       const caja = document.createElement('div');
-      caja.innerHTML = RYM.archivos.selector({ proposito: 'comprobante', entidad: 'TM-2026-00434', nombre: 'comprobante' });
+      caja.innerHTML = RYM.archivos.selector({ proposito: 'comprobante', entidad: 'RM-2026-00434', nombre: 'comprobante' });
       document.body.appendChild(caja);
       RYM.archivos.enlazar(caja);
       const entradas = caja.querySelectorAll('[data-rym-archivo-input]');

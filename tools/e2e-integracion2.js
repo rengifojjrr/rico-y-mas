@@ -14,7 +14,7 @@
  *     ni Contenido (sin su permiso) y sus vistas sin enlaces a Pedido 360 ni
  *     Comprador 360 (el recibo vuelve a la conciliación); el seller en el
  *     centro de ayuda tiene su camino de vuelta; las fechas de Logística en
- *     hora de Caracas aunque el navegador esté en otra zona.
+ *     hora de Cuba aunque el navegador esté en otra zona.
  *
  *   node tools/e2e-integracion2.js [urlBase]      # mismas variables que verificar-beta.js
  *
@@ -56,7 +56,7 @@ async function rpc(fn, args) {
     }
   });
 
-  /* Un reembolso parcial del reclamo de la demo (DSP-0098, pedido entregado TM-2026-00428) */
+  /* Un reembolso parcial del reclamo de la demo (DSP-0098, pedido entregado RM-2026-00428) */
   let parcial = null;
   if (remoto) {
     const acc = await rpc('rym_acceder', { p_email: 'operaciones@demo.ricoymas', p_clave: 'demo1234' });
@@ -69,7 +69,7 @@ async function rpc(fn, args) {
   await soloRemoto('el pedido del comprador muestra el reembolso parcial con su monto, no un «reembolso total»', async () => {
     if (!parcial) throw new Error('sin el reembolso parcial de DSP-0098');
     await login('comprador');
-    await abrir('tienda/pedido?id=TM-2026-00428');
+    await abrir('tienda/pedido?id=RM-2026-00428');
     const res = p.locator('#raiz [data-resolucion]');
     await p.waitForFunction(() => /reembolso parcial de/.test((document.querySelector('#raiz [data-resolucion]') || {}).innerText || ''), null, { timeout: 15000 });
     const tx = await res.innerText();
@@ -127,7 +127,7 @@ async function rpc(fn, args) {
     await abrir('admin/riesgo');
     await p.waitForFunction(() => /compradores marcados/i.test(document.querySelector('#raiz').innerText), null, { timeout: 15000 });
     if (await p.locator('#raiz a[href*="admin/pedido.html"], #raiz a[href*="admin/comprador.html"]').count()) throw new Error('enlaces en Riesgo');
-    await abrir('tienda/recibo?id=TM-2026-00433');
+    await abrir('tienda/recibo?id=RM-2026-00433');
     const atras = p.locator('#raiz a', { hasText: 'Volver a la conciliación' }).first();
     await atras.waitFor({ timeout: 15000 });
     if (!/app\/admin\/conciliacion\.html$/.test(await atras.getAttribute('href'))) throw new Error('vuelve a ' + await atras.getAttribute('href'));
@@ -143,7 +143,7 @@ async function rpc(fn, args) {
     if (!/app\/seller\/panel\.html$/.test(h || '') || /identifícate/.test(saludo)) throw new Error(h + ' · ' + saludo);
   });
 
-  await prueba('las fechas de Logística salen en hora de Caracas aunque el navegador esté en otra zona', async () => {
+  await prueba('las fechas de Logística salen en hora de Cuba aunque el navegador esté en otra zona', async () => {
     const ctx2 = await t.navegador.newContext({ timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
     try {
       /* (solo el formato: el sitio en modo local, sin backend) */
@@ -154,7 +154,7 @@ async function rpc(fn, args) {
       await q.goto(t.BASE + '/app/tienda/carrito.html', { waitUntil: 'domcontentloaded' });
       await q.waitForFunction(() => window.RYM && RYM.log && RYM.log.fechaHora, null, { timeout: 15000 });
       const r = await q.evaluate(() => [RYM.log.fechaHora('2026-11-05T04:00:00Z'), RYM.log.fecha('2026-11-05'), new Date('2026-11-05T04:00:00Z').getHours()]);
-      if (r[0] !== 'jue 05/11 12:00 am' || r[1] !== 'jue 05/11' || r[2] !== 5) throw new Error(JSON.stringify(r));
+      if (r[0] !== 'mié 04/11 11:00 pm' || r[1] !== 'jue 05/11' || r[2] !== 5) throw new Error(JSON.stringify(r));
     } finally {
       await ctx2.close();
     }

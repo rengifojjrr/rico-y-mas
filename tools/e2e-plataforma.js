@@ -130,7 +130,7 @@ function servidor(sitio) {
   await abrir('tienda/inicio');
   const producto = await p.evaluate(() => {
     const x = RYM.catalogoPublico().find((y) => y.sellerId === 'SEL-014') || RYM.catalogoPublico()[0];
-    return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtBs(x.precioUsd), seller: x.sellerId };
+    return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtPrecio(x.precioUsd), seller: x.sellerId };
   });
 
   /* ================= Lo generado ================= */
@@ -336,7 +336,7 @@ function servidor(sitio) {
     /* lo que baja cada página (scripts, hojas y las tres fuentes), medido en
        los archivos: en KB tal cual y comprimido con gzip (lo que viaja) */
     const PRESUPUESTO = { tienda: 360, seller: 400, admin: 450 };   /* KB con gzip */
-    const FUENTES = ['inter.woff2', 'material-symbols-subset.woff2', 'jetbrains-500.woff2'].map((f) => path.join(RAIZ, 'assets', 'fuentes', f));
+    const FUENTES = ['opensans.woff2', 'opensans-condensada.woff2', 'material-symbols-subset.woff2', 'jetbrains-500.woff2'].map((f) => path.join(RAIZ, 'assets', 'fuentes', f));
     const medidas = {};
     for (const [sup, pagina] of [['tienda', 'app/tienda/inicio.html'], ['seller', 'app/seller/panel.html'], ['admin', 'app/admin/panel.html']]) {
       const html = fs.readFileSync(path.join(RAIZ, pagina), 'utf8');
@@ -576,7 +576,7 @@ function servidor(sitio) {
       return { controlada: !!navigator.serviceWorker.controller, version, claves, urls };
     });
     if (!r.controlada || r.claves.join() !== 'rym-' + r.version) throw new Error(JSON.stringify(r).slice(0, 300));
-    for (const x of ['app/tienda/inicio.html', 'app/tienda/pedidos.html', 'assets/js/rym-app.js', 'assets/js/rym-config.js', 'sin-conexion.html', 'assets/fuentes/inter.woff2']) {
+    for (const x of ['app/tienda/inicio.html', 'app/tienda/pedidos.html', 'assets/js/rym-app.js', 'assets/js/rym-config.js', 'sin-conexion.html', 'assets/fuentes/opensans.woff2']) {
       if (!r.urls.some((u) => u.endsWith('/' + x))) throw new Error('no guardó ' + x);
     }
     if (r.urls.some((u) => /rest\/v1|functions\/v1|rym-mod-[a-z-]*-(admin|seller|ops)\.js/.test(u) || !u.startsWith(SITIO))) {

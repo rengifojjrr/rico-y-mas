@@ -88,7 +88,7 @@ create table rym.usuarios (
   clave_hash text not null,                                  -- bcrypt (pgcrypto)
   nombre     text not null check (char_length(nombre) between 2 and 80),
   rol        text not null default 'comprador'
-             check (rol in ('comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas')),
+             check (rol in ('comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor')),
   seller_id  text references rym.sellers (id),
   mfa        boolean not null default false,
   activo     boolean not null default true,
@@ -342,7 +342,7 @@ create trigger direcciones_tope
   for each row execute function rym_privado.limitar_direcciones();
 
 -- ---------------------------------------------------------------------------
--- Secuencias de identificadores legibles (TM-2026-00435, DSP-0099, …)
+-- Secuencias de identificadores legibles (RM-2026-00435, DSP-0099, …)
 -- ---------------------------------------------------------------------------
 create sequence rym_privado.seq_pedido start 1;
 create sequence rym_privado.seq_disputa start 1;

@@ -95,13 +95,11 @@ insert into rym.ajustes_meta (clave, grupo, etiqueta, ayuda, doble_aprobacion, e
   ('aviso_incidencia', 'Interruptores', 'Aviso de incidencia', 'Texto visible en toda la tienda y en los paneles; vacío, no se muestra.', false, '{}', 14),
   ('pagos_beneficiario', 'Pagos y cobro', 'Datos de cobro', 'Lo que ve el comprador para pagar. Cada cambio lo aprueba otra persona.', true, '{}', 20),
   ('impuestos', 'Pagos y cobro', 'Impuestos', null, false,
-   '{"iva_pct": {"tipo": "number", "min": 0, "max": 100, "etiqueta": "IVA (%)"}, "igtf_pct": {"tipo": "number", "min": 0, "max": 100, "etiqueta": "IGTF (%)"}, "categorias_exentas": {"tipo": "array", "etiqueta": "Categorías exentas de IVA"}}', 21),
+   '{"iva_pct": {"tipo": "number", "min": 0, "max": 100, "etiqueta": "Impuesto sobre la venta (%)"}, "igtf_pct": {"tipo": "number", "min": 0, "max": 100, "etiqueta": "Recargo por pago (%)"}, "categorias_exentas": {"tipo": "array", "etiqueta": "Categorías exentas"}}', 21),
   ('conciliacion', 'Pagos y cobro', 'Conciliación bancaria', null, false,
-   '{"dias": {"tipo": "number", "min": 0, "max": 60, "entero": true, "etiqueta": "Días de margen"}, "tolerancia_bs": {"tipo": "number", "min": 0, "max": 100000, "etiqueta": "Tolerancia (Bs.)"}, "digitos_sufijo": {"tipo": "number", "min": 1, "max": 20, "entero": true, "etiqueta": "Dígitos del sufijo"}, "filas_dia_total": {"tipo": "number", "min": 1, "max": 10000000, "entero": true, "etiqueta": "Movimientos por día (total)"}, "filas_dia_usuario": {"tipo": "number", "min": 1, "max": 10000000, "entero": true, "etiqueta": "Movimientos por día (persona)"}}', 22),
+   '{"dias": {"tipo": "number", "min": 0, "max": 60, "entero": true, "etiqueta": "Días de margen"}, "tolerancia_bs": {"tipo": "number", "min": 0, "max": 100000, "etiqueta": "Tolerancia (USD)"}, "digitos_sufijo": {"tipo": "number", "min": 1, "max": 20, "entero": true, "etiqueta": "Dígitos del sufijo"}, "filas_dia_total": {"tipo": "number", "min": 1, "max": 10000000, "entero": true, "etiqueta": "Movimientos por día (total)"}, "filas_dia_usuario": {"tipo": "number", "min": 1, "max": 10000000, "entero": true, "etiqueta": "Movimientos por día (persona)"}}', 22),
   ('reembolsos', 'Pagos y cobro', 'Reembolsos', null, false,
    '{"umbral_doble_usd": {"tipo": "number", "min": 0, "max": 10000000, "etiqueta": "Doble aprobación desde (USD)"}}', 23),
-  ('tasa_bcv', 'Pagos y cobro', 'Tasa BCV', null, false,
-   '{"url": {"tipo": "string", "etiqueta": "Fuente (URL)"}, "horas_alerta": {"tipo": "number", "min": 1, "max": 10000, "entero": true, "etiqueta": "Horas sin actualizar antes de avisar"}, "variacion_max_pct": {"tipo": "number", "min": 0, "max": 1000, "etiqueta": "Variación máxima automática (%)"}}', 24),
   ('liquidaciones', 'Pagos y cobro', 'Liquidaciones', null, false,
    '{"envio_al_seller": {"tipo": "boolean", "etiqueta": "El comercio recibe el envío cobrado"}}', 25),
   ('soporte', 'Atención', 'Soporte', 'Canales y horario que muestra la tienda.', false, '{}', 30),
@@ -540,7 +538,7 @@ begin
   perform rym_privado.notificar('rol:superadmin', 'Comisión de ' || v_pct || ' % (' || coalesce(v_seller, 'todos los comercios') ||
     coalesce(' · ' || v_cat, '') || ') esperando la segunda aprobación', 'percent', 'admin/ajustes.html');
   perform rym_privado.auditar(yo, 'Comisión propuesta', coalesce(v_seller, 'global') || coalesce(' · ' || v_cat, '') || ' → ' || v_pct ||
-                                ' % desde ' || to_char(greatest(v_desde, now()) at time zone 'America/Caracas', 'DD/MM/YYYY HH24:MI') ||
+                                ' % desde ' || to_char(greatest(v_desde, now()) at time zone 'America/Havana', 'DD/MM/YYYY HH24:MI') ||
                                 ' (cambio ' || v_cambio || ') · ' || v_motivo);
   return jsonb_build_object('id', v_id, 'cambio', v_cambio, 'pendiente', true,
     'mensaje', 'La comisión queda pendiente: la aprueba otra persona del equipo con sesión elevada.');
@@ -1776,7 +1774,7 @@ begin
     perform rym_privado.notificar('rol:finanzas', 'Fondos de ' || p_seller || ' retenidos por una sanción: ' || v_motivo, 'lock', 'admin/liquidaciones.html');
   end if;
   perform rym_privado.auditar(yo, 'Sanción aplicada', p_seller || ' · ' || p_tipo ||
-    coalesce(' (tope ' || v_limite || ')', '') || coalesce(' hasta ' || to_char(v_hasta at time zone 'America/Caracas', 'DD/MM/YYYY'), '') ||
+    coalesce(' (tope ' || v_limite || ')', '') || coalesce(' hasta ' || to_char(v_hasta at time zone 'America/Havana', 'DD/MM/YYYY'), '') ||
     ' · ' || v_motivo);
   return to_jsonb(s);
 end $$;
@@ -3821,7 +3819,7 @@ begin
     end if;
     if coalesce(rym_privado.tachable_desde(p), 'infinity'::timestamptz) > greatest(v_desde, now()) then
       raise exception 'Para tachar el precio de % debe llevar % días a la venta sin subirlo: la oferta puede empezar desde el %.', p.sku, v_dias_ref,
-        coalesce(to_char(rym_privado.tachable_desde(p) at time zone 'America/Caracas', 'DD/MM/YYYY HH24:MI'), 'momento en que se publique');
+        coalesce(to_char(rym_privado.tachable_desde(p) at time zone 'America/Havana', 'DD/MM/YYYY HH24:MI'), 'momento en que se publique');
     end if;
     if v_tipo = 'relampago' then
       if v_stock is null or v_stock <> trunc(v_stock) or v_stock < 1 then
@@ -4197,13 +4195,13 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Métricas de negocio
 -- ---------------------------------------------------------------------------
--- El período de un filtro: [inicio, fin) en hora de Caracas, la agrupación y
+-- El período de un filtro: [inicio, fin) en hora de Cuba, la agrupación y
 -- la expresión de cada grupo. Hasta 400 días; por día, hasta 120 días.
 create function rym_privado.periodo_metricas(p_filtros jsonb) returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare
   f jsonb := case when jsonb_typeof(p_filtros) = 'object' then p_filtros else '{}'::jsonb end;
-  v_hoy date := (now() at time zone 'America/Caracas')::date;
+  v_hoy date := (now() at time zone 'America/Havana')::date;
   v_desde date;
   v_hasta date;
   v_agrupar text := coalesce(nullif(f ->> 'agrupar', ''), 'dia');
@@ -4227,13 +4225,13 @@ begin
     v_agrupar := 'semana';
   end if;
   return jsonb_build_object('desde', v_desde, 'hasta', v_hasta, 'agrupar', v_agrupar,
-    'inicio', (v_desde::timestamp at time zone 'America/Caracas'), 'fin', ((v_hasta + 1)::timestamp at time zone 'America/Caracas'));
+    'inicio', (v_desde::timestamp at time zone 'America/Havana'), 'fin', ((v_hasta + 1)::timestamp at time zone 'America/Havana'));
 end $$;
 
 create function rym_privado.grupo_fecha(p timestamptz, p_agrupar text) returns date
 language sql immutable set search_path = '' as $$
   select date_trunc(case p_agrupar when 'mes' then 'month' when 'semana' then 'week' else 'day' end,
-                    (p at time zone 'America/Caracas'))::date
+                    (p at time zone 'America/Havana'))::date
 $$;
 
 -- Panel de negocio (superadministrador; Finanzas y Operaciones con su
@@ -4558,7 +4556,7 @@ end $$;
 create function rym_privado.sembrar_ext_crecimiento(p_auditoria boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_hoy timestamptz := date_trunc('day', now() at time zone 'America/Caracas') at time zone 'America/Caracas';
+  v_hoy timestamptz := date_trunc('day', now() at time zone 'America/Havana') at time zone 'America/Havana';
   v_campana bigint;
 begin
   -- (con WHERE explícito: el proyecto usa pg-safeupdate)

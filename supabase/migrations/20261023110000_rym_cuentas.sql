@@ -157,7 +157,7 @@ create table rym.invitaciones (
   id           uuid primary key default gen_random_uuid(),
   token_hash   bytea not null unique,
   email        text not null check (email = lower(email) and char_length(email) <= 120),
-  rol          text not null check (rol in ('seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas')),
+  rol          text not null check (rol in ('seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor')),
   seller_id    text references rym.sellers (id),          -- del equipo; el comercio nuevo, al aceptarse
   datos        jsonb not null default '{}'::jsonb,           -- comercio nuevo: {comercio, ciudad, rif}
   invitado_por uuid references rym.usuarios (id) on delete set null,
@@ -239,16 +239,17 @@ language sql stable security definer set search_path = '' as $$
   select valor from rym_privado.secretos where nombre = p_nombre
 $$;
 
--- El equipo interno: sesiones de 12 horas.
+-- El equipo interno: sesiones de 12 horas (el repartidor también: ve
+-- direcciones y teléfonos de los destinatarios).
 create function rym_privado.rol_interno(p_rol text) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(p_rol in ('superadmin', 'ops', 'finanzas'), false)
+  select coalesce(p_rol in ('superadmin', 'ops', 'finanzas', 'repartidor'), false)
 $$;
 
 -- Roles con la verificación en dos pasos obligatoria para lo irreversible.
 create function rym_privado.rol_obliga_2fa(p_rol text) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(p_rol in ('superadmin', 'finanzas', 'seller'), false)
+  select coalesce(p_rol in ('superadmin', 'finanzas', 'seller', 'repartidor'), false)
 $$;
 
 create function rym_privado.vigencia_sesion(p_rol text) returns interval
@@ -261,7 +262,7 @@ language sql immutable set search_path = '' as $$
   select case p_rol when 'comprador' then 'comprador' when 'seller' then 'seller principal'
                     when 'precios' then 'gestor de precios' when 'operador' then 'operador'
                     when 'superadmin' then 'superadministrador' when 'ops' then 'operaciones'
-                    when 'finanzas' then 'finanzas' else coalesce(p_rol, '') end
+                    when 'finanzas' then 'finanzas' when 'repartidor' then 'repartidor' else coalesce(p_rol, '') end
 $$;
 
 create function rym_privado.totp_activo(p_usuario uuid) returns boolean
@@ -315,12 +316,13 @@ create function rym_privado.enlace_cuenta(p_rol text) returns text
 language sql immutable set search_path = '' as $$
   select case when p_rol in ('seller', 'precios', 'operador') then 'seller/cuenta.html'
               when p_rol in ('superadmin', 'ops', 'finanzas') then 'admin/cuenta.html'
+              when p_rol = 'repartidor' then 'reparto/index.html'
               else 'tienda/cuenta.html' end
 $$;
 
 create function rym_privado.fecha_legible(p timestamptz) returns text
 language sql stable set search_path = '' as $$
-  select to_char(p at time zone 'America/Caracas', 'DD/MM/YYYY HH12:MI am') || ' (hora de Caracas)'
+  select to_char(p at time zone 'America/Havana', 'DD/MM/YYYY HH12:MI am') || ' (hora de Cuba)'
 $$;
 
 create function rym_privado.url_codificar(p text) returns text
@@ -390,43 +392,47 @@ language sql immutable set search_path = '' as $$
   select case when p is null or char_length(p) < 8 then p else left(p, 3) || '•••••' || right(p, 3) end
 $$;
 
--- Teléfono de Venezuela en formato internacional: móvil (412, 414, 416,
--- 422, 424, 426) o fijo (2xx). Devuelve +58… normalizado, '' si viene vacío
--- o null si no es válido. Admite «0412-555-0101», «+58 412 5550101»…
+-- Teléfono en formato internacional (+código del país y número). Quien compra
+-- vive fuera (sobre todo en EE. UU.) y quien recibe, en Cuba: 8 cifras se
+-- entienden de Cuba (+53, móviles 5xxxxxxx) y 10 cifras de EE. UU. o Canadá
+-- (+1). Devuelve +…, '' si viene vacío o null si no parece un teléfono.
 create function rym_privado.normalizar_telefono(p text) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
-  d text := regexp_replace(coalesce(p, ''), '[^0-9+]', '', 'g');
+  t text := trim(coalesce(p, ''));
+  d text := regexp_replace(t, '[^0-9]', '', 'g');
 begin
-  if d = '' then
+  if t = '' then
     return '';
   end if;
-  if d ~ '^\+58' then d := substr(d, 4);
-  elsif d ~ '^0058' then d := substr(d, 5);
-  elsif d ~ '^58[24][0-9]{9}$' then d := substr(d, 3);
-  elsif d ~ '^0[24][0-9]{9}$' then d := substr(d, 2);
+  if t ~ '^\+' then
+    null;
+  elsif d ~ '^00[1-9]' then d := substr(d, 3);
+  elsif d ~ '^[2-7][0-9]{7}$' then d := '53' || d;
+  elsif d ~ '^[2-9][0-9]{9}$' then d := '1' || d;
+  elsif d ~ '^1[2-9][0-9]{9}$' then null;
+  elsif d ~ '^53[2-7][0-9]{7}$' then null;
+  else
+    return null;
   end if;
-  if d ~ '^(2[1-9][0-9]{8}|4(12|14|16|22|24|26)[0-9]{7})$' then
-    return '+58' || d;
+  if d ~ '^[1-9][0-9]{7,14}$' and (d !~ '^53' or d ~ '^53[2-7][0-9]{7}$') then
+    return '+' || d;
   end if;
   return null;
 end $$;
 
--- Cédula de identidad: V-12345678 o E-12345678 ('' si viene vacía, null si
--- no es válida). Sin letra se entiende venezolana.
+-- Documento de identidad (carnet de identidad cubano de 11 cifras o un
+-- pasaporte): letras y números, de 5 a 20, en mayúsculas. '' si viene vacío,
+-- null si no lo parece.
 create function rym_privado.normalizar_cedula(p text) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
-  v text := upper(regexp_replace(coalesce(p, ''), '[[:space:].]', '', 'g'));
+  v text := upper(regexp_replace(coalesce(p, ''), '[[:space:].-]', '', 'g'));
 begin
   if v = '' then
     return '';
   end if;
-  if v ~ '^[0-9]+$' then
-    v := 'V' || v;
-  end if;
-  v := regexp_replace(v, '^([VE])-?', '\1-');
-  if v ~ '^[VE]-[1-9][0-9]{4,8}$' then
+  if v ~ '^[A-Z0-9]{5,20}$' and v ~ '[0-9]{3}' then
     return v;
   end if;
   return null;
@@ -1715,8 +1721,8 @@ begin
       raise exception 'Tu equipo llegó al límite de 20 personas (contando las invitaciones pendientes).';
     end if;
   else
-    if p_rol is null or p_rol not in ('ops', 'finanzas', 'superadmin', 'seller') then
-      raise exception 'Elige el rol: operaciones, finanzas, superadministrador o un comercio nuevo.';
+    if p_rol is null or p_rol not in ('ops', 'finanzas', 'superadmin', 'repartidor', 'seller') then
+      raise exception 'Elige el rol: operaciones, finanzas, superadministrador, repartidor o un comercio nuevo.';
     end if;
     if p_rol = 'seller' then
       v_comercio := trim(coalesce(d ->> 'comercio', ''));
@@ -2090,7 +2096,7 @@ declare
   v_patron text := '%' || replace(replace(replace(lower(left(trim(coalesce(p_texto, '')), 80)), '\', '\\'), '%', '\%'), '_', '\_') || '%';
   v_digitos text := regexp_replace(coalesce(p_texto, ''), '[^0-9]', '', 'g');
 begin
-  if p_rol is not null and p_rol not in ('comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas') then
+  if p_rol is not null and p_rol not in ('comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor') then
     raise exception 'Ese rol no existe.';
   end if;
   return coalesce((
@@ -2250,8 +2256,8 @@ declare
 begin
   perform rym_privado.exigir_admin_elevada(yo);
   o := rym_privado.cuenta_gestionada(yo, p_usuario);
-  if p_rol is null or p_rol not in ('ops', 'finanzas', 'superadmin') or not rym_privado.rol_interno(o.rol) then
-    raise exception 'Solo se cambia el rol del personal interno (operaciones, finanzas y superadministración).';
+  if p_rol is null or p_rol not in ('ops', 'finanzas', 'superadmin', 'repartidor') or not rym_privado.rol_interno(o.rol) then
+    raise exception 'Solo se cambia el rol del personal interno (operaciones, finanzas, superadministración y reparto).';
   end if;
   if o.id = yo.id then
     raise exception 'No puedes cambiar tu propio rol.';

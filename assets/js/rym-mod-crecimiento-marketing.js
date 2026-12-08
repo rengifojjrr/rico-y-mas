@@ -25,8 +25,8 @@
     violeta: 'bg-tertiary-container text-on-tertiary-container' };
   var NOMBRE_COLOR = { azul: 'Azul', verde: 'Verde', ambar: 'Ámbar', rojo: 'Rojo', violeta: 'Violeta' };
   var TONOS = { marca: 'De la marca', calido: 'Cálido', fresco: 'Fresco', oscuro: 'Oscuro' };
-  var DIA_CCS = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' });
-  function diaCaracas(iso) { return DIA_CCS.format(new Date(iso)); }
+  var DIA_CUBA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' });
+  function diaCuba(iso) { return DIA_CUBA.format(new Date(iso)); }
 
   var abiertos = {};
   var mes = null;
@@ -43,9 +43,9 @@
   }
   function fechas(prefijo, desde, hasta, diasFin) {
     return C().campo(prefijo + '-desde', 'Empieza', '<input id="' + prefijo + '-desde" name="desde" type="datetime-local" value="' +
-        esc(C().localCaracas(desde || new Date().toISOString())) + '" class="' + C().CAMPO + '"/>', 'Hora de Caracas.') +
+        esc(C().localCuba(desde || new Date().toISOString())) + '" class="' + C().CAMPO + '"/>', 'Hora de Cuba.') +
       C().campo(prefijo + '-hasta', 'Termina', '<input id="' + prefijo + '-hasta" name="hasta" type="datetime-local" value="' +
-        esc(C().localCaracas(hasta || new Date(Date.now() + (diasFin || 14) * 86400000).toISOString())) + '" class="' + C().CAMPO + '"/>');
+        esc(C().localCuba(hasta || new Date(Date.now() + (diasFin || 14) * 86400000).toISOString())) + '" class="' + C().CAMPO + '"/>');
   }
   function vacioSeccion(icono, titulo, texto) {
     return '<div class="rounded-card border border-outline-variant bg-surface-container-lowest">' + UI.vacio(icono, titulo, texto, '', { compacto: true }) + '</div>';
@@ -66,11 +66,11 @@
     var primero = new Date(Date.UTC(a, m - 1, 1));
     var diasMes = new Date(Date.UTC(a, m, 0)).getUTCDate();
     var hueco = (primero.getUTCDay() + 6) % 7;                /* la semana empieza el lunes */
-    var nombreMes = primero.toLocaleDateString('es-VE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    var nombreMes = primero.toLocaleDateString('es-ES', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     var inicios = {};
     function marcar(lista, icono, texto) {
       (lista || []).forEach(function (x) {
-        var k = diaCaracas(x.desde);
+        var k = diaCuba(x.desde);
         (inicios[k] = inicios[k] || []).push({ icono: icono, texto: texto(x) });
       });
     }
@@ -82,7 +82,7 @@
     for (var i = 0; i < hueco; i++) celdas.push('<div class="rym-crec-dia"></div>');
     for (var dd = 1; dd <= diasMes; dd++) {
       var clave = mes + '-' + String(dd).padStart(2, '0');
-      var camp = (d.campanas || []).filter(function (k) { return k.activa && diaCaracas(k.desde) <= clave && clave <= diaCaracas(new Date(Date.parse(k.hasta) - 1).toISOString()); });
+      var camp = (d.campanas || []).filter(function (k) { return k.activa && diaCuba(k.desde) <= clave && clave <= diaCuba(new Date(Date.parse(k.hasta) - 1).toISOString()); });
       var ini = inicios[clave] || [];
       celdas.push('<div data-dia="' + clave + '" class="rym-crec-dia rounded-btn border ' + (clave === hoy ? 'border-secondary' : 'border-outline-variant') +
         ' bg-surface-container-lowest p-1 overflow-hidden"><span class="block font-data-mono text-data-mono text-on-surface-variant">' + dd + '</span>' +
@@ -304,11 +304,11 @@
       C().formulario(k ? 'Editar la campaña' : 'Nueva campaña', 'Agrupa banners, colecciones, cupones y ofertas. Al desactivarla se apagan sus banners y colecciones.', [
         { k: 'nombre', t: 'Nombre', v: k ? k.nombre : '', attr: 'maxlength="80"' },
         { k: 'descripcion', t: 'Descripción (opcional)', v: k ? k.descripcion : '', attr: 'maxlength="300"' },
-        { k: 'desde', t: 'Empieza (hora de Caracas)', tipo: 'datetime-local', v: C().localCaracas(k ? k.desde : new Date().toISOString()) },
-        { k: 'hasta', t: 'Termina', tipo: 'datetime-local', v: C().localCaracas(k ? k.hasta : new Date(Date.now() + 14 * 86400000).toISOString()) },
+        { k: 'desde', t: 'Empieza (hora de Cuba)', tipo: 'datetime-local', v: C().localCuba(k ? k.desde : new Date().toISOString()) },
+        { k: 'hasta', t: 'Termina', tipo: 'datetime-local', v: C().localCuba(k ? k.hasta : new Date(Date.now() + 14 * 86400000).toISOString()) },
         { k: 'color', t: 'Color en el calendario', opciones: Object.keys(NOMBRE_COLOR).map(function (c) { return [c, NOMBRE_COLOR[c]]; }), v: k ? k.color : 'azul' }
       ], 'Guardar', function (v) {
-        guardar(null, 'rym_campana_guardar', { id: k ? k.id : null, nombre: v.nombre, descripcion: v.descripcion, desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta), color: v.color },
+        guardar(null, 'rym_campana_guardar', { id: k ? k.id : null, nombre: v.nombre, descripcion: v.descripcion, desde: C().isoCuba(v.desde), hasta: C().isoCuba(v.hasta), color: v.color },
           'Campaña guardada');
       });
     }
@@ -329,7 +329,7 @@
         if (fb.querySelector('[data-rym-archivo][aria-busy]')) { UI.toast('Espera', 'La imagen se está subiendo.', 'hourglass_top'); return; }
         var v = valores(fb);
         guardar(fb.querySelector('[type=submit]'), 'rym_banner_guardar', { id: numero(v.id), titulo: v.titulo, texto: v.texto, enlace: v.enlace, boton: v.boton, tono: v.tono,
-          imagen: v.imagen || null, orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
+          imagen: v.imagen || null, orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCuba(v.desde), hasta: C().isoCuba(v.hasta) },
           'Banner guardado', function () { limpiar(fb); });
       });
     }
@@ -341,8 +341,8 @@
         fb.querySelector('[name=id]').value = x.id;
         ['titulo', 'texto', 'enlace', 'boton', 'tono', 'orden'].forEach(function (k) { fb.querySelector('[name=' + k + ']').value = x[k] == null ? '' : x[k]; });
         fb.querySelector('[name=campana_id]').value = x.campana_id || '';
-        fb.querySelector('[name=desde]').value = C().localCaracas(x.desde);
-        fb.querySelector('[name=hasta]').value = C().localCaracas(x.hasta);
+        fb.querySelector('[name=desde]').value = C().localCuba(x.desde);
+        fb.querySelector('[name=hasta]').value = C().localCuba(x.hasta);
         fb.querySelector('[name=imagen]').value = x.imagen || '';
         var actual = fb.querySelector('[data-banner-imagen-actual]');
         if (x.imagen) { actual.textContent = 'Conserva la imagen actual; elige otra para cambiarla.'; actual.hidden = false; }
@@ -365,7 +365,7 @@
         ev.preventDefault();
         var v = valores(fc);
         guardar(fc.querySelector('[type=submit]'), 'rym_coleccion_guardar', { id: numero(v.id), slug: v.slug.toLowerCase(), titulo: v.titulo, descripcion: v.descripcion,
-          skus: v.skus.split(/[\s,;]+/).filter(Boolean), orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
+          skus: v.skus.split(/[\s,;]+/).filter(Boolean), orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCuba(v.desde), hasta: C().isoCuba(v.hasta) },
           'Colección guardada', function () { limpiar(fc); });
       });
     }
@@ -378,8 +378,8 @@
         ['slug', 'titulo', 'descripcion', 'orden'].forEach(function (k) { fc.querySelector('[name=' + k + ']').value = x[k] == null ? '' : x[k]; });
         fc.querySelector('[name=skus]').value = (x.skus || []).join(', ');
         fc.querySelector('[name=campana_id]').value = x.campana_id || '';
-        fc.querySelector('[name=desde]').value = C().localCaracas(x.desde);
-        fc.querySelector('[name=hasta]').value = C().localCaracas(x.hasta);
+        fc.querySelector('[name=desde]').value = C().localCuba(x.desde);
+        fc.querySelector('[name=hasta]').value = C().localCuba(x.hasta);
         abrir(raiz, 'coleccion');
       });
     });
@@ -391,7 +391,7 @@
       var v = valores(fu);
       guardar(fu.querySelector('[type=submit]'), 'rym_cupon_guardar', { codigo: v.codigo.toUpperCase(), tipo: v.tipo, valor: numero(v.valor), minimo_usd: numero(v.minimo_usd) || 0,
         tope_descuento_usd: numero(v.tope_descuento_usd), presupuesto_usd: numero(v.presupuesto_usd), usos_max: numero(v.usos_max), usos_por_usuario: numero(v.usos_por_usuario) || 1,
-        campana_id: numero(v.campana_id), descripcion: v.descripcion, desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
+        campana_id: numero(v.campana_id), descripcion: v.descripcion, desde: C().isoCuba(v.desde), hasta: C().isoCuba(v.hasta) },
         'Cupón creado', function () { limpiar(fu); });
     });
 
@@ -407,7 +407,7 @@
       fo.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var v = valores(fo);
-        var datos = { sku: v.sku, tipo: v.tipo, campana_id: numero(v.campana_id), desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) };
+        var datos = { sku: v.sku, tipo: v.tipo, campana_id: numero(v.campana_id), desde: C().isoCuba(v.desde), hasta: C().isoCuba(v.hasta) };
         if (v.tipo === 'cantidad') { datos.cantidad_min = numero(v.cantidad_min); datos.descuento_pct = numero(v.descuento_pct); }
         else datos.precio_oferta_usd = numero(v.precio_oferta_usd);
         if (v.tipo === 'relampago') datos.stock_oferta = numero(v.stock_oferta);

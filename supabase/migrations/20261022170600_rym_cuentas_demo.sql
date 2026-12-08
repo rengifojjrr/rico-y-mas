@@ -47,7 +47,7 @@ create function rym_privado.cuenta_demo(p_email text) returns boolean
 language sql immutable set search_path = '' as $$
   select p_email = any (array['comprador@demo.ricoymas', 'propietario@demo.ricoymas', 'precios@demo.ricoymas',
                               'operador@demo.ricoymas', 'superadmin@demo.ricoymas',
-                              'operaciones@demo.ricoymas', 'finanzas@demo.ricoymas'])
+                              'operaciones@demo.ricoymas', 'finanzas@demo.ricoymas', 'repartidor@demo.ricoymas'])
 $$;
 
 -- IPv6 por /56; IPv4 escrita como IPv6 (::ffff:a.b.c.d o ::a.b.c.d) como la IPv4.
@@ -585,7 +585,7 @@ begin
     select distinct p.seller_id from rym.carrito_items c join rym.productos p on p.sku = c.sku
     where c.usuario_id = yo.id order by 1
   loop
-    v_id := 'TM-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pedido'), 5);
+    v_id := 'RM-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pedido'), 5);
     insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier,
                                costo_envio_usd, tasa, metodo, ref, pago_vence, red)
     values (v_id, yo.id, v_seller, 'pago_por_verificar', p_envio_tipo, v_dir, v_courier,

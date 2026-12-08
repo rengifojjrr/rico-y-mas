@@ -95,13 +95,13 @@
     return isNaN(d) ? null : d;
   }
   function n2(x) { return String(x).padStart(2, '0'); }
-  /* Día, mes, año, hora y minuto en hora de Caracas, como la línea de
+  /* Día, mes, año, hora y minuto en hora de Cuba, como la línea de
      tiempo y los plazos de Comunicación y Pagos (un comprador con el
      navegador en otra zona ve las mismas horas en toda la página). Una fecha
      sin hora es un día del calendario y se lee tal cual. */
   var FMT_CCS = (function () {
     try {
-      return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit',
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
     } catch (e) { return null; }
   })();
@@ -235,7 +235,7 @@
     }).join('') + '</ol>';
   }
 
-  /* Partes de una zona sin vacíos ni repetidas («Chacao, Chacao, Caracas» → «Chacao, Caracas»). */
+  /* Partes de una zona sin vacíos ni repetidas («Plaza, Plaza, La Habana»). */
   function sinRepetir(lista) {
     var vistos = {};
     return lista.filter(function (x) {
@@ -257,7 +257,7 @@
     }
     return '<dl data-destinatario>' +
       fila('Recibe', esc(d.nombre)) +
-      fila('Cédula', d.cedula ? '<span class="font-data-mono text-data-mono">' + esc(d.cedula) + '</span>' : '<span class="text-on-surface-variant">no indicada</span>') +
+      fila('Documento de identidad', d.cedula ? '<span class="font-data-mono text-data-mono">' + esc(d.cedula) + '</span>' : '<span class="text-on-surface-variant">no indicada</span>') +
       fila('Teléfono', d.telefono ? '<a class="rym-tocable justify-end text-secondary hover:underline" href="tel:' + esc(String(d.telefono).replace(/[^0-9+]/g, '')) + '">' + esc(d.telefono) + '</a>'
         : '<span class="text-on-surface-variant">no indicado</span>') +
       fila('Dirección', esc(d.direccion)) +
@@ -349,7 +349,7 @@
     st.textContent =
       /* en pantalla la etiqueta cabe en el teléfono (hasta 10 cm de ancho); al imprimir, 10×15 cm exactos */
       '.rym-etiqueta{width:100%;max-width:100mm;min-height:150mm;box-sizing:border-box;border:1px dashed #9aa5b1;background:#fff;color:#000;padding:5mm;' +
-        'display:flex;flex-direction:column;gap:3mm;font:11pt/1.3 Inter,system-ui,sans-serif;margin:0 auto 6mm;overflow-wrap:anywhere}' +
+        'display:flex;flex-direction:column;gap:3mm;font:11pt/1.3 "Open Sans",system-ui,sans-serif;margin:0 auto 6mm;overflow-wrap:anywhere}' +
       '.rym-etiqueta .rym-qr{width:min(132px,30vw);height:auto;display:block}' +
       '@media screen and (max-width:639.98px){.rym-etiqueta{min-height:0;padding:4mm}}' +
       '.rym-etiqueta h3{font-size:9pt;text-transform:uppercase;letter-spacing:.06em;margin:0;color:#333}' +
@@ -428,7 +428,7 @@
   /* Vista de impresión (seller/imprimir y admin/imprimir). */
   function vImprimir(q, s) {
     var tipo = q.get('tipo') === 'picking' ? 'picking' : 'etiquetas';
-    var ids = (q.get('ids') || '').split(',').filter(function (x) { return /^TM-\d{4}-\d{5,}$/.test(x); }).slice(0, 50);
+    var ids = (q.get('ids') || '').split(',').filter(function (x) { return /^RM-\d{4}-\d{5,}$/.test(x); }).slice(0, 50);
     var volver = s.rol === 'ops' || s.rol === 'superadmin' ? (ids.length === 1 ? 'app/admin/pedido.html?id=' + ids[0] : 'app/admin/operaciones.html')
       : 'app/seller/pedidos.html';
     /* «Volver» arriba; el título a la izquierda y «Imprimir» a la derecha (en el teléfono, debajo y a lo ancho) */

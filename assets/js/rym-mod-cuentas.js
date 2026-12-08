@@ -2,7 +2,8 @@
    Rico y Más — Cuentas y seguridad (módulo base)
    -------------------------------------------------------------------------
    «Mi cuenta» de cada rol (tienda/cuenta para el comprador; seller/cuenta y
-   admin/cuenta en los paneles): perfil (nombre, cédula y teléfono +58),
+   admin/cuenta en los paneles): perfil (nombre, documento de identidad y
+   teléfono internacional),
    verificación de correo y teléfono con código, cambio de contraseña,
    verificación en dos pasos con TOTP (QR, clave manual y códigos de
    respaldo), sesiones por dispositivo y baja de la cuenta (comprador).
@@ -30,7 +31,7 @@
     if (!iso) return '—';
     var d = new Date(iso);
     if (isNaN(d)) return '—';
-    /* el formato del sitio («24/10/2026 07:43 am», hora de Caracas), el mismo de pagos y pedidos */
+    /* el formato del sitio («24/10/2026 07:43 am», hora de Cuba), el mismo de pagos y pedidos */
     return UI.fechaHora(d);
   };
   K.ROLES = ['comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas'];
@@ -190,10 +191,10 @@
     return datos +
       '<form data-form="perfil" novalidate class="grid sm:grid-cols-2 gap-3">' +
       K.entrada({ nombre: 'nombre', etiqueta: 'Nombre y apellido', valor: p.nombre, auto: 'name', clase: 'sm:col-span-2' }) +
-      K.entrada({ nombre: 'cedula', etiqueta: 'Cédula', valor: p.cedula, placeholder: 'V-12345678', opcional: true,
-        ayuda: 'V o E y el número. La piden los couriers al entregar.' }) +
-      '<div>' + K.entrada({ nombre: 'telefono', etiqueta: 'Teléfono', tipo: 'tel', valor: p.telefono, placeholder: '+58 412 1234567', auto: 'tel', opcional: true,
-        ayuda: 'Móvil o fijo de Venezuela.' }) +
+      K.entrada({ nombre: 'cedula', etiqueta: 'Documento de identidad', valor: p.cedula, placeholder: 'Ej.: 85010112345', opcional: true,
+        ayuda: 'Pasaporte, licencia o carné: letras y números.' }) +
+      '<div>' + K.entrada({ nombre: 'telefono', etiqueta: 'Teléfono', tipo: 'tel', valor: p.telefono, placeholder: '+1 305 555 0123', auto: 'tel', opcional: true,
+        ayuda: 'Con el código de país: +1 en Estados Unidos, +53 en Cuba.' }) +
         (p.telefono ? '<div class="flex flex-wrap items-center gap-2 mt-2">' + insignia(p.telefonoVerificado, 'Teléfono verificado', 'Teléfono sin verificar') +
           (!p.telefonoVerificado ? btn('Verificar teléfono', { icono: 'sms', attr: 'data-accion="verificar" data-tipo="telefono"', clase: 'min-h-[32px] px-3' }) : '') + '</div>' : '') +
       '</div>' +
@@ -300,9 +301,9 @@
   function bloqueEliminar(p) {
     if (!p || p.demo || p.rol !== 'comprador') return '';
     return '<details class="group"><summary class="cursor-pointer font-label-md text-label-md text-error">Quiero eliminar mi cuenta</summary>' +
-      '<div class="mt-3">' + K.aviso('rojo', 'warning', 'Se borran tu nombre, correo, teléfono, cédula, direcciones, carrito y sesiones, y ya no podrás entrar. ' +
+      '<div class="mt-3">' + K.aviso('rojo', 'warning', 'Se borran tu nombre, correo, teléfono, documento de identidad, direcciones, carrito y sesiones, y ya no podrás entrar. ' +
         'Los pedidos y su historial se conservan sin tus datos personales (la dirección de entrega queda en la ciudad y el estado; los datos de quien pagó y de dónde recibiste reembolsos, en el banco) ' +
-        'porque son registros fiscales y de la operación; los datos fiscales de las facturas que pediste (cédula o RIF y razón social) se conservan por obligación legal. No se puede deshacer.') +
+        'porque son registros fiscales y de la operación; los datos fiscales de las facturas que pediste (documento o identificación fiscal y razón social) se conservan por obligación legal. No se puede deshacer.') +
       '<form data-form="eliminar" novalidate class="grid sm:grid-cols-2 gap-3">' +
       K.entrada({ nombre: 'clave', etiqueta: 'Tu contraseña', tipo: 'password', auto: 'current-password' }) +
       K.entrada({ nombre: 'confirmacion', etiqueta: 'Escribe ELIMINAR para confirmar', auto: 'off' }) +
@@ -585,7 +586,7 @@
     var mosaicos = [
       { id: 'pedidos', t: 'Mis pedidos', d: activos.length + ' activo' + (activos.length === 1 ? '' : 's') + ' · ' + pedidos.length + ' en total', i: 'package_2', h: 'app/tienda/pedidos.html' },
       { id: 'direcciones', t: 'Direcciones', d: 'Tu libreta de entregas', i: 'place', h: 'app/tienda/direcciones.html' },
-      { id: 'perfil', t: 'Perfil', d: 'Nombre, cédula, teléfono y verificaciones', i: 'badge', h: 'app/tienda/cuenta.html#perfil' },
+      { id: 'perfil', t: 'Perfil', d: 'Nombre, documento, teléfono y verificaciones', i: 'badge', h: 'app/tienda/cuenta.html#perfil' },
       { id: 'seguridad', t: 'Seguridad', d: 'Contraseña, verificación en dos pasos y sesiones', i: 'lock', h: 'app/tienda/cuenta.html#seguridad' },
       { id: 'notificaciones', t: 'Notificaciones', d: 'Avisos de tus pedidos', i: 'notifications', h: null }
     ];

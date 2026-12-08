@@ -30,7 +30,7 @@
  *   · lo de la revisión de la integración (sección 7 de la migración):
  *     cupones, presupuestos y relámpagos en un checkout de varios
  *     comercios; el pago recibido tarde con sus promociones tomadas; la
- *     cancelación con el cupón de Rico y Más (TMPAG y el pago completo); la
+ *     cancelación con el cupón de Rico y Más (RMPAG y el pago completo); la
  *     apelación con el descuento del parcial ya liquidado y con quién paga
  *     la devolución; los reclamos perdidos de niveles y métricas; la cuenta
  *     de prueba del comercio frente a una compradora real (chat, reclamo,
@@ -243,7 +243,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     /* ================= Panel financiero: el plazo de apelación ================= */
     const fin0 = await rpc('rym_finanzas_resumen', { p_sesion: s.finanzas, p_desde: null, p_hasta: null });
     const lib = await rpc('rym_disputa_resolver', { p_sesion: s.ops, p_id: 'DSP-0098', p_datos: { decision: 'liberar', nota: 'Prueba de la integración de la ola 2.' } });
-    const neto428 = Number(psql(`select (rym_privado.liquidacion_pedido(p) ->> 'neto')::numeric from rym.pedidos p where id = 'TM-2026-00428'`));
+    const neto428 = Number(psql(`select (rym_privado.liquidacion_pedido(p) ->> 'neto')::numeric from rym.pedidos p where id = 'RM-2026-00428'`));
     const fin1 = await rpc('rym_finanzas_resumen', { p_sesion: s.finanzas, p_desde: null, p_hasta: null });
     ok(fin0.ok && lib.ok && fin1.ok && Number(fin0.dato.congelado_apelacion) === 0 && neto428 > 0 &&
        Math.abs(Number(fin1.dato.congelado_apelacion) - neto428) < 0.005 && Number(fin1.dato.congelado) >= Number(fin1.dato.congelado_apelacion) &&
@@ -257,17 +257,17 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       const tRym = T('rym'), tSeller = T('seller'), tComp = T('comprador');
       const legado = 'El envío de vuelta lo paga el comercio: pide «cobro en destino» si la agencia lo ofrece o guarda el recibo.';
       const todo = jsonTodo(`begin;
-        update rym.pedidos set estado = 'devolucion' where id = 'TM-2026-00431';
-        select jsonb_build_object('creada', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'TM-2026-00431'));
-        select rym_privado.devolucion_pagador('TM-2026-00431', 'rym');
-        select jsonb_build_object('a', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'TM-2026-00431'));
-        update rym.devoluciones set instrucciones = 'Lleva el paquete a la agencia. ' || ${lit(legado)} || ' Registra la guía.' where pedido_id = 'TM-2026-00431';
-        select rym_privado.devolucion_pagador('TM-2026-00431', 'comprador');
-        select jsonb_build_object('b', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'TM-2026-00431'));
-        update rym.devoluciones set instrucciones = 'Operaciones te escribe por el chat con la agencia exacta.' where pedido_id = 'TM-2026-00431';
-        select rym_privado.devolucion_pagador('TM-2026-00431', 'seller');
-        select jsonb_build_object('c', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'TM-2026-00431'),
-                                  'sin', rym_privado.devolucion_pagador('TM-2026-00415', 'rym'));
+        update rym.pedidos set estado = 'devolucion' where id = 'RM-2026-00431';
+        select jsonb_build_object('creada', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'RM-2026-00431'));
+        select rym_privado.devolucion_pagador('RM-2026-00431', 'rym');
+        select jsonb_build_object('a', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'RM-2026-00431'));
+        update rym.devoluciones set instrucciones = 'Lleva el paquete a la agencia. ' || ${lit(legado)} || ' Registra la guía.' where pedido_id = 'RM-2026-00431';
+        select rym_privado.devolucion_pagador('RM-2026-00431', 'comprador');
+        select jsonb_build_object('b', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'RM-2026-00431'));
+        update rym.devoluciones set instrucciones = 'Operaciones te escribe por el chat con la agencia exacta.' where pedido_id = 'RM-2026-00431';
+        select rym_privado.devolucion_pagador('RM-2026-00431', 'seller');
+        select jsonb_build_object('c', (select paga || '|' || instrucciones from rym.devoluciones where pedido_id = 'RM-2026-00431'),
+                                  'sin', rym_privado.devolucion_pagador('RM-2026-00415', 'rym'));
         rollback;`);
       const veces = (t, f) => t.split(f).length - 1;
       const [pa, ia] = String(todo.a || '').split('|');
@@ -321,7 +321,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       const b = json(`begin;
         update rym.usuarios set telefono = '04125550199', terminos_version = '2026-10-beta' where id = ${lit(uB)};
         insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(uB)}, 'otorgar', '04125550199', 'prueba');
-        insert into rym.chat_lecturas (pedido_id, usuario_id, ultimo) values ('TM-2026-00431', ${lit(uB)}, 3);
+        insert into rym.chat_lecturas (pedido_id, usuario_id, ultimo) values ('RM-2026-00431', ${lit(uB)}, 3);
         insert into rym.tickets (id, usuario_id, rol, categoria, asunto, sla_vence) values ('SOP-INTEG2', ${lit(uB)}, 'comprador', 'cuenta', 'Mi teléfono es 0414-555-1234', now() + interval '1 day');
         insert into rym.ticket_mensajes (ticket_id, autor_id, lado, autor, texto) values ('SOP-INTEG2', ${lit(uB)}, 'cliente', 'Tú', 'Llámenme al 0414-555-1234, vivo en la Av. Bolívar.');
         insert into rym.ticket_mensajes (ticket_id, autor_id, lado, autor, texto) values ('SOP-INTEG2', null, 'soporte', 'Soporte Rico y Más · Ana', 'Te escribimos por aquí.');
@@ -483,9 +483,9 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         'el cupón con el presupuesto justo para un uso aplica en dos comercios y gasta exactamente su presupuesto', JSON.stringify(tres).slice(0, 300));
       ok(cuatro.pago && Number(cuatro.vendidas) === 2 && Number(cuatro.descuento) === 20,
         'la relámpago del primer comercio ve sus unidades sin descontar las que el mismo pago ya registró', JSON.stringify(cuatro).slice(0, 300));
-      ok(cinco.pago && cinco.st === 'TMPAG' && /compra mínima de \$100\.00/.test(cinco.e || '') && /cancela el pago completo/.test(cinco.e || '') &&
+      ok(cinco.pago && cinco.st === 'RMPAG' && /compra mínima de \$100\.00/.test(cinco.e || '') && /cancela el pago completo/.test(cinco.e || '') &&
          JSON.stringify(cinco.pedidos) === '["cancelado","cancelado"]' && cinco.estado === 'cancelado' && cinco.uso && Number(cinco.uso.gastado_usd) === 0,
-        'cancelar un pedido de un pago con el cupón de Rico y Más no deja el resto bajo la compra mínima (TMPAG): se cancela el pago completo y el cupón deja de contarlo',
+        'cancelar un pedido de un pago con el cupón de Rico y Más no deja el resto bajo la compra mínima (RMPAG): se cancela el pago completo y el cupón deja de contarlo',
         JSON.stringify(cinco).slice(0, 300));
       ok(seis.pago && seis.uso && Math.abs(Number(seis.uso.gastado_usd) - Number(seis.queda)) < 0.005 && Number(seis.queda) > 0 && Number(seis.queda) < 30,
         'sin compra mínima, la parte del cupón del pedido cancelado vuelve a su presupuesto (queda solo la del pedido que sigue)', JSON.stringify(seis).slice(0, 300));
@@ -556,7 +556,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
               'liq', (select jsonb_agg(l.ajustes_usd) from rym.liquidaciones l where l.seller_id = 'SEL-014' and l.ciclo = 'preparada'),
               'ajustes', (select jsonb_agg(a.monto_usd::text || '|' || (a.liquidacion_id is null) order by a.id) from rym.ajustes_seller a
                           where a.seller_id = 'SEL-014' and (a.motivo like '%DSP-0098%')),
-              'estado', (select estado from rym.pedidos where id = 'TM-2026-00428'),
+              'estado', (select estado from rym.pedidos where id = 'RM-2026-00428'),
               'decision', (select decision from rym.disputa_casos where disputa_id = 'DSP-0098')));
             raise exception 'deshacer';
           exception when others then if sqlerrm <> 'deshacer' then res := res || jsonb_build_object('total', sqlerrm); end if;
@@ -567,7 +567,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
             perform public.rym_disputa_apelar(sc, 'DSP-0098', 'Adjunto fotos nuevas que muestran que el producto llegó defectuoso', array[pg_temp.evidencia('DSP-0098')]);
             perform public.rym_disputa_apelacion_resolver(sa, 'DSP-0098', '{"resultado": "modificar", "decision": "devolucion", "paga": "rym", "nota": "Las fotos nuevas muestran el defecto de fábrica"}');
             res := res || jsonb_build_object('devolucion', (select jsonb_build_object('paga', paga, 'instrucciones', instrucciones)
-                                                            from rym.devoluciones where pedido_id = 'TM-2026-00428'));
+                                                            from rym.devoluciones where pedido_id = 'RM-2026-00428'));
             raise exception 'deshacer';
           exception when others then if sqlerrm <> 'deshacer' then res := res || jsonb_build_object('devolucion', sqlerrm); end if;
           end;
@@ -625,10 +625,10 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
           -- un pedido entregado de la compradora real a TechElectro (comercio de la demo)
           update rym.pedidos set comprador_id = (select s.usuario_id from rym.sesiones s where s.token_hash = rym_privado.hash_token(sc)),
                  estado = 'entregado', entregado_el = now(), liquidacion = 'retenido', disputa_id = null
-          where id = 'TM-2026-00431';
-          perform public.rym_chat_enviar(sc, 'TM-2026-00431', 'Hola, déjenlo con el conserje del 7-B, estoy de 2 a 6', '{}');
-          v_dsp := public.rym_abrir_disputa(sc, 'TM-2026-00431', 'Producto dañado', 'Llegó con la pantalla rota; estoy en Chacao, piso 7.', '{}');
-          res := jsonb_build_object('chat', public.rym_chat(ss, 'TM-2026-00431', null), 'pendientes', public.rym_chat_pendientes(ss),
+          where id = 'RM-2026-00431';
+          perform public.rym_chat_enviar(sc, 'RM-2026-00431', 'Hola, déjenlo con el conserje del 7-B, estoy de 2 a 6', '{}');
+          v_dsp := public.rym_abrir_disputa(sc, 'RM-2026-00431', 'Producto dañado', 'Llegó con la pantalla rota; estoy en Chacao, piso 7.', '{}');
+          res := jsonb_build_object('chat', public.rym_chat(ss, 'RM-2026-00431', null), 'pendientes', public.rym_chat_pendientes(ss),
                                     'disputa', public.rym_disputa(ss, v_dsp), 'propia', public.rym_disputa(sc, v_dsp) -> 'bloqueado',
                                     'cargar', (select d from jsonb_array_elements(public.rym_cargar(ss) -> 'disputas') d where d ->> 'id' = v_dsp));
           select * into v_vendedor from rym.usuarios where email = 'propietario@demo.ricoymas';
@@ -647,7 +647,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
         rollback;`);
       const ch = cr.chat || {}, dp = cr.disputa || {}, cg = cr.cargar || {};
       ok(ch.bloqueado === true && Array.isArray(ch.mensajes) && ch.mensajes.length === 0 && ch.puede_escribir === false &&
-         !Object.keys(cr.pendientes || {}).includes('TM-2026-00431'),
+         !Object.keys(cr.pendientes || {}).includes('RM-2026-00431'),
         'la cuenta de prueba del comercio no lee el chat de una compradora real (bloqueado, sin mensajes ni avisos de no leídos)', JSON.stringify(ch).slice(0, 240));
       ok(dp.bloqueado === true && !/Chacao/.test(JSON.stringify(dp)) && dp.acciones && dp.acciones.responder === false && dp.acciones.apelar === false &&
          Array.isArray(dp.mensajes) && dp.mensajes.length === 0 && cr.propia === false && cg.bloqueado === true && !/Chacao/.test(JSON.stringify(cg)) &&
@@ -780,7 +780,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     {
       const oc = (t) => JSON.parse(psql(`select rym_privado.ocultar_contacto(${lit(t)})`));
       const a = oc('Escríbeme al ０４１４-５５５-１２３４'), b = oc('Llámame al 04I4 555 I234 o al O4l4|555|1234');
-      const c = oc('Botella de 2l, guía MRW 123456, pedido TM-2026-00431, iPhone 12 Pro');
+      const c = oc('Botella de 2l, guía MRW 123456, pedido RM-2026-00431, iPhone 12 Pro');
       let pub = '';
       try { psql(`select rym_privado.texto_publico(${lit('Tengo el mismo más barato, info al ０４１４５５５１２３４')}, 'la pregunta')`); } catch (e) { pub = e.message; }
       ok(a.ocultos.includes('telefono') && !/[０-９]{4}/.test(a.texto) && b.ocultos.includes('telefono') && !/I234|l4/.test(b.texto) &&

@@ -25,7 +25,8 @@ begin
       ('a0000000-0000-4000-8000-000000000004'::uuid, 'operador@demo.ricoymas',        'Luis Medina',    'operador',   'SEL-014', false),
       ('a0000000-0000-4000-8000-000000000005'::uuid, 'superadmin@demo.ricoymas',  'Carla Núñez',    'superadmin', null,      true),
       ('a0000000-0000-4000-8000-000000000006'::uuid, 'operaciones@demo.ricoymas', 'Pedro Salas',    'ops',        null,      true),
-      ('a0000000-0000-4000-8000-000000000007'::uuid, 'finanzas@demo.ricoymas',    'Rosa Blanco',    'finanzas',   null,      true)
+      ('a0000000-0000-4000-8000-000000000007'::uuid, 'finanzas@demo.ricoymas',    'Rosa Blanco',    'finanzas',   null,      true),
+      ('a0000000-0000-4000-8000-000000000008'::uuid, 'repartidor@demo.ricoymas',  'Yunior Pérez',   'repartidor', null,      true)
     ) as t (id, email, nombre, rol, seller_id, mfa)
   loop
     -- bcrypt solo para las cuentas nuevas: el reinicio no vuelve a calcularlo
@@ -60,7 +61,7 @@ declare
   maria constant uuid := 'a0000000-0000-4000-8000-000000000001';
 begin
   insert into rym.config (id, tasa, comision_pct, tarifa_fija_usd, ventana_reclamo_dias, ciudad_entrega)
-  values (true, 36.20, 10, 0.60, 3, 'Caracas 1010')
+  values (true, 1, 10, 0.60, 3, 'La Habana')
   on conflict (id) do update set tasa = excluded.tasa, comision_pct = excluded.comision_pct,
     tarifa_fija_usd = excluded.tarifa_fija_usd, ventana_reclamo_dias = excluded.ventana_reclamo_dias,
     ciudad_entrega = excluded.ciudad_entrega;
@@ -136,76 +137,76 @@ begin
 
   insert into rym.pedidos (id, comprador_id, seller_id, estado, liquidacion, envio_tipo, envio_dir, courier, costo_envio_usd,
                               tasa, metodo, ref, guia, sla_horas, disputa_id, liquidacion_id, creado, entregado_el) values
-    ('TM-2026-00415', maria, 'SEL-014', 'cerrado', 'elegible', 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Zoom (demo)', 3,
-     36.20, 'Pago Móvil', 'PM-771204', 'TM-GUIA-88410', null, null, null, rym_privado.fecha_demo('2026-08-21 10:12-04'), rym_privado.fecha_demo('2026-08-24 15:40-04')),
-    ('TM-2026-00422', maria, 'SEL-009', 'cerrado', 'liquidado', 'agencia', 'Agencia MRW La Candelaria, Caracas', 'MRW (demo)', 2.5,
-     36.20, 'Transferencia', 'TRF-90211', 'TM-GUIA-87719', null, null, 'LIQ-2026-008', rym_privado.fecha_demo('2026-08-12 16:20-04'), rym_privado.fecha_demo('2026-08-15 11:00-04')),
-    ('TM-2026-00428', maria, 'SEL-014', 'entregado', 'congelado', 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Tealca (demo)', 5,
-     36.20, 'Pago Móvil', 'PM-778812', 'TM-GUIA-88602', null, 'DSP-0098', null, rym_privado.fecha_demo('2026-08-24 09:45-04'), rym_privado.fecha_demo('2026-08-27 14:15-04')),
-    ('TM-2026-00431', maria, 'SEL-014', 'despachado', null, 'domicilio', 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela, Libertador', 'Zoom (demo)', 4,
-     36.20, 'Pago Móvil', 'PM-779955', 'TM-GUIA-88710', null, null, null, rym_privado.fecha_demo('2026-08-27 11:20-04'), null),
-    ('TM-2026-00433', maria, 'SEL-009', 'pago_por_verificar', null, 'agencia', 'Agencia Tealca Sabana Grande, Caracas', 'Tealca (demo)', 2.5,
-     36.20, 'Transferencia', 'TRF-91108', null, null, null, null, rym_privado.fecha_demo('2026-08-28 17:35-04'), null),
-    ('TM-2026-00434', maria, 'SEL-014', 'por_aceptar', null, 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Zoom (demo)', 4,
-     36.20, 'Pago Móvil', 'PM-780331', null, 24, null, null, rym_privado.fecha_demo('2026-08-28 19:58-04'), null);
+    ('RM-2026-00415', maria, 'SEL-014', 'cerrado', 'elegible', 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Zoom (demo)', 3,
+     1, 'Pago Móvil', 'PM-771204', 'RM-GUIA-88410', null, null, null, rym_privado.fecha_demo('2026-08-21 10:12-04'), rym_privado.fecha_demo('2026-08-24 15:40-04')),
+    ('RM-2026-00422', maria, 'SEL-009', 'cerrado', 'liquidado', 'agencia', 'Agencia MRW La Candelaria, Caracas', 'MRW (demo)', 2.5,
+     1, 'Transferencia', 'TRF-90211', 'RM-GUIA-87719', null, null, 'LIQ-2026-008', rym_privado.fecha_demo('2026-08-12 16:20-04'), rym_privado.fecha_demo('2026-08-15 11:00-04')),
+    ('RM-2026-00428', maria, 'SEL-014', 'entregado', 'congelado', 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Tealca (demo)', 5,
+     1, 'Pago Móvil', 'PM-778812', 'RM-GUIA-88602', null, 'DSP-0098', null, rym_privado.fecha_demo('2026-08-24 09:45-04'), rym_privado.fecha_demo('2026-08-27 14:15-04')),
+    ('RM-2026-00431', maria, 'SEL-014', 'despachado', null, 'domicilio', 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela, Libertador', 'Zoom (demo)', 4,
+     1, 'Pago Móvil', 'PM-779955', 'RM-GUIA-88710', null, null, null, rym_privado.fecha_demo('2026-08-27 11:20-04'), null),
+    ('RM-2026-00433', maria, 'SEL-009', 'pago_por_verificar', null, 'agencia', 'Agencia Tealca Sabana Grande, Caracas', 'Tealca (demo)', 2.5,
+     1, 'Transferencia', 'TRF-91108', null, null, null, null, rym_privado.fecha_demo('2026-08-28 17:35-04'), null),
+    ('RM-2026-00434', maria, 'SEL-014', 'por_aceptar', null, 'domicilio', 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', 'Zoom (demo)', 4,
+     1, 'Pago Móvil', 'PM-780331', null, 24, null, null, rym_privado.fecha_demo('2026-08-28 19:58-04'), null);
 
   insert into rym.pedido_items (pedido_id, sku, nombre, img, cant, precio_usd) values
-    ('TM-2026-00415', 'SKU-TEC-0450', 'Audífonos Bluetooth con estuche', 'producto-06', 1, 25),
-    ('TM-2026-00422', 'SKU-HOG-0110', 'Licuadora 600W vaso de vidrio', 'producto-02', 1, 55),
-    ('TM-2026-00428', 'SKU-MOT-0832', 'Caucho Rin 14 · 185/60 R14', 'producto-01', 2, 70),
-    ('TM-2026-00431', 'SKU-TEC-0301', 'Monitor 24" FHD 75Hz', 'producto-05', 1, 140),
-    ('TM-2026-00433', 'SKU-HOG-0234', 'Juego de ollas 7 piezas antiadherente', 'producto-03', 1, 80),
-    ('TM-2026-00434', 'SKU-MOT-0777', 'Batería 12V 65Ah libre de mantenimiento', 'producto-02', 1, 95);
+    ('RM-2026-00415', 'SKU-TEC-0450', 'Audífonos Bluetooth con estuche', 'producto-06', 1, 25),
+    ('RM-2026-00422', 'SKU-HOG-0110', 'Licuadora 600W vaso de vidrio', 'producto-02', 1, 55),
+    ('RM-2026-00428', 'SKU-MOT-0832', 'Caucho Rin 14 · 185/60 R14', 'producto-01', 2, 70),
+    ('RM-2026-00431', 'SKU-TEC-0301', 'Monitor 24" FHD 75Hz', 'producto-05', 1, 140),
+    ('RM-2026-00433', 'SKU-HOG-0234', 'Juego de ollas 7 piezas antiadherente', 'producto-03', 1, 80),
+    ('RM-2026-00434', 'SKU-MOT-0777', 'Batería 12V 65Ah libre de mantenimiento', 'producto-02', 1, 95);
 
   insert into rym.pedido_eventos (pedido_id, fecha, actor, texto, icono) values
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-21 10:12-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-771204)', 'shopping_cart'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-21 11:05-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-21 14:30-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-22 09:15-04'), 'SEL-014', 'Paquete listo · guía TM-GUIA-88410', 'package_2'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-22 13:10-04'), 'Courier', 'Paquete retirado por Zoom (demo)', 'local_shipping'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-24 15:40-04'), 'María González', 'Entrega confirmada', 'check_circle'),
-    ('TM-2026-00415', rym_privado.fecha_demo('2026-08-27 15:40-04'), 'Sistema', 'Ventana de reclamo cerrada sin casos · fondos elegibles', 'lock_open'),
-    ('TM-2026-00422', rym_privado.fecha_demo('2026-08-12 16:20-04'), 'María González', 'Pedido creado y pago registrado (transferencia ref. TRF-90211)', 'shopping_cart'),
-    ('TM-2026-00422', rym_privado.fecha_demo('2026-08-15 11:00-04'), 'María González', 'Entrega confirmada en agencia', 'check_circle'),
-    ('TM-2026-00422', rym_privado.fecha_demo('2026-08-20 09:00-04'), 'Finanzas', 'Incluido en la liquidación LIQ-2026-008', 'receipt_long'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-24 09:45-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-778812)', 'shopping_cart'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-24 10:30-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-24 14:00-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-25 08:40-04'), 'SEL-014', 'Paquete listo · guía TM-GUIA-88602', 'package_2'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-25 12:05-04'), 'Courier', 'Paquete retirado por Tealca (demo)', 'local_shipping'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-27 14:15-04'), 'María González', 'Entrega confirmada', 'check_circle'),
-    ('TM-2026-00428', rym_privado.fecha_demo('2026-08-27 18:20-04'), 'María González', 'Reclamo DSP-0098 abierto · liquidación congelada', 'gavel'),
-    ('TM-2026-00431', rym_privado.fecha_demo('2026-08-27 11:20-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-779955)', 'shopping_cart'),
-    ('TM-2026-00431', rym_privado.fecha_demo('2026-08-27 12:00-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
-    ('TM-2026-00431', rym_privado.fecha_demo('2026-08-27 15:10-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
-    ('TM-2026-00431', rym_privado.fecha_demo('2026-08-28 09:30-04'), 'SEL-014', 'Paquete listo · guía TM-GUIA-88710', 'package_2'),
-    ('TM-2026-00431', rym_privado.fecha_demo('2026-08-28 11:45-04'), 'Courier', 'Paquete retirado por Zoom (demo) · en tránsito', 'local_shipping'),
-    ('TM-2026-00433', rym_privado.fecha_demo('2026-08-28 17:35-04'), 'María González', 'Pedido creado y pago registrado (transferencia ref. TRF-91108)', 'shopping_cart'),
-    ('TM-2026-00434', rym_privado.fecha_demo('2026-08-28 19:58-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-780331)', 'shopping_cart'),
-    ('TM-2026-00434', rym_privado.fecha_demo('2026-08-28 20:15-04'), 'Finanzas', 'Pago conciliado · pendiente de aceptación del seller', 'fact_check');
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-21 10:12-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-771204)', 'shopping_cart'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-21 11:05-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-21 14:30-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-22 09:15-04'), 'SEL-014', 'Paquete listo · guía RM-GUIA-88410', 'package_2'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-22 13:10-04'), 'Courier', 'Paquete retirado por Zoom (demo)', 'local_shipping'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-24 15:40-04'), 'María González', 'Entrega confirmada', 'check_circle'),
+    ('RM-2026-00415', rym_privado.fecha_demo('2026-08-27 15:40-04'), 'Sistema', 'Ventana de reclamo cerrada sin casos · fondos elegibles', 'lock_open'),
+    ('RM-2026-00422', rym_privado.fecha_demo('2026-08-12 16:20-04'), 'María González', 'Pedido creado y pago registrado (transferencia ref. TRF-90211)', 'shopping_cart'),
+    ('RM-2026-00422', rym_privado.fecha_demo('2026-08-15 11:00-04'), 'María González', 'Entrega confirmada en agencia', 'check_circle'),
+    ('RM-2026-00422', rym_privado.fecha_demo('2026-08-20 09:00-04'), 'Finanzas', 'Incluido en la liquidación LIQ-2026-008', 'receipt_long'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-24 09:45-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-778812)', 'shopping_cart'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-24 10:30-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-24 14:00-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-25 08:40-04'), 'SEL-014', 'Paquete listo · guía RM-GUIA-88602', 'package_2'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-25 12:05-04'), 'Courier', 'Paquete retirado por Tealca (demo)', 'local_shipping'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-27 14:15-04'), 'María González', 'Entrega confirmada', 'check_circle'),
+    ('RM-2026-00428', rym_privado.fecha_demo('2026-08-27 18:20-04'), 'María González', 'Reclamo DSP-0098 abierto · liquidación congelada', 'gavel'),
+    ('RM-2026-00431', rym_privado.fecha_demo('2026-08-27 11:20-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-779955)', 'shopping_cart'),
+    ('RM-2026-00431', rym_privado.fecha_demo('2026-08-27 12:00-04'), 'Finanzas', 'Pago conciliado', 'fact_check'),
+    ('RM-2026-00431', rym_privado.fecha_demo('2026-08-27 15:10-04'), 'SEL-014', 'Pedido aceptado, preparación iniciada', 'inventory_2'),
+    ('RM-2026-00431', rym_privado.fecha_demo('2026-08-28 09:30-04'), 'SEL-014', 'Paquete listo · guía RM-GUIA-88710', 'package_2'),
+    ('RM-2026-00431', rym_privado.fecha_demo('2026-08-28 11:45-04'), 'Courier', 'Paquete retirado por Zoom (demo) · en tránsito', 'local_shipping'),
+    ('RM-2026-00433', rym_privado.fecha_demo('2026-08-28 17:35-04'), 'María González', 'Pedido creado y pago registrado (transferencia ref. TRF-91108)', 'shopping_cart'),
+    ('RM-2026-00434', rym_privado.fecha_demo('2026-08-28 19:58-04'), 'María González', 'Pedido creado y pago registrado (Pago Móvil ref. PM-780331)', 'shopping_cart'),
+    ('RM-2026-00434', rym_privado.fecha_demo('2026-08-28 20:15-04'), 'Finanzas', 'Pago conciliado · pendiente de aceptación del seller', 'fact_check');
 
   insert into rym.disputas (id, pedido_id, comprador_id, seller_id, motivo, descripcion, evidencia, monto_usd, estado, creado) values
-    ('DSP-0098', 'TM-2026-00428', maria, 'SEL-014', 'Producto dañado',
+    ('DSP-0098', 'RM-2026-00428', maria, 'SEL-014', 'Producto dañado',
      'Uno de los dos cauchos llegó con una deformación visible en el talón. Adjunto fotos y el video de la apertura del paquete.',
      array['foto-talon-1.jpg', 'foto-talon-2.jpg', 'video-apertura.mp4'], 70, 'abierta', rym_privado.fecha_demo('2026-08-27 18:20-04'));
 
   insert into rym.liquidaciones (id, seller_id, periodo, pedidos, bruto_usd, comision_usd, tarifa_usd, neto_usd, estado, fecha, comprobante) values
-    ('LIQ-2026-008', 'SEL-009', '01/08/2026 – 15/08/2026', array['TM-2026-00422'], 55, 5.5, 0.6, 48.9, 'pagada', '2026-08-20', 'CPR-2026-008');
+    ('LIQ-2026-008', 'SEL-009', '01/08/2026 – 15/08/2026', array['RM-2026-00422'], 55, 5.5, 0.6, 48.9, 'pagada', '2026-08-20', 'CPR-2026-008');
 
   insert into rym.notificaciones (para, roles, texto, icono, fecha, enlace) values
-    ('seller:SEL-014', array['seller', 'operador'], 'Nuevo pedido TM-2026-00434 pendiente de aceptar', 'shopping_cart', rym_privado.fecha_demo('2026-08-28 20:15-04'), 'seller/pedidos.html'),
-    ('seller:SEL-014', array['seller'], 'Reclamo DSP-0098 abierto sobre TM-2026-00428: responde con tu evidencia', 'gavel', rym_privado.fecha_demo('2026-08-27 18:20-04'), 'seller/disputas.html'),
+    ('seller:SEL-014', array['seller', 'operador'], 'Nuevo pedido RM-2026-00434 pendiente de aceptar', 'shopping_cart', rym_privado.fecha_demo('2026-08-28 20:15-04'), 'seller/pedidos.html'),
+    ('seller:SEL-014', array['seller'], 'Reclamo DSP-0098 abierto sobre RM-2026-00428: responde con tu evidencia', 'gavel', rym_privado.fecha_demo('2026-08-27 18:20-04'), 'seller/disputas.html'),
     ('rol:ops', null, 'Disputa DSP-0098 en cola: producto dañado, Bs. 2.534,00', 'gavel', rym_privado.fecha_demo('2026-08-27 18:20-04'), 'admin/disputas.html'),
-    ('rol:finanzas', null, 'Pago TRF-91108 pendiente de conciliar (TM-2026-00433)', 'fact_check', rym_privado.fecha_demo('2026-08-28 17:35-04'), 'admin/conciliacion.html'),
+    ('rol:finanzas', null, 'Pago TRF-91108 pendiente de conciliar (RM-2026-00433)', 'fact_check', rym_privado.fecha_demo('2026-08-28 17:35-04'), 'admin/conciliacion.html'),
     ('rol:superadmin', null, 'Seller SEL-021 (Farma Andina) espera revisión KYC', 'verified_user', rym_privado.fecha_demo('2026-08-27 09:00-04'), 'admin/sellers.html'),
-    ('usr:' || maria::text, null, 'Tu pedido TM-2026-00431 va en camino', 'local_shipping', rym_privado.fecha_demo('2026-08-28 11:45-04'), 'tienda/pedido.html?id=TM-2026-00431');
+    ('usr:' || maria::text, null, 'Tu pedido RM-2026-00431 va en camino', 'local_shipping', rym_privado.fecha_demo('2026-08-28 11:45-04'), 'tienda/pedido.html?id=RM-2026-00431');
 
   if p_auditoria then
     insert into rym.auditoria (fecha, actor, accion, detalle) values
       (rym_privado.fecha_demo('2026-08-20 09:00-04'), 'Rosa Blanco (finanzas)', 'Liquidación ejecutada', 'LIQ-2026-008 → SEL-009 · $48.90'),
-      (rym_privado.fecha_demo('2026-08-27 18:20-04'), 'Sistema', 'Congelación de liquidación', 'TM-2026-00428 por DSP-0098'),
-      (rym_privado.fecha_demo('2026-08-27 18:20-04'), 'María González (comprador)', 'Apertura de disputa', 'DSP-0098 sobre TM-2026-00428'),
-      (rym_privado.fecha_demo('2026-08-28 20:15-04'), 'Rosa Blanco (finanzas)', 'Conciliación de pago', 'PM-780331 → TM-2026-00434');
+      (rym_privado.fecha_demo('2026-08-27 18:20-04'), 'Sistema', 'Congelación de liquidación', 'RM-2026-00428 por DSP-0098'),
+      (rym_privado.fecha_demo('2026-08-27 18:20-04'), 'María González (comprador)', 'Apertura de disputa', 'DSP-0098 sobre RM-2026-00428'),
+      (rym_privado.fecha_demo('2026-08-28 20:15-04'), 'Rosa Blanco (finanzas)', 'Conciliación de pago', 'PM-780331 → RM-2026-00434');
   end if;
 
   -- Los identificadores nuevos continúan donde termina la semilla.

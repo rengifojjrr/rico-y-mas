@@ -9,7 +9,7 @@
          escribe; invalidar(prefijo); accion(nombre, params, prefijos);
        adjuntos(clave, opciones) / adjuntosDe(clave) / limpiarAdjuntos(clave):
          selector de archivos (RYM.archivos) que junta los ids subidos;
-       formatos (fechas de Caracas, «hace 2 h»), estrellas, nivel de
+       formatos (fechas de Cuba, «hace 2 h»), estrellas, nivel de
          reputación, avisos, enlaces de WhatsApp (wa.me) y de correo.
    · Menús: pie de la tienda (centro de ayuda y documentos legales), Mi cuenta
      (notificaciones, reseñas y soporte), Seller Center (preguntas, reseñas,
@@ -135,7 +135,7 @@
   /* ---------------------------------------------------------------------
      Formatos
      ------------------------------------------------------------------- */
-  var FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit',
+  var FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hour12: true });
   function partes(iso) {
     var p = {};

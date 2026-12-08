@@ -247,7 +247,7 @@ create or replace function public.rym_finanzas_resumen(p_sesion text, p_desde da
 language plpgsql security definer set search_path = '' as $$
 declare
   yo rym.usuarios := rym_privado.exigir_rol(p_sesion, array['superadmin', 'finanzas']);
-  v_hasta date := coalesce(p_hasta, rym_privado.hoy_caracas());
+  v_hasta date := coalesce(p_hasta, rym_privado.hoy_cuba());
   v_desde date := coalesce(p_desde, v_hasta - 30);
 begin
   if v_desde > v_hasta or v_hasta - v_desde > 400 then
@@ -257,7 +257,7 @@ begin
     'desde', v_desde, 'hasta', v_hasta,
     'cobrado', (select jsonb_build_object('n', count(*), 'usd', coalesce(sum(g.total_usd), 0), 'bs', coalesce(sum(g.total_bs), 0))
                 from rym.pagos g where g.estado = 'verificado'
-                  and (g.verificado_el at time zone 'America/Caracas')::date between v_desde and v_hasta),
+                  and (g.verificado_el at time zone 'America/Havana')::date between v_desde and v_hasta),
     'por_verificar', (select jsonb_build_object('n', count(*),
                                'reportados', count(*) filter (where g.estado = 'reportado'),
                                'usd', coalesce(sum((rym_privado.pago_esperado(g) ->> 'usd')::numeric), 0),
@@ -283,9 +283,9 @@ begin
     'excepciones', (select count(*) from rym.movimientos_banco where estado = 'excepcion'),
     'cuentas_por_verificar', (select count(*) from rym.cuentas_liquidacion where estado = 'pendiente'),
     'comisiones', (select coalesce(sum(l.haber) - sum(l.debe), 0) from rym.asientos a join rym.asiento_lineas l on l.asiento_id = a.id
-                   where l.cuenta = 'ingreso_comision' and (a.fecha at time zone 'America/Caracas')::date between v_desde and v_hasta),
+                   where l.cuenta = 'ingreso_comision' and (a.fecha at time zone 'America/Havana')::date between v_desde and v_hasta),
     'igtf', (select coalesce(sum(l.haber) - sum(l.debe), 0) from rym.asientos a join rym.asiento_lineas l on l.asiento_id = a.id
-             where l.cuenta = 'igtf_por_pagar' and (a.fecha at time zone 'America/Caracas')::date between v_desde and v_hasta),
+             where l.cuenta = 'igtf_por_pagar' and (a.fecha at time zone 'America/Havana')::date between v_desde and v_hasta),
     'tasa', public.rym_tasa_vigente(),
     'tasa_propuesta', (select jsonb_build_object('id', t.id, 'valor', t.valor, 'fecha', t.fecha, 'propuesta_por', t.propuesta_por_nombre,
                                                  'mia', t.propuesta_por is not distinct from yo.id, 'automatica', t.automatica,
@@ -737,14 +737,10 @@ language sql security definer set search_path = '' as $$
   insert into rym.tareas_programadas (tarea, funcion, trabajo, horario, dominio, descripcion, manual, cada_min) values
     ('pagos', 'tarea_pagos', 'rym-pagos-vencimientos', '*/10 * * * *', 'Pagos',
      'Vence los pagos sin verificar a las 48 horas (libera la reserva) y avisa 12 horas antes.', true, 10),
-    ('tasa', 'tarea_tasa', 'rym-pagos-tasa', '7 */3 * * *', 'Pagos',
-     'Pide la tasa BCV a la fuente pública (con pg_net) y avisa a Finanzas si lleva demasiadas horas sin actualizarse.', true, 180),
-    ('tasa_respuesta', 'tarea_tasa_procesar', 'rym-pagos-tasa-respuesta', '9 */3 * * *', 'Pagos',
-     'Aplica la tasa que respondió la fuente pública, con sus controles.', true, 180),
     ('liquidaciones', 'tarea_liquidaciones', 'rym-pagos-liquidaciones', '0 12 * * 1', 'Pagos',
-     'Calendario semanal: prepara la corrida de cada comercio con fondos elegibles (lunes 8:00, hora de Caracas).', true, 10080),
+     'Calendario semanal: prepara la corrida de cada comercio con fondos elegibles (lunes 8:00, hora de Cuba).', true, 10080),
     ('cierre_diario', 'tarea_cierre_diario', 'rym-pagos-cierre', '15 4 * * *', 'Pagos',
-     'Cierre contable del día anterior: cuadra el libro mayor y avisa a Finanzas si algo no cuadra (00:15, hora de Caracas).', true, 1440),
+     'Cierre contable del día anterior: cuadra el libro mayor y avisa a Finanzas si algo no cuadra (00:15, hora de Cuba).', true, 1440),
     ('sla', 'tarea_sla', 'rym-sla', '*/15 * * * *', 'Logística',
      'Plazos de logística: vencimientos, autoconfirmación de entregas y cierre de las ventanas de reclamo vencidas.', true, 15),
     ('envios', 'tarea_envios', 'rym-envios', '* * * * *', 'Comunicación',
@@ -752,9 +748,9 @@ language sql security definer set search_path = '' as $$
     ('comunicacion', 'tarea_comunicacion', 'rym-comunicacion', '*/15 * * * *', 'Comunicación',
      'Plazos de los reclamos (recordatorio 24 h antes y fallo automático), evidencia vencida, SLA de soporte, fondos liberados al vencer la apelación y versión vigente de los términos.', true, 15),
     ('niveles', 'tarea_niveles', 'rym-crecimiento-niveles', '20 9 * * *', 'Crecimiento',
-     'Recalcula el nivel de cada comercio (Rico y Más Líder, Oro y Platino), su beneficio en la comisión y le avisa (05:20, hora de Caracas).', true, 1440),
+     'Recalcula el nivel de cada comercio (Rico y Más Líder, Oro y Platino), su beneficio en la comisión y le avisa (05:20, hora de Cuba).', true, 1440),
     ('analitica', 'tarea_analitica', 'rym-crecimiento-analitica', '40 9 * * *', 'Crecimiento',
-     'Purga los eventos de analítica más viejos que los días que se conservan (05:40, hora de Caracas).', true, 1440),
+     'Purga los eventos de analítica más viejos que los días que se conservan (05:40, hora de Cuba).', true, 1440),
     ('almacenamiento', 'tarea_almacenamiento', 'rym-almacenamiento', '23 * * * *', 'Plataforma',
      'Limpieza de archivos: pide a la función rym-archivos (con pg_net) que borre lo descartado y lo que no se confirmó.', true, 60),
     ('mantenimiento', 'tarea_mantenimiento', 'rym-mantenimiento', '41 7 * * *', 'Plataforma',
@@ -770,9 +766,9 @@ language sql security definer set search_path = '' as $$
     ('tarea_comunicacion', 'Comunicación',
      'Plazos de los reclamos (recordatorio 24 h antes y fallo automático), evidencia vencida, SLA de soporte, fondos liberados al vencer la apelación y versión vigente de los términos.', 15),
     ('tarea_niveles', 'Crecimiento',
-     'Recalcula el nivel de cada comercio (Rico y Más Líder, Oro y Platino), su beneficio en la comisión y le avisa (05:20, hora de Caracas).', 1440),
+     'Recalcula el nivel de cada comercio (Rico y Más Líder, Oro y Platino), su beneficio en la comisión y le avisa (05:20, hora de Cuba).', 1440),
     ('tarea_analitica', 'Crecimiento',
-     'Purga los eventos de analítica más viejos que los días que se conservan (05:40, hora de Caracas).', 1440)) c (funcion, dominio, descripcion, cada_min)
+     'Purga los eventos de analítica más viejos que los días que se conservan (05:40, hora de Cuba).', 1440)) c (funcion, dominio, descripcion, cada_min)
   where t.funcion = c.funcion and t.dominio = 'Sin asignar';
 $$;
 
@@ -1103,7 +1099,7 @@ end $$;
 -- pago): la parte del pedido cancelado vuelve al presupuesto del cupón. Si
 -- quien cancela es el comprador y lo que queda del pago ya no llega a la
 -- compra mínima del cupón, no se cancela un solo pedido: se rechaza con el
--- código TMPAG y el comprador cancela el pago completo (rym_cancelar_pedido
+-- código RMPAG y el comprador cancela el pago completo (rym_cancelar_pedido
 -- con el código del pago, que marca rym.cancela_pago). Una cancelación de
 -- Operaciones (no es culpa del comprador) le deja el descuento al resto.
 create or replace function rym_privado.pago_cupon_cancelado(g rym.pagos, x rym.pedidos) returns void
@@ -1133,7 +1129,7 @@ begin
     from rym.pedidos y where y.pago_id = g.id and y.estado <> 'cancelado';
     if v_resto < c.minimo_usd then
       raise exception 'El cupón % pide una compra mínima de % y, sin el pedido %, el pago % ya no llega: para cancelarlo, cancela el pago completo.',
-        c.codigo, rym_privado.fmt_usd(c.minimo_usd), x.id, g.id using errcode = 'TMPAG';
+        c.codigo, rym_privado.fmt_usd(c.minimo_usd), x.id, g.id using errcode = 'RMPAG';
     end if;
   end if;
   -- la parte del cupón que llevaba el pedido cancelado (su descuento de
@@ -1224,7 +1220,7 @@ begin
     insert into rym.solicitudes_cancelacion (pedido_id, seller_id, motivo, vence)
     values (p_id, v.seller_id, v_motivo, v_vence);
     perform rym_privado.evento(p_id, 'Comprador', 'Solicitud de cancelación enviada al comercio (' || coalesce(v_motivo, 'sin motivo') ||
-      ') · si no responde, se aprueba sola el ' || rym_privado.fecha_hora_ve(v_vence), 'pending');
+      ') · si no responde, se aprueba sola el ' || rym_privado.fecha_hora_cuba(v_vence), 'pending');
     perform rym_privado.notificar('seller:' || v.seller_id, 'El comprador pidió cancelar el pedido ' || p_id || ': respóndele antes de despacharlo',
       'cancel', 'seller/pedido.html?id=' || p_id, array['seller', 'operador']);
     perform rym_privado.auditar(yo, 'Solicitud de cancelación', p_id || coalesce(' · ' || v_motivo, ''));
@@ -1721,7 +1717,7 @@ declare
   v_espera timestamptz;
   v_vuelta boolean;
 begin
-  select * into d from rym.disputas where id = p_id or (pedido_id = p_id and p_id like 'TM-%') limit 1;
+  select * into d from rym.disputas where id = p_id or (pedido_id = p_id and p_id like 'RM-%') limit 1;
   v_lado := rym_privado.disputa_lado(yo, d);
   if v_lado is null then
     return jsonb_build_object('error', 'No encontramos ese reclamo.');

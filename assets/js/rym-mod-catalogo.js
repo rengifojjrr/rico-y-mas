@@ -32,10 +32,10 @@
       '@media (hover:hover){[data-zoom]{cursor:zoom-in}}' +
       '.rym-lupa{position:fixed;inset:0;z-index:9100;background:rgba(11,37,69,.92);display:flex;align-items:center;justify-content:center;padding:56px 16px}' +
       '.rym-lupa img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:12px}' +
-      '.rym-lupa button{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#0b2545;cursor:pointer}' +
+      '.rym-lupa button{position:absolute;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#b10b16;cursor:pointer}' +
       '.rym-lupa [data-lupa-cerrar]{top:12px;right:12px}.rym-lupa [data-lupa-ant]{left:12px;top:50%;transform:translateY(-50%)}' +
       '.rym-lupa [data-lupa-sig]{right:12px;top:50%;transform:translateY(-50%)}' +
-      '.rym-lupa p{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font:500 13px/1.4 Inter,system-ui,sans-serif}' +
+      '.rym-lupa p{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font:500 13px/1.4 "Open Sans",system-ui,sans-serif}' +
       '.rym-fav[aria-pressed="true"] .material-symbols-outlined{font-variation-settings:"FILL" 1;color:#dc2626}';
     document.head.appendChild(st);
   })();
@@ -135,8 +135,10 @@
       : p.garantiaMeses + (p.garantiaMeses === 1 ? ' mes' : ' meses');
     return meses + (p.garantiaQuien === 'fabricante' ? ' del fabricante' : p.garantiaQuien === 'vendedor' ? ' del vendedor' : '');
   }
-  function textoIva(p) { return p.iva === 'exento' ? 'Exento de IVA' : 'IVA general (16 %)'; }
-  function numero(v) { return Number(v).toLocaleString('es-VE', { maximumFractionDigits: 3 }); }
+  /* El IVA solo se muestra si hay uno vigente (hoy es 0 %: config.ivaPct). */
+  function ivaPct() { return Number(RYM.estado.config.ivaPct) || 0; }
+  function textoIva(p) { return p.iva === 'exento' ? 'Exento de IVA' : 'IVA general (' + numero(ivaPct()) + ' %)'; }
+  function numero(v) { return Number(v).toLocaleString('es-ES', { maximumFractionDigits: 3 }); }
   function textoMedidas(p) {
     var m = [p.largoCm, p.anchoCm, p.altoCm];
     if (m.every(function (x) { return x; })) return m.map(numero).join(' × ') + ' cm';
@@ -258,8 +260,7 @@
         '<span class="font-body-sm text-body-sm text-on-surface leading-snug line-clamp-2 group-hover:text-secondary">' + esc(p.nombre) + '</span>' +
         estrellasReales(p.rating, p.resenas) +
         (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
-                 '<span class="font-body-md text-body-md font-bold text-on-surface">' + esc(RYM.fmtBs(o.min)) + '</span>' +
-                 '<span class="block font-data-mono text-data-mono text-on-surface-variant">' + esc(RYM.fmtUsd(o.min)) + ' ref.</span></span>'
+                 '<span class="font-body-md text-body-md font-bold text-on-surface">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
                : UI.precio(p.precioUsd)) +
         (variantes > 1 ? '<span class="font-body-sm text-body-sm text-secondary">' + variantes + ' opciones</span>' : '') +
         (p.condicion && p.condicion !== 'nuevo' ? '<span class="font-label-sm text-label-sm text-on-surface-variant">' + esc(CONDICION[p.condicion] || p.condicion) + '</span>' : '') +
@@ -709,7 +710,7 @@
     '<section class="rounded-card bg-primary-container text-on-primary p-6 sm:p-8 mb-6 relative overflow-hidden">' +
       '<div class="max-w-xl relative z-10">' +
       '<h1 class="font-headline-lg text-headline-lg mb-2">Compra con respaldo en Rico y Más</h1>' +
-      '<p class="font-body-md text-body-md text-white/80 mb-4">Precios en bolívares con referencia en dólares, seguimiento de cada pedido y tu dinero en custodia hasta que confirmes la entrega.</p>' +
+      '<p class="font-body-md text-body-md text-white/90 mb-4">Precios en dólares, pago protegido y seguimiento de cada pedido hasta la puerta de tu familia en Cuba.</p>' +
       '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-warning text-on-warning font-label-md text-label-md" href="' + href('app/tienda/resultados.html') + '">' +
       ic('search', 'text-[18px]') + 'Explorar el catálogo</a></div>' +
       /* (dentro de la sección: un icono que se sale lo recorta y la sección queda «cortada») */
@@ -814,7 +815,7 @@
     if (p.origen) filas.push(['Origen', p.origen]);
     if (p.pesoKg) filas.push(['Peso', numero(p.pesoKg) + ' kg']);
     if (textoMedidas(p)) filas.push(['Medidas (largo × ancho × alto)', textoMedidas(p)]);
-    if (remoto()) filas.push(['IVA', textoIva(p)]);
+    if (remoto() && ivaPct() > 0) filas.push(['IVA', textoIva(p)]);
     return '<dl data-ficha class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 font-body-sm text-body-sm">' + filas.map(function (f) {
       return '<dt class="text-on-surface-variant">' + esc(f[0]) + '</dt><dd class="text-on-surface">' + esc(f[1]) + '</dd>';
     }).join('') + '</dl>' +
@@ -901,7 +902,7 @@
             btn('Comprar ahora', { estilo: 'marca', icono: 'arrow_forward', attr: 'data-comprar', clase: 'w-full mb-2' })
           : '') +
         avisosProducto(p, s, disp) +
-        /* Compra Protegida, tasa, compartir… (el plazo de entrega lo promete
+        /* Compra Protegida, compartir… (el plazo de entrega lo promete
            Logística en el gancho, sin fecha fija) */
         '<div data-compra-ganchos>' + APP.ganchos('producto.compra', ctx) + '</div>' +
         '<hr class="my-3 border-outline-variant"/>' +
@@ -1108,7 +1109,7 @@
   CAT.agruparFamilias = agruparFamilias;
   CAT.CONDICION = CONDICION;
   CAT.textoGarantia = textoGarantia;
-  CAT.textoIva = textoIva;
+  CAT.textoIva = textoIva; CAT.ivaPct = ivaPct;
   CAT.textoMedidas = textoMedidas;
   CAT.insignia = insignia;
   CAT.antiguedad = antiguedad;

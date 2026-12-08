@@ -159,7 +159,7 @@
     if (ped.estado === 'por_aceptar') sla = L.cuenta(e.aceptar_antes, 'Acepta en', 'Aceptación vencida hace');
     if (ped.estado === 'preparando' || ped.estado === 'listo') sla = L.cuenta(e.despachar_antes, 'Despacha en', 'Despacho vencido hace');
     var linea = (d.linea || []).slice().reverse().map(function (x) { return Object.assign({}, x, { fechaTexto: UI.fechaHora(x.fecha) }); });
-    /* lo cobrado: productos y envío, menos los descuentos, más el IGTF (como en el resto del sitio) */
+    /* lo cobrado: productos y envío, menos los descuentos, más el IGTF si lo hubo (como en el resto del sitio) */
     var nUsd = function (v) { var x = Number(v); return isFinite(x) ? x : 0; };
     var descuentos = nUsd(ped.descuento_usd) + nUsd(ped.descuento_rym_usd), igtf = nUsd(ped.igtf_usd);
     var totalCobrado = Math.round((ped.items.reduce(function (t, i) { return t + nUsd(i.precio_usd) * i.cant; }, 0) + nUsd(ped.costo_envio_usd) - descuentos + igtf) * 100) / 100;
@@ -252,7 +252,7 @@
           }).join('') +
           '<li class="flex items-baseline justify-between gap-3 py-1 text-on-surface-variant"><span>Envío</span><span class="shrink-0 rym-num">' + esc(RYM.fmtUsd(ped.costo_envio_usd)) + '</span></li>' +
           (descuentos ? '<li class="flex items-baseline justify-between gap-3 py-1 text-on-surface-variant"><span>Descuentos</span><span class="shrink-0 rym-num">−' + esc(RYM.fmtUsd(descuentos)) + '</span></li>' : '') +
-          (igtf ? '<li class="flex items-baseline justify-between gap-3 py-1 text-on-surface-variant"><span>IGTF</span><span class="shrink-0 rym-num">' + esc(RYM.fmtUsd(igtf)) + '</span></li>' : '') +
+          (igtf > 0 ? '<li class="flex items-baseline justify-between gap-3 py-1 text-on-surface-variant"><span>IGTF</span><span class="shrink-0 rym-num">' + esc(RYM.fmtUsd(igtf)) + '</span></li>' : '') +
           '<li class="flex items-baseline justify-between gap-3 pt-2 mt-1 border-t border-outline-variant font-bold text-on-surface"><span>Total cobrado</span><span class="shrink-0 rym-num">' +
             esc(RYM.fmtUsd(totalCobrado)) + '</span></li>' +
           (pLocal ? '<li class="text-right text-on-surface-variant rym-num">' + esc(RYM.fmtTotalPedido(pLocal)) + '</li>' : '') + '</ul>' +
@@ -419,7 +419,7 @@
       }).join('') + '</section>' +
       '<form data-filtros-ops class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end mb-4" role="search">' +
         '<div class="col-span-2 sm:w-56"><label class="block font-label-md text-label-md text-on-surface mb-1" for="ops-q">Pedido o guía</label>' +
-        '<input id="ops-q" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(f.q || '') + '" placeholder="Ej.: TM-2026-00434" class="w-full h-10 px-3 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm"/></div>' +
+        '<input id="ops-q" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(f.q || '') + '" placeholder="Ej.: RM-2026-00434" class="w-full h-10 px-3 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm"/></div>' +
         '<div class="min-w-0"><label class="block font-label-md text-label-md text-on-surface mb-1" for="ops-seller">Comercio</label>' +
         '<select id="ops-seller" name="seller" class="w-full h-10 pl-3 pr-9 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm"><option value="">Todos</option>' +
           d.sellers.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === f.seller ? ' selected' : '') + '>' + esc(x.nombre) + '</option>'; }).join('') + '</select></div>' +

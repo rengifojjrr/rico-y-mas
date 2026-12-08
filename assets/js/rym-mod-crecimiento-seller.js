@@ -42,8 +42,8 @@
 
   function formOferta(d) {
     var productos = (d.productos || []);
-    var ahora = C().localCaracas(new Date().toISOString());
-    var fin = C().localCaracas(new Date(Date.now() + 7 * 86400000).toISOString());
+    var ahora = C().localCuba(new Date().toISOString());
+    var fin = C().localCuba(new Date(Date.now() + 7 * 86400000).toISOString());
     return '<form data-oferta-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       C().campo('of-sku', 'Producto', '<select id="of-sku" name="sku" class="' + C().CAMPO + '" required>' +
         '<option value="">Elige un producto…</option>' + productos.map(function (p) {
@@ -60,7 +60,7 @@
         '<input id="of-min" name="cantidad_min" type="number" inputmode="numeric" min="2" max="10" step="1" value="2" class="' + C().CAMPO + '"/>') + '</div>' +
       '<div data-oferta-campo="cantidad" hidden>' + C().campo('of-pct', 'Descuento (%)',
         '<input id="of-pct" name="descuento_pct" type="number" inputmode="decimal" min="1" max="' + esc(C().n((d.topes || {}).descuento_max_pct) || 70) + '" step="0.5" class="' + C().CAMPO + '"/>') + '</div>' +
-      C().campo('of-desde', 'Empieza', '<input id="of-desde" name="desde" type="datetime-local" value="' + esc(ahora) + '" class="' + C().CAMPO + '"/>', 'Hora de Caracas.') +
+      C().campo('of-desde', 'Empieza', '<input id="of-desde" name="desde" type="datetime-local" value="' + esc(ahora) + '" class="' + C().CAMPO + '"/>', 'Hora de Cuba.') +
       C().campo('of-hasta', 'Termina', '<input id="of-hasta" name="hasta" type="datetime-local" value="' + esc(fin) + '" class="' + C().CAMPO + '"/>') +
       '<p data-oferta-producto class="sm:col-span-2 lg:col-span-3 font-body-sm text-body-sm text-on-surface-variant"></p>' +
       '<div class="sm:col-span-2 lg:col-span-3 flex justify-end">' + btn('Crear la oferta', { estilo: 'primario', tipo: 'submit', icono: 'sell', clase: 'w-full sm:w-auto' }) + '</div>' +
@@ -85,8 +85,8 @@
     }), '<div class="rounded-card border border-outline-variant bg-surface-container-lowest">' + UI.vacio('sell', 'Sin ofertas', 'Crea tu primera oferta: el precio de lista se muestra tachado en la ficha, la búsqueda y el carrito.', '', { compacto: true }) + '</div>');
   }
   function formCupon() {
-    var ahora = C().localCaracas(new Date().toISOString());
-    var fin = C().localCaracas(new Date(Date.now() + 30 * 86400000).toISOString());
+    var ahora = C().localCuba(new Date().toISOString());
+    var fin = C().localCuba(new Date(Date.now() + 30 * 86400000).toISOString());
     return '<form data-cupon-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       C().campo('cu-codigo', 'Código', '<input id="cu-codigo" name="codigo" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: TECH10" class="' + C().CAMPO + ' uppercase placeholder:normal-case"/>',
         'De 3 a 24 letras sin tilde, números, «-» o «_».') +
@@ -99,7 +99,7 @@
       C().campo('cu-presupuesto', 'Presupuesto (USD, opcional)', '<input id="cu-presupuesto" name="presupuesto_usd" type="number" inputmode="decimal" min="0.01" step="0.01" class="' + C().CAMPO + '"/>',
         'Al gastarse, el cupón deja de aplicarse.') +
       C().campo('cu-desc', 'Descripción (opcional)', '<input id="cu-desc" name="descripcion" maxlength="160" class="' + C().CAMPO + '"/>') +
-      C().campo('cu-desde', 'Empieza', '<input id="cu-desde" name="desde" type="datetime-local" value="' + esc(ahora) + '" class="' + C().CAMPO + '"/>', 'Hora de Caracas.') +
+      C().campo('cu-desde', 'Empieza', '<input id="cu-desde" name="desde" type="datetime-local" value="' + esc(ahora) + '" class="' + C().CAMPO + '"/>', 'Hora de Cuba.') +
       C().campo('cu-hasta', 'Termina', '<input id="cu-hasta" name="hasta" type="datetime-local" value="' + esc(fin) + '" class="' + C().CAMPO + '"/>') +
       '<div class="flex items-end justify-end">' + btn('Crear el cupón', { estilo: 'primario', tipo: 'submit', icono: 'confirmation_number', clase: 'w-full sm:w-auto' }) + '</div>' +
       '</form>';
@@ -178,7 +178,7 @@
         ev.preventDefault();
         var v = function (n) { return fo.querySelector('[name=' + n + ']').value.trim(); };
         if (!v('sku')) { UI.toast('Elige un producto', '', 'error'); return; }
-        var datos = { sku: v('sku'), tipo: v('tipo'), desde: C().isoCaracas(v('desde')), hasta: C().isoCaracas(v('hasta')) };
+        var datos = { sku: v('sku'), tipo: v('tipo'), desde: C().isoCuba(v('desde')), hasta: C().isoCuba(v('hasta')) };
         if (datos.tipo === 'cantidad') { datos.cantidad_min = numeroOVacio(v('cantidad_min')); datos.descuento_pct = numeroOVacio(v('descuento_pct')); }
         else { datos.precio_oferta_usd = numeroOVacio(v('precio_oferta_usd')); }
         if (datos.tipo === 'relampago') datos.stock_oferta = numeroOVacio(v('stock_oferta'));
@@ -198,7 +198,7 @@
         var v = function (n) { return fc.querySelector('[name=' + n + ']').value.trim(); };
         var datos = { codigo: v('codigo').toUpperCase(), tipo: v('tipo'), valor: numeroOVacio(v('valor')), minimo_usd: numeroOVacio(v('minimo_usd')) || 0,
           tope_descuento_usd: numeroOVacio(v('tope_descuento_usd')), usos_max: numeroOVacio(v('usos_max')), usos_por_usuario: numeroOVacio(v('usos_por_usuario')) || 1,
-          presupuesto_usd: numeroOVacio(v('presupuesto_usd')), descripcion: v('descripcion'), desde: C().isoCaracas(v('desde')), hasta: C().isoCaracas(v('hasta')) };
+          presupuesto_usd: numeroOVacio(v('presupuesto_usd')), descripcion: v('descripcion'), desde: C().isoCuba(v('desde')), hasta: C().isoCuba(v('hasta')) };
         UI.accion(fc.querySelector('[type=submit]'), function () {
           return C().accion('rym_cupon_guardar', { p_datos: datos }, ['promos']);
         }, function () {

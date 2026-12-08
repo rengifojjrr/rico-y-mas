@@ -353,7 +353,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   const permiso = (email, prop, ent, acc) => psql(`select rym_privado.archivo_permitido(u, ${lit(prop)}, ${lit(ent)}, ${lit(acc)}) from rym.usuarios u where u.email = ${lit(email)}`);
   ok(permiso(DEMO.ops, 'guia', E.ped, 'ver') === 'f' && permiso(DEMO.ops, 'entrega', E.ped, 'subir') === 'f' && permiso(DEMO.ops, 'evidencia', E.ped, 'ver') === 'f' &&
      permiso(DEMO.finanzas, 'comprobante', E.ped, 'ver') === 'f' && permiso(REALES.opsReal.email, 'guia', E.ped, 'ver') === 't' &&
-     permiso(DEMO.ops, 'guia', 'TM-2026-00434', 'ver') === 't',
+     permiso(DEMO.ops, 'guia', 'RM-2026-00434', 'ver') === 't',
     'archivo_permitido: la cuenta de prueba no ve ni sube la guía, la entrega, la evidencia o el comprobante de un pedido real; la real sí, y la de prueba los de la demo');
 
   /* --- Cancelar sin la unidad: sale del inventario y no avisa «volvió» --- */

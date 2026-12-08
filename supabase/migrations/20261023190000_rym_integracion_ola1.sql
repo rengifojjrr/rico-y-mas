@@ -601,7 +601,7 @@ language sql stable security definer set search_path = '' as $$
                                   'Productos USD', 'Descuentos USD', 'Exento USD', 'Base imponible USD', 'IVA USD', 'Envío USD',
                                   'IGTF USD', 'Total USD', 'Tasa', 'Total Bs', 'Estado'),
     'filas', coalesce(jsonb_agg(jsonb_build_array(
-               to_char(g.verificado_el at time zone 'America/Caracas', 'DD/MM/YYYY'), x.id, g.id, s.nombre,
+               to_char(g.verificado_el at time zone 'America/Havana', 'DD/MM/YYYY'), x.id, g.id, s.nombre,
                case when rym_privado.expediente_visible(p_yo, x.seller_id) then k.rif else 'oculto' end,
                case when rym_privado.ve_comprador(p_yo, x.comprador_id) then coalesce(g.fiscal ->> 'documento', '') else 'oculto' end,
                case when rym_privado.ve_comprador(p_yo, x.comprador_id) then coalesce(g.fiscal ->> 'razon_social', u.nombre)
@@ -615,7 +615,7 @@ language sql stable security definer set search_path = '' as $$
   join rym.sellers s on s.id = x.seller_id left join rym.sellers_kyc k on k.seller_id = x.seller_id
   join rym.usuarios u on u.id = x.comprador_id
   where g.estado = 'verificado' and (p_seller is null or x.seller_id = p_seller)
-    and (g.verificado_el at time zone 'America/Caracas')::date between p_desde and p_hasta
+    and (g.verificado_el at time zone 'America/Havana')::date between p_desde and p_hasta
     and (x.estado <> 'cancelado' or x.cancelado_el > g.verificado_el)
 $$;
 
@@ -677,7 +677,7 @@ declare
   v_imp jsonb := coalesce(rym_privado.ajuste('impuestos'), '{}'::jsonb);
   v_iva numeric := rym_privado.numero(v_imp -> 'iva_pct', 16);
   v_igtf numeric := rym_privado.numero(v_imp -> 'igtf_pct', 3);
-  v_entrega text := coalesce(v_d ->> 'entrega', '');
+  v_entrega text := coalesce(nullif(v_d ->> 'entrega', ''), 'domicilio');
   v_destino jsonb;
   v_ag_ciudad text;
   v_ag_estado text;
@@ -709,6 +709,10 @@ declare
   t_sub numeric := 0; t_desc numeric := 0; t_env numeric := 0; t_iva numeric := 0; t_igtf numeric := 0;
   t_cred numeric := 0; t_total numeric := 0; t_bs numeric := 0;
   v_mensaje_cupon text;
+  v_franja text;
+  v_fecha date;
+  v_fecha_s date;
+  v_n_grupos integer;
 begin
   select * into cfg from rym.config;
   select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'pago_movil');
@@ -716,41 +720,50 @@ begin
     raise exception 'Elige un método de pago disponible.';
   end if;
 
-  -- destino
+  -- destino: en Cuba siempre a domicilio, con el destinatario de la libreta
+  -- (el carnet no viaja aquí: lo copia checkout_crear a rym_privado)
   if v_entrega = 'domicilio' then
     select jsonb_build_object('tipo', 'domicilio', 'direccion_id', d.id, 'nombre', d.nombre, 'linea', d.linea,
-             'municipio', d.municipio, 'parroquia', d.parroquia, 'estado', d.estado, 'ciudad', d.ciudad, 'codigo', d.codigo,
+             'municipio', d.municipio, 'municipio_id', d.municipio_id, 'provincia_id', d.provincia_id,
+             'provincia', d.estado, 'estado', d.estado, 'ciudad', d.municipio, 'codigo', '',
+             'entre_calles', d.entre_calles, 'reparto', d.reparto, 'parroquia', d.reparto,
              'referencia', d.referencia, 'telefono', nullif(d.telefono, '—'),
              'destinatario', coalesce(nullif(trim(d.destinatario), ''), p_yo.nombre),
-             'cedula', d.cedula_destinatario,
-             'telefono_destinatario', coalesce(d.telefono_destinatario, nullif(d.telefono, '—')))
+             'telefono_destinatario', coalesce(d.telefono_destinatario, nullif(d.telefono, '—')),
+             'telefono_alterno', d.telefono_alterno,
+             'autorizado_nombre', d.autorizado_nombre, 'autorizado_telefono', d.autorizado_telefono)
       into v_destino
     from rym.direcciones d
     where d.id = rym_privado.uuid_texto(v_d ->> 'direccion_id') and d.usuario_id = p_yo.id;
     if v_destino is null then
       raise exception 'Elige una dirección de entrega válida.';
     end if;
-  elsif v_entrega = 'agencia' then
-    -- la ciudad (y el estado) donde retira: los que eligió o, si no, los de
-    -- su dirección predeterminada (o la más reciente). Sin ellos no se
-    -- inventa ninguna: Logística cotiza sin ciudad.
-    v_ag_ciudad := nullif(left(regexp_replace(trim(coalesce(v_d -> 'agencia' ->> 'ciudad', '')), '[[:cntrl:]<>]+', '', 'g'), 80), '');
-    v_ag_estado := nullif(left(regexp_replace(trim(coalesce(v_d -> 'agencia' ->> 'estado', '')), '[[:cntrl:]<>]+', '', 'g'), 40), '');
-    if v_ag_ciudad is null then
-      select nullif(trim(d.ciudad), ''), nullif(trim(d.estado), '') into v_ag_ciudad, v_ag_estado
-      from rym.direcciones d where d.usuario_id = p_yo.id order by d.predeterminada desc, d.creado desc limit 1;
+    if v_destino ->> 'municipio_id' is null then
+      raise exception 'Completa esa dirección con la provincia y el municipio (edítala en tu libreta de direcciones).';
     end if;
-    v_destino := jsonb_strip_nulls(jsonb_build_object('tipo', 'agencia', 'destinatario', p_yo.nombre, 'cedula', p_yo.cedula,
-                                    'telefono_destinatario', p_yo.telefono, 'ciudad', v_ag_ciudad, 'estado', v_ag_estado));
+  elsif v_entrega = 'agencia' then
+    raise exception 'Rico y Más entrega a domicilio: elige una dirección de entrega.';
   else
     raise exception 'Elige cómo quieres recibir el pedido.';
   end if;
+
+  -- franja horaria (de las del ajuste) y fecha elegida (solo Express)
+  v_franja := coalesce(nullif(v_d ->> 'franja', ''), (rym_privado.franjas())[1]);
+  if not (v_franja = any (rym_privado.franjas())) then
+    raise exception 'Elige una franja horaria de la lista.';
+  end if;
+  begin
+    v_fecha := nullif(left(coalesce(v_d ->> 'fecha_entrega', ''), 10), '')::date;
+  exception when others then
+    raise exception 'Revisa la fecha de entrega.';
+  end;
+  v_destino := v_destino || jsonb_build_object('franja', v_franja);
 
   -- datos fiscales (opcionales) para la factura
   if jsonb_typeof(v_d -> 'fiscal') = 'object' and nullif(trim(coalesce(v_d -> 'fiscal' ->> 'documento', '')), '') is not null then
     v_doc := rym_privado.documento(v_d -> 'fiscal' ->> 'documento');
     if v_doc is null then
-      raise exception 'Revisa la cédula o el RIF para la factura (p. ej. V-12345678 o J-12345678-9).';
+      raise exception 'Revisa el documento para la factura (entre 5 y 20 letras o números).';
     end if;
     v_razon := left(regexp_replace(trim(coalesce(v_d -> 'fiscal' ->> 'razon_social', '')), '[[:cntrl:]<>]+', '', 'g'), 120);
     if v_doc ~ '^[JG]-' and char_length(v_razon) < 3 then
@@ -810,19 +823,21 @@ begin
     v_credito_rest := greatest(v_saldo, 0);
   end if;
 
-  select count(distinct p.seller_id) into v_n_sellers
+  -- un pedido por comercio y por tipo de envío
+  select count(distinct (p.seller_id, p.tipo_envio)) into v_n_sellers
   from rym.carrito_items c join rym.productos p on p.sku = c.sku where c.usuario_id = p_yo.id;
 
   for s in
-    select p.seller_id, se.nombre from rym.carrito_items c join rym.productos p on p.sku = c.sku
+    select p.seller_id, se.nombre, p.tipo_envio from rym.carrito_items c join rym.productos p on p.sku = c.sku
     join rym.sellers se on se.id = p.seller_id
-    where c.usuario_id = p_yo.id group by p.seller_id, se.nombre order by p.seller_id
+    where c.usuario_id = p_yo.id group by p.seller_id, se.nombre, p.tipo_envio
+    order by p.seller_id, array_position(array['regular', 'pesado', 'refrigerado', 'express'], p.tipo_envio)
   loop
     v_k := v_k + 1;
     v_items_s := '[]'::jsonb; v_prod := 0; v_desc := 0; v_desc_t := 0; v_gravado := 0; v_exento := 0;
     for i in
       select c.sku, c.cant, p.nombre, p.img, p.precio_usd from rym.carrito_items c join rym.productos p on p.sku = c.sku
-      where c.usuario_id = p_yo.id and p.seller_id = s.seller_id order by c.sku
+      where c.usuario_id = p_yo.id and p.seller_id = s.seller_id and p.tipo_envio = s.tipo_envio order by c.sku
     loop
       v_l := v_lineas -> i.sku;
       v_ld := round(least(greatest(coalesce(rym_privado.num_json(v_l -> 'descuento_usd'), 0), 0), i.precio_usd * i.cant), 2);
@@ -854,22 +869,37 @@ begin
     -- al estado del comprador y se paga ahora, del más económico al más
     -- caro; después el cobro en destino y al final el retiro en la tienda),
     -- así la opción por omisión nunca es una que no entrega en el destino
-    v_opciones := rym_privado.cotizar_envio(s.seller_id, v_destino, v_items_s);
+    v_opciones := rym_privado.cotizar_envio(s.seller_id, v_destino || jsonb_build_object('tipo_envio', s.tipo_envio), v_items_s);
     select coalesce(jsonb_agg(o || jsonb_build_object('clave', coalesce(o ->> 'id', (o ->> 'tipo') || ':' || coalesce(o ->> 'courier', '')))
                               order by coalesce(o ->> 'en_destino', '') = 'false', coalesce(o ->> 'cobro_destino', '') = 'true', k), '[]'::jsonb)
       into v_opciones
     from jsonb_array_elements(case when jsonb_typeof(v_opciones) = 'array' then v_opciones else '[]'::jsonb end) with ordinality as x (o, k)
     where jsonb_typeof(o) = 'object' and o ->> 'tipo' = v_entrega and rym_privado.num_json(o -> 'costo_usd') >= 0;
     if jsonb_array_length(v_opciones) = 0 then
-      raise exception '% no tiene envíos con esa modalidad para ese destino: elige otra dirección o el retiro en agencia.', s.nombre;
+      raise exception '%', coalesce(rym_privado.opciones_envio(s.seller_id, v_destino || jsonb_build_object('tipo_envio', s.tipo_envio),
+                                                               v_items_s) ->> 'no_llega',
+                                    s.nombre || ' no llega a ' || coalesce(v_destino ->> 'municipio', 'ese municipio') || '.')
+                       || ' Quita esos productos del carrito o elige otra dirección.';
     end if;
-    v_elegida := v_d -> 'envios' ->> s.seller_id;
+    v_elegida := coalesce(v_d -> 'envios' ->> (s.seller_id || ':' || s.tipo_envio), v_d -> 'envios' ->> s.seller_id);
     v_opc := null;
     select o into v_opc from jsonb_array_elements(v_opciones) o where o ->> 'clave' = v_elegida limit 1;
     if v_opc is null then
       v_opc := v_opciones -> 0;
     end if;
     v_envio := round(rym_privado.num_json(v_opc -> 'costo_usd'), 2);
+    -- fecha elegida: solo Express, desde su primera fecha posible
+    v_fecha_s := null;
+    if s.tipo_envio = 'express' and v_fecha is not null then
+      if v_fecha < coalesce((v_opc ->> 'fecha_min')::date, rym_privado.hoy())
+         or v_fecha > rym_privado.hoy() + rym_privado.cuba_numero('fecha_elegida_dias', 14)::integer
+         or extract(isodow from v_fecha) = 7 or exists (select 1 from rym.feriados f where f.fecha = v_fecha) then
+        raise exception 'Elige para el envío Express una fecha entre el % y los próximos % días (sin domingos ni feriados).',
+          to_char(coalesce((v_opc ->> 'fecha_min')::date, rym_privado.hoy()), 'DD/MM/YYYY'),
+          rym_privado.cuba_numero('fecha_elegida_dias', 14)::integer;
+      end if;
+      v_fecha_s := v_fecha;
+    end if;
 
     v_iva_s := round(greatest(v_gravado, 0) * v_iva / (100 + v_iva), 2);
     v_base_pago := v_prod - v_desc - v_desc_t + v_envio;
@@ -880,6 +910,8 @@ begin
 
     v_sellers := v_sellers || jsonb_build_object(
       'seller_id', s.seller_id, 'nombre', s.nombre, 'items', v_items_s,
+      'grupo', s.seller_id || ':' || s.tipo_envio, 'tipo_envio', s.tipo_envio,
+      'tipo_envio_nombre', rym_privado.nombre_tipo_envio(s.tipo_envio), 'franja', v_franja, 'fecha_entrega', v_fecha_s,
       'productos_usd', v_prod, 'descuento_usd', v_desc, 'descuento_rym_usd', v_desc_t,
       'opciones', v_opciones, 'envio', v_opc, 'envio_usd', v_envio,
       'envio_dias', coalesce((v_opc ->> 'dias_min') || '–' || (v_opc ->> 'dias_max') || ' días', v_opc ->> 'plazo'),
@@ -892,7 +924,8 @@ begin
 
   return jsonb_build_object(
     'metodo', jsonb_build_object('id', m.id, 'nombre', m.nombre, 'moneda', m.moneda, 'igtf', m.igtf, 'contra_entrega', m.contra_entrega),
-    'entrega', v_entrega, 'destino', v_destino, 'fiscal', v_fiscal,
+    'entrega', v_entrega, 'destino', v_destino, 'fiscal', v_fiscal, 'franja', v_franja, 'franjas', to_jsonb(rym_privado.franjas()),
+    'aviso_temporada', nullif(rym_privado.ajuste('aviso_temporada') #>> '{}', ''),
     'tasa', cfg.tasa, 'iva_pct', v_iva, 'igtf_pct', v_igtf,
     'sellers', v_sellers,
     'subtotal_usd', t_sub, 'descuento_usd', t_desc, 'envio_usd', t_env, 'iva_usd', t_iva, 'igtf_usd', t_igtf,
@@ -1200,7 +1233,7 @@ end $$;
 -- exigir_elevada no le pedía nada.
 create or replace function rym_privado.rol_obliga_2fa(p_rol text) returns boolean
 language sql immutable set search_path = '' as $$
-  select coalesce(p_rol in ('superadmin', 'finanzas', 'seller', 'ops'), false)
+  select coalesce(p_rol in ('superadmin', 'finanzas', 'seller', 'ops', 'repartidor'), false)
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -1239,7 +1272,7 @@ begin
   if rym_privado.pedido_real(v) then
     if v_vence > now() then
       raise exception 'La ventana de reclamo de % sigue abierta hasta el %: se cierra sola al vencer (el comprador conserva su plazo para reclamar).',
-        p_id, to_char(v_vence at time zone 'America/Caracas', 'DD/MM/YYYY HH24:MI');
+        p_id, to_char(v_vence at time zone 'America/Havana', 'DD/MM/YYYY HH24:MI');
     end if;
     perform rym_privado.exigir_si_real(yo, true);
   end if;
@@ -1550,7 +1583,7 @@ begin
     begin
       update rym.envios set recordado_en = now() where pedido_id = e.pedido_id;
       perform rym_privado.notificar('seller:' || e.seller_id, 'El pedido ' || e.pedido_id || ' vence pronto: acéptalo antes de ' ||
-        rym_privado.fecha_hora_ve(e.aceptar_antes), 'alarm', 'seller/pedido.html?id=' || e.pedido_id, array['seller', 'operador']);
+        rym_privado.fecha_hora_cuba(e.aceptar_antes), 'alarm', 'seller/pedido.html?id=' || e.pedido_id, array['seller', 'operador']);
       n_rec := n_rec + 1;
     exception when others then n_err := n_err + 1;
     end;
@@ -1628,7 +1661,7 @@ begin
       select * into v from rym.pedidos where id = e.pedido_id;
       update rym.envios set aviso_autoconfirmar_en = now() where pedido_id = e.pedido_id;
       perform rym_privado.notificar('usr:' || v.comprador_id, 'Si ya recibiste tu pedido ' || v.id || ', confírmalo; si hay un problema, ' ||
-        'repórtalo antes del ' || rym_privado.fecha_hora_ve(e.autoconfirmar_el) || ': después se dará por recibido', 'schedule',
+        'repórtalo antes del ' || rym_privado.fecha_hora_cuba(e.autoconfirmar_el) || ': después se dará por recibido', 'schedule',
         'tienda/pedido.html?id=' || v.id);
       n_avi := n_avi + 1;
     exception when others then n_err := n_err + 1;
@@ -1834,7 +1867,7 @@ begin
   if p_accion = 'ignorar' then
     update rym.movimientos_banco set estado = 'ignorado', nota = v_nota, resuelto_por = rym_privado.actor(yo), resuelto_el = now()
     where id = mv.id;
-    perform rym_privado.auditar(yo, 'Movimiento bancario ignorado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_bs(mv.monto) || ' · ' || v_nota);
+    perform rym_privado.auditar(yo, 'Movimiento bancario ignorado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_usd(mv.monto) || ' · ' || v_nota);
     return jsonb_build_object('estado', 'ignorado');
   end if;
   select * into g from rym.pagos where id = coalesce(nullif(p_pago, ''), mv.pago_id) for update;
@@ -1866,7 +1899,7 @@ begin
         update rym.movimientos_banco set estado = 'reembolsado', pago_id = g.id, reembolso_id = v_previo,
           nota = v_nota || ' (R-' || v_previo || ', ya creado con «pago recibido tarde»)', resuelto_por = rym_privado.actor(yo), resuelto_el = now()
         where id = mv.id;
-        perform rym_privado.auditar(yo, 'Movimiento bancario reembolsado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_bs(mv.monto) ||
+        perform rym_privado.auditar(yo, 'Movimiento bancario reembolsado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_usd(mv.monto) ||
           ' → ' || g.id || ' · ya devuelto en R-' || v_previo || ' · ' || v_nota);
         return jsonb_build_object('estado', 'reembolsado', 'pago', g.id, 'reembolso', v_previo, 'existente', true);
       end if;
@@ -1875,7 +1908,7 @@ begin
     select x.id into v_pedido from rym.pedidos x where x.pago_id = g.id order by x.id limit 1;
     v_reemb := rym_privado.crear_reembolso_interno(v_pedido, v_usd,
       'Dinero recibido por el pago ' || g.id || ' (' || g.estado || '): se devuelve el movimiento ' || coalesce(nullif(mv.referencia, ''), 's/r') ||
-      ' de ' || rym_privado.fmt_bs(mv.monto), 'sin_venta');
+      ' de ' || rym_privado.fmt_usd(mv.monto), 'sin_venta');
     perform rym_privado.reembolso_evento(v_reemb, yo, 'crear', v_nota);
     update rym.movimientos_banco set estado = 'reembolsado', pago_id = g.id, reembolso_id = v_reemb, nota = v_nota || ' (R-' || v_reemb || ')',
       resuelto_por = rym_privado.actor(yo), resuelto_el = now()
@@ -1883,8 +1916,8 @@ begin
     if g.estado = 'vencido' and not g.tardio then
       update rym.pagos set tardio = true, observacion = 'Dinero recibido tarde: se devuelve (R-' || v_reemb || ')' where id = g.id;
     end if;
-    perform rym_privado.pago_evento(g.id, 'Finanzas', 'Llegó dinero de este pago (' || rym_privado.fmt_bs(mv.monto) || '): se devuelve en R-' || v_reemb, 'undo');
-    perform rym_privado.auditar(yo, 'Movimiento bancario reembolsado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_bs(mv.monto) ||
+    perform rym_privado.pago_evento(g.id, 'Finanzas', 'Llegó dinero de este pago (' || rym_privado.fmt_usd(mv.monto) || '): se devuelve en R-' || v_reemb, 'undo');
+    perform rym_privado.auditar(yo, 'Movimiento bancario reembolsado', mv.banco || ' ' || mv.referencia || ' ' || rym_privado.fmt_usd(mv.monto) ||
       ' → ' || g.id || ' · R-' || v_reemb || ' · ' || v_nota);
     return jsonb_build_object('estado', 'reembolsado', 'pago', g.id, 'reembolso', v_reemb);
   end if;
@@ -1903,13 +1936,13 @@ begin
     v_esp := (rym_privado.pago_esperado(g) ->> 'bs')::numeric;
     if mv.monto < v_esp - v_tol then
       raise exception 'El movimiento (%) no cubre el pago (%): recházalo y reembolsa el movimiento.',
-        rym_privado.fmt_bs(mv.monto), rym_privado.fmt_bs(v_esp);
+        rym_privado.fmt_usd(mv.monto), rym_privado.fmt_usd(v_esp);
     end if;
     perform rym_privado.verificar_pago(g.id, yo, mv.id, 'vinculado al movimiento ' || mv.banco || ' ' || mv.referencia || ' · ' || v_nota);
     v_exceso := round((mv.monto - v_esp) / g.tasa, 2);
     if mv.monto > v_esp + v_tol and v_exceso > 0 then
       select id into v_pedido from rym.pedidos where pago_id = g.id order by id limit 1;
-      perform rym_privado.crear_reembolso_interno(v_pedido, v_exceso, 'Excedente del pago ' || g.id || ' (' || rym_privado.fmt_bs(mv.monto - v_esp) || ')', 'excedente');
+      perform rym_privado.crear_reembolso_interno(v_pedido, v_exceso, 'Excedente del pago ' || g.id || ' (' || rym_privado.fmt_usd(mv.monto - v_esp) || ')', 'excedente');
     end if;
   else
     raise exception 'El pago % está %: no admite este movimiento.', g.id, g.estado;
@@ -2002,7 +2035,7 @@ begin
   end loop;
   perform rym_privado.encolar(g.comprador_id, 'pago_confirmado', jsonb_build_object(
     'pedido', array_to_string(v_ids, ', '),
-    'monto', case when g.moneda = 'VES' then rym_privado.fmt_bs((v_esperado ->> 'bs')::numeric)
+    'monto', case when g.moneda = 'VES' then rym_privado.fmt_usd((v_esperado ->> 'bs')::numeric)
                   else rym_privado.fmt_usd((v_esperado ->> 'usd')::numeric) end,
     'enlace', 'app/tienda/pago.html?id=' || g.id));
   perform rym_privado.auditar(p_yo, 'Conciliación de pago',
@@ -2061,7 +2094,7 @@ begin
   exception when others then
     v_fecha := null;
   end;
-  if v_fecha is null or v_fecha > rym_privado.hoy_caracas() or v_fecha < (g.creado at time zone 'America/Caracas')::date - 1 then
+  if v_fecha is null or v_fecha > rym_privado.hoy_cuba() or v_fecha < (g.creado at time zone 'America/Havana')::date - 1 then
     raise exception 'Indica la fecha en que hiciste el pago (desde el día del pedido hasta hoy).';
   end if;
   if g.metodo in ('pago_movil', 'transferencia') then
@@ -2173,10 +2206,10 @@ begin
       raise exception '%', v_r ->> 'error';
     end if;
   end if;
-  if v_d ->> 'entrega' is null or v_d ->> 'entrega' not in ('agencia', 'domicilio') then
-    raise exception 'Elige cómo quieres recibir el pedido.';
+  if coalesce(nullif(v_d ->> 'entrega', ''), 'domicilio') <> 'domicilio' then
+    raise exception 'Rico y Más entrega a domicilio: elige una dirección de entrega.';
   end if;
-  if v_d ->> 'entrega' = 'domicilio' and not exists (
+  if not exists (
        select 1 from rym.direcciones where id = rym_privado.uuid_texto(v_d ->> 'direccion_id') and usuario_id = p_yo.id) then
     raise exception 'Elige una dirección de entrega válida.';
   end if;
@@ -2232,7 +2265,7 @@ begin
        or (rym_privado.num_json(v_esp -> 'total_bs') is not null
            and abs((v_c ->> 'total_bs')::numeric - rym_privado.num_json(v_esp -> 'total_bs')) >= 0.01) then
       raise exception 'El total cambió: ahora es % (%). Revisa el resumen antes de confirmar.',
-        rym_privado.fmt_usd(v_total), rym_privado.fmt_bs((v_c ->> 'total_bs')::numeric);
+        rym_privado.fmt_usd(v_total), rym_privado.fmt_usd((v_c ->> 'total_bs')::numeric);
     end if;
     if (v_c -> 'cupon' ->> 'mensaje') is not null then
       raise exception '%', (v_c -> 'cupon' ->> 'mensaje') || ' Quítalo para continuar.';
@@ -2241,7 +2274,7 @@ begin
 
   v_contra := m.contra_entrega and v_total > 0;
   v_vence := case when v_total = 0 or v_contra then null else rym_privado.vencimiento_pago(now()) end;
-  v_pago := 'PAG-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pago'), 5);
+  v_pago := 'PAG-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pago'), 5);
   insert into rym.pagos (id, comprador_id, metodo, moneda, estado, subtotal_usd, descuento_usd, envio_usd, iva_usd, igtf_usd,
                            credito_usd, total_usd, tasa, total_bs, referencia, ref_clave, fiscal, cupon, contra_entrega,
                            vence, red, reportado_el)
@@ -2255,14 +2288,16 @@ begin
           v_vence, v_red, case when p_legado is not null then now() end);
 
   for s in select * from jsonb_array_elements(v_c -> 'sellers') loop
-    v_id := 'TM-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pedido'), 5);
+    v_id := 'RM-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || rym_privado.folio(nextval('rym_privado.seq_pedido'), 5);
     v_dir := case when v_c ->> 'entrega' = 'agencia'
                   then coalesce(s -> 'envio' ->> 'agencia', s -> 'envio' ->> 'direccion', s -> 'envio' ->> 'descripcion', 'Retiro en agencia')
-                  else (v_c -> 'destino' ->> 'linea') || ', ' || (v_c -> 'destino' ->> 'municipio') end;
+                  else (v_c -> 'destino' ->> 'linea') || ', ' || (v_c -> 'destino' ->> 'municipio') || ', ' ||
+                       coalesce(v_c -> 'destino' ->> 'provincia', '') end;
     v_estado := case when v_contra then 'por_aceptar' else 'pago_por_verificar' end;
     insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier, costo_envio_usd, tasa, metodo,
                                ref, pago_vence, red, pago_id, destino, descuento_usd, descuento_rym_usd, iva_usd, igtf_usd,
-                               credito_usd, exento_usd, monto_bs, comision_pct, tarifa_usd, envio_dias, sla_horas)
+                               credito_usd, exento_usd, monto_bs, comision_pct, tarifa_usd, envio_dias, sla_horas,
+                               tipo_envio, franja, fecha_entrega)
     values (v_id, p_yo.id, s ->> 'seller_id', v_estado, v_c ->> 'entrega', left(v_dir, 300),
             coalesce(nullif(s -> 'envio' ->> 'courier', ''), 'Por asignar'), (s ->> 'envio_usd')::numeric, cfg.tasa, m.nombre,
             coalesce(v_r ->> 'ref', ''), v_vence, v_red, v_pago,
@@ -2270,7 +2305,12 @@ begin
             (s ->> 'descuento_usd')::numeric, (s ->> 'descuento_rym_usd')::numeric, (s ->> 'iva_usd')::numeric,
             (s ->> 'igtf_usd')::numeric, (s ->> 'credito_usd')::numeric, (s ->> 'exento_usd')::numeric, (s ->> 'pedido_bs')::numeric,
             cfg.comision_pct, cfg.tarifa_fija_usd, s ->> 'envio_dias',
-            case when v_contra then 24 end);
+            case when v_contra then 24 end,
+            s ->> 'tipo_envio', s ->> 'franja', (s ->> 'fecha_entrega')::date);
+    -- el carnet del destinatario (si lo tiene) se copia al pedido, fuera de rym
+    insert into rym_privado.carnets_pedido (pedido_id, carnet)
+    select v_id, c.carnet from rym_privado.carnets_direccion c
+    where c.direccion_id = rym_privado.uuid_texto(v_c -> 'destino' ->> 'direccion_id');
     -- el crédito en Rico y Más se descuenta por pedido: si el pago no se cumple,
     -- cada pedido devuelve el suyo (pago_ajustar_creditos)
     if (s ->> 'credito_usd')::numeric > 0 then
@@ -2280,7 +2320,7 @@ begin
     insert into rym.pedido_items (pedido_id, sku, nombre, img, cant, precio_usd)
     select v_id, p.sku, p.nombre, p.img, c.cant, p.precio_usd
     from rym.carrito_items c join rym.productos p on p.sku = c.sku
-    where c.usuario_id = p_yo.id and p.seller_id = s ->> 'seller_id';
+    where c.usuario_id = p_yo.id and p.seller_id = s ->> 'seller_id' and p.tipo_envio = s ->> 'tipo_envio';
     -- la reserva sale de las líneas del pedido: lo reservado es exactamente
     -- lo que luego liberan la cancelación, el rechazo o el despacho
     update rym.productos p set stock_res = p.stock_res + i.cant, actualizado = now()
@@ -2481,7 +2521,7 @@ begin
   end loop;
   v_neto_bs := round(l.neto_usd * cfg.tasa, 2);
   update rym.liquidaciones
-  set ciclo = 'pagada', estado = 'pagada', pagada_el = now(), fecha = rym_privado.hoy_caracas(), referencia_pago = v_ref,
+  set ciclo = 'pagada', estado = 'pagada', pagada_el = now(), fecha = rym_privado.hoy_cuba(), referencia_pago = v_ref,
       comprobante_archivo = p_comprobante, cuenta = rym_privado.cuenta_resumen(c), tasa_pago = cfg.tasa, neto_bs = v_neto_bs,
       diferencial_bs = v_dif, motivo = null
   where id = l.id;
@@ -2503,20 +2543,20 @@ begin
       jsonb_build_array(jsonb_build_object('cuenta', 'por_pagar_seller', 'seller', l.seller_id, 'debe', v_env_retenido),
                         jsonb_build_object('cuenta', 'ingreso_envios', 'haber', v_env_retenido)));
   end if;
-  perform rym_privado.asentar('diferencial', l.id, 'Diferencial cambiario de la liquidación ' || l.id || ' (' || rym_privado.fmt_bs(v_dif) || ')',
+  perform rym_privado.asentar('diferencial', l.id, 'Diferencial cambiario de la liquidación ' || l.id || ' (' || rym_privado.fmt_usd(v_dif) || ')',
     rym_privado.actor(yo),
     jsonb_build_array(jsonb_build_object('cuenta', 'diferencial_cambiario', 'debe', round(v_dif / cfg.tasa, 2)),
                       jsonb_build_object('cuenta', 'banco:VES', 'haber', round(v_dif / cfg.tasa, 2))));
   perform rym_privado.notificar('seller:' || l.seller_id,
-    'Liquidación ' || l.id || ' pagada: ' || rym_privado.fmt_usd(l.neto_usd) || ' (' || rym_privado.fmt_bs(v_neto_bs) || ') · comprobante ' || l.comprobante,
+    'Liquidación ' || l.id || ' pagada: ' || rym_privado.fmt_usd(l.neto_usd) || ' (' || rym_privado.fmt_usd(v_neto_bs) || ') · comprobante ' || l.comprobante,
     'receipt_long', 'seller/finanzas.html');
   for u in select id from rym.usuarios where seller_id = l.seller_id and rol = 'seller' and activo loop
     perform rym_privado.encolar(u.id, 'liquidacion_pagada', jsonb_build_object(
-      'liquidacion', l.id, 'monto', rym_privado.fmt_usd(l.neto_usd) || ' (' || rym_privado.fmt_bs(v_neto_bs) || ')',
+      'liquidacion', l.id, 'monto', rym_privado.fmt_usd(l.neto_usd) || ' (' || rym_privado.fmt_usd(v_neto_bs) || ')',
       'comprobante', l.comprobante || ' · ref. ' || v_ref, 'enlace', 'app/seller/finanzas.html'));
   end loop;
   perform rym_privado.auditar(yo, 'Liquidación ejecutada', l.id || ' → ' || l.seller_id || ' · ' || rym_privado.fmt_usd(l.neto_usd) ||
-    ' · ' || rym_privado.fmt_bs(v_neto_bs) || ' · ref. ' || v_ref);
+    ' · ' || rym_privado.fmt_usd(v_neto_bs) || ' · ref. ' || v_ref);
   return jsonb_build_object('id', l.id, 'ciclo', 'pagada', 'netoUsd', l.neto_usd, 'netoBs', v_neto_bs, 'comprobante', l.comprobante);
 end $$;
 

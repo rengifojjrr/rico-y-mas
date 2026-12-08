@@ -105,10 +105,8 @@
   }
 
   function precio(usd, grande) {
-    return '<span class="block">' +
-      '<span class="' + (grande ? 'font-headline-md text-headline-md' : 'font-body-md text-body-md font-bold') +
-      ' text-on-surface">' + esc(RYM.fmtBs(usd)) + '</span>' +
-      '<span class="block font-data-mono text-data-mono text-on-surface-variant">' + esc(RYM.fmtUsd(usd)) + ' ref.</span></span>';
+    return '<span class="block ' + (grande ? 'font-headline-md text-headline-md' : 'font-body-md text-body-md font-bold') +
+      ' text-primary">' + esc(RYM.fmtPrecio(usd)) + '</span>';
   }
 
   function imgProducto(p, clases) {
@@ -254,7 +252,7 @@
   }
 
   /* Fecha y hora con el formato del sitio (docs/DESIGN.md), en hora de
-     Caracas como rym-remoto: «24/10/2026 05:35 pm». Acepta Date, milisegundos
+     Cuba como rym-remoto: «24/10/2026 05:35 pm». Acepta Date, milisegundos
      o un texto ISO; {hora: false} da solo la fecha. Un texto que no es una
      fecha se devuelve tal cual. */
   var FMT_FECHA = null;
@@ -263,9 +261,9 @@
     var d = v instanceof Date ? v : new Date(v);
     if (isNaN(d.getTime())) return String(v);
     try {
-      FMT_FECHA = FMT_FECHA || new Intl.DateTimeFormat('en-US', { timeZone: 'America/Caracas', year: 'numeric', month: '2-digit',
+      FMT_FECHA = FMT_FECHA || new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit',
         day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true });
-    } catch (e) { return d.toLocaleString('es-VE'); }
+    } catch (e) { return d.toLocaleString('es-ES'); }
     var p = {};
     FMT_FECHA.formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
     var f = p.day + '/' + p.month + '/' + p.year;
@@ -273,12 +271,12 @@
   }
 
   /* Identificadores e importes dentro de un texto mixto («Confirmar la
-     entrega de TM-2026-00431», «IGTF (3 %)», «pagó Bs. 349,69») no se
+     entrega de RM-2026-00431», «3 %», «pagó $349,69») no se
      parten a la mitad: cada uno queda en un <span class="rym-id"> (rym.css,
      sin cortes). El texto no cambia. Lo usan rym-app (tras cada pintado) y
      los diálogos. Un elemento cuyo texto es SOLO el identificador lo marca
      rym-app (data-unido); los indicadores (data-kpi) pueden partirse. */
-  var RE_PARTE = /[A-Z]{2,5}(?:-[A-Z0-9]{2,}){1,4}|(?:Bs\.|US\$)\s[\d.,]+|\d+(?:[.,]\d+)?\s%/g;
+  var RE_PARTE = /[A-Z]{2,5}(?:-[A-Z0-9]{2,}){1,4}|(?:US)?\$\s?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)?\s%/g;
   var NO_TEXTO = /^(SCRIPT|STYLE|TEXTAREA|OPTION|SELECT|TITLE|CODE|PRE)$/;
   function unirPartes(raiz) {
     if (!raiz || !document.createTreeWalker) return;

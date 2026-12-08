@@ -2,9 +2,9 @@
    Rico y Más — capa propia de la beta funcional
    (avisos, modales y detalles que Tailwind no cubre)
    ========================================================================= */
-:root { --rym-navy: #0b2545; --rym-accion: #2563eb; --rym-borde: #dce3ec; }
+:root { --rym-rojo: #b10b16; --rym-accion: #b10b16; --rym-borde: #e6dcc3; --rym-marfil: #f8f2db; --rym-carbon: #272321; }
 
-html { background: #f8fafc; color-scheme: light; }
+html { background: #ffffff; color-scheme: light; }
 body { min-height: 100vh; }
 
 :focus-visible { outline: 2px solid var(--rym-accion); outline-offset: 2px; border-radius: 4px; }
@@ -21,22 +21,22 @@ body { min-height: 100vh; }
 .rym-toast {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 12px 8px 12px 12px; border: 1px solid var(--rym-borde); border-radius: 14px;
-  background: #fff; color: #172033;
+  background: #fff; color: #272321;
   box-shadow: 0 4px 20px rgba(11, 37, 69, .14);
   pointer-events: auto; animation: rym-entra .22s ease-out;
-  font: 400 14px/20px Inter, system-ui, sans-serif;
+  font: 400 14px/20px 'Open Sans', system-ui, sans-serif;
 }
 .rym-toast.sale { animation: rym-sale .5s ease-in forwards; }
 .rym-toast__ico { flex: none; font-size: 20px !important; color: var(--rym-accion); margin-top: 1px; }
 /* min-width: 0 y overflow-wrap: un correo o una guía larga se parten y la X no se sale */
 .rym-toast__cuerpo { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .rym-toast__cuerpo strong { font-size: 15px; line-height: 20px; font-weight: 600; }
-.rym-toast__cuerpo span { color: #44506a; }
+.rym-toast__cuerpo span { color: #5b524c; }
 .rym-toast__accion {
   justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-top: 2px;
   color: var(--rym-accion); font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
 }
-.rym-toast__x { flex: none; margin-left: auto; border: 0; background: none; color: #5b6880; cursor: pointer; padding: 0; border-radius: 10px; }
+.rym-toast__x { flex: none; margin-left: auto; border: 0; background: none; color: #6b625b; cursor: pointer; padding: 0; border-radius: 10px; }
 .rym-toast__x .material-symbols-outlined { font-size: 20px !important; }
 
 @keyframes rym-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -72,7 +72,7 @@ body { min-height: 100vh; }
   background: #fff; border-radius: 14px; padding: 20px;
   box-shadow: 0 8px 40px rgba(11, 37, 69, .25);
   animation: rym-entra .18s ease-out;
-  font-family: Inter, system-ui, sans-serif;
+  font-family: 'Open Sans', system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 @media (max-width: 639.98px) {
@@ -96,13 +96,13 @@ body { min-height: 100vh; }
 .rym-cargando {
   position: fixed; inset: 0; z-index: 30;
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  font: 500 14px/1.4 Inter, system-ui, sans-serif; color: #44474e;
-  background: #f8fafc;
+  font: 500 14px/1.4 'Open Sans', system-ui, sans-serif; color: #4a433e;
+  background: #fdfbf4;
   animation: rym-aparece .2s ease .15s both;
 }
 .rym-cargando__giro {
   width: 22px; height: 22px; border-radius: 50%;
-  border: 3px solid #d8dde6; border-top-color: #0b2545;
+  border: 3px solid #e6dcc3; border-top-color: var(--rym-rojo);
   animation: rym-gira .8s linear infinite;
 }
 @keyframes rym-gira { to { transform: rotate(360deg); } }
@@ -126,7 +126,7 @@ button[aria-busy="true"] { opacity: .65; cursor: progress; }
 .rym-saltar {
   position: absolute; left: 12px; top: -60px; z-index: 9600;
   padding: 10px 16px; border-radius: 8px;
-  background: #fff; color: #0b2545; font: 600 14px/1.2 Inter, system-ui, sans-serif;
+  background: #fff; color: var(--rym-rojo); font: 600 14px/1.2 'Open Sans', system-ui, sans-serif;
   box-shadow: 0 4px 20px rgba(11, 37, 69, .25); text-decoration: underline;
 }
 .rym-saltar:focus { top: 12px; }
@@ -138,13 +138,13 @@ button[aria-busy="true"] { opacity: .65; cursor: progress; }
 [role="region"][tabindex="0"]:focus-visible { outline: 2px solid var(--rym-accion); outline-offset: 2px; }
 
 /* --- Sin conexión (plataforma) -------------------------------------------- */
-.rym-sin-conexion { border: 1px dashed #c4c6cf; border-radius: 12px; background: #fff; padding: 16px; margin-bottom: 16px; }
+.rym-sin-conexion { border: 1px dashed #d6cbb0; border-radius: 12px; background: #fff; padding: 16px; margin-bottom: 16px; }
 
 /* --- Contraste del ámbar (plataforma) ------------------------------------- */
 /* El ámbar de la marca (#f59e0b) no se lee como texto sobre un fondo claro
    (2,1:1). En el contenido y en los diálogos el texto ámbar usa el oscuro
    (#b45309, 5:1) y los iconos uno intermedio (#d97706, 3,2:1: el mínimo de
-   un gráfico). La cabecera (fondo azul) y las estrellas conservan el de la marca. */
+   un gráfico). La cabecera (fondo rojo) y las estrellas conservan el de la marca. */
 #raiz main .text-warning:not(.material-symbols-outlined):not(.rym-estrellas),
 .rym-modal .text-warning:not(.material-symbols-outlined) { color: #b45309; }
 #raiz main .material-symbols-outlined.text-warning,
@@ -260,7 +260,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
 [data-desborda="der"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 [data-desborda="ambos"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 40px), transparent); }
 [data-desborda="izq"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
-.rym-pista-desliza { display: none; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 4px; font: 500 12px/16px Inter, system-ui, sans-serif; color: #44506a; }
+.rym-pista-desliza { display: none; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 4px; font: 500 12px/16px 'Open Sans', system-ui, sans-serif; color: #5b524c; }
 [data-desborda] + .rym-pista-desliza { display: flex; }
 
 /* --- Importes e identificadores ------------------------------------------- */
@@ -286,7 +286,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
     display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0;
   }
   :is([data-tabla]:not([data-tabla="desliza"]) > table, table[data-tarjetas]) > thead th:has(> input[type=checkbox])::after {
-    content: "Elegir todos"; font: 400 14px/20px Inter, system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: #172033;
+    content: "Elegir todos"; font: 400 14px/20px 'Open Sans', system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: #272321;
   }
   :is([data-tabla]:not([data-tabla="desliza"]) > table, table[data-tarjetas]) > :is(tbody, tfoot) { display: block; }
   :is([data-tabla]:not([data-tabla="desliza"]) > table, table[data-tarjetas]) > :is(tbody, tfoot) > tr { display: block; padding: 12px 16px; }
@@ -299,7 +299,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
   }
   :is([data-tabla]:not([data-tabla="desliza"]) > table, table[data-tarjetas]) > :is(tbody, tfoot) > tr > td[data-th]:not([data-th=""])::before {
     content: attr(data-th); display: table-cell; width: 38%; padding-right: 12px; vertical-align: top;
-    font: 600 12px/20px Inter, system-ui, sans-serif; letter-spacing: .01em; color: #44506a; overflow-wrap: break-word;
+    font: 600 12px/20px 'Open Sans', system-ui, sans-serif; letter-spacing: .01em; color: #5b524c; overflow-wrap: break-word;
   }
   /* un ancho mínimo pensado para la columna de la tabla no ensancha la tarjeta */
   /* (salvo el mínimo de un objetivo táctil: min-w-[40px]/[44px]) */
@@ -328,7 +328,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
     display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0;
   }
   [data-tabla="lg"] > table > thead th:has(> input[type=checkbox])::after {
-    content: "Elegir todos"; font: 400 14px/20px Inter, system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: #172033;
+    content: "Elegir todos"; font: 400 14px/20px 'Open Sans', system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: #272321;
   }
   [data-tabla="lg"] > table > :is(tbody, tfoot) { display: block; }
   [data-tabla="lg"] > table > :is(tbody, tfoot) > tr { display: block; padding: 12px 16px; }
@@ -341,7 +341,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
   }
   [data-tabla="lg"] > table > :is(tbody, tfoot) > tr > td[data-th]:not([data-th=""])::before {
     content: attr(data-th); display: table-cell; width: 38%; padding-right: 12px; vertical-align: top;
-    font: 600 12px/20px Inter, system-ui, sans-serif; letter-spacing: .01em; color: #44506a; overflow-wrap: break-word;
+    font: 600 12px/20px 'Open Sans', system-ui, sans-serif; letter-spacing: .01em; color: #5b524c; overflow-wrap: break-word;
   }
   /* un ancho mínimo pensado para la columna de la tabla no ensancha la tarjeta */
   /* (salvo el mínimo de un objetivo táctil: min-w-[40px]/[44px]) */
@@ -370,7 +370,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
 [data-seccion]::before {
   content: attr(data-seccion); content: attr(data-seccion) / "";
   display: block; padding: 16px 16px 6px;
-  font: 700 12px/16px Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #44506a;
+  font: 700 12px/16px 'Open Sans', system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #5b524c;
 }
 [data-seccion]:first-child::before { padding-top: 4px; }
 [data-seccion]:not(:has(> a:not([style*="display: none"]))) { display: none; }
@@ -382,8 +382,8 @@ html.rym-sin-scroll, html.rym-sin-scroll body { overflow: hidden; }
 /* --- Carga: la marca arriba mientras llegan los datos ---------------------- */
 .rym-cargando__barra {
   position: absolute; top: 0; left: 0; right: 0; height: 56px; padding: 0 16px;
-  display: flex; align-items: center; gap: 8px; background: #0b2545; color: #fff;
-  font: 700 18px/1 Inter, system-ui, sans-serif;
+  display: flex; align-items: center; gap: 8px; background: var(--rym-rojo); color: #fff;
+  font: 700 18px/1 'Open Sans', system-ui, sans-serif;
 }
 /* En el escritorio con ratón, el menú lateral es más compacto (36 px por
    entrada): con 44 px y los títulos de sección no cabía en 800 px de alto.
@@ -417,5 +417,5 @@ html.rym-sin-scroll, html.rym-sin-scroll body { overflow: hidden; }
   [data-tabla][data-acciones-fijas][data-desborda] > table > :is(thead, tbody) > tr > :last-child {
     position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -10px 0 10px -10px rgba(11, 37, 69, .35);
   }
-  [data-tabla][data-acciones-fijas][data-desborda] > table > thead > tr > :last-child { background: #f4f7fa; }
+  [data-tabla][data-acciones-fijas][data-desborda] > table > thead > tr > :last-child { background: #fdfbf4; }
 }

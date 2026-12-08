@@ -428,7 +428,7 @@ nuevas):
   pago antes de reactivarlo; `pago_cupon_cancelado` (desde
   `pedido_sincroniza_pago`) devuelve al presupuesto la parte del cupón de
   Rico y Más del pedido cancelado o, si el comprador deja el resto bajo la
-  compra mínima, rechaza con `TMPAG`; `rym_cancelar_pedido` acepta el código
+  compra mínima, rechaza con `RMPAG`; `rym_cancelar_pedido` acepta el código
   del pago (`PAG-…`) para cancelar todos sus pedidos por pagar.
 - **Reclamos**: `rym_disputa_apelacion_resolver` devuelve con un ajuste a
   favor el descuento del parcial que ya entró en una corrida y usa
@@ -453,7 +453,7 @@ nuevas):
 - **Antiestafa**: `ocultar_contacto` con NFKC y la I, la l o la barra como 1.
 - **Cliente**: `index.html` (vuelta al centro de ayuda, enlaces legales),
   `APP.puedeAbrir`, cabecera de la tienda para usuarios de panel, frase sin
-  señal según la copia, fechas de Logística en hora de Caracas, menú del
+  señal según la copia, fechas de Logística en hora de Cuba, menú del
   Backoffice con Soporte y Contenido por permiso, reclamos y chat bloqueados
   en el Seller Center y «Cancelar el pago completo» en el pedido.
 

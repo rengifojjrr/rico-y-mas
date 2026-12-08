@@ -9,12 +9,12 @@
          a quien escribe (RYM._avisar('externo')). invalidar(prefijo) la
          vuelve a pedir; accion(nombre, params, prefijos) llama a una
          función rym_*, invalida esas lecturas y recarga la caché general;
-       formatos (Bs., USD, fechas de Caracas), insignias de estado, bancos,
+       formatos (USD, fechas de Cuba), insignias de estado, bancos,
        validación de referencias (las mismas reglas y mensajes que el
        servidor), CSV para Excel (separador «;», BOM y sin fórmulas),
        impresión, botones de copiar y cuentas regresivas.
-   · Ganchos: la tasa con su fecha y fuente en la ficha de producto, el
-     desglose del pago y sus enlaces en el pedido del comprador, y el neto
+   · Ganchos: el pago protegido en la ficha de producto, el desglose del
+     pago y sus enlaces en el pedido del comprador, y el neto
      estimado con el recibo en el pedido del seller.
    · Menús: Panel financiero y Reembolsos (Backoffice) y «Pagos y
      reembolsos» en la cuenta del comprador.
@@ -134,20 +134,20 @@
      Formatos
      ------------------------------------------------------------------- */
   function n(v) { var x = Number(v); return isFinite(x) ? x : 0; }
-  function bs(v) {
-    return 'Bs. ' + n(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
   function usd(v) { return RYM.fmtUsd(n(v)); }
+  /* Rico y Más trabaja solo en dólares: los montos «_bs» que guarda el
+     servidor son iguales a los de USD (tasa fija en 1). */
+  function bs(v) { return usd(v); }
   function monto(v, moneda) {
     if (moneda === 'VES') return bs(v);
     if (moneda === 'USDT') return n(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USDT';
     return usd(v);
   }
-  function tasa(v) { return n(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
-  function pct(v) { return n(v).toLocaleString('es-VE', { maximumFractionDigits: 2 }) + ' %'; }
+  function tasa(v) { return n(v).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }
+  function pct(v) { return n(v).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' %'; }
 
   var FORMATO = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hour12: true
   });
   function partes(iso) {
@@ -155,13 +155,13 @@
     FORMATO.formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
     return p;
   }
-  /* «23/10/2026 10:12 am» en hora de Caracas */
+  /* «23/10/2026 10:12 am» en hora de Cuba */
   function fecha(iso) {
     if (!iso) return '—';
     var p = partes(iso);
     return p.day + '/' + p.month + '/' + p.year + ' ' + p.hour + ':' + p.minute + ' ' + String(p.dayPeriod || '').toLowerCase();
   }
-  /* «23/10/2026» (una fecha AAAA-MM-DD o un instante, en Caracas) */
+  /* «23/10/2026» (una fecha AAAA-MM-DD o un instante, en Cuba) */
   function dia(x) {
     if (!x) return '—';
     var m = String(x).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -169,8 +169,8 @@
     var p = partes(x);
     return p.day + '/' + p.month + '/' + p.year;
   }
-  /* Hoy en Caracas, AAAA-MM-DD */
-  function hoy() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date()); }
+  /* Hoy en Cuba, AAAA-MM-DD */
+  function hoy() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' }).format(new Date()); }
   function sumarDias(iso, dias) {
     var d = new Date(iso + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + dias);
@@ -270,10 +270,12 @@
     if (r.replace(/[^0-9]/g, '').replace(/^0+/, '').length < 4) return 'La referencia debe tener al menos 4 dígitos, sin contar los ceros iniciales.';
     return null;
   }
-  /* Cédula o RIF (V-12345678, J-12345678-9), como rym_privado.documento. */
+  /* Documento de identidad o identificación fiscal, como
+     rym_privado.documento: letras, números y guiones, de 5 a 20, con al
+     menos 4 cifras (sin espacios ni puntos y en mayúsculas). null si no vale. */
   function documento(v) {
-    var m = String(v || '').replace(/[\s.]/g, '').toUpperCase().match(/^([VEJPG])-?([0-9]{5,9})(-?([0-9]))?$/);
-    return m ? m[1] + '-' + m[2] + (m[4] ? '-' + m[4] : '') : null;
+    var t = String(v || '').trim().replace(/[\s.]/g, '').toUpperCase();
+    return /^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$/.test(t) && (t.match(/[0-9]/g) || []).length >= 4 ? t : null;
   }
 
   /* ---------------------------------------------------------------------
@@ -365,19 +367,8 @@
     return remoto() ? datos('tasa', function () { return RYM.apiPublica('rym_tasa_vigente'); }, 300000)
       : { listo: false, dato: undefined, error: null, cargando: false };
   }
-  /* «Bs. 36,20 por USD · tasa BCV del 23/10/2026 (fuente)»; sin servidor,
-     la de la demo dicha como tal. */
-  function textoTasa() {
-    var t = tasaVigente();
-    if (t.listo && t.dato) {
-      var d = t.dato;
-      return 'Bs. ' + tasa(d.valor) + ' por USD · ' +
-        (d.fecha ? 'tasa del ' + dia(d.fecha) + ' · ' + d.fuente : d.fuente) +
-        (d.desactualizada && d.fecha ? ' (sin actualizar en más de ' + (d.horas_alerta || 24) + ' h)' : '');
-    }
-    return 'Bs. ' + tasa(RYM.estado.config.tasa) + ' por USD · ' +
-      (remoto() ? 'consultando la fecha y la fuente…' : 'tasa de referencia de la demo, sin fuente oficial');
-  }
+  /* Solo dólares: no hay tasa que explicar. */
+  function textoTasa() { return ''; }
 
   /* ---------------------------------------------------------------------
      Montos de un pedido (con lo guardado al venderse)
@@ -404,8 +395,8 @@
      Ganchos
      ------------------------------------------------------------------- */
   APP.gancho('producto.compra', function () {
-    return '<p data-tasa-info class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' +
-      ic('currency_exchange', 'text-[16px] mt-0.5 shrink-0') + '<span>' + esc(textoTasa()) + '</span></p>';
+    return '<p data-pago-protegido class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' +
+      ic('verified_user', 'text-[16px] mt-0.5 shrink-0 text-success') + '<span>Pago protegido: pagas en dólares y Rico y Más lo verifica antes de preparar tu pedido.</span></p>';
   });
 
   /* Una fila «concepto: importe» (el importe no se parte). {texto: true}:
@@ -438,13 +429,12 @@
     /* el desglose (productos, envío, descuentos, IGTF) ya está en «Detalle»:
        aquí, lo cobrado y cómo se pagó */
     var lineas = filaMonto('<strong class="text-on-surface">Total del pedido</strong>',
-      '<strong>' + esc(p.montoBs != null ? bs(p.montoBs) : RYM.fmtBs(pagadoPedido(p), tasaP)) + '</strong>');
+      '<strong>' + esc(p.montoBs != null ? bs(p.montoBs) : RYM.fmtPrecio(pagadoPedido(p), tasaP)) + '</strong>');
     if (p.creditoUsd) lineas += filaMonto('Pagado con crédito en Rico y Más', esc(usd(p.creditoUsd)));
     return '<section data-pago-pedido class="rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Pago</h2>' +
       '<dl class="space-y-1 font-body-sm text-body-sm max-w-md">' + lineas + '</dl>' +
-      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant"><span class="rym-num">' + esc(usd(pagadoPedido(p))) + ' ref.</span> · tasa congelada al comprar: <span class="rym-num">Bs. ' + esc(tasa(tasaP)) + '</span> por USD' +
-        (p.ivaUsd ? ' · IVA incluido: <span class="rym-num">' + esc(RYM.fmtBs(p.ivaUsd, tasaP)) + '</span>' : '') + '.</p>' +
+      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Montos en dólares (USD).</p>' +
       (enlaces.length ? '<div class="mt-3 flex flex-wrap gap-2">' + enlaces.join('') + '</div>' : '') + '</section>';
   });
 
@@ -461,7 +451,7 @@
         filaMonto('Tarifa por pedido', '−' + esc(usd(l.tarifa))) +
         filaMonto('<strong class="text-on-surface">Neto estimado</strong>', '<strong>' + esc(usd(l.neto)) + '</strong>', 'border-t border-outline-variant pt-1.5 mt-1.5') +
       '</dl>' +
-      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Se paga en bolívares a la tasa del día de la liquidación (el USD es la referencia).</p>' +
+      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Se paga en dólares en la liquidación.</p>' +
       (p.pagoId ? '<a class="inline-flex mt-2 items-center gap-1 font-label-md text-label-md text-secondary hover:underline" href="' +
         href('app/tienda/recibo.html?id=' + encodeURIComponent(p.id)) + '">' + ic('receipt', 'text-[16px]') + 'Recibo y nota de entrega (no fiscal)</a>' : '') +
       '</section>';
@@ -499,7 +489,7 @@
   P.metodos = metodos; P.tasaVigente = tasaVigente; P.textoTasa = textoTasa;
   /* El nombre de un método de pago para personas («pago_movil» → «Pago Móvil»). */
   var NOMBRE_METODO = { pago_movil: 'Pago Móvil', transferencia: 'Transferencia', zelle: 'Zelle', usdt: 'USDT (Binance Pay)',
-    efectivo: 'Efectivo en divisas', credito: 'Crédito en Rico y Más' };
+    efectivo: 'Efectivo en dólares', credito: 'Crédito en Rico y Más' };
   P.nombreMetodo = function (id) { return NOMBRE_METODO[id] || String(id || ''); };
   P.productosPedido = productosPedido; P.pagadoPedido = pagadoPedido; P.netoSeller = netoSeller;
   P.filaMonto = filaMonto;

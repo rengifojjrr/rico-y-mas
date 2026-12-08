@@ -11,7 +11,7 @@
      corrida, sus errores y «Correr ahora»; «Programar tareas» las programa
      con pg_cron sin duplicar las que ya programó cada dominio (las dos
      acciones piden la sesión elevada: nunca una cuenta de prueba);
-   · la última tasa BCV, la bandeja de salida, los errores recientes del
+   · la moneda (solo USD), la bandeja de salida, los errores recientes del
      navegador y de las tareas, y el uso del almacenamiento.
    ========================================================================= */
 (function () {
@@ -37,13 +37,13 @@
   }
   function mb(bytes) {
     var b = Number(bytes) || 0;
-    if (b < 1024 * 1024) return (b / 1024).toLocaleString('es-VE', { maximumFractionDigits: 1 }) + ' KB';
-    return (b / 1048576).toLocaleString('es-VE', { maximumFractionDigits: 1 }) + ' MB';
+    if (b < 1024 * 1024) return (b / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' KB';
+    return (b / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' MB';
   }
-  function n(v) { return Number(v || 0).toLocaleString('es-VE'); }
+  function n(v) { return Number(v || 0).toLocaleString('es-ES'); }
 
   /* El horario de pg_cron dicho en palabras («cada 10 minutos», «todos los
-     días a las 00:15»…). pg_cron usa UTC; Caracas es UTC−4. */
+     días a las 00:15»…). pg_cron usa UTC; la hora de Cuba es UTC−5 (UTC−4 en verano). */
   function horarioLegible(h) {
     if (!h) return '—';
     var c = String(h).split(' ');
@@ -55,10 +55,13 @@
     if (/^\d+$/.test(c[0]) && c[1] === '*' && c.slice(2).join(' ') === '* * *') return 'cada hora (minuto ' + c[0] + ')';
     if (/^\d+$/.test(c[0]) && (m = /^\*\/(\d+)$/.exec(c[1])) && c.slice(2).join(' ') === '* * *') return 'cada ' + m[1] + ' horas (minuto ' + c[0] + ')';
     if (/^\d+$/.test(c[0]) && /^\d+$/.test(c[1]) && c[2] === '*' && c[3] === '*') {
-      var hc = (Number(c[1]) + 20) % 24;   /* UTC−4 */
+      var z = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', timeZoneName: 'shortOffset' }).formatToParts(new Date())
+        .filter(function (x) { return x.type === 'timeZoneName'; })[0];
+      var desfase = z && /GMT([+-]\d+)/.exec(z.value) ? Number(/GMT([+-]\d+)/.exec(z.value)[1]) : -5;
+      var hc = (Number(c[1]) + 24 + desfase) % 24;
       var hora = ('0' + hc).slice(-2) + ':' + ('0' + c[0]).slice(-2);
-      if (c[4] === '*') return 'todos los días a las ' + hora + ' (Caracas)';
-      if (/^[0-6]$/.test(c[4])) return 'los ' + dias[Number(c[4])] + ' a las ' + hora + ' (Caracas)';
+      if (c[4] === '*') return 'todos los días a las ' + hora + ' (hora de Cuba)';
+      if (/^[0-6]$/.test(c[4])) return 'los ' + dias[Number(c[4])] + ' a las ' + hora + ' (hora de Cuba)';
     }
     return h;
   }
@@ -129,8 +132,8 @@
     return '<ul class="mb-3">' +
       fila('Tareas programadas (pg_cron)', x.pg_cron, 'las tareas corren solas en su horario.',
         'no está habilitado en el proyecto: las tareas solo corren a mano («Correr ahora»). Habilítalo en el panel de Supabase (Database → Extensions) y pulsa «Programar tareas».') +
-      fila('Llamadas desde la base (pg_net)', x.pg_net, 'la tasa BCV y la limpieza de archivos piden a sus fuentes desde la base.',
-        'no está habilitado: la tasa BCV se carga a mano y la limpieza de archivos solo la hace la función al recibir subidas.') +
+      fila('Llamadas desde la base (pg_net)', x.pg_net, 'la limpieza de archivos llama a su función desde la base.',
+        'no está habilitado: la limpieza de archivos solo la hace la función al recibir subidas.') +
       fila('Dirección de las funciones', x.funciones_url, 'la limpieza programada llama a la función de archivos.',
         'falta configurarla en Ajustes («Dirección de las funciones del servidor») para que la limpieza programada borre los archivos sobrantes.') +
       '</ul>' + (x.cron_error ? aviso('ambar', 'warning', 'No se pudo leer pg_cron: ' + esc(x.cron_error)) : '');
@@ -141,7 +144,7 @@
   var NOMBRE_TAREA = { almacenamiento: 'Limpieza de archivos', analitica: 'Purga de la analítica', archivos: 'Archivos sobrantes',
     cierre_diario: 'Cierre contable diario', comunicacion: 'Plazos de reclamos y soporte', envios: 'Envío de correos y WhatsApp',
     liquidaciones: 'Liquidaciones semanales', mantenimiento: 'Mantenimiento', niveles: 'Niveles de los comercios',
-    pagos: 'Vencimiento de pagos', sla: 'Plazos de logística', tasa: 'Tasa BCV', tasa_respuesta: 'Aplicar la tasa BCV' };
+    pagos: 'Vencimiento de pagos', sla: 'Plazos de logística', tasa: 'Tasa de cambio (retirada: solo USD)', tasa_respuesta: 'Aplicar la tasa de cambio (retirada)' };
   function nombreTarea(k) {
     if (NOMBRE_TAREA[k]) return NOMBRE_TAREA[k];
     var t = String(k || '').replace(/_/g, ' ');
@@ -185,16 +188,10 @@
     return extra + UI.tabla(['Tarea', 'Horario', 'Estado', 'Última corrida', ''], filas, null, { tarjetas: 'lg' });
   }
 
-  function bloqueTasa(d) {
-    var t = d.tasa;
-    if (!t) return '<p class="font-body-sm text-body-sm text-on-surface-variant">No se pudo leer la tasa.</p>';
-    return '<p class="font-headline-sm text-headline-sm text-on-surface">Bs. ' + esc(Number(t.valor).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 4 })) + ' por USD</p>' +
-      '<p class="font-body-sm text-body-sm text-on-surface-variant">' + (t.fecha ? 'Tasa del ' + esc(String(t.fecha).replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1')) + ' · ' : '') + esc(t.fuente || '') +
-      (t.actualizada ? ' · consultada ' + esc(hace(t.actualizada)) : '') + '</p>' +
-      (t.desactualizada ? aviso('ambar', 'warning', 'La tasa lleva más de ' + esc(t.horas_alerta || 24) + ' horas sin actualizarse' +
-        (t.oficial ? '.' : ': todavía no hay una tasa oficial cargada (la demo usa una de referencia).') +
-        ' Finanzas la carga a mano si la fuente no responde.') +
-        '<p>' + UI.enlace('Ir al Panel financiero', href('app/admin/finanzas.html'), 'account_balance') + '</p>' : '');
+  /* Rico y Más trabaja solo en dólares: no hay tasa de cambio que vigilar. */
+  function bloqueTasa() {
+    return '<p class="font-headline-sm text-headline-sm text-on-surface">Solo USD</p>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant">Los precios, los pagos y las liquidaciones van en dólares, sin tasa de cambio.</p>';
   }
 
   function bloqueBandeja(d) {
@@ -296,7 +293,7 @@
       seccion('Tareas programadas', 'event_repeat', bloqueExtensiones(d) + bloqueTareas(d, s),
         btn('Programar tareas', { icono: 'schedule_send', attr: 'data-programar' + (puede ? '' : ' disabled') })) +
       '<div class="grid grid-cols-1 lg:grid-cols-2 gap-x-5">' +
-        seccion('Tasa BCV', 'currency_exchange', bloqueTasa(d)) +
+        seccion('Moneda', 'payments', bloqueTasa()) +
         seccion('Bandeja de salida', 'outbox', bloqueBandeja(d), UI.enlace('Abrir los mensajes salientes', href('app/admin/mensajes.html'), 'forward_to_inbox')) +
       '</div>' +
       seccion('Errores recientes', 'bug_report', bloqueErrores(d)) +
@@ -307,7 +304,7 @@
   function vSistema(q, s) {
     var titulo = '<div class="flex flex-wrap items-end justify-between gap-3 mb-5">' +
       '<div><h1 class="font-headline-md text-headline-md text-primary-container">Sistema</h1>' +
-      '<p class="font-body-sm text-body-sm text-on-surface-variant">Tareas programadas, tasa, bandeja, errores y almacenamiento.</p></div>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant">Tareas programadas, bandeja, errores y almacenamiento.</p></div>' +
       (RYM.requiereServidor() ? '' : btn('Actualizar', { icono: 'refresh', attr: 'data-actualizar' })) + '</div>';
     if (RYM.requiereServidor()) {
       return titulo + aviso('azul', 'cloud_off', 'Esta función necesita el servidor de Rico y Más: en la demo sin conexión no hay tareas programadas ni registro de errores.');

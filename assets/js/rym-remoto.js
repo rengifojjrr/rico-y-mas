@@ -55,10 +55,10 @@
   function token() { var s = leer(SESION); return s && s.token ? s.token : null; }
 
   var FORMATO = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hour12: true
   });
-  /* Misma forma que el modo local: «21/08/2026 10:12 am» (hora de Caracas). */
+  /* Misma forma que el modo local: «21/08/2026 10:12 am» (hora de Cuba). */
   function fecha(iso) {
     if (!iso) return null;
     var p = {};
@@ -226,9 +226,11 @@
     var e = {
       version: 'remoto',
       config: {
-        tasa: num(cfg.tasa) || 36.2, comisionPct: num(cfg.comision_pct) || 10,
+        tasa: 1, comisionPct: num(cfg.comision_pct) || 10, /* solo dólares: sin tasa de cambio */
         tarifaFijaUsd: num(cfg.tarifa_fija_usd) || 0, ventanaReclamoDias: cfg.ventana_reclamo_dias || 3,
-        ciudadEntrega: cfg.ciudad_entrega || 'Caracas'
+        /* impuestos: solo dólares y sin IVA (si algún día hay uno, llega aquí) */
+        ivaPct: num(cfg.iva_pct) || 0,
+        ciudadEntrega: cfg.ciudad_entrega || 'La Habana'
       },
       /* Solo para la lista de cuentas de prueba del acceso. */
       usuarios: (window.RYM_SEED.usuarios || []).map(function (u) {
@@ -318,7 +320,7 @@
         creado: fecha(r.creado), entregadoEl: fecha(r.entregado_el),
         items: items,
         timeline: (r.pedido_eventos || []).map(function (t) { return { fecha: fecha(t.fecha), actor: conRol(t.actor), texto: t.texto, icono: t.icono }; }),
-        /* pagos (ola 1): su pago y lo cobrado al venderse (tasa congelada) */
+        /* pagos (ola 1): su pago y lo cobrado al venderse (en dólares) */
         pagoId: r.pago_id || null, montoBs: num(r.monto_bs), comisionPct: num(r.comision_pct), tarifaUsd: num(r.tarifa_usd),
         descuentoUsd: num(r.descuento_usd) || 0, descuentoRymUsd: num(r.descuento_rym_usd) || 0, ivaUsd: num(r.iva_usd) || 0,
         igtfUsd: num(r.igtf_usd) || 0, exentoUsd: num(r.exento_usd) || 0, creditoUsd: num(r.credito_usd) || 0, envioDias: r.envio_dias || null,
@@ -344,7 +346,7 @@
         id: r.id, sellerId: r.seller_id, periodo: r.periodo, pedidos: r.pedidos || [],
         brutoUsd: num(r.bruto_usd), comisionUsd: num(r.comision_usd), tarifaUsd: num(r.tarifa_usd), netoUsd: num(r.neto_usd),
         estado: r.estado, fecha: dia(r.fecha), comprobante: r.comprobante,
-        /* pagos (ola 1): ciclo, envío y ajustes, pago en Bs. a la tasa del día */
+        /* pagos (ola 1): ciclo, envío y ajustes, pago en dólares */
         ciclo: r.ciclo || 'pagada', envioUsd: num(r.envio_usd) || 0, ajustesUsd: num(r.ajustes_usd) || 0, tasaPago: num(r.tasa_pago),
         netoBs: num(r.neto_bs), diferencialBs: num(r.diferencial_bs), referenciaPago: r.referencia_pago || null,
         comprobanteArchivo: r.comprobante_archivo || null, cuenta: r.cuenta || null, motivo: r.motivo || null

@@ -51,10 +51,10 @@
       }).join('') + '</div></section>';
   }
 
-  /* La referencia de Rico y Más (TM-GUIA-…) no es la guía del courier: en la
+  /* La referencia de Rico y Más (RM-GUIA-…) no es la guía del courier: en la
      línea de tiempo se llama como en la tarjeta de entrega y en la etiqueta. */
   function textoLinea(t) {
-    return String(t || '').replace(/\b(?:guía|etiqueta) (TM-GUIA-\d+)/i, 'referencia Rico y Más $1');
+    return String(t || '').replace(/\b(?:guía|etiqueta) (RM-GUIA-\d+)/i, 'referencia Rico y Más $1');
   }
 
   /* El plazo que corre para un pedido en la cola. */
@@ -474,7 +474,7 @@
     });
     var ag = raiz.querySelector('[data-en-agencia]');
     if (ag) ag.addEventListener('click', function () {
-      UI.confirmar('El paquete llegó a la agencia', 'Le avisaremos al comprador que puede retirarlo con su cédula.', { accion: 'Avisar al comprador' }, function () {
+      UI.confirmar('El paquete llegó a la agencia', 'Le avisaremos al comprador que puede retirarlo con su documento de identidad.', { accion: 'Avisar al comprador' }, function () {
         UI.accion(ag, function () { return L.accion('rym_envio_en_agencia', { p_id: id, p_oficina: null }); }, function () {
           UI.toast('Aviso enviado', 'El comprador ya sabe que puede retirarlo.', 'storefront');
         }, 'No se envió el aviso');
@@ -508,7 +508,7 @@
   /* =====================================================================
      Configuración de envíos
      ===================================================================== */
-  /* Cada zona lleva su estado (Libertador, Sucre o Bolívar se repiten en
+  /* Cada zona lleva su estado (un mismo nombre de municipio se repite en
      varios estados); por omisión, el de origen del comercio. */
   function filaDelivery(x, editable, origen) {
     var L = RYM.log;

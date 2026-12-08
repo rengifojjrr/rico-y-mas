@@ -70,7 +70,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
   picking, las etiquetas y el despacho por lotes, y (solo el seller
   principal) las métricas de cumplimiento de 30 días.
 - `seller/pedido`: aceptar → picking → «marcar listo y generar etiqueta» (la
-  referencia `TM-GUIA-n` de Rico y Más, que no se hace pasar por guía del
+  referencia `RM-GUIA-n` de Rico y Más, que no se hace pasar por guía del
   courier) → despacho con courier, **número de guía obligatorio** (formato
   validado y sin repetirse en el mismo courier) y foto del recibo
   (`RYM.archivos`, propósito `guia`); en el retiro en tienda, la constancia de
@@ -232,7 +232,7 @@ auditoría las acciones del equipo y las que mueven dinero o stock.
 | `rym_sla_revisar(sesion)` | ops | corre la tarea de SLA (como mucho una vez por minuto) |
 
 **Funciones redefinidas** (desde su última definición, con el mismo
-comportamiento de base): `rym_marcar_listo` (la referencia `TM-GUIA-n` va a
+comportamiento de base): `rym_marcar_listo` (la referencia `RM-GUIA-n` va a
 `envios.referencia`, ya no a `pedidos.guia`), `rym_despachar` (las mismas
 reglas que `rym_despachar_guia`: con courier exige la guía y en el retiro en
 tienda la constancia, así que por ahí solo sale el delivery propio),
@@ -277,7 +277,7 @@ toca.
   Backoffice lo dicen; al editarlas dejan de serlo. Los patrones de rastreo
   vienen vacíos («pendiente de configurar») y no hay oficinas sembradas.
 - **La referencia de Rico y Más no es la guía del courier.** Marcar listo genera
-  `TM-GUIA-n` para la etiqueta; la guía real la escribe quien despacha.
+  `RM-GUIA-n` para la etiqueta; la guía real la escribe quien despacha.
 - **Datos sensibles fuera de `pedidos`.** `rym_cargar` expone la fila completa
   de `pedidos`; por eso envíos, incidencias, notas, cancelaciones y
   solicitudes viven en tablas propias, sin RLS abierta, y se entregan por
@@ -333,7 +333,7 @@ toca.
   pinta `envio_dir` con servidor (el destinatario llega por
   `rym_pedido_envio`, con su mínimo privilegio).
 - **Catálogo (`tools/api-catalogo.js`)**: usa `rym_despachar` sin guía sobre
-  TM-2026-00434 y cierra la devolución de TM-2026-00428 sin inspección. Tras
+  RM-2026-00434 y cierra la devolución de RM-2026-00428 sin inspección. Tras
   la fusión, despachar con `rym_despachar_guia` (`{courier, guia}`) y llamar
   antes a `rym_devolucion_inspeccionar` (con nota, porque esa devolución no
   tiene guía de vuelta).
@@ -429,9 +429,9 @@ misma migración):
 
 - `rym_cancelar_pedido` acepta el código de un pago (`PAG-…`) y cancela
   juntos sus pedidos por pagar: lo usa la tienda cuando el cupón de Rico y Más
-  del pago no deja cancelar un solo pedido (`TMPAG`, Pagos).
+  del pago no deja cancelar un solo pedido (`RMPAG`, Pagos).
 - La apelación de un reclamo que pasa a devolución fija quién paga con
   `devolucion_pagador`, así «paga» y la frase de las instrucciones coinciden.
-- `RYM.log.fecha` y `RYM.log.fechaHora` formatean en hora de Caracas, como la
+- `RYM.log.fecha` y `RYM.log.fechaHora` formatean en hora de Cuba, como la
   línea de tiempo y los plazos de Comunicación y Pagos (un comprador con el
   navegador en otra zona ve las mismas horas en toda la página).

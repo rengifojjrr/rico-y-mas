@@ -184,8 +184,8 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
       'se ocultan teléfonos (de Venezuela e internacionales), correos, enlaces y usuarios de redes', JSON.stringify(a));
     const b = oc('Transfiere a la cuenta 0102 0123 4500 0001 2345 por favor');
     ok(b.ocultos.includes('cuenta') && !/0102 0123/.test(b.texto), 'se oculta un número de cuenta de 20 dígitos', JSON.stringify(b));
-    const c = oc('Mi pedido TM-2026-00431 va con la guía 1234567, pagué 25,50 el 23/10/2026');
-    ok(c.ocultos.length === 0 && c.texto.includes('TM-2026-00431') && c.texto.includes('1234567'),
+    const c = oc('Mi pedido RM-2026-00431 va con la guía 1234567, pagué 25,50 el 23/10/2026');
+    ok(c.ocultos.length === 0 && c.texto.includes('RM-2026-00431') && c.texto.includes('1234567'),
       'los números de pedido, guías, montos y fechas no se tocan', JSON.stringify(c));
     const formatos = ['Escríbanme 0414 - 555 12 34', '0414 – 5551234', '0414_555_1234', 'O414-555-1234', 'llámame-04145551234',
       '0414 555 1234 0102 0123 4500 0001 2345', 'Cuenta 0102 - 0123 - 4500 - 0001 - 2345'];
@@ -336,10 +336,10 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     ok(den.ok, 'el comercio puede reportar una reseña', den.texto);
     /* paginación de la tienda del comercio: cuenta también las reseñas de sus productos con texto */
     psql(`insert into rym.resenas (pedido_id, sku, seller_id, comprador_id, estrellas, texto)
-          select 'TM-PAG-' || g, ${lit(SKU)}, 'SEL-014', ${lit(COMPRADOR)}, 4, 'Reseña de relleno ' || g from generate_series(1, 11) g`);
+          select 'RM-PAG-' || g, ${lit(SKU)}, 'SEL-014', ${lit(COMPRADOR)}, 4, 'Reseña de relleno ' || g from generate_series(1, 11) g`);
     const pg1 = await rpc('rym_resenas', { p_sesion: null, p_tipo: 'seller', p_id: 'SEL-014', p_pagina: 1 });
     const pg2 = await rpc('rym_resenas', { p_sesion: null, p_tipo: 'seller', p_id: 'SEL-014', p_pagina: 2 });
-    psql(`delete from rym.resenas where pedido_id like 'TM-PAG-%'`);
+    psql(`delete from rym.resenas where pedido_id like 'RM-PAG-%'`);
     ok(pg1.ok && pg1.dato.paginas === 2 && pg1.dato.resenas.length === 10 && pg2.dato.resenas.length >= 2 && pg1.dato.resumen.total === 1,
       'las reseñas de la tienda del comercio se paginan contando también las de sus productos (el resumen sigue siendo el del comercio)',
       JSON.stringify({ p: pg1.dato && pg1.dato.paginas, n1: pg1.dato && pg1.dato.resenas.length, n2: pg2.dato && pg2.dato.resenas.length }));
@@ -417,14 +417,14 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const w0 = await rpc('rym_whatsapp_consentimiento', { p_sesion: s.comprador, p_otorgar: true });
     psql(`update rym.usuarios set telefono_verificado = true where id = ${lit(COMPRADOR)}`);
     const w1 = await rpc('rym_whatsapp_consentimiento', { p_sesion: s.comprador, p_otorgar: true });
-    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pedido_despachado', '{"pedido": "TM-X", "courier": "Zoom", "guia": "G-1", "enlace": "app/tienda/pedido.html?id=TM-X"}')`);
+    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pedido_despachado', '{"pedido": "RM-X", "courier": "Zoom", "guia": "G-1", "enlace": "app/tienda/pedido.html?id=RM-X"}')`);
     const wa = json(`select to_jsonb(s) from rym.salida s where id > ${antes} and plantilla = 'pedido_despachado' and canal = 'whatsapp' order by id desc limit 1`);
     ok(!w0.ok && /Verifica tu teléfono/.test(w0.texto) && w1.ok && w1.dato.consentido && wa && wa.datos && wa.datos.guia === 'G-1' && /^https?:\/\//.test(wa.enlace),
       'WhatsApp pide el teléfono verificado y el consentimiento; con él, el aviso sale por WhatsApp con las variables de su plantilla y el enlace absoluto',
       w0.texto + ' ' + JSON.stringify(wa || {}).slice(0, 160));
     const w2 = await rpc('rym_whatsapp_consentimiento', { p_sesion: s.comprador, p_otorgar: false });
     const antes2 = Number(psql(`select coalesce(max(id), 0) from rym.salida`));
-    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pedido_despachado', '{"pedido": "TM-Y", "courier": "Zoom", "guia": "G-2"}')`);
+    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pedido_despachado', '{"pedido": "RM-Y", "courier": "Zoom", "guia": "G-2"}')`);
     const canales = psql(`select string_agg(canal, ',') from rym.salida where id > ${antes2} and plantilla = 'pedido_despachado'`);
     psql(`update rym.usuarios set telefono = '04125559999' where id = ${lit(COMPRADOR)}`);
     const w3 = await rpc('rym_avisos', { p_sesion: s.comprador });
@@ -448,7 +448,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
       'la función de envíos no la llama nadie sin credencial, ni una cuenta de prueba, ni un secreto falso', nDemo.texto);
     const secreto = psql(`select rym_privado.secreto('envios')`);
     psql(`update rym.salida set estado = 'descartado' where estado = 'pendiente'`);
-    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-S1", "monto": "Bs. 10", "enlace": "app/tienda/pedidos.html"}')`);
+    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-S1", "monto": "Bs. 10", "enlace": "app/tienda/pedidos.html"}')`);
     const sinProv = await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
     const quedan = psql(`select estado from rym.salida where plantilla = 'pago_confirmado' and usuario_id = ${lit(CR)} order by id desc limit 1`);
     ok(sinProv.ok && /No hay proveedor/.test(sinProv.dato.mensaje || '') && quedan === 'pendiente',
@@ -463,7 +463,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
        reg.registro.some((x) => x.idempotencia === 'rym-salida-' + m.id && x.autorizacion && /rym\.test/.test(x.de)) &&
        est.dato.proveedores.correo === true && /Directora/.test(est.dato.proveedores.por || ''),
       'una cuenta real del equipo dispara el envío: Resend recibe el correo con la clave de idempotencia y queda enviado con su id', real.texto.slice(0, 200));
-    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-S2", "monto": "Bs. 20"}')`);
+    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-S2", "monto": "Bs. 20"}')`);
     await sim('POST', { fallar: { correo: 'temporal' } });
     psql(`update rym.envios_estado set ultima = null where id = 1`);
     const tmp = await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
@@ -488,7 +488,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const m5 = json(`select to_jsonb(s) from rym.salida s where id = ${m.id}`);
     ok(m5.estado === 'enviado' && m5.proveedor_id === m.proveedor_id && reg2.length === 1,
       'un correo tomado sin resultado se vuelve a tomar con la misma clave: el proveedor no lo manda dos veces', JSON.stringify({ reg: reg2.length, id: m5.proveedor_id }));
-    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pago_confirmado', '{"pedido": "TM-D1", "monto": "Bs. 1"}');
+    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pago_confirmado', '{"pedido": "RM-D1", "monto": "Bs. 1"}');
           update rym.envios_estado set ultima = null where id = 1;`);
     await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
     const demo = json(`select to_jsonb(s) from rym.salida s where usuario_id = ${lit(COMPRADOR)} and plantilla = 'pago_confirmado' order by id desc limit 1`);
@@ -497,7 +497,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     psql(`update rym.salida set estado = 'descartado' where usuario_id = ${lit(COMPRADOR)} and estado = 'pendiente'`);
     psql(`update rym.usuarios set telefono = '04145550123', telefono_verificado = true where id = ${lit(CR)};
           insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(CR)}, 'otorgar', '04145550123', 'prueba-com');
-          select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-W1", "monto": "Bs. 30", "enlace": "app/tienda/pedidos.html"}');`);
+          select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-W1", "monto": "Bs. 30", "enlace": "app/tienda/pedidos.html"}');`);
     await sim('POST', { whatsapp: { token: 'EAAprueba', numeroId: '1234567890' } });
     psql(`update rym.envios_estado set ultima = null where id = 1`);
     await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
@@ -509,17 +509,17 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const w1e = json(`select to_jsonb(s) from rym.salida s where id = ${w0e.id}`);
     const regW = (await sim('GET')).dato.registro.find((x) => x.proveedor === 'whatsapp');
     ok(w0e.estado === 'pendiente' && ap.ok && !apD.ok && w1e.estado === 'enviado' && /^wamid\./.test(w1e.proveedor_id) &&
-       regW && regW.a === '584145550123' && regW.plantilla === 'rym_pago_confirmado' && regW.parametros[0] === 'TM-W1',
+       regW && regW.a === '584145550123' && regW.plantilla === 'rym_pago_confirmado' && regW.parametros[0] === 'RM-W1',
       'WhatsApp sale solo con la plantilla aprobada por Meta (la marca el superadmin real), al número en formato internacional y con sus variables',
       JSON.stringify({ w0: w0e.estado, ap: ap.texto, w1: w1e.estado, reg: regW }).slice(0, 260));
     /* WhatsApp no tiene idempotencia: lo que pudo llegar (corte de la red, 5xx) queda fallido para revisarlo;
        solo un límite de frecuencia (Meta no lo entregó) se reintenta */
     const ultimoWa = () => json(`select to_jsonb(s) from rym.salida s where plantilla = 'pago_confirmado' and canal = 'whatsapp' and usuario_id = ${lit(CR)} order by id desc limit 1`);
-    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-W2", "monto": "Bs. 40"}'); update rym.envios_estado set ultima = null where id = 1;`);
+    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-W2", "monto": "Bs. 40"}'); update rym.envios_estado set ultima = null where id = 1;`);
     await sim('POST', { fallar: { whatsapp: 'red' } });
     await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
     const wRed = ultimoWa();
-    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-W3", "monto": "Bs. 50"}'); update rym.envios_estado set ultima = null where id = 1;`);
+    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-W3", "monto": "Bs. 50"}'); update rym.envios_estado set ultima = null where id = 1;`);
     await sim('POST', { fallar: { whatsapp: 'limite' } });
     await envios({ 'x-rym-envios': secreto }, { accion: 'enviar' });
     const wLim = ultimoWa();
@@ -547,11 +547,11 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     ok(tEnv.llamada === false, 'sin la URL de la función (ni pg_net) la tarea programada no llama a nada y dice por qué', JSON.stringify(tEnv));
     /* la tarea solo llama a la función si hay algo que tomaría: no por los mensajes de las cuentas de prueba ni por un WhatsApp sin plantilla aprobada */
     psql(`update rym.salida set estado = 'descartado' where estado = 'pendiente' and usuario_id in (select id from rym.usuarios where not rym_privado.cuenta_demo(email))`);
-    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pago_confirmado', '{"pedido": "TM-D9", "monto": "Bs. 9"}')`);
+    psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pago_confirmado', '{"pedido": "RM-D9", "monto": "Bs. 9"}')`);
     const soloDemo = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
     psql(`insert into rym.salida (usuario_id, destino, canal, plantilla, asunto, cuerpo) values (${lit(CR)}, '04145550123', 'whatsapp', 'pedido_listo_retiro', '', 'Listo')`);
     const sinPlantilla = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
-    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "TM-S9", "monto": "Bs. 9"}')`);
+    psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-S9", "monto": "Bs. 9"}')`);
     const conReal = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
     psql(`update rym.salida set estado = 'descartado' where estado = 'pendiente' and usuario_id = ${lit(CR)}`);
     ok(soloDemo === 'f' && sinPlantilla === 'f' && conReal === 't',
@@ -614,7 +614,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
   /* ================= Soporte ================= */
   const tk0 = await rpc('rym_ticket_crear', { p_sesion: s.comprador, p_datos: { categoria: 'pedido', asunto: 'Mi pedido', texto: 'corto' } });
-  const tkAj = await rpc('rym_ticket_crear', { p_sesion: s.seller, p_datos: { categoria: 'pedido', asunto: 'Pedido ajeno', texto: 'Necesito ayuda con un pedido de otro comercio.', pedido: 'TM-2026-00422' } });
+  const tkAj = await rpc('rym_ticket_crear', { p_sesion: s.seller, p_datos: { categoria: 'pedido', asunto: 'Pedido ajeno', texto: 'Necesito ayuda con un pedido de otro comercio.', pedido: 'RM-2026-00422' } });
   const tk1 = await rpc('rym_ticket_crear', { p_sesion: s.comprador, p_datos: { categoria: 'pedido', asunto: 'No sé cuándo llega', texto: 'Pagué hace dos días y quiero saber cuándo despachan.', pedido: P1 } });
   const tkS = await rpc('rym_ticket_crear', { p_sesion: s.seller, p_datos: { categoria: 'vender', asunto: 'Subir más fotos', texto: 'Quisiera saber cómo subir más fotos por producto.' } });
   const tkO = await rpc('rym_ticket_crear', { p_sesion: s.ops, p_datos: { categoria: 'otro', asunto: 'Prueba del equipo', texto: 'El equipo no abre casos para sí mismo.' } });

@@ -40,7 +40,7 @@ function psql(consulta) {
   const texto = async (sel) => (await p.locator(sel || '#raiz').first().innerText()).replace(/\s+/g, ' ');
   const esperar = (sel, ms) => p.locator(sel).first().waitFor({ timeout: ms || 15000 });
   /* hoy en Caracas, DD/MM/AAAA */
-  const hoy = () => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+  const hoy = () => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Havana', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
 
   /* Entra con la cuenta demo del rol solo si no es la sesión actual: así la
      suite no gasta el tope de accesos por cuenta y red (60 en 15 minutos)
@@ -121,8 +121,8 @@ function psql(consulta) {
 
   await prueba('las páginas de pagos cargan para cada rol sin errores ni 403', async () => {
     const paginas = {
-      comprador: ['tienda/carrito', 'tienda/checkout', 'tienda/pago', 'tienda/reembolsos', 'tienda/recibo?id=TM-2026-00431'],
-      seller: ['seller/finanzas', 'tienda/recibo?id=TM-2026-00431'],
+      comprador: ['tienda/carrito', 'tienda/checkout', 'tienda/pago', 'tienda/reembolsos', 'tienda/recibo?id=RM-2026-00431'],
+      seller: ['seller/finanzas', 'tienda/recibo?id=RM-2026-00431'],
       finanzas: ['admin/finanzas', 'admin/reembolsos', 'admin/conciliacion', 'admin/conciliacion?tab=banco', 'admin/conciliacion?tab=vencidos',
         'admin/conciliacion?tab=verificados', 'admin/conciliacion?tab=rechazados', 'admin/liquidaciones', 'admin/reembolsos?tab=todos'],
       superadmin: ['admin/finanzas', 'admin/reembolsos']
@@ -156,7 +156,7 @@ function psql(consulta) {
 
   await prueba('los Bs. de un pedido usan la tasa congelada al venderse, no la de hoy', async () => {
     await como('comprador');
-    await abrir('tienda/pedido?id=TM-2026-00431');
+    await abrir('tienda/pedido?id=RM-2026-00431');
     const antes = await texto('#raiz aside');
     await p.evaluate(() => { RYM.estado.config.tasa = 99; RYM._avisar('propio'); });
     await p.waitForTimeout(200);
@@ -179,7 +179,7 @@ function psql(consulta) {
 
   await pruebaSolo('local', 'sin servidor, lo nuevo avisa que necesita el servidor y lo de siempre sigue', async () => {
     await como('comprador');
-    for (const ruta of ['tienda/pago', 'tienda/reembolsos', 'tienda/recibo?id=TM-2026-00431']) {
+    for (const ruta of ['tienda/pago', 'tienda/reembolsos', 'tienda/recibo?id=RM-2026-00431']) {
       await abrir(ruta);
       if (!(await p.locator('[data-requiere-servidor]').count())) throw new Error(ruta + ' no avisa');
     }
@@ -495,12 +495,12 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'recibo no fiscal con IVA incluido y neto del seller en su pedido', async () => {
     await como('comprador');
-    await abrir('tienda/recibo?id=TM-2026-00431');
+    await abrir('tienda/recibo?id=RM-2026-00431');
     await esperar('[data-aviso-no-fiscal]');
     const r = await texto('[data-imprimible]');
     if (!/no fiscal/.test(r) || !/IVA 16 % \(incluido\)/.test(r) || !/\$19\.31/.test(r)) throw new Error('recibo inesperado: ' + r.slice(0, 300));
     await como('seller');
-    await abrir('seller/pedido?id=TM-2026-00431');
+    await abrir('seller/pedido?id=RM-2026-00431');
     await esperar('[data-neto-pedido]');
     if (!/Neto estimado/.test(await texto('[data-neto-pedido]'))) throw new Error('falta el neto del seller');
   });

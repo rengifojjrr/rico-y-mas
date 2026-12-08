@@ -64,9 +64,8 @@
     var e = RYM.estado;
     var vivos = e.pedidos.filter(function (p) { return ['cancelado', 'pago_por_verificar'].indexOf(p.estado) < 0; });
     var gmv = vivos.reduce(function (t, p) { return t + RYM.totalPedidoUsd(p); }, 0);
-    var gmvBs = vivos.reduce(function (t, p) { return t + RYM.totalPedidoUsd(p) * p.tasa; }, 0);
     return '<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">' +
-      UI.kpi('GMV acumulado (demo)', esc(RYM.fmtUsd(gmv)), esc(RYM.fmtBs(gmvBs, 1)), 'trending_up') +
+      UI.kpi('GMV acumulado (demo)', esc(RYM.fmtUsd(gmv)), vivos.length + ' pedidos con pago verificado', 'trending_up') +
       UI.kpi('Pedidos totales', e.pedidos.length, 'todas las superficies', 'package_2') +
       UI.kpi('Sellers activos', e.sellers.filter(function (x) { return x.estado === 'aprobado'; }).length + ' / ' + e.sellers.length, 'homologados / registrados', 'storefront') +
       UI.kpi('Publicaciones', e.productos.filter(function (p) { return p.estado === 'publicado'; }).length, 'visibles en la tienda', 'inventory_2') +
@@ -267,7 +266,7 @@
   var NOMBRES_AJUSTE = { comunicacion: 'Plazos de comunicación', demo_activa: 'Demo activa', envios: 'Envío de mensajes',
     funciones_url: 'Dirección de las funciones del servidor' };
   var NOMBRES_CAMPO = {
-    nota: 'Nota', metodos: 'Cuentas de cobro por método', configurado: 'Configurado', rif: 'RIF', banco: 'Banco', titular: 'Titular', telefono: 'Teléfono',
+    nota: 'Nota', metodos: 'Cuentas de cobro por método', configurado: 'Configurado', rif: 'Identificación fiscal', banco: 'Banco', titular: 'Titular', telefono: 'Teléfono',
     cuenta: 'Número de cuenta', correo: 'Correo', horario: 'Horario', whatsapp: 'WhatsApp',
     aceptar_horas: 'Horas para aceptar', cancelar_horas: 'Cancelar sin aceptar (horas desde el pago)', recordar_horas: 'Recordatorio (horas antes del vencimiento)',
     peso_defecto_kg: 'Peso por omisión de un producto (kg)', solicitud_horas: 'Horas para responder una solicitud de cancelación',
@@ -654,7 +653,7 @@
       ev.preventDefault();
       var g = function (n) { return fc.querySelector('[name=' + n + ']').value.trim(); };
       aplicar('rym_comision_proponer', { p_datos: { seller_id: g('seller_id') || null, categoria: g('categoria') || null,
-        pct: g('pct') === '' ? null : Number(g('pct')), desde: C().isoCaracas(g('desde')), hasta: C().isoCaracas(g('hasta')), motivo: g('motivo') } },
+        pct: g('pct') === '' ? null : Number(g('pct')), desde: C().isoCuba(g('desde')), hasta: C().isoCuba(g('hasta')), motivo: g('motivo') } },
         'Comisión propuesta', '', fc.querySelector('[type=submit]'));
     });
     raiz.querySelectorAll('[data-comision-terminar]').forEach(function (b) {

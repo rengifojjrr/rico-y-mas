@@ -28,9 +28,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 const PAGINAS = {
   comprador: ['tienda/inicio', 'tienda/resultados', 'tienda/producto?sku=SKU-MOT-0832', 'tienda/carrito',
-    'tienda/pedidos', 'tienda/pedido?id=TM-2026-00431', 'tienda/cuenta', 'tienda/direcciones'],
+    'tienda/pedidos', 'tienda/pedido?id=RM-2026-00431', 'tienda/cuenta', 'tienda/direcciones'],
   seller: ['seller/panel', 'seller/catalogo', 'seller/producto', 'seller/pedidos',
-    'seller/pedido?id=TM-2026-00434', 'seller/disputas', 'seller/finanzas'],
+    'seller/pedido?id=RM-2026-00434', 'seller/disputas', 'seller/finanzas'],
   precios: ['seller/catalogo'],
   operador: ['seller/catalogo', 'seller/pedidos'],
   superadmin: ['admin/panel', 'admin/sellers', 'admin/moderacion', 'admin/pedidos',
@@ -155,7 +155,7 @@ const PAGINAS = {
     await p.waitForURL('**/checkout.html', { timeout: 8000 });
     /* la referencia se valida con las mismas reglas y mensajes que el servidor */
     pedidoNuevo = await pagarCheckout('PM-999001', 'Nº 4455');
-    if (!/^TM-2026-\d{5}$/.test(pedidoNuevo)) throw new Error('id de pedido inválido: ' + pedidoNuevo);
+    if (!/^RM-2026-\d{5}$/.test(pedidoNuevo)) throw new Error('id de pedido inválido: ' + pedidoNuevo);
   });
 
   await prueba('finanzas concilia y el pedido pasa al seller', async () => {
@@ -250,7 +250,7 @@ const PAGINAS = {
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('resuelta');
     await login('Comprador');
-    await abrir('tienda/pedido?id=TM-2026-00428');
+    await abrir('tienda/pedido?id=RM-2026-00428');
     const t = await p.locator('#raiz').innerText();
     if (!/Reembolsado|reembolso total/.test(t)) throw new Error('el comprador no ve el reembolso');
   });
@@ -280,7 +280,7 @@ const PAGINAS = {
   await prueba('el stock editado en línea se refleja en la tienda', async () => {
     await login('Operador');
     await abrir('seller/catalogo');
-    /* 8 en almacén, 1 reservado por TM-2026-00434: con 3 quedan 2 disponibles */
+    /* 8 en almacén, 1 reservado por RM-2026-00434: con 3 quedan 2 disponibles */
     const campo = p.locator('[data-stock="SKU-MOT-0777"]');
     await campo.fill('3');
     await campo.blur();
@@ -303,11 +303,11 @@ const PAGINAS = {
 
   await prueba('reclamo desde el asistente: congela fondos y llega al seller', async () => {
     await login('Comprador');
-    await abrir('tienda/pedido?id=TM-2026-00431');
+    await abrir('tienda/pedido?id=RM-2026-00431');
     await p.locator('[data-recibir]').click();
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('¡Gracias!');
-    await abrir('tienda/reclamo?id=TM-2026-00431');
+    await abrir('tienda/reclamo?id=RM-2026-00431');
     await p.locator('[name=motivo][value="Producto incorrecto"]').check();
     await p.fill('[data-desc]', 'Llegó un monitor de 22 pulgadas en lugar del de 24 que compré.');
     if (conServidor()) {
@@ -318,13 +318,13 @@ const PAGINAS = {
       await p.locator('[data-adjuntar]').click();
     }
     await p.locator('[data-enviar]').click();
-    await p.waitForURL('**/pedido.html?id=TM-2026-00431', { timeout: 15000 });
+    await p.waitForURL('**/pedido.html?id=RM-2026-00431', { timeout: 15000 });
     await p.waitForSelector('#raiz > *');
     const t = await p.locator('#raiz').innerText();
     if (!/Reclamo DSP-\d{4}/.test(t)) throw new Error('el pedido no muestra el reclamo');
     await login('Seller principal');
     await abrir('seller/finanzas');
-    const fila = p.locator('#raiz tr', { hasText: 'TM-2026-00431' });
+    const fila = p.locator('#raiz tr', { hasText: 'RM-2026-00431' });
     if (!/Congelado/i.test(await fila.innerText())) throw new Error('los fondos no quedaron congelados');
     await abrir('seller/disputas');
     if (!(await p.locator('#raiz').innerText()).includes('monitor de 22 pulgadas')) throw new Error('el seller no ve el reclamo');
@@ -333,33 +333,33 @@ const PAGINAS = {
   await prueba('ops resuelve con devolución y la cierra al recibir el producto', async () => {
     await login('Operaciones');
     await abrir('admin/disputas');
-    const caso = p.locator('#raiz article', { hasText: 'TM-2026-00431' });
+    const caso = p.locator('#raiz article', { hasText: 'RM-2026-00431' });
     await caso.locator('[data-resolver="devolucion"]').click();
     await p.waitForSelector('.rym-modal [data-ok]');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('resuelta');
     if (conServidor()) {   /* con backend, el reembolso va después de la inspección (detalle 360) */
-      if (!(await caso.locator('[data-devolucion-360="TM-2026-00431"]').count())) throw new Error('la disputa no lleva a la inspección en el detalle del pedido');
-      await abrir('admin/pedido?id=TM-2026-00431');
+      if (!(await caso.locator('[data-devolucion-360="RM-2026-00431"]').count())) throw new Error('la disputa no lleva a la inspección en el detalle del pedido');
+      await abrir('admin/pedido?id=RM-2026-00431');
       await p.locator('[data-360="inspeccionar"]').click();
       await p.fill('.rym-modal [name=nota]', 'Llegó completo a la oficina del comercio');
       await p.locator('.rym-modal [data-ok]').click();
       await aviso('Inspección registrada');
       await abrir('admin/disputas');
     }
-    await caso.locator('[data-devolucion="TM-2026-00431"][data-recibida="1"]').click();
+    await caso.locator('[data-devolucion="RM-2026-00431"][data-recibida="1"]').click();
     await p.waitForSelector('.rym-modal [data-ok]');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Devolución cerrada');
     await login('Comprador');
-    await abrir('tienda/pedido?id=TM-2026-00431');
+    await abrir('tienda/pedido?id=RM-2026-00431');
     const t = await p.locator('#raiz').innerText();
     if (!/Devolución recibida/.test(t)) throw new Error('el comprador no ve el cierre de la devolución');
   });
 
   await prueba('el comprador cancela un pedido sin conciliar y libera stock', async () => {
     await login('Comprador');
-    await abrir('tienda/pedido?id=TM-2026-00433');
+    await abrir('tienda/pedido?id=RM-2026-00433');
     await p.locator('[data-cancelar]').click();
     await p.waitForSelector('.rym-modal [data-ok]');
     await p.fill('.rym-modal [data-motivo]', 'Me equivoqué de modelo');
@@ -394,7 +394,7 @@ const PAGINAS = {
 
   await prueba('operaciones confirma una entrega con la prueba del courier', async () => {
     await login('Operador');
-    await abrir('seller/pedido?id=TM-2026-00434');
+    await abrir('seller/pedido?id=RM-2026-00434');
     await p.locator('[data-aceptar]').click(); await aviso('Pedido aceptado');
     for (const c of await p.locator('[data-pick]').all()) await c.check();
     await p.locator('[data-guia]').click(); await aviso('generada');
@@ -402,7 +402,7 @@ const PAGINAS = {
     await p.locator('[data-despachar]').click(); await aviso('Entregado al courier');
     await login('Operaciones');
     await abrir('admin/pedidos?q=00434');
-    await p.locator('[data-entregado="TM-2026-00434"]').click();
+    await p.locator('[data-entregado="RM-2026-00434"]').click();
     await p.waitForSelector('.rym-modal [data-ok]');
     if (conServidor()) {   /* con backend, la entrega a mano lleva la foto de la prueba */
       await p.locator('.rym-modal input[data-rym-archivo-input]').first().setInputFiles({ name: 'prueba.png', mimeType: 'image/png', buffer: PNG });
@@ -411,10 +411,10 @@ const PAGINAS = {
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Entrega confirmada');
     await login('Comprador');
-    await abrir('tienda/pedido?id=TM-2026-00434');
+    await abrir('tienda/pedido?id=RM-2026-00434');
     const t = await p.locator('#raiz').innerText();
     if (!/prueba del courier/.test(t)) throw new Error('el comprador no ve la confirmación del courier');
-    if (!(await p.locator('a[href*="reclamo.html?id=TM-2026-00434"]').count())) throw new Error('el comprador no puede reclamar en la ventana');
+    if (!(await p.locator('a[href*="reclamo.html?id=RM-2026-00434"]').count())) throw new Error('el comprador no puede reclamar en la ventana');
   });
 
   await prueba('cambiar el contenido de un producto publicado lo devuelve a moderación', async () => {

@@ -142,62 +142,62 @@ window.RYM_SEED = {
               despachado → entregado → cerrado | cancelado | reembolsado | devolucion
      liquidacion: — | retenido | congelado | elegible | liquidado | reembolsado  */
   pedidos: [
-    { id: 'TM-2026-00415', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
+    { id: 'RM-2026-00415', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-TEC-0450', cant: 1, precioUsd: 25 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Zoom (demo)', costoUsd: 3 },
       tasa: 36.20, estado: 'cerrado', liquidacion: 'elegible', ref: 'PM-771204', metodo: 'Pago Móvil',
-      creado: '21/08/2026 10:12 am', entregadoEl: '24/08/2026 03:40 pm', guia: 'TM-GUIA-88410',
+      creado: '21/08/2026 10:12 am', entregadoEl: '24/08/2026 03:40 pm', guia: 'RM-GUIA-88410',
       timeline: [
         { fecha: '21/08/2026 10:12 am', actor: 'María González', texto: 'Pedido creado y pago registrado (Pago Móvil ref. PM-771204)', icono: 'shopping_cart' },
         { fecha: '21/08/2026 11:05 am', actor: 'Finanzas',       texto: 'Pago conciliado', icono: 'fact_check' },
         { fecha: '21/08/2026 02:30 pm', actor: 'SEL-014',        texto: 'Pedido aceptado, preparación iniciada', icono: 'inventory_2' },
-        { fecha: '22/08/2026 09:15 am', actor: 'SEL-014',        texto: 'Paquete listo · guía TM-GUIA-88410', icono: 'package_2' },
+        { fecha: '22/08/2026 09:15 am', actor: 'SEL-014',        texto: 'Paquete listo · guía RM-GUIA-88410', icono: 'package_2' },
         { fecha: '22/08/2026 01:10 pm', actor: 'Courier',        texto: 'Paquete retirado por Zoom (demo)', icono: 'local_shipping' },
         { fecha: '24/08/2026 03:40 pm', actor: 'María González', texto: 'Entrega confirmada', icono: 'check_circle' },
         { fecha: '27/08/2026 03:40 pm', actor: 'Sistema',        texto: 'Ventana de reclamo cerrada sin casos · fondos elegibles', icono: 'lock_open' }
       ] },
 
-    { id: 'TM-2026-00422', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
+    { id: 'RM-2026-00422', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
       items: [{ sku: 'SKU-HOG-0110', cant: 1, precioUsd: 55 }],
       envio: { tipo: 'agencia', dir: 'Agencia MRW La Candelaria, Caracas', courier: 'MRW (demo)', costoUsd: 2.5 },
       tasa: 36.20, estado: 'cerrado', liquidacion: 'liquidado', ref: 'TRF-90211', metodo: 'Transferencia', liquidacionId: 'LIQ-2026-008',
-      creado: '12/08/2026 04:20 pm', entregadoEl: '15/08/2026 11:00 am', guia: 'TM-GUIA-87719',
+      creado: '12/08/2026 04:20 pm', entregadoEl: '15/08/2026 11:00 am', guia: 'RM-GUIA-87719',
       timeline: [
         { fecha: '12/08/2026 04:20 pm', actor: 'María González', texto: 'Pedido creado y pago registrado (transferencia ref. TRF-90211)', icono: 'shopping_cart' },
         { fecha: '15/08/2026 11:00 am', actor: 'María González', texto: 'Entrega confirmada en agencia', icono: 'check_circle' },
         { fecha: '20/08/2026 09:00 am', actor: 'Finanzas',       texto: 'Incluido en la liquidación LIQ-2026-008', icono: 'receipt_long' }
       ] },
 
-    { id: 'TM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
+    { id: 'RM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-MOT-0832', cant: 2, precioUsd: 70 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Tealca (demo)', costoUsd: 5 },
       tasa: 36.20, estado: 'entregado', liquidacion: 'congelado', ref: 'PM-778812', metodo: 'Pago Móvil',
       disputaId: 'DSP-0098',
-      creado: '24/08/2026 09:45 am', entregadoEl: '27/08/2026 02:15 pm', guia: 'TM-GUIA-88602',
+      creado: '24/08/2026 09:45 am', entregadoEl: '27/08/2026 02:15 pm', guia: 'RM-GUIA-88602',
       timeline: [
         { fecha: '24/08/2026 09:45 am', actor: 'María González', texto: 'Pedido creado y pago registrado (Pago Móvil ref. PM-778812)', icono: 'shopping_cart' },
         { fecha: '24/08/2026 10:30 am', actor: 'Finanzas',       texto: 'Pago conciliado', icono: 'fact_check' },
         { fecha: '24/08/2026 02:00 pm', actor: 'SEL-014',        texto: 'Pedido aceptado, preparación iniciada', icono: 'inventory_2' },
-        { fecha: '25/08/2026 08:40 am', actor: 'SEL-014',        texto: 'Paquete listo · guía TM-GUIA-88602', icono: 'package_2' },
+        { fecha: '25/08/2026 08:40 am', actor: 'SEL-014',        texto: 'Paquete listo · guía RM-GUIA-88602', icono: 'package_2' },
         { fecha: '25/08/2026 12:05 pm', actor: 'Courier',        texto: 'Paquete retirado por Tealca (demo)', icono: 'local_shipping' },
         { fecha: '27/08/2026 02:15 pm', actor: 'María González', texto: 'Entrega confirmada', icono: 'check_circle' },
         { fecha: '27/08/2026 06:20 pm', actor: 'María González', texto: 'Reclamo DSP-0098 abierto · liquidación congelada', icono: 'gavel' }
       ] },
 
-    { id: 'TM-2026-00431', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
+    { id: 'RM-2026-00431', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-TEC-0301', cant: 1, precioUsd: 140 }],
       envio: { tipo: 'domicilio', dir: 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela, Libertador', courier: 'Zoom (demo)', costoUsd: 4 },
-      tasa: 36.20, estado: 'despachado', liquidacion: null, ref: 'PM-779955', metodo: 'Pago Móvil', guia: 'TM-GUIA-88710',
+      tasa: 36.20, estado: 'despachado', liquidacion: null, ref: 'PM-779955', metodo: 'Pago Móvil', guia: 'RM-GUIA-88710',
       creado: '27/08/2026 11:20 am',
       timeline: [
         { fecha: '27/08/2026 11:20 am', actor: 'María González', texto: 'Pedido creado y pago registrado (Pago Móvil ref. PM-779955)', icono: 'shopping_cart' },
         { fecha: '27/08/2026 12:00 pm', actor: 'Finanzas',       texto: 'Pago conciliado', icono: 'fact_check' },
         { fecha: '27/08/2026 03:10 pm', actor: 'SEL-014',        texto: 'Pedido aceptado, preparación iniciada', icono: 'inventory_2' },
-        { fecha: '28/08/2026 09:30 am', actor: 'SEL-014',        texto: 'Paquete listo · guía TM-GUIA-88710', icono: 'package_2' },
+        { fecha: '28/08/2026 09:30 am', actor: 'SEL-014',        texto: 'Paquete listo · guía RM-GUIA-88710', icono: 'package_2' },
         { fecha: '28/08/2026 11:45 am', actor: 'Courier',        texto: 'Paquete retirado por Zoom (demo) · en tránsito', icono: 'local_shipping' }
       ] },
 
-    { id: 'TM-2026-00433', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
+    { id: 'RM-2026-00433', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
       items: [{ sku: 'SKU-HOG-0234', cant: 1, precioUsd: 80 }],
       envio: { tipo: 'agencia', dir: 'Agencia Tealca Sabana Grande, Caracas', courier: 'Tealca (demo)', costoUsd: 2.5 },
       tasa: 36.20, estado: 'pago_por_verificar', liquidacion: null, ref: 'TRF-91108', metodo: 'Transferencia',
@@ -206,7 +206,7 @@ window.RYM_SEED = {
         { fecha: '28/08/2026 05:35 pm', actor: 'María González', texto: 'Pedido creado y pago registrado (transferencia ref. TRF-91108)', icono: 'shopping_cart' }
       ] },
 
-    { id: 'TM-2026-00434', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
+    { id: 'RM-2026-00434', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-MOT-0777', cant: 1, precioUsd: 95 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Zoom (demo)', costoUsd: 4 },
       tasa: 36.20, estado: 'por_aceptar', liquidacion: null, ref: 'PM-780331', metodo: 'Pago Móvil',
@@ -218,7 +218,7 @@ window.RYM_SEED = {
   ],
 
   disputas: [
-    { id: 'DSP-0098', pedidoId: 'TM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
+    { id: 'DSP-0098', pedidoId: 'RM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       motivo: 'Producto dañado', estado: 'abierta', creado: '27/08/2026 06:20 pm',
       descripcion: 'Uno de los dos cauchos llegó con una deformación visible en el talón. Adjunto fotos y el video de la apertura del paquete.',
       evidencia: ['foto-talon-1.jpg', 'foto-talon-2.jpg', 'video-apertura.mp4'],
@@ -228,23 +228,23 @@ window.RYM_SEED = {
 
   liquidaciones: [
     { id: 'LIQ-2026-008', sellerId: 'SEL-009', periodo: '01/08/2026 – 15/08/2026',
-      pedidos: ['TM-2026-00422'], brutoUsd: 55, comisionUsd: 5.5, tarifaUsd: 0.6,
+      pedidos: ['RM-2026-00422'], brutoUsd: 55, comisionUsd: 5.5, tarifaUsd: 0.6,
       netoUsd: 48.9, estado: 'pagada', fecha: '20/08/2026', comprobante: 'CPR-2026-008' }
   ],
 
   notificaciones: [
-    { para: 'seller:SEL-014', roles: ['seller', 'operador'], texto: 'Nuevo pedido TM-2026-00434 pendiente de aceptar', icono: 'shopping_cart', fecha: '28/08/2026 08:15 pm', leida: false, enlace: 'seller/pedidos.html' },
-    { para: 'seller:SEL-014', roles: ['seller'], texto: 'Reclamo DSP-0098 abierto sobre TM-2026-00428: responde con tu evidencia', icono: 'gavel', fecha: '27/08/2026 06:20 pm', leida: false, enlace: 'seller/disputas.html' },
+    { para: 'seller:SEL-014', roles: ['seller', 'operador'], texto: 'Nuevo pedido RM-2026-00434 pendiente de aceptar', icono: 'shopping_cart', fecha: '28/08/2026 08:15 pm', leida: false, enlace: 'seller/pedidos.html' },
+    { para: 'seller:SEL-014', roles: ['seller'], texto: 'Reclamo DSP-0098 abierto sobre RM-2026-00428: responde con tu evidencia', icono: 'gavel', fecha: '27/08/2026 06:20 pm', leida: false, enlace: 'seller/disputas.html' },
     { para: 'rol:ops',        texto: 'Disputa DSP-0098 en cola: producto dañado, Bs. 2.534,00', icono: 'gavel', fecha: '27/08/2026 06:20 pm', leida: false, enlace: 'admin/disputas.html' },
-    { para: 'rol:finanzas',   texto: 'Pago TRF-91108 pendiente de conciliar (TM-2026-00433)', icono: 'fact_check', fecha: '28/08/2026 05:35 pm', leida: false, enlace: 'admin/conciliacion.html' },
+    { para: 'rol:finanzas',   texto: 'Pago TRF-91108 pendiente de conciliar (RM-2026-00433)', icono: 'fact_check', fecha: '28/08/2026 05:35 pm', leida: false, enlace: 'admin/conciliacion.html' },
     { para: 'rol:superadmin', texto: 'Seller SEL-021 (Farma Andina) espera revisión KYC', icono: 'verified_user', fecha: '27/08/2026 09:00 am', leida: false, enlace: 'admin/sellers.html' },
-    { para: 'comprador@demo.ricoymas', texto: 'Tu pedido TM-2026-00431 va en camino', icono: 'local_shipping', fecha: '28/08/2026 11:45 am', leida: false, enlace: 'tienda/pedido.html?id=TM-2026-00431' }
+    { para: 'comprador@demo.ricoymas', texto: 'Tu pedido RM-2026-00431 va en camino', icono: 'local_shipping', fecha: '28/08/2026 11:45 am', leida: false, enlace: 'tienda/pedido.html?id=RM-2026-00431' }
   ],
 
   eventos: [
-    { fecha: '28/08/2026 08:15 pm', actor: 'Rosa Blanco', accion: 'Conciliación de pago', detalle: 'PM-780331 → TM-2026-00434' },
-    { fecha: '27/08/2026 06:20 pm', actor: 'María González', accion: 'Apertura de disputa', detalle: 'DSP-0098 sobre TM-2026-00428' },
-    { fecha: '27/08/2026 06:20 pm', actor: 'Sistema', accion: 'Congelación de liquidación', detalle: 'TM-2026-00428 por DSP-0098' },
+    { fecha: '28/08/2026 08:15 pm', actor: 'Rosa Blanco', accion: 'Conciliación de pago', detalle: 'PM-780331 → RM-2026-00434' },
+    { fecha: '27/08/2026 06:20 pm', actor: 'María González', accion: 'Apertura de disputa', detalle: 'DSP-0098 sobre RM-2026-00428' },
+    { fecha: '27/08/2026 06:20 pm', actor: 'Sistema', accion: 'Congelación de liquidación', detalle: 'RM-2026-00428 por DSP-0098' },
     { fecha: '20/08/2026 09:00 am', actor: 'Rosa Blanco', accion: 'Liquidación ejecutada', detalle: 'LIQ-2026-008 → SEL-009 · $48.90' }
   ]
 };

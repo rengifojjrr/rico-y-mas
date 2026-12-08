@@ -29,9 +29,6 @@
     var bajoStock = productos.filter(function (p) { return p.estado === 'publicado' && p.stockFis - p.stockRes <= 3; });
     var ventasUsd = pedidos.filter(function (p) { return ['cancelado', 'pago_por_verificar', 'reembolsado'].indexOf(p.estado) < 0; })
       .reduce(function (t, p) { return t + RYM.totalPedidoUsd(p) - p.envio.costoUsd; }, 0);
-    /* en Bs., cada pedido con su tasa congelada al venderse */
-    var ventasBs = pedidos.filter(function (p) { return ['cancelado', 'pago_por_verificar', 'reembolsado'].indexOf(p.estado) < 0; })
-      .reduce(function (t, p) { return t + (RYM.totalPedidoUsd(p) - p.envio.costoUsd) * p.tasa; }, 0);
     var retenidoUsd = pedidos.filter(function (p) { return ['retenido', 'congelado'].indexOf(p.liquidacion) >= 0; })
       .reduce(function (t, p) { return t + RYM.totalPedidoUsd(p) - p.envio.costoUsd; }, 0);
 
@@ -74,7 +71,7 @@
       }).join('') + '</div></section>' +
 
       '<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">' +
-      UI.kpi('Ventas acumuladas', esc(RYM.fmtBs(ventasBs, 1)), esc(RYM.fmtUsd(ventasUsd)) + ' ref.', 'payments') +
+      UI.kpi('Ventas acumuladas', esc(RYM.fmtUsd(ventasUsd)), 'sin el envío, en dólares', 'payments') +
       UI.kpi('Pedidos en curso', porAceptar.length + preparando.length, 'por aceptar + en preparación', 'package_2') +
       UI.kpi('Fondos retenidos', esc(RYM.fmtUsd(retenidoUsd)), 'en custodia hasta cerrar ventana', 'lock', 'text-warning') +
       UI.kpi('Publicaciones', productos.filter(function (p) { return p.estado === 'publicado'; }).length + ' / ' + productos.length, 'publicadas / totales', 'inventory_2') +

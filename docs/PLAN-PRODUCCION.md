@@ -569,7 +569,7 @@ corrigió:
   tomó otra compra mientras estaba vencido («genera el reembolso»).
   Cancelar un pedido de un pago pendiente devuelve al presupuesto su parte
   del cupón de Rico y Más; si quien cancela es el comprador y el resto ya no
-  llega a la compra mínima, se rechaza con el código `TMPAG` y la tienda
+  llega a la compra mínima, se rechaza con el código `RMPAG` y la tienda
   ofrece cancelar el pago completo (`rym_cancelar_pedido` con el código
   `PAG-…`).
 - **Reclamos**: la apelación que pasa a reembolso total ya no se detiene si
@@ -610,7 +610,7 @@ corrigió:
   y Contenido sin su permiso; un usuario de panel en la tienda o la ayuda
   ve su nombre y la vuelta a su Seller Center o Backoffice; sin señal, la
   frase de la copia guardada solo cuando hay copia; Logística formatea las
-  fechas en hora de Caracas.
+  fechas en hora de Cuba.
 
 Decisiones de la revisión:
 

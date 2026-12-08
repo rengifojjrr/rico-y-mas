@@ -18,12 +18,11 @@
   var esc = UI.esc, ic = UI.ic, href = UI.href;
   function C() { return RYM.crec; }
 
-  /* Precio con la oferta (Bs. a la tasa del día y USD de referencia). */
+  /* Precio con la oferta, en dólares: «$20,00 antes $25,00» (el de antes, tachado). */
   function precioOferta(base, oferta, grande) {
     return '<span class="block">' +
-      '<span class="' + (grande ? 'font-headline-md text-headline-md' : 'font-body-md text-body-md font-bold') + ' text-on-surface">' + esc(RYM.fmtBs(oferta)) + '</span>' +
-      ' <span class="rym-crec-tachado font-body-sm text-body-sm text-on-surface-variant">' + esc(RYM.fmtBs(base)) + '</span>' +
-      '<span class="block font-data-mono text-data-mono text-on-surface-variant">' + esc(RYM.fmtUsd(oferta)) + ' ref. · antes ' + esc(RYM.fmtUsd(base)) + '</span></span>';
+      '<span class="' + (grande ? 'font-headline-md text-headline-md' : 'font-body-md text-body-md font-bold') + ' text-on-surface">' + esc(RYM.fmtUsd(oferta)) + '</span>' +
+      ' <span class="font-body-sm text-body-sm text-on-surface-variant">antes <span class="rym-crec-tachado">' + esc(RYM.fmtUsd(base)) + '</span></span></span>';
   }
   /* La misma tarjeta del catálogo (imagen, colores y corazón de favoritos),
      con la oferta y el origen de la visita. */
@@ -56,7 +55,7 @@
      ===================================================================== */
   var TONOS = {
     marca: 'bg-primary-container text-on-primary', calido: 'bg-warning-container text-on-warning-container',
-    fresco: 'bg-secondary-container text-on-secondary-container', oscuro: 'bg-[#12325c] text-white'
+    fresco: 'bg-secondary-container text-on-secondary-container', oscuro: 'bg-carbon text-white'
   };
   function banner(b) {
     var enlace = conOrigen(b.enlace, 'banner');
@@ -173,7 +172,7 @@
       : o.tipo === 'relampago' ? 'Oferta relámpago' + (o.unidades < l.cant ? ' en ' + o.unidades + ' de ' + l.cant + ' unidades' : '')
       : o.tipo ? 'Oferta' : 'Cupón';
     return '<p data-promo-linea class="mt-1 flex items-center gap-1 font-body-sm text-body-sm text-error">' + ic('local_offer', 'text-[16px]') +
-      esc(texto) + ': −' + esc(RYM.fmtBs(l.descuento_usd)) + ' <span class="text-on-surface-variant">(' + esc(RYM.fmtUsd(l.descuento_usd)) + ')</span></p>';
+      esc(texto) + ': −' + esc(RYM.fmtUsd(l.descuento_usd)) + '</p>';
   }
   APP.trasPintar(function (raiz, vista) {
     if (!C().remoto() || (vista !== 'tienda/carrito' && vista !== 'tienda/checkout')) return;
@@ -199,7 +198,7 @@
       var fila = envio && envio.parentElement;
       if (fila && C().n(d.descuento_usd) > 0 && !raiz.querySelector('[data-promo-ahorro]')) {
         fila.insertAdjacentHTML('beforebegin', '<div data-promo-ahorro class="flex justify-between text-error"><dt>Ofertas</dt><dd>−' +
-          esc(RYM.fmtBs(d.descuento_usd)) + '</dd></div>');
+          esc(RYM.fmtPrecio(d.descuento_usd)) + '</dd></div>');
         fila.parentElement.insertAdjacentHTML('afterend', '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Las ofertas se descuentan al confirmar el pedido.</p>');
       }
       return;

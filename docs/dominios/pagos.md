@@ -426,7 +426,7 @@ En la sección 7 de `20261024190000_rym_integracion_ola2.sql` (ver
   cupón del pedido cancelado vuelve a su presupuesto
   (`pago_cupon_cancelado`, desde `pedido_sincroniza_pago`). Si el comprador
   deja el resto bajo la compra mínima del cupón, se rechaza con el código
-  `TMPAG` y la tienda ofrece «Cancelar el pago completo»
+  `RMPAG` y la tienda ofrece «Cancelar el pago completo»
   (`rym_cancelar_pedido` con el código del pago).
 - El recibo de Finanzas vuelve a la conciliación (no a `admin/pedidos`, que
   no abre).

@@ -122,9 +122,10 @@ language sql security definer set search_path = '' as $$
   insert into rym.pedido_eventos (pedido_id, actor, texto, icono) values (p_pedido, p_actor, p_texto, coalesce(p_icono, 'info'));
 $$;
 
+-- «$1.234,56»: dólares con coma decimal, como en la tienda
 create function rym_privado.fmt_usd(p numeric) returns text
 language sql immutable set search_path = '' as $$
-  select '$' || to_char(coalesce(p, 0), 'FM999,999,990.00')
+  select '$' || translate(to_char(coalesce(p, 0), 'FM999,999,999,990.00'), ',.', '.,')
 $$;
 
 -- Serializa las operaciones sobre el carrito o las direcciones de un mismo

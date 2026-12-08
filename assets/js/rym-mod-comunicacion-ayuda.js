@@ -25,7 +25,7 @@
   var TEMAS = [
     ['inicio', 'Centro de ayuda', 'help', 'Todo lo que necesitas para comprar y vender con tranquilidad.'],
     ['comprar', 'Cómo comprar', 'shopping_bag', 'De la búsqueda a la entrega, paso a paso.'],
-    ['pagar', 'Cómo pagar', 'payments', 'Pago Móvil, transferencia, Zelle y USDT: cómo reportar tu pago.'],
+    ['pagar', 'Cómo pagar', 'payments', 'Zelle, transferencia en dólares, Tropipay o efectivo en Miami: cómo reportar tu pago.'],
     ['envios', 'Envíos y entregas', 'local_shipping', 'Couriers, retiro en agencia, guías y plazos.'],
     ['devoluciones', 'Devoluciones y reembolsos', 'assignment_return', 'Qué hacer si algo salió mal y cómo te devolvemos el dinero.'],
     ['compra-protegida', 'Compra Protegida', 'verified_user', 'Cómo te protegemos en cada compra.'],
@@ -200,12 +200,12 @@
   function vComprar(q, s) {
     var P = plazos(s);
     return marco('comprar', secciones([
-      ['1. Busca y compara', p('Usa el buscador o las categorías. Cada producto muestra su precio en bolívares, con la referencia en dólares a la tasa del día, sus fotos, el comercio que lo vende y su nivel de reputación.') +
+      ['1. Busca y compara', p('Usa el buscador o las categorías. Cada producto muestra su precio en dólares, sus fotos, el comercio que lo vende y su nivel de reputación.') +
         p('En la ficha ves las <strong>preguntas</strong> que otros compradores le hicieron al comercio y las <strong>reseñas verificadas</strong>: solo las escribe quien compró ese producto en Rico y Más.')],
-      ['2. Arma tu carrito', p('Puedes juntar productos de varios comercios. Al confirmar se crea <strong>un pedido por comercio</strong> y un solo pago para todos; el precio en bolívares queda fijado con la tasa de ese momento.')],
+      ['2. Arma tu carrito', p('Puedes juntar productos de varios comercios. Al confirmar se crea <strong>un pedido por comercio</strong> y un solo pago para todos, en dólares.')],
       ['3. Confirma la compra', lista(['Elige dónde recibir: una de tus direcciones o el retiro en una agencia del courier.',
         'Elige cómo pagar (' + a('app/ayuda/pagar.html', 'cómo pagar') + ').',
-        'Revisa el desglose (subtotal, envío, IVA incluido y, si pagas en divisas, el IGTF) y confirma.'], true)],
+        'Revisa el desglose (productos, envío y descuentos) y confirma.'], true)],
       ['4. Paga y reporta tu pago', p('Te mostramos el monto exacto y los datos para pagar. Después reportas la referencia y Finanzas la verifica con el estado de cuenta del banco. Mientras tanto, el pedido figura «pago por verificar».')],
       ['5. Sigue tu pedido', p('En ' + a('app/tienda/pedidos.html', 'Mis pedidos') + ' ves la línea de tiempo, la guía del courier y el chat con el comercio. Si necesitas algo, escríbele ahí: por tu seguridad ocultamos teléfonos, correos, enlaces y números de cuenta.')],
       ['6. Recibe y, si hace falta, reclama', p('Desde la entrega tienes ' + esc(n(P.reclamo, 'día')) + ' para reclamar si algo no está bien. Pasado ese plazo, el pago se libera al comercio y te invitamos a calificar tu compra.')],
@@ -217,11 +217,15 @@
 
   function vPagar(q, s) {
     return marco('pagar', secciones([
-      ['Métodos de pago', lista(['<strong>Pago Móvil</strong> y <strong>transferencia</strong> en bolívares, a la tasa del día de la compra.',
-        '<strong>Zelle</strong> en dólares y <strong>USDT</strong> (Binance Pay): al pagar en divisas se suma el IGTF (3 %), que ves en el desglose antes de confirmar.']) +
+      ['Métodos de pago', p('Todo se paga en dólares (USD), sin recargos por cambio de moneda.') +
+        lista(['<strong>Zelle</strong>.',
+        '<strong>Transferencia bancaria</strong> en dólares.',
+        '<strong>Tropipay</strong>.',
+        '<strong>Efectivo</strong> en nuestra oficina de Miami.',
+        '<strong>Tarjeta</strong>: próximamente.']) +
         p('Los métodos disponibles y los datos de cobro los ves al confirmar la compra. Rico y Más nunca te pide pagar a la cuenta personal de un comercio.')],
-      ['Cómo reportar el pago', lista(['Paga el monto exacto que te indicamos (en bolívares, con la tasa fijada en tu pedido).',
-        'Reporta la referencia del pago (o el código de Zelle, o el ID de la orden de Binance) en la página del pago.',
+      ['Cómo reportar el pago', lista(['Paga el monto exacto que te indicamos, en dólares.',
+        'Reporta la referencia del pago (o el código de confirmación de Zelle o de Tropipay) en la página del pago.',
         'Finanzas lo verifica con el estado de cuenta. Si algo no coincide, te pide la corrección en esa misma página.'], true)],
       ['Si el pago vence', p('Cada pago tiene un plazo para reportarse. Si vence sin pago, el pedido se cancela solo y el inventario vuelve a estar disponible.')],
       ['Facturación', p('Al confirmar puedes indicar tus datos fiscales. El recibo de cada pago queda en el detalle del pedido.')]
@@ -250,7 +254,7 @@
         '<strong>Reembolso parcial</strong>, por ejemplo si falta una pieza.',
         '<strong>Devolución del producto</strong>: lo envías de vuelta (te decimos quién paga el envío de regreso) y, al recibirlo e inspeccionarlo, se hace el reembolso. Si el envío lo paga el comercio o Rico y Más y lo pagaste tú, repórtalo con el recibo en el expediente del reclamo y te lo reintegramos.',
         '<strong>Cerrar a favor del comercio</strong>, si la evidencia muestra que todo estaba bien.'])],
-      ['Reembolsos', p('El reembolso lo envía Finanzas al destino que elijas (Pago Móvil o Zelle) y lo sigues en ' + a('app/tienda/reembolsos.html', 'Mis reembolsos') + '.')],
+      ['Reembolsos', p('El reembolso lo envía Finanzas en dólares al destino que elijas (por ejemplo, Zelle o tu crédito en Rico y Más) y lo sigues en ' + a('app/tienda/reembolsos.html', 'Mis reembolsos') + '.')],
       ['Si no estás de acuerdo', p('Cada parte puede apelar <strong>una vez</strong>, dentro de ' + esc(n(P.apelacion, 'día')) + ' desde la decisión y con evidencia nueva. La revisa otra persona del equipo, distinta de quien decidió; si apelan las dos (por ejemplo, en un reembolso parcial), se revisan juntas.') +
         p('Mientras puedes apelar una decisión a favor del comercio o un reembolso parcial, el dinero del pedido sigue retenido: no se le liquida al comercio hasta que vence ese plazo o se revisa tu apelación.')]
     ]), s);
@@ -275,7 +279,7 @@
     var cfg = (RYM.estado && RYM.estado.config) || {};
     var P = plazos(s);
     return marco('vendedores', secciones([
-      ['Quién puede vender', p('Comercios venezolanos formales, invitados por Rico y Más, que pasen la homologación: datos del comercio, RIF y documentos del expediente. Con los cuatro documentos aprobados, tu tienda muestra «Verificado por Rico y Más».')],
+      ['Quién puede vender', p('Comercios formales, invitados por Rico y Más, que pasen la homologación: datos del comercio, identificación fiscal y documentos del expediente. Con los cuatro documentos aprobados, tu tienda muestra «Verificado por Rico y Más».')],
       ['Cuánto cuesta', p('Rico y Más cobra una comisión por venta' + (cfg.comisionPct != null ? ' (hoy, ' + esc(String(cfg.comisionPct)) + ' %' +
         (cfg.tarifaFijaUsd ? ' más ' + esc(RYM.fmtUsd(cfg.tarifaFijaUsd)) + ' por pedido' : '') + ')' : '') +
         ' que se descuenta al liquidar. Las condiciones exactas están en el ' + a('app/ayuda/contrato-seller.html', 'contrato de seller') + '.')],
@@ -294,9 +298,9 @@
   function vTerminos(q, s) {
     var P = plazos(s);
     return marco('terminos', estadoLegal('terminos', s) + secciones([
-      ['1. Quiénes somos', p('Rico y Más es un mercado en línea que conecta a compradores con comercios homologados en Venezuela. Rico y Más no es el vendedor de los productos: cada comercio responde por lo que publica y vende.')],
+      ['1. Quiénes somos', p('Rico y Más es un mercado en línea: compras desde el exterior a comercios homologados y entregamos a tu familia en Cuba. Rico y Más no es el vendedor de los productos: cada comercio responde por lo que publica y vende.')],
       ['2. Tu cuenta', p('Para comprar o vender necesitas una cuenta con datos verdaderos. Eres responsable de lo que se haga con ella: protege tu contraseña y activa la verificación en dos pasos.')],
-      ['3. Compras y pagos', p('El precio en bolívares queda fijado con la tasa al confirmar la compra. El pago se hace dentro de Rico y Más con los métodos disponibles y lo verifica Finanzas. Rico y Más custodia el dinero hasta que se cierra la ventana de reclamo.')],
+      ['3. Compras y pagos', p('Los precios están en dólares (USD) y quedan fijados al confirmar la compra. El pago se hace dentro de Rico y Más con los métodos disponibles y lo verifica Finanzas. Rico y Más custodia el dinero hasta que se cierra la ventana de reclamo.')],
       /* (los dos enlaces en su propia fila: dentro de la frase caían uno encima del otro en el teléfono) */
       ['4. Reclamos y reembolsos', p('Puedes reclamar dentro de ' + esc(n(P.reclamo, 'día')) + ' desde la entrega. Rico y Más decide cada caso con la evidencia de las dos partes, según la política de devoluciones y la Compra Protegida.') +
         '<p class="flex flex-wrap gap-x-6">' + UI.enlace('Política de devoluciones', href('app/ayuda/devoluciones.html'), 'assignment_return') +
@@ -307,7 +311,7 @@
         'Rico y Más puede ocultar contenido y suspender cuentas que incumplan estas reglas.'])],
       ['6. Responsabilidad', p('Rico y Más responde por la operación de la plataforma y la custodia del pago. Cada comercio responde por sus productos, su descripción y su despacho.')],
       ['7. Cambios', p('Si cambian estos términos, publicamos una versión nueva con su fecha, te avisamos y te pedimos aceptarla para seguir usando Rico y Más.')],
-      ['8. Ley aplicable', p('Estos términos se rigen por las leyes de la República Bolivariana de Venezuela.')]
+      ['8. Ley aplicable', p('Estos términos se rigen por las leyes del lugar donde Rico y Más tiene su domicilio legal.')]
     ]), s);
   }
 
@@ -336,7 +340,7 @@
         'Mantener el inventario y los precios al día.',
         'Aceptar y despachar los pedidos dentro de los plazos y registrar la guía.',
         'Responder preguntas, mensajes y reclamos por los canales de Rico y Más, sin desviar compras por fuera.',
-        'Mantener vigente su expediente (RIF y documentos).'])],
+        'Mantener vigente su expediente (identificación fiscal y documentos).'])],
       ['3. Comisión y liquidación', p('Rico y Más descuenta su comisión y la tarifa por pedido vigentes al liquidar. El monto de un pedido es elegible cuando se cierra la ventana de reclamo (' +
         esc(n(P.reclamo, 'día')) + ' desde la entrega) y Finanzas lo liquida a la cuenta registrada.')],
       ['4. Reclamos', p('Ante un reclamo, los fondos del pedido quedan congelados. El comercio responde dentro de ' + esc(n(P.respuesta, 'hora')) +

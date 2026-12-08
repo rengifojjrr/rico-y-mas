@@ -168,7 +168,7 @@ begin
     select distinct p.seller_id from rym.carrito_items c join rym.productos p on p.sku = c.sku
     where c.usuario_id = yo.id order by 1
   loop
-    v_id := 'TM-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || lpad(nextval('rym_privado.seq_pedido')::text, 5, '0');
+    v_id := 'RM-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || lpad(nextval('rym_privado.seq_pedido')::text, 5, '0');
     insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier,
                                costo_envio_usd, tasa, metodo, ref)
     values (v_id, yo.id, v_seller, 'pago_por_verificar', p_envio_tipo, v_dir, v_courier,
@@ -258,7 +258,7 @@ begin
   if p_peso is not null and (p_peso <= 0 or p_peso > 1000) then
     raise exception 'Indica un peso entre 0,1 y 1.000 kg.';
   end if;
-  v_guia := 'TM-GUIA-' || nextval('rym_privado.seq_guia');
+  v_guia := 'RM-GUIA-' || nextval('rym_privado.seq_guia');
   update rym.pedidos set estado = 'listo', guia = v_guia, peso = p_peso where id = p_id;
   perform rym_privado.evento(p_id, v.seller_id, 'Paquete listo · guía ' || v_guia || ' (demo)', 'package_2');
   perform rym_privado.auditar(yo, 'Guía generada (demo)', p_id || ' · ' || v_guia);
@@ -482,7 +482,7 @@ declare
   v_num bigint;
   v_id text;
   v_cpr text;
-  v_hoy text := to_char(now() at time zone 'America/Caracas', 'DD/MM/YYYY');
+  v_hoy text := to_char(now() at time zone 'America/Havana', 'DD/MM/YYYY');
 begin
   select * into cfg from rym.config;
   select array_agg(id order by id) into v_ids
@@ -499,12 +499,12 @@ begin
     raise exception 'El neto sería % : acumula más pedidos antes de liquidar.', rym_privado.fmt_usd(v_neto);
   end if;
   v_num := nextval('rym_privado.seq_liquidacion');
-  v_id := 'LIQ-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || lpad(v_num::text, 3, '0');
-  v_cpr := 'CPR-' || to_char(now() at time zone 'America/Caracas', 'YYYY') || '-' || lpad(v_num::text, 3, '0');
+  v_id := 'LIQ-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || lpad(v_num::text, 3, '0');
+  v_cpr := 'CPR-' || to_char(now() at time zone 'America/Havana', 'YYYY') || '-' || lpad(v_num::text, 3, '0');
 
   insert into rym.liquidaciones (id, seller_id, periodo, pedidos, bruto_usd, comision_usd, tarifa_usd, neto_usd, estado, fecha, comprobante)
   values (v_id, p_seller, 'hasta ' || v_hoy, v_ids, v_bruto, v_comision, v_tarifa, v_neto, 'pagada',
-          (now() at time zone 'America/Caracas')::date, v_cpr);
+          (now() at time zone 'America/Havana')::date, v_cpr);
   update rym.pedidos set liquidacion = 'liquidado', liquidacion_id = v_id where id = any (v_ids);
   insert into rym.pedido_eventos (pedido_id, actor, texto, icono)
   select unnest(v_ids), 'Finanzas', 'Incluido en la liquidación ' || v_id || ' (demo)', 'receipt_long';

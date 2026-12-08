@@ -136,10 +136,10 @@
     caja.setAttribute('data-rym-version-nueva', '');
     caja.setAttribute('role', 'status');
     caja.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9400;display:flex;gap:12px;' +
-      'align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:#0b2545;color:#fff;' +
-      'font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 4px 20px rgba(11,37,69,.3)';
+      'align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:#272321;color:#fff;' +
+      'font:500 13px/1.4 "Open Sans",system-ui,sans-serif;box-shadow:0 4px 20px rgba(39,35,33,.3)';
     caja.innerHTML = '<span>Hay una versión nueva de Rico y Más.</span>' +
-      '<button type="button" style="min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#0b2545;font-weight:600;cursor:pointer">Actualizar</button>';
+      '<button type="button" style="min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#272321;font-weight:600;cursor:pointer">Actualizar</button>';
     caja.querySelector('button').addEventListener('click', function () { location.reload(); });
     document.body.appendChild(caja);
   }

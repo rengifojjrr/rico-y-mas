@@ -374,7 +374,8 @@ $$;
 --   kyc         · seller principal de ese comercio (ver: también superadmin)
 --   evidencia   · partes del reclamo o del pedido (comprador, seller) y superadmin/ops
 --   comprobante · comprador del pedido (ver: también finanzas y superadmin)
---   guia/entrega· seller u operador del pedido y ops/superadmin (ver: también el comprador)
+--   guia/entrega· seller u operador del pedido y ops/superadmin (ver: también el comprador);
+--                 la foto de la entrega, también el repartidor de Rico y Más
 --   chat        · partes del pedido (comprador, seller, operador)
 --   liquidacion · finanzas y superadmin (ver: también el seller de la liquidación)
 -- El comercio solo alcanza los pedidos que ya ve (pago conciliado), como en
@@ -423,7 +424,8 @@ begin
         when 'comprobante' then p_yo.id = v_comprador or (v_ver and p_yo.rol in ('finanzas', 'superadmin'))
         when 'chat' then p_yo.id = v_comprador or (v_comercio and p_yo.seller_id = v_seller and v_seller_ve)
         -- guía y entrega
-        else (v_comercio and p_yo.seller_id = v_seller and v_seller_ve) or v_equipo or (v_ver and p_yo.id = v_comprador) end;
+        else (v_comercio and p_yo.seller_id = v_seller and v_seller_ve) or v_equipo or (v_ver and p_yo.id = v_comprador)
+             or (p_proposito = 'entrega' and p_yo.rol = 'repartidor') end;
     end if;
   end if;
   -- nunca NULL: quien llama hace «not archivo_permitido(…)»

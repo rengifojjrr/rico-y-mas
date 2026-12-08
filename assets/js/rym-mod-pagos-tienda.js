@@ -1,13 +1,13 @@
 /* =========================================================================
    Rico y Más — Pagos y finanzas (ola 1): tienda
    -------------------------------------------------------------------------
-   · tienda/carrito: el de siempre, con la tasa y su fuente.
+   · tienda/carrito: el de siempre, con los montos en dólares.
    · tienda/checkout: con el servidor, un solo pago para los pedidos de
      varios sellers: entrega (libreta de direcciones con destinatario, o
      retiro en agencia), envío por seller (cotizar_envio), método de pago
      configurable, crédito en Rico y Más, cupón (aplicar_promociones), datos
-     fiscales opcionales y el desglose (subtotal, envío, IVA incluido, IGTF
-     de las divisas, total en Bs. y USD). El servidor recalcula todo y
+     fiscales opcionales y el desglose (subtotal, envío, impuestos solo si
+     los hay y total en USD). El servidor recalcula todo y
      rechaza el pedido si el total que vio el comprador cambió. En modo
      local, el checkout de siempre (referencia al confirmar).
    · tienda/confirmacion y tienda/pago: el pago guiado (monto exacto,
@@ -63,17 +63,14 @@
       '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">Resumen</h2>' +
       '<dl class="space-y-1.5 font-body-sm text-body-sm">' +
       '<div class="flex justify-between"><dt class="text-on-surface-variant">Productos (' +
-        items.reduce(function (t, i) { return t + i.cant; }, 0) + ')</dt><dd>' + esc(RYM.fmtBs(sub)) + '</dd></div>' +
+        items.reduce(function (t, i) { return t + i.cant; }, 0) + ')</dt><dd>' + esc(RYM.fmtPrecio(sub)) + '</dd></div>' +
       '<div class="flex justify-between"><dt class="text-on-surface-variant">Envío' +
         (costoEnvioUsd != null && sellersDe(items) > 1 ? ' (' + sellersDe(items) + ' paquetes)' : '') + '</dt><dd data-envio>' +
-        (costoEnvioUsd != null ? esc(RYM.fmtBs(costoEnvioUsd)) : 'por calcular') + '</dd></div>' +
+        (costoEnvioUsd != null ? esc(RYM.fmtPrecio(costoEnvioUsd)) : 'por calcular') + '</dd></div>' +
       '<div class="flex justify-between border-t border-outline-variant pt-2 mt-2 font-bold text-body-md">' +
-        '<dt>Total</dt><dd class="text-right"><span data-total-bs>' + esc(RYM.fmtBs(total)) + '</span>' +
-        '<span data-total-usd class="block font-data-mono text-data-mono font-normal text-on-surface-variant">' + esc(RYM.fmtUsd(total)) + ' ref.</span></dd></div>' +
+        '<dt>Total</dt><dd class="text-right"><span data-total-bs>' + esc(RYM.fmtUsd(total)) + '</span></dd></div>' +
       '</dl><div data-rail-accion class="mt-4"></div>' +
-      '<p class="mt-3 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('currency_exchange', 'text-[16px] mt-0.5 shrink-0') +
-        '<span data-tasa-info>' + esc(P().textoTasa()) + '</span></p>' +
-      '<p class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' +
+      '<p class="mt-3 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' +
       ic('lock', 'text-[16px] mt-0.5') + 'Pago protegido: el dinero queda en custodia hasta que confirmes la entrega.</p></div>';
   }
 
@@ -101,7 +98,7 @@
     }
     if (!items.length) {
       return tituloSeccion('Tu carrito') + UI.vacio('shopping_cart', 'El carrito está vacío',
-        'Agrega productos del catálogo: aquí verás el subtotal en bolívares con su referencia en dólares.',
+        'Agrega productos del catálogo: aquí verás el subtotal en dólares.',
         '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' +
         href('app/tienda/resultados.html') + '">' + ic('search', 'text-[18px]') + 'Explorar el catálogo</a>');
     }
@@ -216,7 +213,7 @@
         '<label class="' + OPCION + '">' +
           '<input type="radio" name="metodo" value="Pago Móvil"' + (pendiente.metodo !== 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Pago Móvil</span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga al 0412-RYM-DEMO y registra la referencia</span></span></label>' +
+          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga a la cuenta de la demo y registra la referencia</span></span></label>' +
         '<label class="' + OPCION.replace(' mb-2', ' mb-3') + '">' +
           '<input type="radio" name="metodo" value="Transferencia"' + (pendiente.metodo === 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Transferencia bancaria</span>' +
@@ -231,10 +228,9 @@
             UI.imgProducto(p, 'w-12 h-12 object-cover') +
             '<span class="flex-1 font-body-sm text-body-sm">' + esc(p.nombre) + ' × ' + i.cant +
             '<span class="block text-on-surface-variant">Vendido por ' + esc(RYM.seller(p.sellerId).nombre) + '</span></span>' +
-            '<span class="font-body-sm text-body-sm font-bold">' + esc(RYM.fmtBs(p.precioUsd * i.cant)) + '</span></div>';
+            '<span class="font-body-sm text-body-sm font-bold">' + esc(RYM.fmtPrecio(p.precioUsd * i.cant)) + '</span></div>';
         }).join('') +
-        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Al confirmar aceptas los términos de la beta. El precio queda bloqueado con la tasa del día (' +
-        'Bs. ' + RYM.estado.config.tasa.toLocaleString('es-VE', { minimumFractionDigits: 2 }) + ' por USD, tasa de referencia de la demo).</p>') +
+        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Al confirmar aceptas los términos de la beta. Los precios están en dólares (USD).</p>') +
     '</form><div>' + resumenPedidoRail(items, envioInicial) + '</div></div>';
   }
 
@@ -247,9 +243,8 @@
     form.querySelectorAll('[name=dir]').forEach(function (r) {
       r.addEventListener('change', function () {
         var envio = (r.value === '__agencia__' ? COSTO_ENVIO.agencia : COSTO_ENVIO.domicilio) * paquetes;
-        raiz.querySelector('[data-envio]').textContent = RYM.fmtBs(envio);
-        raiz.querySelector('[data-total-bs]').textContent = RYM.fmtBs(subtotal + envio);
-        raiz.querySelector('[data-total-usd]').textContent = RYM.fmtUsd(subtotal + envio) + ' ref.';
+        raiz.querySelector('[data-envio]').textContent = RYM.fmtUsd(envio);
+        raiz.querySelector('[data-total-bs]').textContent = RYM.fmtUsd(subtotal + envio);
       });
     });
     rail.innerHTML = btn('Confirmar pedido y registrar pago', { estilo: 'primario', icono: 'lock', attr: 'data-confirmar', clase: 'w-full' });
@@ -346,7 +341,7 @@
     return m.listo ? m.dato.filter(function (x) { return x.activo; }) : null;
   }
 
-  /* «3 %», «16 %», «Bs. 349,69»: sin partirse a la mitad */
+  /* «3 %», «16 %», «$349,69»: sin partirse a la mitad */
   function unido(t) { return '<span class="rym-num">' + esc(t) + '</span>'; }
 
   function htmlDestino(cot) {
@@ -374,7 +369,7 @@
           /* el precio en la línea del courier y la descripción a todo el ancho debajo
              (antes el precio era una columna y la descripción quedaba en 160 px) */
           '<span class="flex-1 min-w-0"><span class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(o.courier || 'Courier') + '</span>' +
-            '<span class="font-body-sm text-body-sm font-bold rym-num">' + esc(P().bs(P().n(o.costo_usd) * cot.tasa)) + '</span></span>' +
+            '<span class="font-body-sm text-body-sm font-bold rym-num">' + esc(P().usd(o.costo_usd)) + '</span></span>' +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(o.descripcion || '') +
             (o.dias_min ? ' · ' + unido(o.dias_min + '–' + o.dias_max) + ' días hábiles' : '') + '</span></span></label>';
       }
@@ -402,7 +397,9 @@
     var m = P().metodos();
     if (!m.listo) return m.error ? P().fallo(m.error, 'metodos') : P().cargando('Cargando los métodos de pago…');
     return m.dato.map(function (x) {
-      var moneda = x.moneda === 'VES' ? 'en bolívares' : x.moneda === 'USDT' ? 'en USDT' : 'en dólares';
+      var moneda = x.moneda === 'USDT' ? 'en USDT' : 'en dólares';
+      /* el recargo por pagar en divisas, solo si hay uno vigente (hoy es 0 %) */
+      var recargo = x.igtf && c.cot && P().n(c.cot.igtf_pct) > 0 ? P().pct(c.cot.igtf_pct) : '';
       if (!x.activo) {
         return '<div class="flex items-start gap-2 p-3 rounded-btn border border-dashed border-outline-variant mb-2 opacity-70">' + ic('block', 'text-[18px] mt-0.5') +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(x.nombre) + '</span>' +
@@ -412,7 +409,7 @@
         '<input type="radio" name="metodo" value="' + esc(x.id) + '"' + (c.metodo === x.id ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
         '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">' + esc(x.nombre) + '</span>' +
         '<span class="block font-body-sm text-body-sm text-on-surface-variant">Pagas ' + moneda +
-          (x.igtf ? ' · se suma el IGTF (' + unido('3 %') + ') por pagar en divisas' : '') + '. Después de confirmar te mostramos el monto exacto y a quién pagar.</span></span></label>';
+          (recargo ? ' · se suma el IGTF (' + unido(recargo) + ')' : '') + '. Después de confirmar te mostramos el monto exacto y a quién pagar.</span></span></label>';
     }).join('');
   }
 
@@ -429,22 +426,21 @@
       return c.error ? '<p class="font-body-sm text-body-sm text-error mb-2">' + esc(c.error) + '</p>' + btn('Reintentar', { icono: 'refresh', attr: 'data-recotizar' })
         : '<p class="font-body-sm text-body-sm text-on-surface-variant">Calculando el total…</p>';
     }
-    var t = cot.tasa;
     var f = P().filaMonto;
-    var lineas = f('Productos (' + cant + ')', esc(P().bs(cot.subtotal_usd * t)));
-    if (P().n(cot.descuento_usd) > 0) lineas += f('Descuentos', '−' + esc(P().bs(cot.descuento_usd * t)));
-    lineas += f('Envío' + (cot.sellers.length > 1 ? ' (' + cot.sellers.length + ' paquetes)' : ''), esc(P().bs(cot.envio_usd * t)));
-    if (P().n(cot.igtf_usd) > 0) lineas += f('IGTF ' + unido(P().pct(cot.igtf_pct)) + ' (pago en divisas)', esc(P().bs(cot.igtf_usd * t)));
-    if (P().n(cot.credito_usd) > 0) lineas += f('Crédito en Rico y Más', '−' + esc(P().bs(cot.credito_usd * t)));
-    var aPagar = cot.moneda === 'VES' ? P().bs(cot.total_bs) : P().monto(cot.total_usd, cot.moneda);
+    var lineas = f('Productos (' + cant + ')', esc(P().usd(cot.subtotal_usd)));
+    if (P().n(cot.descuento_usd) > 0) lineas += f('Descuentos', '−' + esc(P().usd(cot.descuento_usd)));
+    lineas += f('Envío' + (cot.sellers.length > 1 ? ' (' + cot.sellers.length + ' paquetes)' : ''), esc(P().usd(cot.envio_usd)));
+    if (P().n(cot.igtf_usd) > 0) lineas += f('IGTF ' + unido(P().pct(cot.igtf_pct)) + ' (pago en divisas)', esc(P().usd(cot.igtf_usd)));
+    if (P().n(cot.credito_usd) > 0) lineas += f('Crédito en Rico y Más', '−' + esc(P().usd(cot.credito_usd)));
+    var aPagar = P().monto(cot.total_usd, cot.moneda === 'USDT' ? 'USDT' : 'USD');
     return '<dl class="space-y-1.5 font-body-sm text-body-sm">' + lineas +
       '<div class="flex justify-between border-t border-outline-variant pt-2 mt-2 font-bold text-body-md"><dt>Total</dt>' +
-        '<dd class="text-right"><span data-total-bs class="rym-num">' + esc(P().bs(cot.total_bs)) + '</span>' +
-        '<span data-total-usd class="block font-data-mono text-data-mono font-normal text-on-surface-variant">' + esc(P().usd(cot.total_usd)) + ' ref.</span></dd></div></dl>' +
-      (cot.moneda !== 'VES' && P().n(cot.total_usd) > 0 ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface"><strong>A pagar: ' + unido(aPagar) + '</strong> por ' + esc(cot.metodo.nombre) + '</p>' : '') +
+        '<dd class="text-right"><span data-total-bs class="rym-num">' + esc(P().usd(cot.total_usd)) + '</span></dd></div></dl>' +
+      (P().n(cot.total_usd) > 0 && cot.metodo ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface"><strong>A pagar: ' + unido(aPagar) + '</strong> por ' + esc(cot.metodo.nombre) + '</p>' : '') +
       (P().n(cot.total_usd) === 0 ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface"><strong>Tu crédito cubre todo el pedido.</strong></p>' : '') +
-      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">IVA incluido en los precios (' + unido(P().pct(cot.iva_pct)) + '): ' + unido(P().bs(cot.iva_usd * t)) +
-        (cot.sellers.some(function (sv) { return P().n(sv.exento_usd) > 0; }) ? ' · hay productos exentos' : '') + '.</p>';
+      /* el IVA, solo si hay uno vigente (hoy es 0 %) */
+      (P().n(cot.iva_usd) > 0 ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">IVA incluido en los precios (' + unido(P().pct(cot.iva_pct)) + '): ' + unido(P().usd(cot.iva_usd)) +
+        (cot.sellers.some(function (sv) { return P().n(sv.exento_usd) > 0; }) ? ' · hay productos exentos' : '') + '.</p>' : '');
   }
 
   function botonConfirmar(c, cot) {
@@ -506,7 +502,7 @@
         '<details data-chk-fiscal class="mt-4 group"' + (c.doc || c.fiscalAbierto ? ' open' : '') + '><summary class="inline-flex items-center gap-1 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-body-sm text-body-sm font-semibold text-secondary">' +
           'Datos para la factura (opcional)' + ic('expand_more', 'text-[18px] transition group-open:rotate-180') + '</summary>' +
           '<div class="grid sm:grid-cols-2 gap-3 mt-3">' +
-            campo('chk-doc', 'Cédula o RIF', 'name="doc" value="' + esc(c.doc) + '" maxlength="15" autocapitalize="characters" spellcheck="false" placeholder="V-12345678 o J-12345678-9"') +
+            campo('chk-doc', 'Documento de identidad o identificación fiscal', 'name="doc" value="' + esc(c.doc) + '" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 01234567890"') +
             campo('chk-razon', 'Nombre o razón social', 'name="razon" value="' + esc(c.razon) + '" maxlength="120"') +
           '</div><p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">El comercio emite la factura con estos datos. Si los dejas vacíos, va a tu nombre.</p>' +
           '<p data-err-fiscal class="hidden mt-1 font-body-sm text-body-sm text-error"></p></details>') +
@@ -518,24 +514,22 @@
               return '<div class="flex items-center gap-3 py-2 border-b border-outline-variant last:border-0">' +
                 UI.imgProducto(p, 'w-12 h-12 object-cover shrink-0') +
                 '<span class="flex-1 min-w-0 font-body-sm text-body-sm break-words">' + esc(p.nombre) + ' <span class="rym-num">× ' + i.cant + '</span></span>' +
-                '<span class="shrink-0 font-body-sm text-body-sm font-bold rym-num">' + esc(RYM.fmtBs(p.precioUsd * i.cant)) + '</span></div>';
+                '<span class="shrink-0 font-body-sm text-body-sm font-bold rym-num">' + esc(RYM.fmtPrecio(p.precioUsd * i.cant)) + '</span></div>';
             }).join('');
         }).join('') +
-        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Se crea un pedido por comercio y un solo pago para todos. El precio en bolívares queda fijado con la tasa de hoy.</p>') +
+        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Se crea un pedido por comercio y un solo pago para todos, en dólares.</p>') +
     '</form><div class="min-w-0"><div id="chk-resumen" data-chk-rail class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 lg:sticky lg:top-4 scroll-mt-4">' +
       '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">Resumen</h2>' +
       '<div data-chk-resumen>' + htmlResumen(c, cot, items) + '</div>' +
       '<div data-rail-accion class="mt-4">' + botonConfirmar(c, cot) + '</div>' +
-      '<p class="mt-3 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('currency_exchange', 'text-[16px] mt-0.5 shrink-0') +
-        '<span data-tasa-info>' + esc(P().textoTasa()) + '</span></p>' +
-      '<p class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('lock', 'text-[16px] mt-0.5 shrink-0') +
+      '<p class="mt-3 flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('lock', 'text-[16px] mt-0.5 shrink-0') +
         'Pago protegido: el dinero queda en custodia hasta que confirmes la entrega.</p></div></div></div>' +
       /* En el teléfono el resumen queda al final de un formulario largo: una
          barra abajo muestra el total y lleva a «Confirmar pedido» mientras el
          resumen no está a la vista (despuesCheckoutRemoto la muestra). */
       '<div data-chk-barra hidden class="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant bg-surface-container-lowest px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-nivel-2">' +
         '<div class="flex items-center gap-3 max-w-screen-sm mx-auto"><div class="min-w-0 flex-1"><p class="font-body-sm text-body-sm text-on-surface-variant">Total</p>' +
-        '<p class="font-body-md text-body-md font-bold text-on-surface rym-num">' + (cot ? esc(P().bs(cot.total_bs)) : 'Calculando…') + '</p></div>' +
+        '<p class="font-body-md text-body-md font-bold text-on-surface rym-num">' + (cot ? esc(P().usd(cot.total_usd)) : 'Calculando…') + '</p></div>' +
         '<a href="#chk-resumen" data-ir-resumen class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md">' +
         'Revisar y confirmar' + ic('expand_more', 'text-[18px]') + '</a></div></div>';
   }
@@ -623,8 +617,8 @@
       var fiscal = null;
       if (c.doc.trim()) {
         var doc = P().documento(c.doc);
-        var mal = !doc ? 'Revisa la cédula o el RIF para la factura (p. ej. V-12345678 o J-12345678-9).'
-          : /^[JG]-/.test(doc) && c.razon.trim().length < 3 ? 'Escribe la razón social para la factura.' : null;
+        var mal = !doc ? 'Revisa el documento para la factura: de 5 a 20 letras o números, con al menos 4 cifras (p. ej. 01234567890).'
+          : c.razon.trim() && c.razon.trim().length < 3 ? 'Escribe el nombre o la razón social completos para la factura.' : null;
         if (mal) {
           err.textContent = mal;
           err.classList.remove('hidden');
@@ -669,7 +663,7 @@
   /* =====================================================================
      Pago guiado (confirmación y tienda/pago)
      ===================================================================== */
-  var ETIQ_BENEF = { banco: 'Banco', telefono: 'Teléfono', rif: 'RIF o cédula', titular: 'Titular', cuenta: 'Cuenta',
+  var ETIQ_BENEF = { banco: 'Banco', telefono: 'Teléfono', rif: 'Identificación fiscal', titular: 'Titular', cuenta: 'Cuenta',
     correo: 'Correo', direccion: 'Dirección', red: 'Red', binance_id: 'Binance Pay ID' };
 
   function claveP(id) { return 'pago:' + id; }
@@ -709,8 +703,8 @@
     var html = '<div class="grid sm:grid-cols-2 gap-3">' +
       (tiene('banco') ? '<div><label class="' + ETIQUETA + '" for="pg-banco">Banco desde el que pagaste</label>' +
         '<select id="pg-banco" name="banco" class="' + CAMPO + '">' + P().opcionesBancos(p.banco) + '</select></div>' : '') +
-      (tiene('telefono') ? campo('pg-telefono', 'Teléfono del Pago Móvil', 'name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0414-1234567" value="' + esc(p.telefono || '') + '"') : '') +
-      (tiene('cedula') ? campo('pg-cedula', 'Cédula o RIF del titular', 'name="cedula" maxlength="15" autocapitalize="characters" spellcheck="false" placeholder="V-12345678" value="' + esc(p.cedula || '') + '"') : '') +
+      (tiene('telefono') ? campo('pg-telefono', 'Teléfono del Pago Móvil', 'name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(p.telefono || '') + '"') : '') +
+      (tiene('cedula') ? campo('pg-cedula', 'Documento de identidad del titular', 'name="cedula" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 85010112345" value="' + esc(p.cedula || '') + '"') : '') +
       (tiene('correo') ? campo('pg-correo', 'Correo de la cuenta Zelle', 'name="correo" type="email" maxlength="120" value="' + esc(p.correo || '') + '"') : '') +
       (tiene('titular') ? campo('pg-titular', 'Titular de la cuenta Zelle', 'name="titular" maxlength="80" value="' + esc(p.titular || '') + '"') : '') +
       '<div><label class="' + ETIQUETA + '" for="pg-ref">' + esc(etiquetaRef) + '</label>' +
@@ -731,8 +725,8 @@
   function pagoGuiado(g) {
     var esp = g.montos || {};
     var moneda = g.moneda;
-    var montoTxt = moneda === 'VES' ? P().bs(esp.esperado_bs) : P().monto(esp.esperado_usd, moneda);
-    var valorCopiar = moneda === 'VES' ? P().n(esp.esperado_bs).toFixed(2).replace('.', ',') : P().n(esp.esperado_usd).toFixed(2);
+    var montoTxt = P().monto(esp.esperado_usd, moneda === 'USDT' ? 'USDT' : 'USD');
+    var valorCopiar = P().n(esp.esperado_usd).toFixed(2);
     var aviso = '';
     if (g.estado === 'pendiente' && g.observacion) {
       aviso = '<p data-correccion class="flex items-start gap-1.5 rounded-btn bg-warning-container text-on-warning-container px-3 py-2 mb-3 font-body-sm text-body-sm">' +
@@ -759,7 +753,7 @@
       ? '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Paga antes del</p>' +
         '<p class="font-body-md text-body-md font-bold text-on-surface">' + esc(P().fecha(g.vence)) + '</p>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant">Quedan <strong data-cuenta-regresiva data-hasta="' + esc(g.vence) + '">' +
-          esc(P().restante(Date.parse(g.vence) - Date.now())) + '</strong> (hora de Caracas)</p></div>' : '';
+          esc(P().restante(Date.parse(g.vence) - Date.now())) + '</strong> (hora de Cuba)</p></div>' : '';
     var desglose = '<details class="mt-3"><summary class="cursor-pointer font-label-md text-label-md text-secondary">Ver el desglose</summary>' +
       '<dl class="mt-2 space-y-1 font-body-sm text-body-sm max-w-sm">' +
         P().filaMonto('Productos', esc(P().usd(esp.subtotal_usd))) +
@@ -767,9 +761,8 @@
         P().filaMonto('Envío', esc(P().usd(esp.envio_usd))) +
         (P().n(esp.igtf_usd) ? P().filaMonto('IGTF (divisas)', esc(P().usd(esp.igtf_usd))) : '') +
         (P().n(esp.credito_usd) ? P().filaMonto('Crédito en Rico y Más', '−' + esc(P().usd(esp.credito_usd))) : '') +
-        P().filaMonto('<strong class="text-on-surface">Total</strong>', '<strong>' + esc(P().usd(esp.total_usd)) + ' · ' + esc(P().bs(esp.total_bs)) + '</strong>') +
-        P().filaMonto('IVA incluido', esc(P().usd(esp.iva_usd))) +
-        P().filaMonto('Tasa del pedido', 'Bs. ' + esc(P().tasa(esp.tasa)) + ' por USD') +
+        P().filaMonto('<strong class="text-on-surface">Total</strong>', '<strong>' + esc(P().usd(esp.total_usd)) + '</strong>') +
+        (P().n(esp.iva_usd) > 0 ? P().filaMonto('IVA incluido', esc(P().usd(esp.iva_usd))) : '') +
       '</dl></details>';
 
     return '<div data-pago="' + esc(g.id) + '" data-metodo="' + esc(g.metodo && g.metodo.id) + '" class="space-y-4">' +
@@ -781,7 +774,7 @@
           '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant">' + (porPagar ? 'Monto exacto a pagar' : 'Monto del pago') + '</p>' +
             '<p class="flex flex-wrap items-center gap-2"><span data-monto-exacto class="font-headline-md text-headline-md font-bold text-on-surface rym-num">' + esc(montoTxt) + '</span>' +
             (porPagar ? P().botonCopiar(valorCopiar, 'el monto') : '') + '</p>' +
-            '<p class="font-body-sm text-body-sm text-on-surface-variant">' + (moneda === 'VES' ? unido(P().usd(esp.esperado_usd) + ' ref.') + ' · tasa ' + unido('Bs. ' + P().tasa(esp.tasa)) : 'Incluye el IGTF por pagar en divisas') + '</p></div>' +
+            (P().n(esp.igtf_usd) > 0 ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Incluye el IGTF por pagar en divisas</p>' : '') + '</div>' +
           plazo + '</div>' + desglose) +
       (porPagar ? bloqueBeneficiario(g) : '') +
       (g.puede_reportar ? formularioReporte(g) : '') +
@@ -838,7 +831,7 @@
      Confirmación
      ===================================================================== */
   function vConfirmacion(q) {
-    var ids = (q.get('ids') || '').split(',').filter(function (id) { return /^TM-\d{4}-\d{5,}$/.test(id); });
+    var ids = (q.get('ids') || '').split(',').filter(function (id) { return /^RM-\d{4}-\d{5,}$/.test(id); });
     var pago = q.get('pago');
     if (P().remoto() && /^PAG-\d{4}-\d{5,}$/.test(pago || '')) {
       return '<div class="max-w-3xl mx-auto">' +
@@ -898,7 +891,7 @@
             ((g.pedidos || []).length ? '<p class="font-body-sm text-body-sm text-on-surface-variant">' + ((g.pedidos || []).length === 1 ? 'Pedido ' : 'Pedidos ') +
               g.pedidos.map(function (id) { return '<span class="rym-id">' + esc(id) + '</span>'; }).join(', ') + '</p>' : '') +
           '</div>' +
-          '<p class="font-body-md text-body-md font-bold text-on-surface rym-num">' + esc(g.moneda === 'VES' ? P().bs(g.total_bs) : P().monto(g.total_usd, g.moneda)) + '</p>' +
+          '<p class="font-body-md text-body-md font-bold text-on-surface rym-num">' + esc(P().monto(g.total_usd, g.moneda === 'USDT' ? 'USDT' : 'USD')) + '</p>' +
           (g.estado === 'pendiente'
             ? '<a class="ml-auto inline-flex items-center justify-center gap-1 min-h-[40px] px-4 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' + enlace + '">' +
               'Pagar' + ic('arrow_forward', 'text-[16px]') + '</a>'
@@ -927,7 +920,7 @@
   /* =====================================================================
      Pagos, reembolsos y crédito
      ===================================================================== */
-  var DESTINOS = [['pago_movil', 'Pago Móvil', 'En bolívares, a la tasa del día del envío'], ['zelle', 'Zelle', 'En dólares'],
+  var DESTINOS = [['pago_movil', 'Pago Móvil', 'En dólares'], ['zelle', 'Zelle', 'En dólares'],
     ['credito', 'Crédito en Rico y Más', 'Para tu próxima compra']];
 
   function formularioDestino(r) {
@@ -945,8 +938,8 @@
       }).join('') + '</div>' +
       '<div data-campos="pago_movil" class="grid sm:grid-cols-3 gap-3"' + (tipo === 'pago_movil' ? '' : ' hidden') + '>' +
         '<div><label class="' + ETIQUETA + '" for="rd-banco-' + r.id + '">Banco</label><select id="rd-banco-' + r.id + '" data-c="banco" class="' + CAMPO + '">' + P().opcionesBancos(d.banco) + '</select></div>' +
-        campo('rd-tel-' + r.id, 'Teléfono afiliado', 'data-c="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0414-1234567" value="' + esc(val('telefono')) + '"') +
-        campo('rd-ced-' + r.id, 'Cédula del titular', 'data-c="cedula" maxlength="15" autocapitalize="characters" spellcheck="false" placeholder="V-12345678" value="' + esc(val('cedula')) + '"') + '</div>' +
+        campo('rd-tel-' + r.id, 'Teléfono afiliado', 'data-c="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(val('telefono')) + '"') +
+        campo('rd-ced-' + r.id, 'Documento de identidad del titular', 'data-c="cedula" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 85010112345" value="' + esc(val('cedula')) + '"') + '</div>' +
       '<div data-campos="zelle" class="grid sm:grid-cols-2 gap-3"' + (tipo === 'zelle' ? '' : ' hidden') + '>' +
         campo('rd-correo-' + r.id, 'Correo de Zelle', 'data-c="correo" type="email" maxlength="120" value="' + esc(val('correo')) + '"') +
         campo('rd-tit-' + r.id, 'Titular', 'data-c="titular" maxlength="80" value="' + esc(val('titular')) + '"') + '</div>' +
@@ -967,7 +960,7 @@
       '<p class="font-body-sm text-body-sm text-on-surface break-words">' + esc(r.motivo || '') + '</p>' +
       (dest ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Destino: ' + esc(dest) + '</p>' : '') +
       (r.estado === 'enviado' ? '<p class="font-body-sm text-body-sm text-tertiary">Enviado' + (r.enviado_el ? ' el ' + esc(P().fecha(r.enviado_el)) : '') +
-        (r.monto_enviado != null ? ' · ' + esc(r.moneda_envio === 'VES' ? P().bs(r.monto_enviado) : P().usd(r.monto_enviado)) : '') +
+        (r.monto_enviado != null ? ' · ' + esc(P().usd(r.monto_enviado)) : '') +
         (r.referencia ? ' · ref. ' + esc(r.referencia) : '') + '</p>' : '') +
       (r.estado === 'fallido' && r.error ? '<p class="font-body-sm text-body-sm text-error">No se pudo enviar: ' + esc(r.error) + '. Revisa el destino.</p>' : '') +
       (r.estado === 'pendiente' && !r.destino ? '<p class="font-body-sm text-body-sm text-warning font-bold">Indica dónde recibirlo para que Finanzas lo envíe.</p>' : '') +
@@ -1038,7 +1031,6 @@
      ===================================================================== */
   function documentoRecibo(r) {
     var m = r.montos || {};
-    var t = m.tasa;
     var pe = r.pedido || {};
     var f = P().filaMonto;
     var base = P().n(m.productos) - P().n(m.descuento) - P().n(m.descuento_rym);
@@ -1047,18 +1039,18 @@
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Recibo y nota de entrega</p>' +
         '<h1 class="font-headline-md text-headline-md text-primary-container">Pedido <span class="font-data-mono rym-id">' + esc(pe.id) + '</span></h1>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant">' + esc(P().fecha(pe.creado)) + ' · ' + esc(UI.nombreEstado(pe.estado)) + '</p></div>' +
-        '<div class="sm:text-right"><p class="font-bold text-on-surface">Rico y Más</p><p class="font-body-sm text-body-sm text-on-surface-variant">Marketplace · Venezuela</p></div></div>' +
+        '<div class="sm:text-right"><p class="font-bold text-on-surface">Rico y Más</p><p class="font-body-sm text-body-sm text-on-surface-variant">Tu mercado, más cerca</p></div></div>' +
       '<p data-aviso-no-fiscal class="rounded-btn bg-warning-container text-on-warning-container px-3 py-2 mb-4 font-body-sm text-body-sm">' + esc(r.aviso) + '</p>' +
       '<div class="grid sm:grid-cols-2 gap-4 mb-4 font-body-sm text-body-sm">' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Vende</p>' +
           '<p class="font-bold text-on-surface">' + esc((r.comercio || {}).nombre || '') + '</p>' +
-          '<p>RIF ' + esc((r.comercio || {}).rif || '—') + ' · ' + esc((r.comercio || {}).ciudad || '') + '</p></div>' +
+          '<p>Identificación fiscal ' + esc((r.comercio || {}).rif || '—') + ' · ' + esc((r.comercio || {}).ciudad || '') + '</p></div>' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Compra</p>' +
           '<p class="font-bold text-on-surface">' + esc((r.comprador || {}).nombre || '') + '</p>' +
           '<p>' + ((r.comprador || {}).documento ? 'Documento ' + esc(r.comprador.documento) : 'Sin datos fiscales') + '</p></div>' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Entrega</p>' +
           '<p>' + esc(pe.envio_tipo === 'agencia' ? 'Retiro en agencia' : 'A domicilio') + ': ' + esc(pe.envio_dir || '') + '</p>' +
-          '<p>' + esc(pe.courier || '') + (pe.guia ? (/^TM-GUIA-/.test(pe.guia) ? ' · etiqueta Rico y Más ' : ' · guía ') + '<span class="rym-id">' + esc(pe.guia) + '</span>' : '') + (pe.destino && pe.destino.destinatario ? ' · recibe ' + esc(pe.destino.destinatario) : '') + '</p></div>' +
+          '<p>' + esc(pe.courier || '') + (pe.guia ? (/^RM-GUIA-/.test(pe.guia) ? ' · etiqueta Rico y Más ' : ' · guía ') + '<span class="rym-id">' + esc(pe.guia) + '</span>' : '') + (pe.destino && pe.destino.destinatario ? ' · recibe ' + esc(pe.destino.destinatario) : '') + '</p></div>' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Pago</p>' +
           '<p>' + esc((r.pago || {}).metodo || '') + ((r.pago || {}).referencia ? ' · ref. ' + esc(r.pago.referencia) : '') + '</p>' +
           '<p>' + ((r.pago || {}).id ? esc(r.pago.id) + ' · ' + esc(P().nombreInsignia('pago', r.pago.estado)) + (r.pago.verificado_el ? ' el ' + esc(P().fecha(r.pago.verificado_el)) : '') : '') + '</p></div>' +
@@ -1074,14 +1066,12 @@
         f('Productos', esc(P().usd(m.productos))) +
         (P().n(m.descuento) + P().n(m.descuento_rym) ? f('Descuentos', '−' + esc(P().usd(P().n(m.descuento) + P().n(m.descuento_rym)))) : '') +
         (P().n(m.exento) ? f('Exento de IVA (E)', esc(P().usd(m.exento))) : '') +
-        ((r.pago || {}).id
-          ? f('Base imponible', esc(P().usd(base - P().n(m.exento) - P().n(m.iva)))) + f('IVA ' + esc(P().pct(m.iva_pct)) + ' (incluido)', esc(P().usd(m.iva)))
-          : f('IVA', 'No desglosado<span class="block text-on-surface-variant">Pedido hecho antes del sistema de pagos actual</span>', '', { texto: true })) +
+        /* el IVA, solo si hay uno vigente (hoy es 0 %) */
+        ((r.pago || {}).id && P().n(m.iva) > 0
+          ? f('Base imponible', esc(P().usd(base - P().n(m.exento) - P().n(m.iva)))) + f('IVA ' + esc(P().pct(m.iva_pct)) + ' (incluido)', esc(P().usd(m.iva))) : '') +
         f('Envío', esc(P().usd(m.envio))) +
         (P().n(m.igtf) ? f('IGTF (pago en divisas)', esc(P().usd(m.igtf))) : '') +
         f('<strong class="text-on-surface">Total USD</strong>', '<strong>' + esc(P().usd(m.pagado)) + '</strong>', 'border-t border-outline-variant pt-1 mt-1') +
-        f('Tasa del día de la compra', 'Bs. ' + esc(P().tasa(t)) + ' por USD') +
-        f('<strong class="text-on-surface">Total Bs.</strong>', '<strong>' + esc(P().bs(m.total_bs)) + '</strong>') +
         (P().n(m.credito) ? f('Pagado con crédito en Rico y Más', esc(P().usd(m.credito))) : '') +
       '</dl></article>';
   }
@@ -1094,8 +1084,8 @@
     var atras = '<a class="rym-no-imprimir inline-flex items-center gap-1 font-label-md text-label-md text-secondary hover:underline mb-3" href="' +
       href(fin ? 'app/admin/conciliacion.html' : volver + encodeURIComponent(id || '')) + '">' + ic('arrow_back', 'text-[16px]') +
       (fin ? 'Volver a la conciliación' : 'Volver al pedido') + '</a>';
-    if (!P().remoto()) return atras + tituloSeccion('Recibo') + P().avisoServidor('El recibo con su desglose (IVA incluido, IGTF y tasa) se genera en el servidor.');
-    if (!/^TM-\d{4}-\d{5,}$/.test(id || '')) return UI.vacio('search_off', 'Pedido no encontrado', 'El enlace no es válido.');
+    if (!P().remoto()) return atras + tituloSeccion('Recibo') + P().avisoServidor('El recibo con su desglose se genera en el servidor.');
+    if (!/^RM-\d{4}-\d{5,}$/.test(id || '')) return UI.vacio('search_off', 'Pedido no encontrado', 'El enlace no es válido.');
     var r = P().datos('recibo:' + id, function () { return RYM.api('rym_pedido_recibo', { p_id: id }); });
     return atras +
       '<div class="rym-no-imprimir flex flex-wrap items-center justify-between gap-2 mb-3"><h1 class="font-headline-md text-headline-md text-primary-container">Recibo</h1>' +

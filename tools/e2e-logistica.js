@@ -17,7 +17,7 @@ const { iniciar } = require('./e2e-comun');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const CASA = 'd0000000-0000-4000-8000-000000000001';
-const SEMILLA = 'TM-2026-00434';
+const SEMILLA = 'RM-2026-00434';
 /* Con RYM_PGDATABASE (solo en local) se mueven fechas por SQL para lo que
    depende del tiempo; sin ella esas pruebas se informan como omitidas. */
 const BD = process.env.RYM_PGDATABASE || '';
@@ -194,13 +194,13 @@ function psql(consulta) {
     await esperar('[data-pick]');
     for (const c of await p.locator('[data-pick]').all()) await c.check();
     await p.locator('[data-guia]').click();
-    await aviso('Etiqueta TM-GUIA-');
+    await aviso('Etiqueta RM-GUIA-');
     await esperar('[data-form-despacho]');
-    await p.locator('#raiz', { hasText: /Referencia\s*TM-GUIA-\d+/ }).waitFor({ timeout: 15000 });
+    await p.locator('#raiz', { hasText: /Referencia\s*RM-GUIA-\d+/ }).waitFor({ timeout: 15000 });
     await abrir('seller/imprimir?tipo=etiquetas&ids=' + SEMILLA);
     await esperar('[data-etiqueta="' + SEMILLA + '"]');
     const et = await texto('[data-etiqueta="' + SEMILLA + '"]');
-    if (!/María González/.test(et) || !/TM-GUIA-\d+/.test(et) || !/TechElectro/.test(et)) throw new Error('etiqueta incompleta: ' + et.slice(0, 200));
+    if (!/María González/.test(et) || !/RM-GUIA-\d+/.test(et) || !/TechElectro/.test(et)) throw new Error('etiqueta incompleta: ' + et.slice(0, 200));
     if (!(await p.locator('[data-etiqueta="' + SEMILLA + '"] svg').count())) throw new Error('la etiqueta no lleva el QR');
     await abrir('seller/imprimir?tipo=picking&ids=' + SEMILLA);
     if (!/SKU-MOT-0777/.test(await texto('[data-picking]'))) throw new Error('la hoja de picking no trae el artículo');
@@ -257,7 +257,7 @@ function psql(consulta) {
         p_ref: 'PM-' + (100000 + Math.floor(Math.random() * 800000)), p_total_usd: null });
       return Array.isArray(r) ? r[0] : r;
     }, CASA);
-    if (!/^TM-\d{4}-\d{5}$/.test(String(nuevo))) throw new Error('no se creó el pedido: ' + nuevo);
+    if (!/^RM-\d{4}-\d{5}$/.test(String(nuevo))) throw new Error('no se creó el pedido: ' + nuevo);
     await login('finanzas');
     await p.evaluate((id) => RYM.api('rym_conciliar_pago', { p_id: id }), nuevo);
     await login('operador');
@@ -381,9 +381,9 @@ function psql(consulta) {
   const noLlego = 'con un reclamo «no llegó» abierto nadie confirma la entrega: el comprador no ve «Confirmar recepción» y Operaciones no confirma ni cancela por pérdida';
   if (BD || t.modo !== 'remoto') {
     await pruebaSolo('remoto', noLlego, async () => {
-      psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = 'TM-2026-00431'`);
+      psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = 'RM-2026-00431'`);
       await login('comprador');
-      await abrir('tienda/pedido?id=TM-2026-00431');
+      await abrir('tienda/pedido?id=RM-2026-00431');
       await esperar('[data-no-llego]');
       await p.locator('[data-no-llego]').click();
       await p.fill('.rym-modal [name=descripcion]', 'El paquete no ha llegado y el rastreo no se mueve.');
@@ -392,12 +392,12 @@ function psql(consulta) {
       await esperar('[data-reclamo-abierto]');
       if (await p.locator('[data-recibir]').count()) throw new Error('el comprador puede confirmar la recepción con el reclamo abierto');
       await login('ops');
-      await abrir('admin/pedido?id=TM-2026-00431');
+      await abrir('admin/pedido?id=RM-2026-00431');
       await esperar('[data-reclamo-360]');
       if (await p.locator('[data-360="confirmar"], [data-360="perdida"]').count()) throw new Error('el 360 ofrece confirmar o cancelar por pérdida con el reclamo abierto');
       await abrir('admin/pedidos?q=00431');
-      await esperar('#raiz tbody tr a[href*="TM-2026-00431"]');
-      if (await p.locator('[data-entregado="TM-2026-00431"]').count()) throw new Error('la lista ofrece confirmar la entrega con el reclamo abierto');
+      await esperar('#raiz tbody tr a[href*="RM-2026-00431"]');
+      if (await p.locator('[data-entregado="RM-2026-00431"]').count()) throw new Error('la lista ofrece confirmar la entrega con el reclamo abierto');
     });
   } else process.stdout.write('\x1b[33m– \x1b[0m' + noLlego + '\x1b[33m  (sin RYM_PGDATABASE)\x1b[0m\n');
 
@@ -406,25 +406,25 @@ function psql(consulta) {
     const r = await p.evaluate(() => RYM.api('rym_resolver_disputa', { p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null }).then(() => 'ok', (e) => String(e && e.message || e)));
     if (r !== 'ok') throw new Error('no se resolvió la disputa: ' + r);
     await login('seller');
-    await abrir('seller/pedido?id=TM-2026-00428');
+    await abrir('seller/pedido?id=RM-2026-00428');
     await esperar('[data-devolucion-espera]');
     if (await p.locator('[data-inspeccionar]').count()) throw new Error('el comercio puede registrar la devolución antes de que el comprador la envíe');
     await login('comprador');
-    await abrir('tienda/pedido?id=TM-2026-00428');
+    await abrir('tienda/pedido?id=RM-2026-00428');
     await esperar('[data-devolucion-guia]');
     await p.selectOption('[data-devolucion-guia] [name=courier]', 'mrw');
     await p.fill('[data-devolucion-guia] [name=guia]', 'MRW-DEV-4001');
     await p.locator('[data-devolucion-guia] button[type=submit]').click();
     await aviso('Guía registrada');
     await login('seller');
-    await abrir('seller/pedido?id=TM-2026-00428');
+    await abrir('seller/pedido?id=RM-2026-00428');
     await esperar('[data-inspeccionar]');
     await p.locator('[data-inspeccionar]').click();
     await esperar('.rym-modal [name=resultado]');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Inspección registrada');
     await login('ops');
-    await abrir('admin/pedido?id=TM-2026-00428');
+    await abrir('admin/pedido?id=RM-2026-00428');
     await esperar('[data-360="cerrar-si"]');
     if (await p.locator('[data-360="cerrar-no"]').count()) throw new Error('se puede cerrar como «no llegó» una devolución ya recibida');
     await p.locator('[data-360="cerrar-si"]').click();
@@ -435,7 +435,7 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'en un pedido cerrado el comercio no ve la dirección ni el contacto del comprador', async () => {
     await login('seller');
-    await abrir('seller/pedido?id=TM-2026-00415');
+    await abrir('seller/pedido?id=RM-2026-00415');
     await p.locator('#raiz', { hasText: 'Los datos de contacto se ocultan' }).waitFor({ timeout: 15000 });
     if (/Francisco de Miranda/.test(await texto())) throw new Error('el comercio ve la dirección de un pedido cerrado');
   });

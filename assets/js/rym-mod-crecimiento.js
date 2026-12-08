@@ -8,7 +8,7 @@
          servidor en caché que, al llegar, repinta sin interrumpir a quien
          escribe; invalidar(prefijo); accion(nombre, params, prefijos) llama
          a una función rym_*, invalida esas lecturas y recarga la caché;
-       formatos (USD, Bs., %, fechas de Caracas), CSV para Excel, cuenta
+       formatos (USD, %, fechas de Cuba), CSV para Excel, cuenta
        regresiva ([data-crec-hasta]), insignias de nivel y los avisos de
        «necesita el servidor» y de «cuenta de prueba».
    · El aviso de incidencia (ajuste aviso_incidencia) y la pausa de las
@@ -122,11 +122,12 @@
      ------------------------------------------------------------------- */
   function n(v) { var x = Number(v); return isFinite(x) ? x : 0; }
   function usd(v) { return RYM.fmtUsd(n(v)); }
-  function bs(v) { return 'Bs. ' + n(v).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function pct(v) { return v == null ? '—' : n(v).toLocaleString('es-VE', { maximumFractionDigits: 1 }) + ' %'; }
-  function entero(v) { return n(v).toLocaleString('es-VE', { maximumFractionDigits: 0 }); }
+  /* Solo dólares: los montos «_bs» del servidor son iguales a los de USD. */
+  function bs(v) { return usd(v); }
+  function pct(v) { return v == null ? '—' : n(v).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %'; }
+  function entero(v) { return n(v).toLocaleString('es-ES', { maximumFractionDigits: 0 }); }
   var FORMATO = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true
+    timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true
   });
   function partes(iso) {
     var p = {};
@@ -145,21 +146,32 @@
     var p = partes(x);
     return p.day + '/' + p.month + '/' + p.year;
   }
-  function hoy() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date()); }
+  function hoy() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' }).format(new Date()); }
   function sumarDias(iso, dias) {
     var d = new Date(iso + 'T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + dias);
     return d.toISOString().slice(0, 10);
   }
-  /* Un datetime-local («2026-10-23T14:30», hora de Caracas) → ISO con -04:00. */
-  function isoCaracas(local) {
+  /* Minutos de diferencia de la hora de Cuba con UTC en un instante (−300 en
+     invierno, −240 en verano: Cuba cambia la hora). */
+  function desfaseCuba(ms) {
+    var n = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', timeZoneName: 'shortOffset' })
+      .formatToParts(new Date(ms)).filter(function (x) { return x.type === 'timeZoneName'; })[0];
+    var m = n && /GMT([+-])(\d+)(?::(\d+))?/.exec(n.value);
+    return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0)) : -300;
+  }
+  /* Un datetime-local («2026-10-23T14:30», hora de Cuba) → ISO en UTC. */
+  function isoCuba(local) {
     if (!local) return null;
     var m = String(local).match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/);
     if (!m) return null;
-    return m[1] + 'T' + (m[2] || '00:00') + ':00-04:00';
+    var comoUtc = Date.parse(m[1] + 'T' + (m[2] || '00:00') + ':00Z');
+    var t = comoUtc - desfaseCuba(comoUtc) * 60000;
+    t = comoUtc - desfaseCuba(t) * 60000;   /* junto al cambio de hora */
+    return new Date(t).toISOString();
   }
-  /* ISO → valor para un datetime-local en hora de Caracas. */
-  function localCaracas(iso) {
+  /* ISO → valor para un datetime-local en hora de Cuba. */
+  function localCuba(iso) {
     if (!iso) return '';
     var p = partes(iso);
     var h = Number(p.hour) % 12 + (/pm/i.test(p.dayPeriod) ? 12 : 0);
@@ -403,7 +415,7 @@
   C.cargando = cargando; C.fallo = fallo; C.seccion = seccion;
   C.avisoServidor = avisoServidor; C.avisoDemo = avisoDemo; C.soloReal = soloReal; C.esDemo = esDemo;
   C.n = n; C.usd = usd; C.bs = bs; C.pct = pct; C.entero = entero;
-  C.fecha = fecha; C.dia = dia; C.hoy = hoy; C.sumarDias = sumarDias; C.isoCaracas = isoCaracas; C.localCaracas = localCaracas;
+  C.fecha = fecha; C.dia = dia; C.hoy = hoy; C.sumarDias = sumarDias; C.isoCuba = isoCuba; C.localCuba = localCuba;
   C.restante = restante; C.regresiva = regresiva;
   C.csv = csv; C.decimal = decimal; C.descargar = descargar;
   C.insigniaNivel = insigniaNivel;

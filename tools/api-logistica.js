@@ -218,8 +218,8 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     const desconocido = json(`select rym_privado.opciones_envio('SEL-014', '{}', '[]')`);
     ok(desconocido.alcance === 'nacional' && desconocido.destino.estimado === true && desconocido.peso_kg === 1,
       'un destino sin estado conocido cotiza como nacional (y lo marca como estimado) con el peso por omisión');
-    ok(psql(`select rym_privado.sumar_habiles('2026-12-23', 1)`) === '2026-12-28' && psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`) === '2026-10-26',
-      'los días hábiles saltan fines de semana y feriados nacionales (Nochebuena y Navidad)');
+    ok(psql(`select rym_privado.sumar_habiles('2026-12-24', 1)`) === '2026-12-28' && psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`) === '2026-10-26',
+      'los días hábiles saltan fines de semana y feriados nacionales de Cuba (Navidad)');
   } else {
     omitida('cotizar_envio: claves del contrato, zonas, peso, envío gratis, cobro en destino y días hábiles');
   }
@@ -380,14 +380,14 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   ok(vistaSeller.ok && vistaSeller.dato.destinatario && vistaSeller.dato.destinatario.oculto === false && !!vistaSeller.dato.destinatario.direccion &&
      vistaSeller.dato.destinatario.nombre === 'María González' && vistaSeller.dato.destinatario.telefono, 'mientras el pedido está activo el seller ve el destinatario (nombre, teléfono, dirección)',
     JSON.stringify(vistaSeller.dato && vistaSeller.dato.destinatario).slice(0, 200));
-  const cerrado = await envio(s.seller, 'TM-2026-00415');
-  const cerradoOps = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'TM-2026-00415' });
+  const cerrado = await envio(s.seller, 'RM-2026-00415');
+  const cerradoOps = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'RM-2026-00415' });
   ok(cerrado.ok && cerrado.dato.destinatario.oculto === true && !cerrado.dato.destinatario.telefono && !cerrado.dato.destinatario.direccion &&
      cerradoOps.ok && cerradoOps.dato.destinatario.oculto === true && /^••••/.test(cerradoOps.dato.destinatario.telefono || '••••') && /•••$/.test(cerradoOps.dato.comprador.nombre),
     'con el pedido cerrado los datos de contacto se ocultan (el seller solo ve la ciudad; Operaciones, enmascarado)', JSON.stringify(cerrado.dato && cerrado.dato.destinatario));
   if (BD) {
     const cj = json(`select jsonb_build_object('cerrado', rym_privado.pedido_comercio_json('operador', p, to_jsonb(p)), 'ops', rym_privado.pedido_comercio_json('ops', p, to_jsonb(p)))
-                     from rym.pedidos p where p.id = 'TM-2026-00415'`);
+                     from rym.pedidos p where p.id = 'RM-2026-00415'`);
     const activo = psql(`select rym_privado.pedido_comercio_json('seller', p, to_jsonb(p)) ->> 'envio_dir' = p.envio_dir from rym.pedidos p where p.id = ${lit(A)}`);
     ok(!('destino' in cj.cerrado) && !/Francisco de Miranda/.test(cj.cerrado.envio_dir) && /Francisco de Miranda/.test(cj.ops.envio_dir) && activo === 't',
       'el contrato para la lista de pedidos del comercio (rym_cargar) quita la dirección de un pedido cerrado y la deja con el pedido activo', JSON.stringify(cj.cerrado.envio_dir));
@@ -396,13 +396,13 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   await hastaEstado(A, 'listo');
   if (BD) {
     const e = json(`select jsonb_build_object('ref', e.referencia, 'guia_pedido', p.guia) from rym.envios e join rym.pedidos p on p.id = e.pedido_id where e.pedido_id = ${lit(A)}`);
-    ok(/^TM-GUIA-\d+$/.test(e.ref) && e.guia_pedido === null, 'marcar listo genera la referencia de la etiqueta de Rico y Más sin hacerla pasar por la guía del courier', JSON.stringify(e));
+    ok(/^RM-GUIA-\d+$/.test(e.ref) && e.guia_pedido === null, 'marcar listo genera la referencia de la etiqueta de Rico y Más sin hacerla pasar por la guía del courier', JSON.stringify(e));
   }
   const etP = await rpc('rym_envio_etiquetas', { p_sesion: s.precios, p_ids: [A] });
   const etC = await rpc('rym_envio_etiquetas', { p_sesion: s.comprador, p_ids: [A] });
   const etO = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: [A] });
-  const etX = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: ['TM-2026-00415'] });
-  ok(!etP.ok && !etC.ok && etO.ok && etO.dato[0].destinatario.nombre === 'María González' && /^TM-GUIA-/.test(etO.dato[0].referencia) &&
+  const etX = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: ['RM-2026-00415'] });
+  ok(!etP.ok && !etC.ok && etO.ok && etO.dato[0].destinatario.nombre === 'María González' && /^RM-GUIA-/.test(etO.dato[0].referencia) &&
      etO.dato[0].remitente.nombre === 'TechElectro, C.A.' && !etX.ok && /no lleva etiqueta/.test(etX.texto),
     'la etiqueta 10×15 (destinatario, remitente y referencia) la imprimen el comercio y Operaciones, solo de pedidos activos', etO.texto.slice(0, 160));
   if (BD) {
@@ -509,16 +509,16 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   /* ================= Autoconfirmación ================= */
   if (BD) {
     const desdeN = Number(psql('select coalesce(max(id), 0) from rym.notificaciones'));
-    psql(`update rym.envios set autoconfirmar_el = now() + interval '1 day', aviso_autoconfirmar_en = null where pedido_id = 'TM-2026-00431';
+    psql(`update rym.envios set autoconfirmar_el = now() + interval '1 day', aviso_autoconfirmar_en = null where pedido_id = 'RM-2026-00431';
           update rym.envios set autoconfirmar_el = now() - interval '1 minute' where pedido_id = ${lit(A)};`);
     const t1 = tarea();
-    const aviso = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and texto like '%TM-2026-00431%se dará por recibido%'`);
+    const aviso = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and texto like '%RM-2026-00431%se dará por recibido%'`);
     ok(t1.avisos_autoconfirmacion >= 1 && aviso === '1' && await estadoDe(A) === 'despachado',
       'antes de autoconfirmar se avisa al comprador; un pedido con reclamo «no llegó» no se autoconfirma', JSON.stringify(t1));
-    psql(`update rym.envios set autoconfirmar_el = now() - interval '1 minute' where pedido_id = 'TM-2026-00431'`);
+    psql(`update rym.envios set autoconfirmar_el = now() - interval '1 minute' where pedido_id = 'RM-2026-00431'`);
     const t2 = tarea();
     const p431 = json(`select jsonb_build_object('estado', p.estado, 'liq', p.liquidacion, 'ev', (select texto from rym.pedido_eventos e where e.pedido_id = p.id order by e.id desc limit 1))
-                       from rym.pedidos p where p.id = 'TM-2026-00431'`);
+                       from rym.pedidos p where p.id = 'RM-2026-00431'`);
     ok(t2.autoconfirmados >= 1 && p431.estado === 'entregado' && p431.liq === 'retenido' && /automáticamente/.test(p431.ev),
       'sin confirmación ni reclamo, la entrega se da por recibida sola (abre la ventana de reclamo)', JSON.stringify(p431));
   } else omitida('aviso previo y autoconfirmación');
@@ -542,40 +542,40 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
                         'canc', (select to_jsonb(c) from rym.cancelaciones c where pedido_id = ${lit(C)}))`);
     ok(t3.cancelados >= 1 && can.estado === 'cancelado' && can.reembolso === 1 && can.canc.por === 'sistema' && can.canc.motivo === 'sin_aceptar' && can.canc.culpa_seller,
       'sin aceptar en 48 h el pedido se cancela con reembolso y cuenta contra el comercio', JSON.stringify(can));
-    await hastaEstado('TM-2026-00434', 'preparando');
-    psql(`update rym.envios set despachar_antes = now() - interval '1 minute' where pedido_id = 'TM-2026-00434'`);
+    await hastaEstado('RM-2026-00434', 'preparando');
+    psql(`update rym.envios set despachar_antes = now() - interval '1 minute' where pedido_id = 'RM-2026-00434'`);
     tarea();
-    const escD = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and para = 'rol:ops' and texto like '%TM-2026-00434%plazo de despacho%'`);
+    const escD = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and para = 'rol:ops' and texto like '%RM-2026-00434%plazo de despacho%'`);
     ok(escD === '1', 'un despacho vencido se escala a Operaciones', escD);
   } else {
     omitida('recordatorio, escalado y cancelación por SLA');
-    await hastaEstado('TM-2026-00434', 'preparando');
+    await hastaEstado('RM-2026-00434', 'preparando');
   }
 
   /* ================= Solicitud de cancelación del comprador ================= */
-  const sc1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'Lo conseguí en otra tienda' });
-  const sc2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'otra vez' });
-  const v434 = await envio(s.seller, 'TM-2026-00434');
-  ok(sc1.ok && await estadoDe('TM-2026-00434') === 'preparando' && !sc2.ok && /Ya pediste/.test(sc2.texto) &&
+  const sc1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'Lo conseguí en otra tienda' });
+  const sc2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'otra vez' });
+  const v434 = await envio(s.seller, 'RM-2026-00434');
+  ok(sc1.ok && await estadoDe('RM-2026-00434') === 'preparando' && !sc2.ok && /Ya pediste/.test(sc2.texto) &&
      v434.dato.solicitudes[0].estado === 'pendiente', 'ya aceptado, cancelar es una solicitud al comercio (no se cancela al momento ni se repite)', sc2.texto);
-  const ev434 = ((await rpc('rym_cargar', { p_sesion: s.operador })).dato.pedidos.find((x) => x.id === 'TM-2026-00434') || { pedido_eventos: [] }).pedido_eventos;
+  const ev434 = ((await rpc('rym_cargar', { p_sesion: s.operador })).dato.pedidos.find((x) => x.id === 'RM-2026-00434') || { pedido_eventos: [] }).pedido_eventos;
   ok(ev434.some((e) => /Solicitud de cancelación/.test(e.texto) && e.actor === 'Comprador'),
     'en la línea de tiempo que ve el comercio, las acciones del comprador figuran como «Comprador» (sin su nombre)', JSON.stringify(ev434.slice(-1)));
-  await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: 'TM-2026-00434', p_peso: 2 });
-  const dBloq = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: 'TM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM77701' } });
+  await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_peso: 2 });
+  const dBloq = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM77701' } });
   ok(!dBloq.ok && /responde la solicitud/.test(dBloq.texto), 'con una solicitud pendiente el pedido no se despacha', dBloq.texto);
-  const rj0 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'TM-2026-00434', p_aprobar: false, p_nota: null });
-  const rj1 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'TM-2026-00434', p_aprobar: false, p_nota: 'Ya está empacado y sale hoy' });
-  const rjC = await rpc('rym_cancelacion_responder', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_aprobar: true, p_nota: null });
-  ok(!rj0.ok && /por qué/.test(rj0.texto) && rj1.ok && !rjC.ok && (await envio(s.comprador, 'TM-2026-00434')).dato.solicitudes[0].estado === 'rechazada',
+  const rj0 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: null });
+  const rj1 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: 'Ya está empacado y sale hoy' });
+  const rjC = await rpc('rym_cancelacion_responder', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_aprobar: true, p_nota: null });
+  ok(!rj0.ok && /por qué/.test(rj0.texto) && rj1.ok && !rjC.ok && (await envio(s.comprador, 'RM-2026-00434')).dato.solicitudes[0].estado === 'rechazada',
     'el comercio rechaza la solicitud explicando por qué (el comprador no puede responderse solo)', rj0.texto);
-  const sc3 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'Insisto' });
+  const sc3 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'Insisto' });
   if (BD) {
-    psql(`update rym.solicitudes_cancelacion set vence = now() - interval '1 minute' where pedido_id = 'TM-2026-00434' and estado = 'pendiente'`);
+    psql(`update rym.solicitudes_cancelacion set vence = now() - interval '1 minute' where pedido_id = 'RM-2026-00434' and estado = 'pendiente'`);
     const t4 = tarea();
-    const fin434 = json(`select jsonb_build_object('estado', (select estado from rym.pedidos where id = 'TM-2026-00434'),
-                           'sol', (select estado from rym.solicitudes_cancelacion where pedido_id = 'TM-2026-00434' order by id desc limit 1),
-                           'reemb', (select count(*) from rym.reembolsos where pedido_id = 'TM-2026-00434'),
+    const fin434 = json(`select jsonb_build_object('estado', (select estado from rym.pedidos where id = 'RM-2026-00434'),
+                           'sol', (select estado from rym.solicitudes_cancelacion where pedido_id = 'RM-2026-00434' order by id desc limit 1),
+                           'reemb', (select count(*) from rym.reembolsos where pedido_id = 'RM-2026-00434'),
                            'stock', (select stock_res from rym.productos where sku = 'SKU-MOT-0777'))`);
     ok(sc3.ok && t4.solicitudes >= 1 && fin434.estado === 'cancelado' && fin434.sol === 'automatica' && fin434.reemb === 1 && fin434.stock === 0,
       'sin respuesta a tiempo la solicitud se aprueba sola: cancelado, stock liberado y reembolso en cola', JSON.stringify(fin434));
@@ -713,12 +713,12 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   ok(cd.ok && await estadoDe(G) === 'reembolsado' && (!BD || Number(psql(`select stock_fis from rym.productos where sku = 'SKU-TEC-0450'`)) === stockAntes),
     'al cerrar con reembolso un producto que llegó dañado, el stock no se repone', cd.texto);
   const r428 = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null });
-  const acc428 = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'TM-2026-00428' })).dato.acciones;
-  const i428a = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'TM-2026-00428', p_resultado: 'apto', p_nota: null, p_foto: null });
-  const i428b = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'TM-2026-00428', p_resultado: 'apto', p_nota: 'El comprador la trajo a la oficina sin guía', p_foto: null });
-  const c428 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'TM-2026-00428', p_recibida: true });
+  const acc428 = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'RM-2026-00428' })).dato.acciones;
+  const i428a = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_resultado: 'apto', p_nota: null, p_foto: null });
+  const i428b = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_resultado: 'apto', p_nota: 'El comprador la trajo a la oficina sin guía', p_foto: null });
+  const c428 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_recibida: true });
   ok(r428.ok && acc428.includes('devolucion_no_llego') && !acc428.includes('devolucion_reembolsar') && !i428a.ok && /nota/.test(i428a.texto) && i428b.ok && c428.ok &&
-     await estadoDe('TM-2026-00428') === 'reembolsado',
+     await estadoDe('RM-2026-00428') === 'reembolsado',
     'Operaciones registra una devolución que llegó sin guía dejando la nota, y entonces reembolsa', i428a.texto);
 
   /* ================= Notas internas, responsable, 360 y panel ================= */
@@ -845,7 +845,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     const tras = json(`select jsonb_build_object('envios', (select count(*) from rym.envios), 'inc', (select count(*) from rym.incidencias),
                          'notas', (select count(*) from rym.notas_pedido), 'sol', (select count(*) from rym.solicitudes_cancelacion),
                          'cfg', (select to_jsonb(c) from rym.envio_config c where seller_id = 'SEL-014'),
-                         'p434', (select to_jsonb(e) from rym.envios e where pedido_id = 'TM-2026-00434'))`);
+                         'p434', (select to_jsonb(e) from rym.envios e where pedido_id = 'RM-2026-00434'))`);
     ok(rf.ok && tras.envios === 6 && tras.inc === 0 && tras.notas === 0 && tras.sol === 0 && tras.cfg.dias_preparacion === 1 && tras.cfg.couriers.length === 5 &&
        !tras.cfg.vacaciones && tras.p434.aceptar_antes, 'el reinicio de la demo vuelve los envíos y la configuración de los comercios a la semilla (con los plazos desde hoy)', JSON.stringify(tras).slice(0, 200));
   } else ok(rf.ok, 'superadmin reinicia la demo al terminar', rf.texto);

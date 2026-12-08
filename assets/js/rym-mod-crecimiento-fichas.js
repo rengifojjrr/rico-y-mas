@@ -151,7 +151,7 @@
             }).join('') + '</ul>' : '<p class="font-body-sm text-body-sm text-on-surface-variant">Sin personas en el equipo de este comercio.</p>'), 'data-equipo-360') +
         '</div>' +
         (d.kyc ? C().caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-2">Expediente KYC</h3>' +
-          '<p class="font-body-sm text-body-sm mb-2 break-words">' + esc(d.kyc.razon_social || 'Sin razón social') + ' · RIF ' + esc(d.kyc.rif || '—') + ' · expediente ' +
+          '<p class="font-body-sm text-body-sm mb-2 break-words">' + esc(d.kyc.razon_social || 'Sin razón social') + ' · identificación fiscal ' + esc(d.kyc.rif || '—') + ' · expediente ' +
             esc({ incompleto: 'incompleto', en_revision: 'en revisión', observado: 'con observaciones', verificado: 'verificado' }[d.kyc.expediente || 'incompleto'] || d.kyc.expediente) +
             (d.kyc.enviado ? ' · enviado el ' + esc(C().fecha(d.kyc.enviado)) : '') + '</p>' +
           /* el estado de cada documento con el mismo criterio que Sellers y KYC:
@@ -226,7 +226,7 @@
     return C().titulo('Compradores 360') +
       '<form data-buscar-comprador role="search" class="mb-4 max-w-xl"><label class="' + C().ETIQUETA + '" for="buscar-comprador">Buscar un comprador</label>' +
         '<div class="grid grid-cols-1 sm:flex gap-2"><input id="buscar-comprador" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(busqueda) +
-        '" placeholder="Correo, nombre o cédula" class="' + C().CAMPO + ' sm:flex-1 min-w-0"/>' + btn('Buscar', { tipo: 'submit', icono: 'search', estilo: 'primario' }) + '</div>' +
+        '" placeholder="Correo, nombre o documento" class="' + C().CAMPO + ' sm:flex-1 min-w-0"/>' + btn('Buscar', { tipo: 'submit', icono: 'search', estilo: 'primario' }) + '</div>' +
         '<p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">También por teléfono o por su identificador.</p></form>' +
       C().seccion(r, 'compradores:' + busqueda, function (d) {
         var lista = Array.isArray(d) ? d : (d && (d.usuarios || d.lista)) || [];
@@ -235,7 +235,7 @@
           return UI.td('<strong class="break-words">' + esc(u.nombre) + '</strong><span class="block font-body-sm text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">' + UI.correo(u.email || '') + '</span>') +
             UI.td(u.bloqueado ? C().chip('Bloqueada', 'rojo') : !u.activo ? C().chip('Inactiva', 'gris') : C().chip('Activa', 'verde')) +
             UI.td(UI.enlace('Ver ficha', href('app/admin/comprador.html?id=' + encodeURIComponent(u.id))), 'text-right');
-        }), UI.vacio('person_search', 'Sin resultados', 'Busca por correo, nombre, teléfono, cédula o identificador.'), { tarjetas: true });
+        }), UI.vacio('person_search', 'Sin resultados', 'Busca por correo, nombre, teléfono, documento o identificador.'), { tarjetas: true });
       }, 'Buscando…');
   }
   function vComprador(q, s) {
@@ -253,7 +253,7 @@
         C().caja('<dl class="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1 font-body-sm text-body-sm">' +
           '<div class="min-w-0"><dt class="inline text-on-surface-variant">Correo: </dt><dd class="inline [overflow-wrap:anywhere]">' + UI.correo(u.email) + (u.correo_verificado ? ' ✓' : '') + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Teléfono: </dt><dd class="inline">' + esc(u.telefono || '—') + (u.telefono_verificado ? ' ✓' : '') + '</dd></div>' +
-          '<div><dt class="inline text-on-surface-variant">Cédula: </dt><dd class="inline">' + esc(u.cedula || '—') + '</dd></div>' +
+          '<div><dt class="inline text-on-surface-variant">Documento: </dt><dd class="inline">' + esc(u.cedula || '—') + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Cuenta desde: </dt><dd class="inline">' + esc(C().fecha(u.creado)) + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Último acceso: </dt><dd class="inline">' + esc(C().fecha(u.ultimo_acceso)) + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Crédito en Rico y Más: </dt><dd class="inline">' + esc(C().usd(d.credito_usd)) + '</dd></div>' +

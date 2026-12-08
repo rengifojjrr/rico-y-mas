@@ -1,5 +1,7 @@
-/* Fuentes locales de la beta. Generado por tools/fuentes.py. */
-@font-face{font-family:'Inter';font-style:normal;font-weight:400 700;font-display:swap;src:url('inter.woff2') format('woff2');}
+/* Fuentes locales de Rico y Más. Generado por tools/fuentes.py. */
+@font-face{font-family:'Open Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('opensans.woff2') format('woff2');}
+@font-face{font-family:'Open Sans Condensed';font-style:normal;font-weight:600 700;font-display:swap;src:url('opensans-condensada.woff2') format('woff2');}
+@font-face{font-family:'Open Sans Condensed';font-style:italic;font-weight:700 900;font-display:swap;src:url('opensans-condensada-italica.woff2') format('woff2');}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url('jetbrains-500.woff2') format('woff2');}
 @font-face{font-family:'Material Symbols Outlined';font-style:normal;font-weight:400;font-display:block;src:url('material-symbols-subset.woff2') format('woff2');}
 

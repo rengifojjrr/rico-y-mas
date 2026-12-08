@@ -339,14 +339,10 @@ language sql security definer set search_path = '' as $$
   insert into rym.tareas_programadas (tarea, funcion, trabajo, horario, dominio, descripcion, manual, cada_min) values
     ('pagos', 'tarea_pagos', 'rym-pagos-vencimientos', '*/10 * * * *', 'Pagos',
      'Vence los pagos sin verificar a las 48 horas (libera la reserva) y avisa 12 horas antes.', true, 10),
-    ('tasa', 'tarea_tasa', 'rym-pagos-tasa', '7 */3 * * *', 'Pagos',
-     'Pide la tasa BCV a la fuente pública (con pg_net) y avisa a Finanzas si lleva demasiadas horas sin actualizarse.', true, 180),
-    ('tasa_respuesta', 'tarea_tasa_procesar', 'rym-pagos-tasa-respuesta', '9 */3 * * *', 'Pagos',
-     'Aplica la tasa que respondió la fuente pública, con sus controles.', true, 180),
     ('liquidaciones', 'tarea_liquidaciones', 'rym-pagos-liquidaciones', '0 12 * * 1', 'Pagos',
-     'Calendario semanal: prepara la corrida de cada comercio con fondos elegibles (lunes 8:00, hora de Caracas).', true, 10080),
+     'Calendario semanal: prepara la corrida de cada comercio con fondos elegibles (lunes 8:00, hora de Cuba).', true, 10080),
     ('cierre_diario', 'tarea_cierre_diario', 'rym-pagos-cierre', '15 4 * * *', 'Pagos',
-     'Cierre contable del día anterior: cuadra el libro mayor y avisa a Finanzas si algo no cuadra (00:15, hora de Caracas).', true, 1440),
+     'Cierre contable del día anterior: cuadra el libro mayor y avisa a Finanzas si algo no cuadra (00:15, hora de Cuba).', true, 1440),
     ('sla', 'tarea_sla', 'rym-sla', '*/15 * * * *', 'Logística',
      'Plazos de logística: vencimientos, autoconfirmación de entregas y cierre de las ventanas de reclamo vencidas.', true, 15),
     ('almacenamiento', 'tarea_almacenamiento', 'rym-almacenamiento', '23 * * * *', 'Plataforma',
@@ -512,7 +508,7 @@ begin
   v_codigo := case when d ->> 'codigo' ~ '^[0-9A-Z]{1,10}$' then d ->> 'codigo' end;
   v_version := case when d ->> 'version' ~ '^[A-Za-z0-9._-]{1,40}$' then d ->> 'version' end;
   v_modo := case when d ->> 'modo' in ('remoto', 'local') then d ->> 'modo' end;
-  v_rol := case when d ->> 'rol' in ('visitante', 'comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas')
+  v_rol := case when d ->> 'rol' in ('visitante', 'comprador', 'seller', 'precios', 'operador', 'superadmin', 'ops', 'finanzas', 'repartidor')
                 then d ->> 'rol' end;
   v_huella := md5(concat_ws('|', v_tipo, v_mensaje, v_fuente, v_linea, v_columna, v_vista, v_rpc, v_codigo));
 

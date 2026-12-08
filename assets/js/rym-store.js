@@ -75,14 +75,15 @@
     return dias[d.getDay()] + ' ' + n2(d.getDate()) + '/' + n2(d.getMonth() + 1);
   }
 
-  /* tasa: la del pedido (congelada al venderse); sin ella, la vigente. */
-  function fmtBs(usd, tasa) {
-    var v = usd * (tasa || estado.config.tasa);
-    return 'Bs. ' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
+  /* Rico y Más vende solo en dólares, con coma decimal: «$2,90», «$1.234,50». */
   function fmtUsd(usd) {
-    return '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var v = Math.round((Number(usd) || 0) * 100) / 100;
+    var partes = Math.abs(v).toFixed(2).split('.');
+    var miles = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (v < 0 ? '-' : '') + '$' + miles + ',' + partes[1];
   }
+  /* El precio que se muestra, en dólares. */
+  function fmtPrecio(usd) { return fmtUsd(usd); }
 
   /* Productos que ya no se ven (pausados, de un seller suspendido…) siguen
      legibles dentro de un pedido gracias a la copia de la línea. */
@@ -100,15 +101,13 @@
   function totalPedidoUsd(p) {
     return p.items.reduce(function (t, i) { return t + i.precioUsd * i.cant; }, 0) + (p.envio.costoUsd || 0);
   }
-  /* Lo que se cobró por el pedido: con sus descuentos y el IGTF (pagos, ola
-     1); en Bs., el monto guardado al venderse con su tasa congelada. Sin
+  /* Lo que se cobró por el pedido: con sus descuentos (pagos, ola 1). Sin
      esos datos (modo local), productos + envío. */
   function cobradoPedidoUsd(p) {
     return Math.round((totalPedidoUsd(p) - (p.descuentoUsd || 0) - (p.descuentoRymUsd || 0) + (p.igtfUsd || 0)) * 100) / 100;
   }
   function fmtTotalPedido(p) {
-    if (p.montoBs != null) return 'Bs. ' + Number(p.montoBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return fmtBs(cobradoPedidoUsd(p), p.tasa);
+    return fmtUsd(cobradoPedidoUsd(p));
   }
 
   function siguienteId(prefijo, lista, campo) {
@@ -373,8 +372,8 @@
 
     var creados = [];
     Object.keys(porSeller).sort().forEach(function (sid) {
-      var num = siguienteId('TM-2026', estado.pedidos);
-      var id = 'TM-2026-' + String(num).padStart(5, '0');
+      var num = siguienteId('RM-2026', estado.pedidos);
+      var id = 'RM-2026-' + String(num).padStart(5, '0');
       var nuevo = {
         id: id, compradorEmail: s.email, sellerId: sid,
         items: porSeller[sid], envio: clonar(envio),
@@ -442,7 +441,7 @@
   function marcarListo(id, peso) {
     var p = exigirPedido(id, 'preparando', 'El pedido ' + id + ' no está en preparación.');
     p.estado = 'listo';
-    p.guia = 'TM-GUIA-' + (88700 + siguienteId('TM-2026', estado.pedidos));
+    p.guia = 'RM-GUIA-' + (88700 + siguienteId('RM-2026', estado.pedidos));
     p.peso = parseFloat(peso) || null;
     p.timeline.push({ fecha: ahora(), actor: p.sellerId, texto: 'Paquete listo · guía ' + p.guia + ' (demo)', icono: 'package_2' });
     auditar(actor(), 'Guía generada (demo)', id + ' · ' + p.guia);
@@ -825,7 +824,7 @@
     confirmarMfa: confirmarMfa,
     mfaPendiente: mfaPendiente,
 
-    fmtBs: fmtBs, fmtUsd: fmtUsd, ahora: ahora, fechaCorta: fechaCorta,
+    fmtPrecio: fmtPrecio, fmtUsd: fmtUsd, ahora: ahora, fechaCorta: fechaCorta,
     producto: producto, pedido: pedido, seller: seller, disputa: disputa,
     totalPedidoUsd: totalPedidoUsd, cobradoPedidoUsd: cobradoPedidoUsd, fmtTotalPedido: fmtTotalPedido, catalogoPublico: catalogoPublico,
     errorReferencia: errorReferencia,

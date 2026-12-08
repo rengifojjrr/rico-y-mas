@@ -452,7 +452,7 @@ En `20261024190000_rym_integracion_ola2.sql` y el cliente (ver
   usos y una relámpago del primer comercio ya sirven en un checkout de
   varios comercios); el pago recibido tarde (Pagos) comprueba sus reglas;
   cancelar un pedido devuelve al presupuesto su parte del cupón de Rico y Más
-  (y la compra mínima la cuida `TMPAG`).
+  (y la compra mínima la cuida `RMPAG`).
 - **Ajustes**: `sitio_url`, `envios` y `funciones_url` son de seguridad
   (solo el superadministrador los propone y otro los aprueba, a un dominio
   autorizado: el que ya tienen o `hosts_<clave>` en

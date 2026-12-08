@@ -7,10 +7,10 @@
    · SEO: en la ficha, la tienda del comercio y los resultados, el título,
      la descripción y la vista previa al compartir (Open Graph, APP.meta)
      dicen de qué se trata; la ficha agrega sus datos estructurados
-     (schema.org Product, con el precio del día en bolívares). Las páginas
+     (schema.org Product, con el precio en dólares). Las páginas
      que no son públicas siguen con noindex (lo pone el generador).
    · «Compartir por WhatsApp» en la ficha (gancho producto.compra) y en la
-     tienda del comercio, con el precio en bolívares a la tasa del día.
+     tienda del comercio, con el precio en dólares.
    · Sin conexión: la última vista de «Mis pedidos» y del carrito queda en
      este dispositivo (sin direcciones, teléfonos ni nombres) atada a la
      sesión que la vio: otra sesión no la ve y cerrar sesión la borra. Si el
@@ -27,10 +27,10 @@
   function leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function escribir(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 
-  /* Hoy en Caracas: «23/10/2026». */
+  /* Hoy en Cuba: «23/10/2026». */
   function hoy() {
     var p = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit' })
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit' })
       .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
     return p.day + '/' + p.month + '/' + p.year;
   }
@@ -57,9 +57,6 @@
     s.textContent = JSON.stringify(obj).replace(/</g, '\\u003c');
     document.head.appendChild(s);
   }
-  function precioBs(usd) {
-    return Math.round(usd * (RYM.estado.config.tasa || 0) * 100) / 100;
-  }
 
   function seoProducto(q) {
     var p = RYM.producto(q.get('sku') || '');
@@ -69,7 +66,7 @@
     var disp = (p.stockFis || 0) - (p.stockRes || 0);
     APP.meta({
       titulo: p.nombre,
-      descripcion: recorte(p.nombre + ' a ' + RYM.fmtBs(p.precioUsd) + ' (ref. ' + RYM.fmtUsd(p.precioUsd) + ') en Rico y Más' +
+      descripcion: recorte(p.nombre + ' a ' + RYM.fmtUsd(p.precioUsd) + ' en Rico y Más' +
         (vend ? ', vendido por ' + vend.nombre : '') + '. ' + (p.descripcion || ''), 300),
       imagen: imagenProducto(p), url: url, tipo: 'product'
     });
@@ -77,7 +74,7 @@
       '@context': 'https://schema.org', '@type': 'Product', name: p.nombre, sku: p.sku,
       description: recorte(p.descripcion, 500), image: [absoluta(imagenProducto(p))],
       offers: {
-        '@type': 'Offer', url: url, priceCurrency: 'VES', price: precioBs(p.precioUsd).toFixed(2),
+        '@type': 'Offer', url: url, priceCurrency: 'USD', price: (Math.round((p.precioUsd || 0) * 100) / 100).toFixed(2),
         availability: disp > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
         itemCondition: p.condicion === 'usado' ? 'https://schema.org/UsedCondition'
           : p.condicion === 'reacondicionado' ? 'https://schema.org/RefurbishedCondition' : 'https://schema.org/NewCondition'
@@ -106,11 +103,11 @@
     var cat = q.get('cat') && (RYM.estado.categoriasTodas || RYM.estado.categorias || []).find(function (c) { return c.id === q.get('cat'); });
     if (!texto && !cat) return;
     var titulo = texto ? 'Resultados para «' + recorte(texto, 60) + '»' : cat.nombre;
-    APP.meta({ titulo: titulo, descripcion: titulo + ' en Rico y Más: precios en bolívares a la tasa del día y comercios homologados.' });
+    APP.meta({ titulo: titulo, descripcion: titulo + ' en Rico y Más: precios en dólares y entrega a tu familia en Cuba.' });
   }
 
   /* =====================================================================
-     Compartir por WhatsApp (precio del día)
+     Compartir por WhatsApp (precio en dólares)
      ===================================================================== */
   function enlaceWhatsApp(texto) { return 'https://wa.me/?text=' + encodeURIComponent(texto); }
   function botonCompartir(texto, extra) {
@@ -120,13 +117,12 @@
       ic('share', 'text-[18px]') + 'Compartir por WhatsApp</a>';
   }
   function textoProducto(p) {
-    return p.nombre + '\n' + RYM.fmtBs(p.precioUsd) + ' (ref. ' + RYM.fmtUsd(p.precioUsd) + '), precio del ' + hoy() +
+    return p.nombre + '\n' + RYM.fmtUsd(p.precioUsd) + ', precio del ' + hoy() +
       ' en Rico y Más\n' + absoluta(href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)));
   }
   function textoTienda(x) {
-    return 'Mira la tienda de ' + x.nombre + ' en Rico y Más: precios en bolívares a la tasa del ' + hoy() +
-      ' (Bs. ' + Number(RYM.estado.config.tasa || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-      ' por USD)\n' + absoluta(href('app/tienda/seller.html?id=' + encodeURIComponent(x.id)));
+    return 'Mira la tienda de ' + x.nombre + ' en Rico y Más: precios en dólares y entrega a tu familia en Cuba.\n' +
+      absoluta(href('app/tienda/seller.html?id=' + encodeURIComponent(x.id)));
   }
 
   APP.gancho('producto.compra', function (ctx) {
@@ -162,7 +158,7 @@
   function copiaActual(s) {
     var carrito = (RYM.carrito ? RYM.carrito() : []).map(function (i) {
       var p = RYM.producto(i.sku);
-      return p ? { nombre: p.nombre, cant: i.cant, total: RYM.fmtBs(p.precioUsd * i.cant) } : null;
+      return p ? { nombre: p.nombre, cant: i.cant, total: RYM.fmtUsd(p.precioUsd * i.cant) } : null;
     }).filter(Boolean).slice(0, 30);
     var pedidos = [];
     if (s && s.rol === 'comprador') {
@@ -194,7 +190,7 @@
     escribir(CLAVE_COPIA, c);
   }
 
-  /* el formato del sitio («24/10/2026 05:35 pm», hora de Caracas) */
+  /* el formato del sitio («24/10/2026 05:35 pm», hora de Cuba) */
   function fechaCorta(iso) { return UI.fechaHora(iso); }
 
   /* La copia, si es de esta sesión. */
@@ -226,7 +222,7 @@
     var bloqueP = pedidos ? '<section class="rym-sin-conexion" data-copia-pedidos><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tus pedidos</h2>' +
       '<ul>' + pedidos + '</ul></section>' : '';
     var bloqueC = carrito ? '<section class="rym-sin-conexion" data-copia-carrito><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tu carrito</h2>' +
-      '<ul>' + carrito + '</ul><p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Los precios se confirman con la tasa del día al pagar.</p></section>' : '';
+      '<ul>' + carrito + '</ul><p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Los precios se confirman al pagar.</p></section>' : '';
     return '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">' + ic('history', 'text-[16px] align-middle') +
       ' Copia guardada en este dispositivo el ' + esc(fechaCorta(c.guardado)) + ': los estados pueden haber cambiado desde entonces.</p>' +
       (vista === 'tienda/carrito' ? bloqueC + bloqueP : bloqueP + bloqueC);

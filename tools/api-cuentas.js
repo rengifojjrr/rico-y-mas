@@ -146,8 +146,8 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   async function limpiar() {
     if (BD) {
       const patron = lit('%-' + SELLO + '@correo-demo.ve');
-      psql(`delete from rym.reembolsos where pedido_id like ${lit('TM-BAJA-' + SELLO + '%')};
-            delete from rym.pedidos where id like ${lit('TM-BAJA-' + SELLO + '%')};
+      psql(`delete from rym.reembolsos where pedido_id like ${lit('RM-BAJA-' + SELLO + '%')};
+            delete from rym.pedidos where id like ${lit('RM-BAJA-' + SELLO + '%')};
             delete from rym.invitaciones where email like ${patron} or seller_id in (select seller_id from rym.usuarios where email like ${patron} and rol = 'seller')
               or invitado_por in (select id from rym.usuarios where email like ${patron});
             create temp table _comercios as
@@ -874,7 +874,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
       const bjSP = await rpc('rym_admin_baja', { p_sesion: real.sesion, p_usuario: SP.id, p_motivo: 'Cierra su comercio' });
       psql(`update rym.sellers set estado = 'en_revision' where id = ${lit(SP.sellerId)}`);
       ok(/sigue operando/.test(bjSP.texto), 'el seller principal de un comercio que sigue operando no se da de baja (primero se suspende el comercio)', bjSP.texto);
-      const ped2 = 'TM-BAJA-' + SELLO + '-2';
+      const ped2 = 'RM-BAJA-' + SELLO + '-2';
       psql(`insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier, costo_envio_usd, tasa, metodo, ref, creado)
             values (${lit(ped2)}, ${lit(B2.id)}, 'SEL-014', 'por_aceptar', 'agencia', 'Agencia de prueba', 'MRW (demo)', 2.5, 36.2, 'Pago Móvil', 'PM-${(Date.now() + 7) % 100000000}', now())`);
       const bjB2 = await rpc('rym_admin_baja', { p_sesion: real.sesion, p_usuario: B2.id, p_motivo: 'Lo pidió por correo' });
@@ -948,7 +948,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     'la baja pide la contraseña y la palabra ELIMINAR; las cuentas de prueba y las de comercio no se dan de baja así', bSeller.texto);
   let pedido = null;
   if (BD) {
-    pedido = 'TM-BAJA-' + SELLO;
+    pedido = 'RM-BAJA-' + SELLO;
     psql(`insert into rym.pedidos (id, comprador_id, seller_id, estado, envio_tipo, envio_dir, courier, costo_envio_usd, tasa, metodo, ref, creado)
           values (${lit(pedido)}, ${lit(B3.id)}, 'SEL-014', 'pago_por_verificar', 'agencia', 'Agencia de prueba', 'MRW (demo)', 2.5, 36.2, 'Pago Móvil', 'PM-${Date.now() % 100000000}', now())`);
     const enCurso = await rpc('rym_cuenta_eliminar', { p_sesion: B3.sesion, p_clave: B3.clave, p_confirmacion: 'ELIMINAR' });

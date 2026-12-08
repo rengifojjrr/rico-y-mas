@@ -187,7 +187,7 @@
           ficha.push('Condición: ' + (C().CONDICION[p.condicion] || 'Nuevo'));
           ficha.push('Garantía: ' + C().textoGarantia(p));
           if (p.origen) ficha.push('Origen: ' + p.origen);
-          ficha.push(C().textoIva(p));
+          if (C().ivaPct() > 0) ficha.push(C().textoIva(p));
           if (p.pesoKg) ficha.push('Peso: ' + p.pesoKg + ' kg');
           if (C().textoMedidas(p)) ficha.push('Medidas: ' + C().textoMedidas(p));
         }
@@ -208,7 +208,7 @@
             '<p class="font-body-sm text-body-sm text-on-surface-variant mb-1 break-words"><span class="rym-id font-data-mono text-data-mono">' + esc(p.sku) + '</span> · ' + esc(RYM.seller(p.sellerId).nombre) + (ruta ? ' · ' + esc(ruta) : '') + '</p>' +
             (p.padreSku ? '<p class="font-body-sm text-body-sm text-secondary mb-1">Variante de ' + esc(p.padreSku) + '</p>' : '') +
             '<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">' + esc(p.descripcion) + '</p>' +
-            '<p class="font-body-sm text-body-sm"><strong>' + esc(RYM.fmtBs(p.precioUsd)) + '</strong> · stock ' + p.stockFis + (p.marca ? ' · ' + esc(p.marca) : '') + '</p>' +
+            '<p class="font-body-sm text-body-sm"><strong>' + esc(RYM.fmtPrecio(p.precioUsd)) + '</strong> · stock ' + p.stockFis + (p.marca ? ' · ' + esc(p.marca) : '') + '</p>' +
             (ficha.length ? '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">' + esc(ficha.join(' · ')) + '</p>' : '') +
             (attrs.length ? '<dl data-atributos-moderacion class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 font-body-sm text-body-sm">' + attrs.map(function (a) {
               return '<dt class="text-on-surface-variant">' + esc(a.nombre) + '</dt><dd>' + esc(p.atributos[a.clave]) + (a.unidad ? ' ' + esc(a.unidad) : '') + '</dd>';

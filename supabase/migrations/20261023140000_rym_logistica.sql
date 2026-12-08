@@ -86,18 +86,15 @@ revoke all on rym.couriers from public, anon, authenticated;
 
 -- El patrón de rastreo lo pega el personal (con {guia} donde va el número):
 -- aquí no se presume ninguna dirección de los couriers.
-insert into rym.couriers (codigo, nombre, tipo, agencia, domicilio, cobro_destino, orden, nota) values
-  ('mrw',     'MRW',             'courier', true,  true,  true,  10, 'Patrón de rastreo pendiente de configurar.'),
-  ('zoom',    'Zoom',            'courier', true,  true,  true,  20, 'Patrón de rastreo pendiente de configurar.'),
-  ('tealca',  'Tealca',          'courier', true,  true,  true,  30, 'Patrón de rastreo pendiente de configurar.'),
-  ('liberty', 'Liberty Express', 'courier', true,  true,  false, 40, 'Patrón de rastreo pendiente de configurar.'),
-  ('domesa',  'Domesa',          'courier', true,  true,  false, 50, 'Patrón de rastreo pendiente de configurar.'),
-  ('propio',  'Delivery propio', 'propio',  false, true,  false, 90, 'Lo hace el comercio con su propio repartidor.'),
-  ('tienda',  'Retiro en tienda','tienda',  true,  false, false, 95, 'El comprador retira en el local del comercio.')
+insert into rym.couriers (codigo, nombre, tipo, agencia, domicilio, cobro_destino, activo, orden, nota) values
+  ('rym',     'Reparto Rico y Más',     'propio', false, true,  false, true,  10, 'Reparto a domicilio de 8:00 a 20:00 (hora de Cuba).'),
+  ('propio',  'Repartidor del comercio', 'propio', false, true,  false, true,  90, 'Lo hace el comercio con su propio repartidor.'),
+  ('tienda',  'Retiro en tienda',        'tienda', true,  false, false, false, 95, 'Rico y Más entrega a domicilio: el retiro queda apagado.')
 on conflict (codigo) do nothing;
 
--- Regiones: deciden la zona tarifaria entre el estado de origen y el de
--- destino (mismo estado, misma región, nacional o remota).
+-- Regiones de Cuba: deciden el alcance entre la provincia de origen y la de
+-- destino (misma provincia, misma región, nacional o remota). En la tabla
+-- de envío_estados, «estado» es la provincia.
 create table rym.envio_zonas (
   codigo text primary key check (codigo ~ '^[a-z][a-z0-9_]{1,29}$'),
   nombre text not null,
@@ -108,11 +105,11 @@ alter table rym.envio_zonas enable row level security;
 revoke all on rym.envio_zonas from public, anon, authenticated;
 
 insert into rym.envio_zonas (codigo, nombre, remota, orden) values
-  ('central', 'Central', false, 1),
-  ('centro_occidental', 'Centro occidental y llanos', false, 2),
-  ('occidental', 'Occidente y Andes', false, 3),
-  ('oriental', 'Oriente y Guayana', false, 4),
-  ('remota', 'Insular y remota', true, 5)
+  ('habana', 'La Habana', false, 1),
+  ('occidente', 'Occidente', false, 2),
+  ('centro', 'Centro', false, 3),
+  ('oriente', 'Oriente', false, 4),
+  ('isla', 'Isla de la Juventud', true, 5)
 on conflict (codigo) do nothing;
 
 create table rym.envio_estados (
@@ -125,23 +122,19 @@ alter table rym.envio_estados enable row level security;
 revoke all on rym.envio_estados from public, anon, authenticated;
 
 insert into rym.envio_estados (estado, zona, capital, orden) values
-  ('Amazonas', 'remota', 'Puerto Ayacucho', 1), ('Anzoátegui', 'oriental', 'Barcelona', 2),
-  ('Apure', 'occidental', 'San Fernando de Apure', 3), ('Aragua', 'central', 'Maracay', 4),
-  ('Barinas', 'occidental', 'Barinas', 5), ('Bolívar', 'oriental', 'Ciudad Bolívar', 6),
-  ('Carabobo', 'central', 'Valencia', 7), ('Cojedes', 'centro_occidental', 'San Carlos', 8),
-  ('Delta Amacuro', 'remota', 'Tucupita', 9), ('Distrito Capital', 'central', 'Caracas', 10),
-  ('Falcón', 'centro_occidental', 'Coro', 11), ('Guárico', 'centro_occidental', 'San Juan de los Morros', 12),
-  ('La Guaira', 'central', 'La Guaira', 13), ('Lara', 'centro_occidental', 'Barquisimeto', 14),
-  ('Mérida', 'occidental', 'Mérida', 15), ('Miranda', 'central', 'Los Teques', 16),
-  ('Monagas', 'oriental', 'Maturín', 17), ('Nueva Esparta', 'remota', 'La Asunción', 18),
-  ('Portuguesa', 'centro_occidental', 'Guanare', 19), ('Sucre', 'oriental', 'Cumaná', 20),
-  ('Táchira', 'occidental', 'San Cristóbal', 21), ('Trujillo', 'occidental', 'Trujillo', 22),
-  ('Yaracuy', 'centro_occidental', 'San Felipe', 23), ('Zulia', 'occidental', 'Maracaibo', 24)
+  ('Pinar del Río', 'occidente', 'Pinar del Río', 1), ('Artemisa', 'occidente', 'Artemisa', 2),
+  ('La Habana', 'habana', 'La Habana', 3), ('Mayabeque', 'occidente', 'San José de las Lajas', 4),
+  ('Matanzas', 'occidente', 'Matanzas', 5), ('Cienfuegos', 'centro', 'Cienfuegos', 6),
+  ('Villa Clara', 'centro', 'Santa Clara', 7), ('Sancti Spíritus', 'centro', 'Sancti Spíritus', 8),
+  ('Ciego de Ávila', 'centro', 'Ciego de Ávila', 9), ('Camagüey', 'centro', 'Camagüey', 10),
+  ('Las Tunas', 'oriente', 'Las Tunas', 11), ('Holguín', 'oriente', 'Holguín', 12),
+  ('Granma', 'oriente', 'Bayamo', 13), ('Santiago de Cuba', 'oriente', 'Santiago de Cuba', 14),
+  ('Guantánamo', 'oriente', 'Guantánamo', 15), ('Isla de la Juventud', 'isla', 'Nueva Gerona', 16)
 on conflict (estado) do nothing;
 
--- Nombres normalizados (minúsculas, sin tildes) → estado: los propios
--- estados (y sus nombres de antes), ciudades y los municipios que no se
--- repiten en otros estados. Sirven para ubicar un destino escrito a mano.
+-- Nombres normalizados (minúsculas, sin tildes) → provincia: las propias
+-- provincias, sus capitales y (desde la migración de Cuba) sus municipios.
+-- Sirven para ubicar un destino escrito a mano.
 create function rym_privado.lugar_clave(p text) returns text
 language sql immutable parallel safe set search_path = '' as $$
   select nullif(btrim(regexp_replace(lower(extensions.unaccent('extensions.unaccent'::regdictionary, coalesce(p, ''))),
@@ -160,30 +153,8 @@ revoke all on rym.envio_lugares from public, anon, authenticated;
 insert into rym.envio_lugares (lugar, tipo, estado)
 select rym_privado.lugar_clave(e.estado), 'estado', e.estado from rym.envio_estados e
 on conflict do nothing;
-insert into rym.envio_lugares (lugar, tipo, estado) values
-  ('vargas', 'estado', 'La Guaira'), ('distrito federal', 'estado', 'Distrito Capital'), ('dtto capital', 'estado', 'Distrito Capital'),
-  ('caracas', 'ciudad', 'Distrito Capital'), ('la guaira', 'ciudad', 'La Guaira'), ('maiquetia', 'ciudad', 'La Guaira'),
-  ('catia la mar', 'ciudad', 'La Guaira'), ('los teques', 'ciudad', 'Miranda'), ('guarenas', 'ciudad', 'Miranda'),
-  ('guatire', 'ciudad', 'Miranda'), ('petare', 'ciudad', 'Miranda'), ('charallave', 'ciudad', 'Miranda'),
-  ('ocumare del tuy', 'ciudad', 'Miranda'), ('maracay', 'ciudad', 'Aragua'), ('la victoria', 'ciudad', 'Aragua'),
-  ('turmero', 'ciudad', 'Aragua'), ('valencia', 'ciudad', 'Carabobo'), ('puerto cabello', 'ciudad', 'Carabobo'),
-  ('naguanagua', 'ciudad', 'Carabobo'), ('guacara', 'ciudad', 'Carabobo'), ('barquisimeto', 'ciudad', 'Lara'),
-  ('cabudare', 'ciudad', 'Lara'), ('carora', 'ciudad', 'Lara'), ('san felipe', 'ciudad', 'Yaracuy'),
-  ('coro', 'ciudad', 'Falcón'), ('punto fijo', 'ciudad', 'Falcón'), ('san carlos', 'ciudad', 'Cojedes'),
-  ('guanare', 'ciudad', 'Portuguesa'), ('acarigua', 'ciudad', 'Portuguesa'), ('araure', 'ciudad', 'Portuguesa'),
-  ('san juan de los morros', 'ciudad', 'Guárico'), ('calabozo', 'ciudad', 'Guárico'), ('valle de la pascua', 'ciudad', 'Guárico'),
-  ('maracaibo', 'ciudad', 'Zulia'), ('cabimas', 'ciudad', 'Zulia'), ('ciudad ojeda', 'ciudad', 'Zulia'),
-  ('merida', 'ciudad', 'Mérida'), ('el vigia', 'ciudad', 'Mérida'), ('san cristobal', 'ciudad', 'Táchira'),
-  ('trujillo', 'ciudad', 'Trujillo'), ('valera', 'ciudad', 'Trujillo'), ('barinas', 'ciudad', 'Barinas'),
-  ('san fernando de apure', 'ciudad', 'Apure'), ('barcelona', 'ciudad', 'Anzoátegui'), ('puerto la cruz', 'ciudad', 'Anzoátegui'),
-  ('lecheria', 'ciudad', 'Anzoátegui'), ('el tigre', 'ciudad', 'Anzoátegui'), ('maturin', 'ciudad', 'Monagas'),
-  ('cumana', 'ciudad', 'Sucre'), ('carupano', 'ciudad', 'Sucre'), ('ciudad bolivar', 'ciudad', 'Bolívar'),
-  ('puerto ordaz', 'ciudad', 'Bolívar'), ('ciudad guayana', 'ciudad', 'Bolívar'), ('san felix', 'ciudad', 'Bolívar'),
-  ('porlamar', 'ciudad', 'Nueva Esparta'), ('la asuncion', 'ciudad', 'Nueva Esparta'), ('pampatar', 'ciudad', 'Nueva Esparta'),
-  ('puerto ayacucho', 'ciudad', 'Amazonas'), ('tucupita', 'ciudad', 'Delta Amacuro'),
-  ('chacao', 'municipio', 'Miranda'), ('baruta', 'municipio', 'Miranda'), ('el hatillo', 'municipio', 'Miranda'),
-  ('naguanagua', 'municipio', 'Carabobo'), ('san diego', 'municipio', 'Carabobo'), ('maracaibo', 'municipio', 'Zulia'),
-  ('lecheria', 'municipio', 'Anzoátegui'), ('maneiro', 'municipio', 'Nueva Esparta')
+insert into rym.envio_lugares (lugar, tipo, estado)
+select rym_privado.lugar_clave(e.capital), 'ciudad', e.estado from rym.envio_estados e
 on conflict do nothing;
 
 -- Tarifas por courier, zona tarifaria, servicio y tramo de peso. La semilla
@@ -208,16 +179,7 @@ create table rym.tarifas (
 alter table rym.tarifas enable row level security;
 revoke all on rym.tarifas from public, anon, authenticated;
 
-insert into rym.tarifas (courier, alcance, tipo, peso_hasta_kg, costo_usd, dias_min, dias_max)
-select c.codigo, a.alcance, t.tipo, w.peso,
-       round((a.base + case when t.tipo = 'domicilio' then a.recargo else 0 end) * w.factor * c.factor * 10) / 10,
-       a.dmin, a.dmax + case when t.tipo = 'domicilio' then 1 else 0 end
-from (values ('mrw', 1.00), ('zoom', 0.95), ('tealca', 0.98), ('liberty', 1.08), ('domesa', 0.92)) c (codigo, factor)
-cross join (values ('local', 2.5, 1.5, 1, 2), ('regional', 3.5, 2.0, 1, 3), ('nacional', 4.5, 2.0, 2, 4),
-                   ('remota', 7.0, 2.5, 4, 7)) a (alcance, base, recargo, dmin, dmax)
-cross join (values ('agencia'), ('domicilio')) t (tipo)
-cross join (values (1, 1.0), (3, 1.35), (5, 1.7), (10, 2.4), (20, 3.6), (30, 4.8)) w (peso, factor)
-on conflict (courier, alcance, tipo, peso_hasta_kg) do nothing;
+-- (sin semilla: en Cuba la tarifa sale de rym.zonas_entrega, migración de Cuba)
 
 -- Oficinas de los couriers: las carga el personal con sus datos reales.
 create table rym.oficinas (
@@ -238,8 +200,9 @@ create index oficinas_estado_idx on rym.oficinas (estado, courier) where activa;
 alter table rym.oficinas enable row level security;
 revoke all on rym.oficinas from public, anon, authenticated;
 
--- Feriados nacionales (Ley Orgánica del Trabajo, art. 184): no cuentan como
--- días hábiles en las promesas de entrega ni en los plazos.
+-- Feriados nacionales de Cuba (Código de Trabajo): no cuentan como días
+-- hábiles en las promesas de entrega ni en los plazos. Se editan en el
+-- Backoffice (Ajustes de logística).
 create table rym.feriados (
   fecha  date primary key,
   nombre text not null check (char_length(nombre) between 3 and 80),
@@ -249,16 +212,16 @@ alter table rym.feriados enable row level security;
 revoke all on rym.feriados from public, anon, authenticated;
 
 insert into rym.feriados (fecha, nombre) values
-  ('2026-01-01', 'Año Nuevo'), ('2026-02-16', 'Lunes de Carnaval'), ('2026-02-17', 'Martes de Carnaval'),
-  ('2026-04-02', 'Jueves Santo'), ('2026-04-03', 'Viernes Santo'), ('2026-04-19', 'Declaración de la Independencia'),
-  ('2026-05-01', 'Día del Trabajador'), ('2026-06-24', 'Batalla de Carabobo'), ('2026-07-05', 'Día de la Independencia'),
-  ('2026-07-24', 'Natalicio del Libertador'), ('2026-10-12', 'Día de la Resistencia Indígena'),
-  ('2026-12-24', 'Nochebuena'), ('2026-12-25', 'Navidad'), ('2026-12-31', 'Fin de año'),
-  ('2027-01-01', 'Año Nuevo'), ('2027-02-08', 'Lunes de Carnaval'), ('2027-02-09', 'Martes de Carnaval'),
-  ('2027-03-25', 'Jueves Santo'), ('2027-03-26', 'Viernes Santo'), ('2027-04-19', 'Declaración de la Independencia'),
-  ('2027-05-01', 'Día del Trabajador'), ('2027-06-24', 'Batalla de Carabobo'), ('2027-07-05', 'Día de la Independencia'),
-  ('2027-07-24', 'Natalicio del Libertador'), ('2027-10-12', 'Día de la Resistencia Indígena'),
-  ('2027-12-24', 'Nochebuena'), ('2027-12-25', 'Navidad'), ('2027-12-31', 'Fin de año')
+  ('2026-01-01', 'Triunfo de la Revolución'), ('2026-01-02', 'Día de la Victoria'),
+  ('2026-04-03', 'Viernes Santo'), ('2026-05-01', 'Día Internacional de los Trabajadores'),
+  ('2026-07-25', 'Asalto al Cuartel Moncada'), ('2026-07-26', 'Día de la Rebeldía Nacional'),
+  ('2026-07-27', 'Asalto al Cuartel Moncada'), ('2026-10-10', 'Inicio de las Guerras de Independencia'),
+  ('2026-12-25', 'Navidad'), ('2026-12-31', 'Fin de año'),
+  ('2027-01-01', 'Triunfo de la Revolución'), ('2027-01-02', 'Día de la Victoria'),
+  ('2027-03-26', 'Viernes Santo'), ('2027-05-01', 'Día Internacional de los Trabajadores'),
+  ('2027-07-25', 'Asalto al Cuartel Moncada'), ('2027-07-26', 'Día de la Rebeldía Nacional'),
+  ('2027-07-27', 'Asalto al Cuartel Moncada'), ('2027-10-10', 'Inicio de las Guerras de Independencia'),
+  ('2027-12-25', 'Navidad'), ('2027-12-31', 'Fin de año')
 on conflict (fecha) do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -294,7 +257,7 @@ revoke all on rym.envio_config from public, anon, authenticated;
 create table rym.envios (
   pedido_id            text primary key,
   seller_id            text not null,
-  codigo               text,               -- la opción elegida (mrw:agencia, propio:domicilio, tienda:retiro…)
+  codigo               text,               -- la opción elegida (rym:regular, rym:express…)
   courier              text,               -- código del courier
   servicio             text,
   tipo                 text,
@@ -447,13 +410,13 @@ revoke all on rym.tareas_registro from public, anon, authenticated;
 -- ---------------------------------------------------------------------------
 create function rym_privado.hoy() returns date
 language sql stable set search_path = '' as $$
-  select (now() at time zone 'America/Caracas')::date
+  select (now() at time zone 'America/Havana')::date
 $$;
 
--- El final (medianoche de Caracas) de un día.
+-- El final (medianoche en Cuba) de un día.
 create function rym_privado.fin_dia(p date) returns timestamptz
 language sql immutable set search_path = '' as $$
-  select ((p + 1)::timestamp at time zone 'America/Caracas')
+  select ((p + 1)::timestamp at time zone 'America/Havana')
 $$;
 
 create function rym_privado.es_habil(p date) returns boolean
@@ -489,12 +452,12 @@ language sql stable set search_path = '' as $$
               else (array['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'])[extract(isodow from p)::int] || ' ' || to_char(p, 'DD/MM/YYYY') end
 $$;
 
--- «29/10/2026 03:15 pm (hora de Caracas)»
-create function rym_privado.fecha_hora_ve(p timestamptz) returns text
+-- «29/10/2026 03:15 pm (hora de Cuba)»
+create function rym_privado.fecha_hora_cuba(p timestamptz) returns text
 language sql stable set search_path = '' as $$
   select case when p is null then null
-              else to_char(p at time zone 'America/Caracas', 'DD/MM/YYYY HH12:MI ') ||
-                   lower(to_char(p at time zone 'America/Caracas', 'am')) || ' (hora de Caracas)' end
+              else to_char(p at time zone 'America/Havana', 'DD/MM/YYYY HH12:MI ') ||
+                   lower(to_char(p at time zone 'America/Havana', 'am')) || ' (hora de Cuba)' end
 $$;
 
 -- El estado de un nombre escrito a mano, buscando por los tipos indicados en
@@ -616,8 +579,8 @@ begin
   end if;
   select * into s from rym.sellers where id = p_seller;
   c.seller_id := p_seller;
-  c.origen_ciudad := coalesce(s.ciudad, 'Caracas');
-  c.origen_estado := coalesce(rym_privado.lugar_estado(s.ciudad, array['ciudad', 'estado', 'municipio']), 'Distrito Capital');
+  c.origen_ciudad := coalesce(s.ciudad, 'La Habana');
+  c.origen_estado := coalesce(rym_privado.lugar_estado(s.ciudad, array['ciudad', 'estado', 'municipio']), 'La Habana');
   select coalesce(array_agg(x.codigo order by x.orden, x.codigo), '{}') into c.couriers
   from rym.couriers x where x.activo and x.tipo = 'courier';
   c.delivery := '[]'::jsonb;
@@ -800,7 +763,7 @@ end $$;
 -- Contrato (ola 0): las opciones de envío de un comercio a un destino para
 -- unas líneas [{sku, cant}]. Cada opción conserva las claves de la versión
 -- mínima (tipo, courier, costo_usd, dias_min, dias_max, descripcion) y suma
--- id y codigo (el mismo valor, estable: «mrw:agencia»; guárdalo en el pedido
+-- id y codigo (el mismo valor, estable: «rym:regular»; guárdalo en el pedido
 -- como destino.opcion o destino.envio_codigo), servicio, retiro, fecha_min,
 -- fecha_max, gratis, cobro_destino… Las de cobro en destino cuestan 0 en el
 -- checkout (el comprador paga al retirar): no las elijas por omisión.
@@ -969,7 +932,7 @@ begin
   -- la promesa corre desde el pago; un pedido activo sin historial de esta
   -- ola arranca hoy (como sus plazos)
   v_base := case when v.estado in ('por_aceptar', 'preparando', 'listo') then v_hoy
-                 else (coalesce(v.creado, now()) at time zone 'America/Caracas')::date end;
+                 else (coalesce(v.creado, now()) at time zone 'America/Havana')::date end;
   insert into rym.envios (pedido_id, seller_id, codigo, courier, servicio, tipo, retiro, cobro_destino, costo_cotizado_usd, peso_kg,
                             dias_min, dias_max, prepara_dias, fecha_minima, fecha_prometida,
                             conciliado_en, aceptar_antes, despachar_antes, despachado_en, autoconfirmar_el, entregado_en,
@@ -995,8 +958,8 @@ begin
                then rym_privado.autoconfirmar_desde(greatest(coalesce(v.despachado_el, now()), now()),
                       rym_privado.sumar_habiles(v_base, coalesce((o ->> 'dias_max')::integer, c.dias_preparacion + 4))) end,
           v.entregado_el,
-          -- la guía «TM-GUIA-…» de antes de esta ola era la referencia interna, no la del courier
-          case when v.guia like 'TM-GUIA-%' then v.guia end, case when v.guia not like 'TM-GUIA-%' then v.guia end)
+          -- la guía «RM-GUIA-…» de antes de esta ola era la referencia interna, no la del courier
+          case when v.guia like 'RM-GUIA-%' then v.guia end, case when v.guia not like 'RM-GUIA-%' then v.guia end)
   on conflict (pedido_id) do nothing;
   select * into e from rym.envios where pedido_id = p_pedido;
   return e;
@@ -1042,9 +1005,9 @@ begin
   select * into d from rym.disputas where id = v.disputa_id;
   select * into s from rym.sellers where id = v.seller_id;
   c := rym_privado.config_envio(v.seller_id);
-  select * into k from rym.couriers where codigo = coalesce(e.courier, 'mrw');
+  select * into k from rym.couriers where codigo = coalesce(e.courier, 'rym');
   if k.tipo is distinct from 'courier' then
-    select * into k from rym.couriers where codigo = coalesce(c.couriers[1], 'mrw');
+    select * into k from rym.couriers where codigo = coalesce(c.couriers[1], 'rym');
   end if;
   select * into o from rym.oficinas
   where courier = k.codigo and estado = c.origen_estado and activa order by (rym_privado.lugar_clave(ciudad) = rym_privado.lugar_clave(c.origen_ciudad)) desc, id limit 1;
@@ -1094,7 +1057,7 @@ begin
     where pedido_id = p_pedido returning * into e;
     perform rym_privado.encolar_comercio(v.seller_id, 'pedido_por_aceptar', jsonb_build_object(
       'pedido', v.id, 'monto', rym_privado.fmt_usd(rym_privado.bruto_pedido(v.id) + v.costo_envio_usd),
-      'limite', rym_privado.fecha_hora_ve(e.aceptar_antes),
+      'limite', rym_privado.fecha_hora_cuba(e.aceptar_antes),
       'enlace', rym_privado.enlace_app('app/seller/pedido.html?id=' || v.id)));
   elsif p_a = 'preparando' then
     update rym.envios set aceptado_en = coalesce(aceptado_en, now()) where pedido_id = p_pedido;
@@ -1355,7 +1318,7 @@ begin
     raise exception 'Indica un peso entre 0,1 y 1.000 kg.';
   end if;
   e := rym_privado.envio_asegurar(p_id);
-  v_ref := coalesce(e.referencia, 'TM-GUIA-' || nextval('rym_privado.seq_guia'));
+  v_ref := coalesce(e.referencia, 'RM-GUIA-' || nextval('rym_privado.seq_guia'));
   update rym.envios set referencia = v_ref, peso_kg = coalesce(p_peso, peso_kg) where pedido_id = p_id;
   update rym.pedidos set estado = 'listo', peso = p_peso where id = p_id;
   perform rym_privado.evento(p_id, v.seller_id, 'Paquete listo · etiqueta ' || v_ref, 'package_2');
@@ -1435,7 +1398,7 @@ begin
     insert into rym.solicitudes_cancelacion (pedido_id, seller_id, motivo, vence)
     values (p_id, v.seller_id, v_motivo, v_vence);
     perform rym_privado.evento(p_id, 'Comprador', 'Solicitud de cancelación enviada al comercio (' || coalesce(v_motivo, 'sin motivo') ||
-      ') · si no responde, se aprueba sola el ' || rym_privado.fecha_hora_ve(v_vence), 'pending');
+      ') · si no responde, se aprueba sola el ' || rym_privado.fecha_hora_cuba(v_vence), 'pending');
     perform rym_privado.notificar('seller:' || v.seller_id, 'El comprador pidió cancelar el pedido ' || p_id || ': respóndele antes de despacharlo',
       'cancel', 'seller/pedido.html?id=' || p_id, array['seller', 'operador']);
     perform rym_privado.auditar(yo, 'Solicitud de cancelación', p_id || coalesce(' · ' || v_motivo, ''));
@@ -1548,7 +1511,7 @@ begin
                                                                  rym_privado.logistica('reclamo_no_llego_habiles', 2)::integer));
     if now() < v_desde then
       raise exception 'La entrega se prometió hasta el %: podrás reportar que no llegó desde el %.',
-        rym_privado.fecha_corta(e.fecha_prometida), rym_privado.fecha_corta((v_desde at time zone 'America/Caracas')::date);
+        rym_privado.fecha_corta(e.fecha_prometida), rym_privado.fecha_corta((v_desde at time zone 'America/Havana')::date);
     end if;
   elsif v.estado <> 'entregado' or v.liquidacion is distinct from 'retenido'
      or v.entregado_el < now() - make_interval(days => cfg.ventana_reclamo_dias) then
@@ -1634,7 +1597,7 @@ end $$;
 
 -- La promesa de entrega de la ficha: desde dónde envía el comercio y cuánto
 -- tarda hasta el estado del comprador (el elegido, el de su dirección
--- predeterminada o, si no hay, Distrito Capital).
+-- predeterminada o, si no hay, La Habana).
 create or replace function public.rym_envio_promesa(p_sesion text, p_sku text, p_estado text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -1660,7 +1623,7 @@ begin
     end if;
   end if;
   if v_estado is null then
-    v_estado := 'Distrito Capital';
+    v_estado := 'La Habana';
     v_fuente := 'omision';
   end if;
   r := rym_privado.opciones_envio(p.seller_id, coalesce(v_dest, '{}'::jsonb) || jsonb_build_object('estado', v_estado),
@@ -1804,7 +1767,7 @@ begin
     'tienda', case when e.courier = 'tienda' then jsonb_build_object('direccion', c.retiro_direccion, 'horario', c.retiro_horario) end,
     'destinatario', rym_privado.destinatario_visible(yo, v),
     'no_llego', case when v_comprador and v.estado = 'despachado' and v.disputa_id is null and e.courier is distinct from 'tienda' then
-                  jsonb_build_object('puede', now() >= v_desde, 'desde', (v_desde at time zone 'America/Caracas')::date) end,
+                  jsonb_build_object('puede', now() >= v_desde, 'desde', (v_desde at time zone 'America/Havana')::date) end,
     'cancelable', case when v_comprador then v_cancelable end,
     'solicitudes', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'estado', s.estado, 'motivo', s.motivo,
                               'respuesta', s.respuesta, 'creado', s.creado, 'vence', s.vence, 'decidido_en', s.decidido_en)
@@ -3043,7 +3006,7 @@ begin
     begin
       update rym.envios set recordado_en = now() where pedido_id = e.pedido_id;
       perform rym_privado.notificar('seller:' || e.seller_id, 'El pedido ' || e.pedido_id || ' vence pronto: acéptalo antes de ' ||
-        rym_privado.fecha_hora_ve(e.aceptar_antes), 'alarm', 'seller/pedido.html?id=' || e.pedido_id, array['seller', 'operador']);
+        rym_privado.fecha_hora_cuba(e.aceptar_antes), 'alarm', 'seller/pedido.html?id=' || e.pedido_id, array['seller', 'operador']);
       n_rec := n_rec + 1;
     exception when others then n_err := n_err + 1;
     end;
@@ -3121,7 +3084,7 @@ begin
       select * into v from rym.pedidos where id = e.pedido_id;
       update rym.envios set aviso_autoconfirmar_en = now() where pedido_id = e.pedido_id;
       perform rym_privado.notificar('usr:' || v.comprador_id, 'Si ya recibiste tu pedido ' || v.id || ', confírmalo; si hay un problema, ' ||
-        'repórtalo antes del ' || rym_privado.fecha_hora_ve(e.autoconfirmar_el) || ': después se dará por recibido', 'schedule',
+        'repórtalo antes del ' || rym_privado.fecha_hora_cuba(e.autoconfirmar_el) || ': después se dará por recibido', 'schedule',
         'tienda/pedido.html?id=' || v.id);
       n_avi := n_avi + 1;
     exception when others then n_err := n_err + 1;
@@ -3193,19 +3156,10 @@ begin
   insert into rym.envio_config (seller_id, origen_estado, origen_ciudad, couriers, delivery, gratis_desde_usd, dias_preparacion, cobro_destino, por)
   select x.seller_id, x.origen_estado, x.origen_ciudad, x.couriers, x.delivery::jsonb, x.gratis, x.prep, x.cobro, 'Semilla de la demo'
   from (values
-    ('SEL-014', 'Distrito Capital', 'Caracas', array['mrw', 'zoom', 'tealca', 'liberty', 'domesa'],
-     '[{"municipio": "Libertador", "estado": "Distrito Capital", "costo_usd": 3, "dias": 1},
-       {"municipio": "Chacao", "estado": "Miranda", "costo_usd": 3, "dias": 1},
-       {"municipio": "Baruta", "estado": "Miranda", "costo_usd": 3.5, "dias": 1},
-       {"municipio": "Sucre", "estado": "Miranda", "costo_usd": 3.5, "dias": 1},
-       {"municipio": "El Hatillo", "estado": "Miranda", "costo_usd": 4, "dias": 1}]', 200::numeric, 1, false),
-    ('SEL-009', 'Carabobo', 'Valencia', array['mrw', 'zoom', 'domesa'],
-     '[{"municipio": "Valencia", "estado": "Carabobo", "costo_usd": 3, "dias": 1},
-       {"municipio": "Naguanagua", "estado": "Carabobo", "costo_usd": 3.5, "dias": 1},
-       {"municipio": "San Diego", "estado": "Carabobo", "costo_usd": 3.5, "dias": 1}]', null, 2, false),
-    ('SEL-021', 'Mérida', 'Mérida', array['mrw', 'zoom'], '[]', null, 2, false),
-    ('SEL-017', 'Zulia', 'Maracaibo', array['mrw', 'tealca', 'liberty'],
-     '[{"municipio": "Maracaibo", "estado": "Zulia", "costo_usd": 3, "dias": 1}]', null, 3, false)
+    ('SEL-014', 'La Habana', 'La Habana', '{}'::text[], '[]', 60::numeric, 1, false),
+    ('SEL-009', 'La Habana', 'La Habana', '{}'::text[], '[]', null, 1, false),
+    ('SEL-021', 'La Habana', 'La Habana', '{}'::text[], '[]', null, 1, false),
+    ('SEL-017', 'La Habana', 'La Habana', '{}'::text[], '[]', null, 1, false)
   ) x (seller_id, origen_estado, origen_ciudad, couriers, delivery, gratis, prep, cobro)
   where exists (select 1 from rym.sellers s where s.id = x.seller_id)
   on conflict (seller_id) do nothing;

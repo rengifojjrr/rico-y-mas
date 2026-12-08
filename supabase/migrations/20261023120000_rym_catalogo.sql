@@ -342,53 +342,26 @@ begin
   return t::numeric;
 end $$;
 
--- RIF venezolano con su dígito verificador (letra V, E, J, P, G o C, ocho
--- números y el dígito), normalizado como J-12345678-9; null si no es válido.
+-- Identificación fiscal del comercio (NIT, EIN u otra): letras, números y
+-- guiones, de 5 a 20, con al menos 4 cifras; null si no lo parece. (El
+-- nombre de la función viene de la base copiada; ya no es el RIF.)
 create function rym_privado.rif_normalizado(p text) returns text
 language plpgsql immutable set search_path = '' as $$
 declare
-  t text := upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g'));
-  pesos constant integer[] := array[3, 2, 7, 6, 5, 4, 3, 2];
-  v_suma integer;
-  v_dv integer;
-  i integer;
+  t text := upper(regexp_replace(trim(coalesce(p, '')), '[[:space:].]', '', 'g'));
 begin
-  if t ~ '^[VEJPGC][0-9]{8}$' then
-    t := left(t, 1) || '0' || substr(t, 2);           -- siete números: se completa con un cero
+  if t ~ '^[A-Z0-9][A-Z0-9-]{3,18}[A-Z0-9]$' and t ~ '[0-9].*[0-9].*[0-9].*[0-9]' then
+    return t;
   end if;
-  if t !~ '^[VEJPGC][0-9]{9}$' then
-    return null;
-  end if;
-  v_suma := 4 * case left(t, 1) when 'V' then 1 when 'E' then 2 when 'J' then 3 when 'C' then 3 when 'P' then 4 else 5 end;
-  for i in 1 .. 8 loop
-    v_suma := v_suma + substr(t, i + 1, 1)::integer * pesos[i];
-  end loop;
-  v_dv := 11 - v_suma % 11;
-  if v_dv >= 10 then
-    v_dv := 0;
-  end if;
-  if v_dv <> substr(t, 10, 1)::integer then
-    return null;
-  end if;
-  return left(t, 1) || '-' || substr(t, 2, 8) || '-' || right(t, 1);
+  return null;
 end $$;
 
--- Teléfono venezolano (fijo o móvil) como 0412-1234567; null si no lo es.
+-- Teléfono de contacto del comercio en formato internacional (+…); null si
+-- no lo es. Mismas reglas que el de las cuentas.
 create function rym_privado.telefono_ve(p text) returns text
-language plpgsql immutable set search_path = '' as $$
-declare
-  t text := regexp_replace(coalesce(p, ''), '[^0-9+]', '', 'g');
-begin
-  if t like '+58%' then
-    t := '0' || substr(t, 4);
-  elsif t like '58%' and char_length(t) = 12 then
-    t := '0' || substr(t, 3);
-  end if;
-  if t !~ '^0(2[0-9]{2}|4(12|14|16|22|24|26))[0-9]{7}$' then
-    return null;
-  end if;
-  return substr(t, 1, 4) || '-' || substr(t, 5);
-end $$;
+language sql immutable set search_path = '' as $$
+  select nullif(rym_privado.normalizar_telefono(p), '')
+$$;
 
 -- Atributos de una categoría, con los heredados de sus ancestros (la clave
 -- más cercana gana).

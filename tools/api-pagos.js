@@ -339,7 +339,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
     'la cola marca «bloqueado» lo de personas reales para las cuentas de prueba');
 
   /* ================= Vencimiento y pago tardío ================= */
-  const venc = (desde) => psql(`select to_char(rym_privado.vencimiento_pago('${desde}') at time zone 'America/Caracas', 'YYYY-MM-DD HH24:MI')`);
+  const venc = (desde) => psql(`select to_char(rym_privado.vencimiento_pago('${desde}') at time zone 'America/Havana', 'YYYY-MM-DD HH24:MI')`);
   ok(venc('2026-10-23 10:00-04') === '2026-10-26 12:00', 'un pago que vencería en domingo pasa al lunes a las 12:00 (Caracas)', venc('2026-10-23 10:00-04'));
   ok(venc('2026-10-20 10:00-04') === '2026-10-22 10:00', 'los demás días vence a las 48 horas', venc('2026-10-20 10:00-04'));
   const vencerYa = (pago) => psql(`update rym.pagos set vence = now() - interval '1 minute' where id = '${pago}';
@@ -752,15 +752,15 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* ================= Liquidaciones ================= */
   const corr = await rpc('rym_liquidaciones_corridas', { p_sesion: s.finanzas });
   const sel14 = (corr.dato.por_preparar || []).find((x) => x.seller_id === 'SEL-014');
-  ok(corr.ok && sel14 && sel14.pedidos.some((p) => p.id === 'TM-2026-00415') && Number(sel14.pedidos.find((p) => p.id === 'TM-2026-00415').neto) === 24.9 &&
+  ok(corr.ok && sel14 && sel14.pedidos.some((p) => p.id === 'RM-2026-00415') && Number(sel14.pedidos.find((p) => p.id === 'RM-2026-00415').neto) === 24.9 &&
      sel14.cuenta && sel14.retencion === null && sel14.bloqueado === true,
     'las corridas por preparar con comisión guardada, envío al seller (25 + 3 − 2,50 − 0,60 = 24,90), su cuenta y si es de un comercio real', corr.texto.slice(0, 200));
-  const prepDemo = await rpc('rym_ejecutar_liquidacion', { p_sesion: s.finanzas, p_seller: 'SEL-014', p_pedidos: ['TM-2026-00415'] });
+  const prepDemo = await rpc('rym_ejecutar_liquidacion', { p_sesion: s.finanzas, p_seller: 'SEL-014', p_pedidos: ['RM-2026-00415'] });
   ok(!prepDemo.ok && /cuentas de prueba/.test(prepDemo.texto), 'una cuenta de prueba no liquida a un comercio real', prepDemo.texto);
-  const prep = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['TM-2026-00415'] });
+  const prep = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['RM-2026-00415'] });
   const liq = prep.dato && prep.dato.id;
   ok(prep.ok && prep.dato.ciclo === 'preparada' && Number(prep.dato.netoUsd) === 24.9, 'Finanzas prepara la corrida con exactamente los pedidos mostrados', prep.texto);
-  const prep2 = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['TM-2026-00415'] });
+  const prep2 = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['RM-2026-00415'] });
   ok(!prep2.ok && /No hay pedidos elegibles/.test(prep2.texto), 'un pedido en una corrida no entra en otra', prep2.texto);
   const ap0 = await rpc('rym_liquidacion_aprobar', { p_sesion: fin, p_id: liq });
   const ap1 = await rpc('rym_liquidacion_aprobar', { p_sesion: s.seller, p_id: liq });
@@ -778,7 +778,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const pg2 = await rpc('rym_liquidacion_pagar', { p_sesion: fin, p_id: liq, p_referencia: 'TRF-123456', p_comprobante: null });
   const vs = await cargar(s.seller);
   const lq = vs.liquidaciones.find((l) => l.id === liq);
-  const p415 = vs.pedidos.find((p) => p.id === 'TM-2026-00415');
+  const p415 = vs.pedidos.find((p) => p.id === 'RM-2026-00415');
   ok(!pg1.ok && pg2.ok && lq && lq.ciclo === 'pagada' && lq.estado === 'pagada' && Number(lq.tasa_pago) === tasaHoy &&
      cerca(lq.neto_bs, 24.9 * tasaHoy) && cerca(lq.diferencial_bs, 24.9 * (tasaHoy - 36.2)) &&
      lq.referencia_pago === 'TRF-123456' && lq.cuenta.oculta === true && /0014$/.test(lq.cuenta.numero) && lq.cuenta.numero !== '01340000000000000014' &&
@@ -791,14 +791,14 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* retención, ajustes, anulación y calendario */
   const retDemo = await rpc('rym_retencion_seller', { p_sesion: s.finanzas, p_seller: 'SEL-014', p_retener: true, p_motivo: 'La demo retiene' });
   const ret = await rpc('rym_retencion_seller', { p_sesion: fin, p_seller: 'SEL-014', p_retener: true, p_motivo: 'Revisión de reclamos' });
-  /* (TM-2026-00428 es de SEL-014, un comercio real en esta suite: su disputa la resuelve una cuenta real) */
+  /* (RM-2026-00428 es de SEL-014, un comercio real en esta suite: su disputa la resuelve una cuenta real) */
   const rd = await rpc('rym_resolver_disputa', { p_sesion: s.admin, p_id: 'DSP-0098', p_decision: 'liberar', p_nota: null });
   if (!rd.ok) process.stdout.write(rojo('  (la disputa DSP-0098 no se resolvió: ' + rd.texto.slice(0, 160) + ')') + '\n');
   /* (Comunicación retiene los fondos mientras el comprador puede apelar: se simula que venció ese plazo) */
   psql(`do $$ begin if to_regprocedure('rym_privado.tarea_comunicacion()') is not null then
           update rym.disputa_casos set resuelta_en = now() - interval '6 days' where disputa_id = 'DSP-0098';
           perform rym_privado.tarea_comunicacion(); end if; end $$`);
-  const prR = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['TM-2026-00428'] });
+  const prR = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin, p_seller: 'SEL-014', p_pedidos: ['RM-2026-00428'] });
   const lib = await rpc('rym_retencion_seller', { p_sesion: fin, p_seller: 'SEL-014', p_retener: false, p_motivo: 'Revisión terminada' });
   ok(!retDemo.ok && /cuentas de prueba/.test(retDemo.texto) && ret.ok && !prR.ok && /retenidos/.test(prR.texto) && lib.ok,
     'un seller retenido no se liquida hasta levantar la retención (la retención de un comercio real, solo con una cuenta real)', prR.texto);
@@ -808,7 +808,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const ajMal = await rpc('rym_ajuste_seller', { p_sesion: fin, p_seller: 'SEL-014', p_monto_usd: 5, p_motivo: '' });
   ok(!ajDemo.ok && /cuentas de prueba/.test(ajDemo.texto) && ajDemo9.ok && aj.ok && !ajMal.ok,
     'los ajustes a un comercio real exigen una cuenta real; en el comercio de la demo las cuentas de prueba practican', ajDemo.texto);
-  const pr3 = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin2, p_seller: 'SEL-014', p_pedidos: ['TM-2026-00428'] });
+  const pr3 = await rpc('rym_ejecutar_liquidacion', { p_sesion: fin2, p_seller: 'SEL-014', p_pedidos: ['RM-2026-00428'] });
   const liq3 = pr3.dato && pr3.dato.id;
   const ap3 = await rpc('rym_liquidacion_aprobar', { p_sesion: fin, p_id: liq3 });
   ok(pr3.ok && Number(pr3.dato.netoUsd) === redondo(140 + 5 - 14 - 0.6 - 2) && !ap3.ok && /registraste un ajuste/.test(ap3.texto),
@@ -816,7 +816,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const an = await rpc('rym_liquidacion_anular', { p_sesion: fin, p_id: liq3, p_motivo: 'Se preparó por error' });
   const corr2 = (await rpc('rym_liquidaciones_corridas', { p_sesion: fin })).dato;
   const s14b = corr2.por_preparar.find((x) => x.seller_id === 'SEL-014');
-  ok(an.ok && s14b && s14b.pedidos.some((p) => p.id === 'TM-2026-00428') && Number(s14b.ajustes) === -2,
+  ok(an.ok && s14b && s14b.pedidos.some((p) => p.id === 'RM-2026-00428') && Number(s14b.ajustes) === -2,
     'anular una corrida devuelve sus pedidos y ajustes a la siguiente', an.texto);
   const aj5 = await rpc('rym_ajuste_seller', { p_sesion: fin, p_seller: 'SEL-014', p_monto_usd: 5000, p_motivo: 'Bonificación especial (prueba)' });
   const cal = JSON.parse(psql(`select rym_privado.tarea_liquidaciones()`));
@@ -840,11 +840,11 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
      lm.dato.cuentas.some((c) => c.cuenta === 'ingreso_comision') && lm.dato.sellers.some((x) => x.seller_id === 'SEL-014'),
     'el libro mayor cuadra (debe = haber) con saldos por cuenta y por seller', JSON.stringify(lm.dato && lm.dato.totales));
   ok(!(await rpc('rym_libro_mayor', { p_sesion: s.seller, p_desde: null, p_hasta: null })).ok, 'el seller no ve el libro mayor');
-  const ci = JSON.parse(psql(`select rym_privado.tarea_cierre_diario(rym_privado.hoy_caracas())`));
+  const ci = JSON.parse(psql(`select rym_privado.tarea_cierre_diario(rym_privado.hoy_cuba())`));
   ok(ci.cuadra === true && ci.asientos > 0 && ci.movimientos_purgados === 0, 'el cierre diario suma el día y cuadra', JSON.stringify(ci));
   psql(`insert into rym.movimientos_banco (importacion_id, banco, fecha, referencia, ref_numero, monto, descripcion, huella, estado)
         select min(id), 'banesco', current_date - 450, '1', '1', 1, 'VIEJO IGNORADO', 'viejo-ignorado', 'ignorado' from rym.importaciones_banco`);
-  const ci2 = JSON.parse(psql(`select rym_privado.tarea_cierre_diario(rym_privado.hoy_caracas())`));
+  const ci2 = JSON.parse(psql(`select rym_privado.tarea_cierre_diario(rym_privado.hoy_cuba())`));
   ok(ci2.movimientos_purgados === 1, 'el cierre borra los movimientos ignorados de más de 400 días (la importación ya no admite esas fechas)', JSON.stringify(ci2));
   let inmutable = '';
   try { psql(`update rym.asientos set descripcion = 'cambio' where id = (select min(id) from rym.asientos)`); } catch (e) { inmutable = e.message; }
@@ -882,7 +882,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const sellerDe = (await pedido(c1, peds1[1])).seller_id;
   const rc3 = await rpc('rym_pedido_recibo', { p_sesion: sellerDe === 'SEL-014' ? s.seller : s.finanzas, p_id: peds1[1] });
   const rc3r = await rpc('rym_pedido_recibo', { p_sesion: sellerDe === 'SEL-014' ? s.sellerReal : fin, p_id: peds1[1] });
-  const rc4 = await rpc('rym_pedido_recibo', { p_sesion: s.seller, p_id: 'TM-2026-00433' });
+  const rc4 = await rpc('rym_pedido_recibo', { p_sesion: s.seller, p_id: 'RM-2026-00433' });
   ok(rc1.ok && /no fiscal/.test(rc1.dato.aviso) && rc1.dato.comprador.documento === 'V-12345678' && rc1.dato.comercio.rif && Number(rc1.dato.montos.iva) > 0 &&
      !rc2.ok && rc3.ok && rc3.dato.comprador.oculto === true && rc3.dato.comprador.documento == null && rc3r.ok && rc3r.dato.comprador.documento === 'V-12345678' && !rc4.ok,
     'el recibo (no fiscal) con desglose: lo ve su comprador, el seller del pedido pagado (con los datos para su factura) y Finanzas; a una cuenta de prueba, sin los datos de la persona real',
@@ -923,7 +923,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const r9 = await R.reiniciar(rpc, s.superadmin);
   const cola9 = await rpc('rym_pagos_cola', { p_sesion: s.finanzas, p_filtro: 'por_verificar' });
   const lm9 = await rpc('rym_libro_mayor', { p_sesion: s.finanzas, p_desde: '2026-01-01', p_hasta: null });
-  ok(r9.ok && cola9.dato.length === 1 && cola9.dato[0].pedidos[0].id === 'TM-2026-00433' &&
+  ok(r9.ok && cola9.dato.length === 1 && cola9.dato[0].pedidos[0].id === 'RM-2026-00433' &&
      Number(lm9.dato.totales.debe) === Number(lm9.dato.totales.haber) && lm9.dato.asientos.length === 12 &&
      psql(`select count(*) from rym.reembolso_destinos`) === '0' && psql(`select bool_and(ficticia) from rym.cuentas_liquidacion`) === 't',
     'el reinicio deja los pagos y el libro mayor de la semilla (cuadrados) y solo las cuentas ficticias', cola9.texto.slice(0, 160));

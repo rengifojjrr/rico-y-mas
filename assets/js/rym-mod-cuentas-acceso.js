@@ -15,7 +15,7 @@
 
   var estado = { clave: {}, invitacion: {} };   /* token → respuesta del servidor */
 
-  /* (min-w-0 y break-words: un correo, un comercio o un RIF largos se parten
+  /* (min-w-0 y break-words: un correo, un comercio o una identificación fiscal largos se parten
      dentro de la tarjeta en vez de ensanchar la página en el teléfono) */
   function caja(html) {
     return '<div class="max-w-md mx-auto my-2 sm:my-8 min-w-0 break-words rounded-card border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 shadow-nivel-2">' + html + '</div>';

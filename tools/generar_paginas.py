@@ -40,7 +40,7 @@ import sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO_POR_OMISION = 'https://rengifojjrr.github.io/rico-y-mas'
 SITIO = (os.environ.get('RYM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
-COLOR_TEMA = '#0b2545'
+COLOR_TEMA = '#b10b16'
 
 VISTAS = {
     'tienda':  ['inicio', 'resultados', 'producto', 'carrito', 'checkout',
@@ -137,12 +137,12 @@ PLANTILLA = """<!DOCTYPE html>
 %(social)s<link rel="manifest" href="../../manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/app/icono-32.png"/>
 <link rel="apple-touch-icon" href="../../assets/img/app/icono-180.png"/>
-<link rel="preload" href="../../assets/fuentes/inter.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="preload" href="../../assets/fuentes/opensans.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="../../assets/fuentes/material-symbols-subset.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="../../assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="../../assets/fuentes/fuentes.css"/>
 <link rel="stylesheet" href="../../assets/css/rym.css"/>
-<style>body{font-family:Inter,system-ui,sans-serif}</style>
+<style>body{font-family:'Open Sans',system-ui,sans-serif}</style>
 <script src="../../assets/js/rym-config.js"></script>
 <script src="../../assets/js/rym-plataforma.js"></script>
 </head>

@@ -5,13 +5,20 @@
     python3 tools/fuentes.py              # con red: baja las fuentes y recorta los iconos
     python3 tools/fuentes.py --recortar   # sin red: vuelve a recortar los iconos (cambió el inventario)
     python3 tools/fuentes.py --comprobar  # sale con 1 si algún icono usado no está en el recorte
+    python3 tools/fuentes.py --texto      # sin red: rehace las tres caras de Open Sans y fuentes.css
 
 Por qué existe: la beta debe poder mostrarse sin conexión y sin depender de
 Google Fonts. Material Symbols completa pesa ~350 KB (con el peso fijado) y
 trae unos 4.000 iconos; aquí se recorta a los que la beta usa de verdad
 (~30 KB). La fuente completa queda en tools/fuentes/ para recortar sin red
 cuando un módulo nuevo usa otro icono (la prueba tools/e2e-plataforma.js lo
-avisa). Inter es variable: un solo archivo para todos los pesos.
+avisa).
+
+Open Sans (OFL, tools/fuentes/OFL-open-sans.txt) sale de las fuentes variables
+latinas de tools/fuentes/open-sans-completa*.woff2, sin red:
+  - opensans.woff2: el texto, ancho normal y pesos 400 a 700 (Regular y Semibold);
+  - opensans-condensada.woff2: los titulares, Condensed Bold (ancho 75, 700);
+  - opensans-condensada-italica.woff2: la cursiva muy gruesa del hero (ancho 75, 800).
 """
 
 import glob
@@ -28,9 +35,20 @@ RECORTE = os.path.join(DESTINO, 'material-symbols-subset.woff2')
 AGENTE = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120 Safari/537.36'
 
 FAMILIAS = {
-    'inter': 'Inter:wght@400;500;600;700',
     'jetbrains': 'JetBrains+Mono:wght@500',
 }
+
+OPEN_SANS = os.path.join(RAIZ, 'tools', 'fuentes', 'open-sans-completa.woff2')
+OPEN_SANS_ITALICA = os.path.join(RAIZ, 'tools', 'fuentes', 'open-sans-completa-italica.woff2')
+# (archivo, fuente variable, ejes, familia, estilo, peso declarado)
+CARAS_OPEN_SANS = [
+    ('opensans.woff2', OPEN_SANS, {'wght': (400, 700), 'wdth': 100}, 'Open Sans', 'normal', '400 700'),
+    ('opensans-condensada.woff2', OPEN_SANS, {'wght': 700, 'wdth': 75}, 'Open Sans Condensed', 'normal', '600 700'),
+    ('opensans-condensada-italica.woff2', OPEN_SANS_ITALICA, {'wght': 800, 'wdth': 75}, 'Open Sans Condensed', 'italic', '700 900'),
+]
+# La regla de JetBrains Mono no cambia al rehacer Open Sans sin red.
+REGLA_JETBRAINS = ("@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;"
+                   "font-display:swap;src:url('jetbrains-500.woff2') format('woff2');}")
 
 
 def bajar(url, salida, agente=True):
@@ -45,7 +63,7 @@ def iconos_usados():
 
     Los módulos de la beta construyen los iconos con `ic('nombre')` o con
     propiedades `icono:`/`i:`; además se recogen los tokens entrecomillados de
-    los tm-*.js y se intersectan luego con los glifos reales de la fuente, de
+    los rym-*.js y se intersectan luego con los glifos reales de la fuente, de
     modo que un icono usado dentro de un ternario tampoco se pierda."""
     usados = set()
     for base in (os.path.join(RAIZ, 'app'),
@@ -60,7 +78,7 @@ def iconos_usados():
                     r'material-symbols-outlined[^>]*>\s*([a-z0-9_]+)\s*<', txt))
                 usados |= set(re.findall(r"\bic\(\s*'([a-z0-9_]+)'", txt))
                 usados |= set(re.findall(r"\b(?:icono|i)\s*:\s*'([a-z0-9_]+)'", txt))
-                if os.path.basename(f).startswith('tm-'):
+                if os.path.basename(f).startswith('rym-'):
                     usados |= set(re.findall(r"'([a-z][a-z0-9_]{2,28})'", txt))
     for pagina in ('index.html', 'sin-conexion.html'):
         if os.path.exists(os.path.join(RAIZ, pagina)):
@@ -225,8 +243,51 @@ def bajar_texto(nombre, consulta):
     return reglas
 
 
+def open_sans():
+    """Instancia las tres caras de Open Sans y devuelve sus @font-face."""
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    reglas = []
+    for archivo, fuente, ejes, familia, estilo, peso in CARAS_OPEN_SANS:
+        cara = instancer.instantiateVariableFont(TTFont(fuente), ejes)
+        cara.flavor = 'woff2'
+        cara.save(os.path.join(DESTINO, archivo))
+        reglas.append(
+            "@font-face{font-family:'%s';font-style:%s;font-weight:%s;"
+            "font-display:swap;src:url('%s') format('woff2');}" % (familia, estilo, peso, archivo))
+        print('  %s: %.0f KB' % (archivo, os.path.getsize(os.path.join(DESTINO, archivo)) / 1024))
+    return reglas
+
+
+def regla_material(eje='400'):
+    return ("@font-face{font-family:'Material Symbols Outlined';font-style:normal;"
+            "font-weight:" + eje + ";font-display:block;"
+            "src:url('material-symbols-subset.woff2') format('woff2');}")
+
+
+def escribir_css(reglas):
+    with open(os.path.join(DESTINO, 'fuentes.css'), 'w', encoding='utf-8') as f:
+        f.write('/* Fuentes locales de Rico y Más. Generado por tools/fuentes.py. */\n')
+        f.write('\n'.join(reglas) + '\n')
+        # El display va aparte y con especificidad cero (:where): esta hoja se
+        # carga después de Tailwind y un display:inline-block de clase le
+        # ganaba a .hidden, .sm:block… (un icono «hidden sm:block» se veía en
+        # el teléfono). Así cualquier clase de display del icono manda.
+        f.write(
+            "\n.material-symbols-outlined{font-family:'Material Symbols Outlined';"
+            "font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;"
+            "text-transform:none;white-space:nowrap;"
+            "word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';"
+            "-webkit-font-smoothing:antialiased;font-feature-settings:'liga';}\n"
+            ":where(.material-symbols-outlined){display:inline-block}\n")
+
+
 def main():
     os.makedirs(DESTINO, exist_ok=True)
+    if '--texto' in sys.argv[1:]:
+        escribir_css(open_sans() + [REGLA_JETBRAINS, regla_material()])
+        print('Escrito en assets/fuentes/')
+        return
 
     iconos = iconos_usados()
     if '--comprobar' in sys.argv[1:]:
@@ -247,30 +308,12 @@ def main():
         print('  sin equivalente en Material Symbols: %s' % ', '.join(faltan))
     print('  material-symbols-subset.woff2: %.0f KB' % (peso / 1024))
 
-    reglas = []
+    reglas = open_sans()
     for nombre, consulta in FAMILIAS.items():
         reglas += bajar_texto(nombre, consulta)
         print('  %s: listo' % nombre)
-
-    reglas.append(
-        "@font-face{font-family:'Material Symbols Outlined';font-style:normal;"
-        "font-weight:" + eje + ";font-display:block;"
-        "src:url('material-symbols-subset.woff2') format('woff2');}")
-
-    with open(os.path.join(DESTINO, 'fuentes.css'), 'w', encoding='utf-8') as f:
-        f.write('/* Fuentes locales de la beta. Generado por tools/fuentes.py. */\n')
-        f.write('\n'.join(reglas) + '\n')
-        # El display va aparte y con especificidad cero (:where): esta hoja se
-        # carga después de Tailwind y un display:inline-block de clase le
-        # ganaba a .hidden, .sm:block… (un icono «hidden sm:block» se veía en
-        # el teléfono). Así cualquier clase de display del icono manda.
-        f.write(
-            "\n.material-symbols-outlined{font-family:'Material Symbols Outlined';"
-            "font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;"
-            "text-transform:none;white-space:nowrap;"
-            "word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';"
-            "-webkit-font-smoothing:antialiased;font-feature-settings:'liga';}\n"
-            ":where(.material-symbols-outlined){display:inline-block}\n")
+    reglas.append(regla_material(eje))
+    escribir_css(reglas)
 
     print('\nEscrito en assets/fuentes/')
 

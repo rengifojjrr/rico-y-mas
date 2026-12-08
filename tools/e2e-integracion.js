@@ -84,7 +84,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
 
   await prueba('el pedido del comprador: el recibo «(demo)» solo sin servidor', async () => {
     await login('comprador');
-    await abrir('tienda/pedido?id=TM-2026-00434');
+    await abrir('tienda/pedido?id=RM-2026-00434');
     const demo = await p.locator('[data-recibo]').count();
     if (remoto && demo) throw new Error('con servidor sigue el botón «Descargar recibo (demo)»');
     if (!remoto && !demo) throw new Error('sin servidor falta el recibo de la demo');

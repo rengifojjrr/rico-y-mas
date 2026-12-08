@@ -127,7 +127,7 @@ texto siempre**.
 Formato `[icono] [fecha y hora] [rol] [acción]`:
 
 ```
-(i) 14/05/2026 10:12 am · SEL-014 · Pago recibido para TM-2026-00428
+(i) 14/05/2026 10:12 am · SEL-014 · Pago recibido para RM-2026-00428
 ```
 
 ### Banner «Modo demo»
@@ -198,7 +198,7 @@ assets/js/rym-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
   celda con `lg:hidden` y sus `<td>` llevan `hidden lg:table-cell`.
 - **IDs e importes** no se parten: el texto que es solo eso queda marcado
   (`data-unido`) y, dentro de un texto mixto («Confirmar la entrega de
-  TM-2026-00431», «IGTF (3 %)», «pagó Bs. 349,69»), `UI.unirPartes` lo
+  RM-2026-00431», «IGTF (3 %)», «pagó Bs. 349,69»), `UI.unirPartes` lo
   envuelve en `.rym-id` tras cada pintado y en los diálogos. Una fila flex que
   no cabe pasa a varias líneas; un hijo de `.grid` puede encogerse.
 - **Filas de 4 chips o más** son una tira que se desplaza a lo ancho en el
@@ -235,7 +235,7 @@ assets/js/rym-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
 | `UI.toast(t, texto, icono, {accion: {texto, href}})` | Aviso con acción («Ver carrito») |
 | `UI.vacio(icono, t, texto, accion, {compacto: true})` | Estado vacío de una sección dentro de una página |
 | `UI.avisoPrueba(texto, detalleHtml)` | Aviso de cuenta de prueba o de solo lectura en una línea, con «Más» |
-| `UI.fechaHora(fecha)` | `24/10/2026 05:35 pm`, en hora de Caracas |
+| `UI.fechaHora(fecha)` | `24/10/2026 05:35 pm`, en hora de Cuba |
 | `UI.tactil()` | ¿Pantalla táctil? (no abrir el teclado sin que lo pidan) |
 | `APP.html403Error(error)` | Un error de datos «Tu rol no permite…» se pinta como el 403 de siempre, sin «Reintentar» |
 | `@container` + `@xl:` | Una fila que depende del ancho de su tarjeta, no de la pantalla (el delivery propio: sub-tarjeta en media columna, fila de tabla en una ancha) |
