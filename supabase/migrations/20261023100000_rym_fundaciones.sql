@@ -425,7 +425,9 @@ begin
         when 'chat' then p_yo.id = v_comprador or (v_comercio and p_yo.seller_id = v_seller and v_seller_ve)
         -- guía y entrega
         else (v_comercio and p_yo.seller_id = v_seller and v_seller_ve) or v_equipo or (v_ver and p_yo.id = v_comprador)
-             or (p_proposito = 'entrega' and p_yo.rol = 'repartidor') end;
+             -- el repartidor, solo la foto de un pedido en camino o ya entregado
+             or (p_proposito = 'entrega' and p_yo.rol = 'repartidor'
+                 and exists (select 1 from rym.pedidos x where x.id = p_entidad and x.estado in ('despachado', 'entregado'))) end;
     end if;
   end if;
   -- nunca NULL: quien llama hace «not archivo_permitido(…)»

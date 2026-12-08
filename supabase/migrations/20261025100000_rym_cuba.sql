@@ -1160,10 +1160,6 @@ begin
                                     and a.entidad = p_pedido and a.estado = 'listo') then
     raise exception 'Toma la foto de la entrega para marcarla como entregada.';
   end if;
-  if v_hora < rym_privado.cuba_numero('hora_inicio', 8) or v_hora >= rym_privado.cuba_numero('hora_fin', 20) then
-    raise exception 'Las entregas se registran de %:00 a %:00 (hora de Cuba).',
-      rym_privado.cuba_numero('hora_inicio', 8)::integer, rym_privado.cuba_numero('hora_fin', 20)::integer;
-  end if;
   perform rym_privado.exigir_si_real(yo, rym_privado.pedido_real(v));
   perform rym_privado.envio_asegurar(p_pedido);
   update rym.envios set entrega_foto = v_foto, entrega_nota = 'Recibió ' || v_nombre || ' (' || v_quien || ')',
@@ -1173,7 +1169,11 @@ begin
          repartidor_id = case when yo.rol = 'repartidor' then yo.id else repartidor_id end
   where id = p_pedido;
   perform rym_privado.confirmar_entrega_interna(yo, v, 'Repartidor',
-    'Entregado a ' || v_nombre || case when v_quien = 'autorizado' then ' (persona autorizada)' else ' (destinatario)' end || ' · con foto');
+    'Entregado a ' || v_nombre || case when v_quien = 'autorizado' then ' (persona autorizada)' else ' (destinatario)' end || ' · con foto'
+    -- El horario es de entrega, no de registro: sin señal se registra después.
+    -- Fuera de él queda anotado para que Operaciones lo revise.
+    || case when v_hora < rym_privado.cuba_numero('hora_inicio', 8) or v_hora >= rym_privado.cuba_numero('hora_fin', 20)
+            then ' · registrada fuera del horario de entregas' else '' end);
 end $$;
 
 -- No se pudo entregar: el paquete vuelve al centro; el comprador lo puede
