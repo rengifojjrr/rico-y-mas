@@ -119,7 +119,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
             on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
           insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.opsReal.email)}, ${hash(APOYO.opsReal.clave)}, 'Soporte de Pruebas', 'ops')
             on conflict (email) do update set rol = 'ops', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
-          insert into rym.usuarios (email, clave_hash, nombre, rol, telefono) values (${lit(APOYO.compra.email)}, ${hash(APOYO.compra.clave)}, 'Carmen Real', 'comprador', '04145550123')
+          insert into rym.usuarios (email, clave_hash, nombre, rol, telefono) values (${lit(APOYO.compra.email)}, ${hash(APOYO.compra.clave)}, 'Carmen Real', 'comprador', '3055550123')
             on conflict (email) do update set rol = 'comprador', seller_id = null, activo = true, clave_hash = excluded.clave_hash, telefono = excluded.telefono;
           delete from rym.consentimientos_whatsapp where usuario_id = (select id from rym.usuarios where email = ${lit(APOYO.compra.email)});
           delete from rym.aceptaciones_legales where usuario_id = (select id from rym.usuarios where email = ${lit(APOYO.compra.email)});
@@ -144,7 +144,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     if (BD) psql(`update rym.pedidos set creado = creado - interval '2 hours' where comprador_id = ${lit(COMPRADOR)} and creado > now() - interval '1 hour'`);
     await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: 'SKU-TEC-0450', p_cant: 1 });
     const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: 'domicilio', p_direccion_id: ses === s.comprador ? CASA : null,
-      p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+      p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
     if (!r.ok) throw new Error('no se pudo crear el pedido: ' + r.texto);
     return r.dato[0];
   }
@@ -158,7 +158,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const id = await pagado(ses);
     await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: id });
     await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: id, p_peso: null });
-    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'zoom', guia: 'ZM-' + id.slice(-5) + '-' + (refN++ % 10000) } });
+    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'rym', guia: 'RM-' + id.slice(-5) + '-' + (refN++ % 10000) } });
     const c = await rpc('rym_confirmar_entrega', { p_sesion: ses, p_id: id });
     if (!d.ok || !c.ok) throw new Error('entrega de ' + id + ': ' + d.texto + ' | ' + c.texto);
     return id;
@@ -413,7 +413,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const antes = Number(psql(`select coalesce(max(id), 0) from rym.salida`));
     psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'chat_mensaje', '{"pedido": "X", "de": "Y", "enlace": "app/tienda/pedidos.html"}')`);
     ok(psql(`select count(*) from rym.salida where id > ${antes} and plantilla = 'chat_mensaje'`) === '0', 'la preferencia apagada no encola el correo de ese aviso');
-    psql(`update rym.usuarios set telefono = '04125550101', telefono_verificado = false where id = ${lit(COMPRADOR)}`);
+    psql(`update rym.usuarios set telefono = '3055550101', telefono_verificado = false where id = ${lit(COMPRADOR)}`);
     const w0 = await rpc('rym_whatsapp_consentimiento', { p_sesion: s.comprador, p_otorgar: true });
     psql(`update rym.usuarios set telefono_verificado = true where id = ${lit(COMPRADOR)}`);
     const w1 = await rpc('rym_whatsapp_consentimiento', { p_sesion: s.comprador, p_otorgar: true });
@@ -426,7 +426,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const antes2 = Number(psql(`select coalesce(max(id), 0) from rym.salida`));
     psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pedido_despachado', '{"pedido": "RM-Y", "courier": "Zoom", "guia": "G-2"}')`);
     const canales = psql(`select string_agg(canal, ',') from rym.salida where id > ${antes2} and plantilla = 'pedido_despachado'`);
-    psql(`update rym.usuarios set telefono = '04125559999' where id = ${lit(COMPRADOR)}`);
+    psql(`update rym.usuarios set telefono = '3055559999' where id = ${lit(COMPRADOR)}`);
     const w3 = await rpc('rym_avisos', { p_sesion: s.comprador });
     ok(w2.ok && canales === 'correo' && w3.dato.whatsapp.consentido === false, 'al retirar el consentimiento WhatsApp deja de salir (y un teléfono nuevo no lo hereda)', canales);
     psql(`update rym.usuarios set telefono = null, telefono_verificado = false where id = ${lit(COMPRADOR)};
@@ -495,8 +495,8 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     ok(demo && demo.estado === 'pendiente' && demo.intentos === 0,
       'los mensajes de las cuentas de prueba nunca salen por el proveedor (quedan para practicar el envío a mano)', JSON.stringify(demo).slice(0, 160));
     psql(`update rym.salida set estado = 'descartado' where usuario_id = ${lit(COMPRADOR)} and estado = 'pendiente'`);
-    psql(`update rym.usuarios set telefono = '04145550123', telefono_verificado = true where id = ${lit(CR)};
-          insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(CR)}, 'otorgar', '04145550123', 'prueba-com');
+    psql(`update rym.usuarios set telefono = '3055550123', telefono_verificado = true where id = ${lit(CR)};
+          insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version) values (${lit(CR)}, 'otorgar', '3055550123', 'prueba-com');
           select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-W1", "monto": "Bs. 30", "enlace": "app/tienda/pedidos.html"}');`);
     await sim('POST', { whatsapp: { token: 'EAAprueba', numeroId: '1234567890' } });
     psql(`update rym.envios_estado set ultima = null where id = 1`);
@@ -509,7 +509,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const w1e = json(`select to_jsonb(s) from rym.salida s where id = ${w0e.id}`);
     const regW = (await sim('GET')).dato.registro.find((x) => x.proveedor === 'whatsapp');
     ok(w0e.estado === 'pendiente' && ap.ok && !apD.ok && w1e.estado === 'enviado' && /^wamid\./.test(w1e.proveedor_id) &&
-       regW && regW.a === '584145550123' && regW.plantilla === 'rym_pago_confirmado' && regW.parametros[0] === 'RM-W1',
+       regW && regW.a === '13055550123' && regW.plantilla === 'rym_pago_confirmado' && regW.parametros[0] === 'RM-W1',
       'WhatsApp sale solo con la plantilla aprobada por Meta (la marca el superadmin real), al número en formato internacional y con sus variables',
       JSON.stringify({ w0: w0e.estado, ap: ap.texto, w1: w1e.estado, reg: regW }).slice(0, 260));
     /* WhatsApp no tiene idempotencia: lo que pudo llegar (corte de la red, 5xx) queda fallido para revisarlo;
@@ -536,7 +536,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     const vc = json(`select jsonb_agg(jsonb_build_object('e', estado, 'c', cuerpo)) from rym.salida where plantilla = 'verificar_telefono' and creado < now() - interval '1 hour'`);
     ok(vc && vc.every((x) => x.e === 'descartado' && !/123456/.test(x.c)), 'un código de seguridad vencido no se envía: se descarta y se borra', JSON.stringify(vc).slice(0, 160));
     const msj = await rpc('rym_mensajes', { p_sesion: s.opsReal, p_filtros: { estado: 'enviado', canal: 'whatsapp' } });
-    ok(msj.ok && msj.dato.mensajes.some((x) => x.id === w0e.id && x.telefono === '584145550123' && x.automatico), 'la bandeja del equipo filtra por estado y canal, con el teléfono listo para wa.me', msj.texto.slice(0, 160));
+    ok(msj.ok && msj.dato.mensajes.some((x) => x.id === w0e.id && x.telefono === '13055550123' && x.automatico), 'la bandeja del equipo filtra por estado y canal, con el teléfono listo para wa.me', msj.texto.slice(0, 160));
     if (s.real) await rpc('rym_whatsapp_plantilla_guardar', { p_sesion: s.real, p_clave: 'pago_confirmado', p_datos: { aprobada: false } });
     psql(`update rym.usuarios set telefono_verificado = false where id = ${lit(CR)};
           delete from rym.consentimientos_whatsapp where usuario_id = ${lit(CR)};`);
@@ -549,7 +549,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     psql(`update rym.salida set estado = 'descartado' where estado = 'pendiente' and usuario_id in (select id from rym.usuarios where not rym_privado.cuenta_demo(email))`);
     psql(`select rym_privado.encolar(${lit(COMPRADOR)}, 'pago_confirmado', '{"pedido": "RM-D9", "monto": "Bs. 9"}')`);
     const soloDemo = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
-    psql(`insert into rym.salida (usuario_id, destino, canal, plantilla, asunto, cuerpo) values (${lit(CR)}, '04145550123', 'whatsapp', 'pedido_listo_retiro', '', 'Listo')`);
+    psql(`insert into rym.salida (usuario_id, destino, canal, plantilla, asunto, cuerpo) values (${lit(CR)}, '3055550123', 'whatsapp', 'pedido_listo_retiro', '', 'Listo')`);
     const sinPlantilla = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
     psql(`select rym_privado.encolar(${lit(CR)}, 'pago_confirmado', '{"pedido": "RM-S9", "monto": "Bs. 9"}')`);
     const conReal = psql(`select rym_privado.envios_por_tomar(array['correo', 'whatsapp'])`);
@@ -709,7 +709,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const rp = await rpc('rym_disputa_resolver', { p_sesion: s.ops, p_id: D1, p_datos: { decision: 'reembolso_parcial', monto: 5, nota: 'Falta el cable', plantilla: 'parcial_faltante' } });
   const ex3 = await rpc('rym_disputa', { p_sesion: s.comprador, p_id: D1 });
   ok(!rpM.ok && !rpPaga.ok && rp.ok && ex3.dato.resolucion.decision === 'reembolso_parcial' && Number(ex3.dato.resolucion.reembolso_usd) === 5 &&
-     ex3.dato.acciones.apelar === true && ex3.dato.retenido_hasta && ex3.dato.mensajes.some((m) => m.lado === 'sistema' && /reembolso parcial de \$5\.00/.test(m.texto)),
+     ex3.dato.acciones.apelar === true && ex3.dato.retenido_hasta && ex3.dato.mensajes.some((m) => m.lado === 'sistema' && /reembolso parcial de \$5,00/.test(m.texto)),
     'el reembolso parcial va de $0.01 a menos de lo pagado; el expediente cuenta la decisión, los fondos retenidos y permite apelar', rpM.texto + ' | ' + rpPaga.texto);
   if (BD) {
     const fila = json(`select jsonb_build_object('p', (select to_jsonb(p) from rym.pedidos p where id = ${lit(D1p)}),
@@ -817,15 +817,15 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const msjh = await rpc('rym_disputa_mensaje', { p_sesion: s.comprador, p_id: Dh, p_texto: 'Ya llevé el paquete a la agencia.', p_adjuntos: [] });
   const vR0 = await rpc('rym_disputa_envio_vuelta_resolver', { p_sesion: s.ops, p_id: Dh, p_datos: { aprobar: true } });
   const evh = await subir(s.comprador, 'evidencia', Dh);
-  const vRep = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.comprador, p_id: Dh, p_monto_bs: 350, p_recibo: evh.ok ? [evh.id] : [] });
-  const vRep2 = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.comprador, p_id: Dh, p_monto_bs: 400, p_recibo: evh.ok ? [evh.id] : [] });
-  const vSel = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.seller, p_id: Dh, p_monto_bs: 350, p_recibo: [] });
+  const vRep = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.comprador, p_id: Dh, p_monto_bs: 12, p_recibo: evh.ok ? [evh.id] : [] });
+  const vRep2 = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.comprador, p_id: Dh, p_monto_bs: 14, p_recibo: evh.ok ? [evh.id] : [] });
+  const vSel = await rpc('rym_disputa_envio_vuelta', { p_sesion: s.seller, p_id: Dh, p_monto_bs: 12, p_recibo: [] });
   const vAntes = await rpc('rym_disputa_envio_vuelta_resolver', { p_sesion: s.ops, p_id: Dh, p_datos: { aprobar: true } });
   ok(rvh.ok && exh1.dato.acciones.mensaje === true && exh1.dato.acciones.reportar_vuelta === true && msjh.ok && !vR0.ok && vRep.ok && !vRep2.ok && !vSel.ok &&
      !vAntes.ok && /Primero cierra la devolución/.test(vAntes.texto),
     'con la devolución en curso el expediente sigue abierto y el comprador reporta el envío de vuelta con el recibo (una vez; se reintegra al cerrarse la devolución)',
     vR0.texto + ' | ' + vRep2.texto + ' | ' + vAntes.texto);
-  const dg = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: Ph, p_courier: 'zoom', p_guia: 'ZM-DEV-COM-' + (refN++ % 10000) });
+  const dg = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: Ph, p_courier: 'rym', p_guia: 'RM-DEV-COM-' + (refN++ % 10000) });
   const di = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: Ph, p_resultado: 'apto', p_nota: null, p_foto: null });
   const dc = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: Ph, p_recibida: true });
   const vOk = await rpc('rym_disputa_envio_vuelta_resolver', { p_sesion: s.ops, p_id: Dh, p_datos: { aprobar: true } });

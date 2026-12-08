@@ -148,6 +148,7 @@ declare
     'public.rym_campana_guardar(text,jsonb)', 'public.rym_banner_guardar(text,jsonb)', 'public.rym_coleccion_guardar(text,jsonb)',
     'public.rym_oferta_guardar(text,jsonb)', 'public.rym_cupon_guardar(text,jsonb)', 'public.rym_promocion_estado(text,text,bigint,boolean)',
     'public.rym_seller_promociones(text)',
+    'public.rym_novedades_suscribir(text,boolean)', 'public.rym_novedades_baja(uuid)',
     'public.rym_analitica_registrar(jsonb)', 'public.rym_metricas_negocio(text,jsonb)', 'public.rym_seller_estadisticas(text,jsonb)',
     -- ola 2 (plataforma)
     'public.rym_salud()', 'public.rym_error_cliente(jsonb)', 'public.rym_sistema(text)', 'public.rym_tarea_correr(text,text)',

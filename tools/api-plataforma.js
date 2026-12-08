@@ -430,7 +430,8 @@ const CRON_SIMULADO = `
   const huerfana = await rpc('rym_sistema', { p_sesion: s.superadmin });
   const esperadas = psql(`select coalesce(string_agg(distinct p.proname, ',' order by p.proname), '') from pg_proc p
                           where p.pronamespace = 'rym_privado'::regnamespace and p.proname like 'tarea\\_%' and p.pronargs = p.pronargdefaults
-                            and p.proname not in (select funcion from rym.tareas_programadas)`);
+                            and p.proname not in (select funcion from rym.tareas_programadas)
+                            and p.proname not in ('tarea_tasa', 'tarea_tasa_procesar')`);  /* heredadas de la tasa en bolívares: Rico y Más cobra en dólares */
   psql(`drop function rym_privado.tarea_prueba_huerfana(); drop function rym_privado.tarea_prueba_ayudante(integer);`);
   const sinCat = (huerfana.dato && huerfana.dato.sin_catalogo) || [];
   ok(huerfana.ok && sinCat.includes('tarea_prueba_huerfana') && !sinCat.includes('tarea_prueba_ayudante') && sinCat.join(',') === esperadas,

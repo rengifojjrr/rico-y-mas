@@ -274,7 +274,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       const [pb, ib] = String(todo.b || '').split('|');
       const [pc, ic] = String(todo.c || '').split('|');
       ok(todo.creada && /^(seller|comprador)\|/.test(todo.creada) && (todo.creada.includes(tSeller) || todo.creada.includes(tComp)) &&
-         pa === 'rym' && veces(ia, tRym) === 1 && !ia.includes(tSeller) && !ia.includes(tComp) && /Cuando lo envíes, registra aquí la guía\.$/.test(ia) &&
+         pa === 'rym' && veces(ia, tRym) === 1 && !ia.includes(tSeller) && !ia.includes(tComp) && /registra aquí la referencia que deja\.$/.test(ia) &&
          pb === 'comprador' && ib === 'Lleva el paquete a la agencia. ' + tComp + ' Registra la guía.' &&
          pc === 'seller' && ic === 'Operaciones te escribe por el chat con la agencia exacta. ' + tSeller && todo.sin === false,
         'devolucion_pagador (Logística) cambia quién paga y su frase en las instrucciones (también la frase de antes; si Operaciones las reescribió, la agrega)',
