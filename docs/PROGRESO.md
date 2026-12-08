@@ -13,8 +13,8 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 | H5. Combos, compra rápida y pagos | ✅ hecho |
 | H6. Pantallas del concepto y celular | ✅ hecho (13 pantallas y los editores de Backoffice) |
 | H7. Demo y E2E del recorrido completo | ✅ recorrido y suites de navegador en verde en los dos modos |
-| H8. Nube | 🟡 29 migraciones con la huella igual, funciones de borde y suites E2E contra la nube; falta aplicar la limpieza de las cuentas de prueba (la 30) |
-| H9. Publicación y entrega | pendiente |
+| H8. Nube | ✅ 30 migraciones con la huella igual, funciones de borde y suites contra la nube |
+| H9. Publicación y entrega | ✅ CI en verde, capturas, huella final igual y PR a `main` |
 
 ## H1. Base copiada (8/12/2026)
 
@@ -146,10 +146,11 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   `tools/comparar-huella-tumbo.sql` (9 categorías de Tumbo) y `tools/huella-ajena.sql` (11 categorías de todo lo que
   no es de Rico y Más: 1.916 funciones, 668 relaciones, 469 políticas, 184 disparadores, 30 trabajos de pg_cron,
   18 buckets, 10 extensiones, 6 disparadores de eventos, 27 permisos por omisión, 27 esquemas y 31 roles). Después
-  de **cada** migración se compararon las 20 categorías: las 29 veces salió `TODO_IGUAL`.
-- **29 migraciones aplicadas** una a una: la descarga con pg_net (`rym_descargar_migraciones`), las 25 del repo (commit `2bb09f3`, cada una
-  verificada por sha256 antes de ejecutarse), `20261208100000_rym_carnets_rls`, `20261208110000_rym_comunicacion_fechas` y
-  `20261208120000_rym_sistema_cron_acotado` (las tres, ver abajo; mismo md5 del código en la nube y en local).
+  de **cada** migración se compararon las 20 categorías: las 30 veces salió `TODO_IGUAL`.
+- **30 migraciones aplicadas** una a una: la descarga con pg_net (`rym_descargar_migraciones`), las 25 del repo (commit `2bb09f3`, cada una
+  verificada por sha256 antes de ejecutarse), `20261208100000_rym_carnets_rls`, `20261208110000_rym_comunicacion_fechas`,
+  `20261208120000_rym_sistema_cron_acotado` (las tres, ver abajo; mismo md5 del código en la nube y en local) y
+  `20261208130000_rym_limpiar_pruebas_nube` (solo datos: las cuentas de prueba que dejé yo, ver abajo).
 - **Estado en la nube:** 143 tablas en `rym`/`rym_privado`, 700 funciones, 12 trabajos `rym-*` en pg_cron (cada uno
   solo llama a `rym_privado.correr_tarea('<tarea>')`), 3 buckets (`rym-publico` público; `rym-espera` y
   `rym-privado` privados), la demo sembrada (9 cuentas, 45 productos, 20 pedidos, 168 municipios).
@@ -186,7 +187,12 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   `verificar-beta` (25), catálogo (19), comunicación (16), crecimiento (12), editores (4), fundaciones (16),
   integración (4 + 9), logística (19), pagos (17), plataforma (23) y cuentas (14), sin fallos. Logística, pagos y
   plataforma fallaron antes por tiempos (la traba de arriba y una espera fija de 1,5 s en una prueba) y por
-  `rym_sistema`; pasaron después de corregirlos.
+  `rym_sistema`; pasaron después de corregirlos. De la API, las 8 suites que no registran cuentas: catálogo (136/1),
+  comunicación (62), crecimiento (83), Cuba (55), integración (2 + 3), logística (84) y plataforma (10). El único
+  fallo fue el reinicio final de catálogo, cortado a los 3 s durante un checkpoint de 51 s de la instancia: el
+  reinicio tarda 0,9–2,3 s en la nube (0,19 s en local), así que con la base cargada se pasa. El cliente ya lo
+  repetía; ahora también `R.reiniciar` de las suites (57014/40P01, hasta dos veces: la transacción se deshace
+  entera).
 - **Error mío: las suites de la API no se corren en la nube sin `RYM_SUPERADMIN`.** `verificar-beta`, `e2e-cuentas` y
   `verificar-rls` registran compradores de prueba (`…@correo-demo.test`, `prueba+…@ejemplo.com`); para el servidor
   son personas reales y dos hicieron pedidos (RM-2026-00435…00439, pagos PAG-2026-00007…00011). Desde entonces el
@@ -194,15 +200,27 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   lo correcto en producción. Detuve el lote de la API después de `api-crecimiento` (sus fallos venían de eso).
   `20261208130000_rym_limpiar_pruebas_nube` borra solo esas cuatro cuentas por correo exacto y lo suyo (5 pedidos,
   5 pagos, sus envíos, eventos y riesgo, y libera el stock reservado); si encuentra algo más, no borra nada. Probada
-  en local reproduciendo lo mismo. **Pendiente de aplicar:** al aplicarla, el servidor de Supabase pidió una
-  confirmación que no llegó a responderse; la nube sigue con 29 migraciones `rym` y el reinicio bloqueado.
-  Para volver a correr las suites de la API contra la nube hace falta una cuenta real de superadministración en
-  `RYM_SUPERADMIN` (`tools/reinicio-comun.js`), o correrlas solo contra el Supabase local.
+  en local reproduciendo lo mismo (y que si sobra algo, falla sin borrar). Aplicada en la nube tras confirmarlo en
+  el chat: borró 4 cuentas, 5 pedidos y 5 pagos, el stock reservado volvió a 0, la huella salió `TODO_IGUAL` y la
+  demo se reinició con `superadmin@demo.ricoymas`. Para que no se repita, esas suites (`verificar-rls`,
+  `api-cuentas`, `api-fundaciones`, `api-pagos`, `e2e-cuentas`; en `verificar-beta`, solo su prueba de registro) se
+  niegan a correr contra la nube sin `RYM_SUPERADMIN` (`R.exigirRealEnNube`, en `tools/reinicio-comun.js`).
 - **La CI nunca había pasado entera.** Además de las fechas: las primeras suites de la API empezaban mientras
   PostgREST cargaba el esquema (503, PGRST002) y `levantar.sh` ahora espera su 200; el simulacro de respaldo contaba
   las funciones `public.tm_` (resto del renombrado). Y las bases locales de trabajo estaban desfasadas de las
   migraciones (cuatro funciones con versiones viejas): se rehicieron y ahora coinciden función por función con una
   base nueva.
+
+## H9. Publicación y entrega (8/12/2026)
+
+- `npm run build` al día (`generar_paginas.py --comprobar`, `fuentes.py --comprobar`); la CI completa (canario, lo
+  generado y `verificar-todo.js`: API, navegador con backend y modo local) en verde.
+- Capturas de las 13 pantallas a 375 px (con el dedo) y a 1280 px en `docs/capturas/`.
+- Huella final `TODO_IGUAL` (Tumbo y las 11 categorías de todo lo ajeno); las 25 funciones de borde ajenas con la
+  misma versión y el mismo hash; el sitio publicado de Tumbo entra con su cuenta demo en modo remoto.
+- El PR a `main` es lo último. El repo ya tiene GitHub Pages activado (`has_pages`); al fusionarlo se publica en
+  https://rengifojjrr.github.io/rico-y-mas/ (lo que sirve Pages depende de la rama y carpeta elegidas en Settings →
+  Pages: tiene que ser `main`, raíz).
 
 ## Decisiones
 
@@ -227,5 +245,6 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 
 ## Siguiente
 
-Suites de navegador heredadas en verde en los dos modos; H8 (migraciones en la nube una a una con la huella de
-Tumbo); H9 (publicación, capturas e informe).
+Lo que depende de Juan (ver el informe del PR): logo vectorial, tarifas, catálogo y comercios reales, datos de pago,
+secretos de correo y WhatsApp, dominio, respaldo, carnet, «Ley aplicable», pago al comercio en Cuba y los ajustes
+`funciones_url` y `envios.funcion_url`.

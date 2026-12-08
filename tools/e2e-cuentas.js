@@ -18,6 +18,8 @@
 const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 const C = require('./cuentas-comun');
+/* Registra cuentas: contra la nube, solo con una cuenta real de superadministración. */
+require('./reinicio-comun').exigirRealEnNube('e2e-cuentas');
 
 const BD = process.env.RYM_PGDATABASE || '';
 const SA = { email: 'superadmin-e2e@rym-local.test', clave: 'clave-superadmin-e2e-1' };

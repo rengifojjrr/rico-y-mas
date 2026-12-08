@@ -52,13 +52,26 @@ function retirarRealLocal() {
         update rym.usuarios set activo = false where email = '${CORREO}';`);
 }
 
+/* En el proyecto compartido la base a veces cancela el reinicio por tiempo
+   (57014: 3 s para la API, y un checkpoint o las tareas de cada minuto de
+   todas las apps lo frenan) o por un bloqueo mutuo (40P01). La transacción
+   entera se deshace, así que se repite, hasta dos veces, como el cliente
+   (assets/js/rym-remoto.js). */
+async function pedirReinicio(rpc, sesion) {
+  for (let intento = 0; ; intento++) {
+    const r = await rpc('rym_reiniciar_demo', { p_sesion: sesion });
+    if (r.ok || intento >= 2 || !/"code":"(57014|40P01)"/.test(r.texto || '')) return r;
+    await new Promise((ok) => setTimeout(ok, 1500 * (intento + 1)));
+  }
+}
+
 async function reiniciar(rpc, sesionDemo) {
-  const r = await rpc('rym_reiniciar_demo', { p_sesion: sesionDemo });
+  const r = await pedirReinicio(rpc, sesionDemo);
   if (r.ok || !RECHAZO.test(r.texto || '')) return Object.assign({ real: false }, r);
   if (process.env.RYM_PGDATABASE) {
     const ses = sesionRealLocal();
     try {
-      const r2 = await rpc('rym_reiniciar_demo', { p_sesion: ses });
+      const r2 = await pedirReinicio(rpc, ses);
       return Object.assign({ real: true }, r2);
     } finally {
       retirarRealLocal();
@@ -68,7 +81,7 @@ async function reiniciar(rpc, sesionDemo) {
     const C = require('./cuentas-comun');
     const real = C.superadminDelEntorno();
     const { sesion } = await C.cuentaElevada(rpc, real.email, real.clave, real.secreto);
-    const r2 = await rpc('rym_reiniciar_demo', { p_sesion: sesion });
+    const r2 = await pedirReinicio(rpc, sesion);
     return Object.assign({ real: true }, r2);
   }
   return Object.assign({ real: false }, r);
@@ -87,6 +100,26 @@ function rpcDelEntorno() {
     return { ok: r.ok, status: r.status, texto, dato };
   };
 }
+/* Las suites que registran cuentas (para el servidor son personas reales)
+   no se corren contra un backend compartido sin una cuenta real de
+   superadministración: sus pedidos y pagos dejan el reinicio de la demo
+   bloqueado para las cuentas de prueba, y sus cuentas quedan en la base con
+   la contraseña publicada en este repo. Pasó el 8/12/2026 y hubo que
+   limpiarlo con una migración (20261208130000_rym_limpiar_pruebas_nube).
+   Contra el Supabase local (o sin backend) no exige nada. */
+const LOCALHOST = /\/\/(localhost|127\.0\.0\.1)[:/]/;
+function enNubeSinReal() {
+  const url = process.env.RYM_SUPABASE_URL || '';
+  return !!url && !LOCALHOST.test(url) && !process.env.RYM_SUPERADMIN;
+}
+function exigirRealEnNube(suite) {
+  if (!enNubeSinReal()) return;
+  console.error(suite + ' registra cuentas que para el servidor son personas reales: contra la nube necesita ' +
+    'RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL (una cuenta real de superadministración con su 2FA). ' +
+    'Sin ella, córrela contra el Supabase local (tools/supabase-local/levantar.sh).');
+  process.exit(2);
+}
+
 async function reiniciarSinSesion() {
   const rpc = rpcDelEntorno();
   const a = await rpc('rym_acceder', { p_email: 'superadmin@demo.ricoymas', p_clave: 'demo1234' });
@@ -94,4 +127,4 @@ async function reiniciarSinSesion() {
   return reiniciar(rpc, a.dato.sesion);
 }
 
-module.exports = { reiniciar, reiniciarSinSesion, RECHAZO };
+module.exports = { reiniciar, reiniciarSinSesion, RECHAZO, enNubeSinReal, exigirRealEnNube };

@@ -22,6 +22,8 @@ if (!/\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE) && process.env.RYM_NUBE !
   console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
+/* Registra cuentas: contra la nube, solo con una cuenta real de superadministración. */
+R.exigirRealEnNube('verificar-rls');
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;

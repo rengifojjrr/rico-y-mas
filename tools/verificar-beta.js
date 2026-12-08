@@ -457,7 +457,12 @@ const PAGINAS = {
     await aviso('Producto publicado');
   });
 
-  await prueba('registro de comprador nuevo', async () => {
+  /* contra la nube sin una cuenta real de superadministración, no registra a nadie
+     (la cuenta quedaría en la base compartida: tools/reinicio-comun.js) */
+  const registrar = require('./reinicio-comun').enNubeSinReal()
+    ? (n) => process.stdout.write(t.amarillo('– ') + n + t.amarillo('  (en la nube, solo con RYM_SUPERADMIN)') + '\n')
+    : prueba;
+  await registrar('registro de comprador nuevo', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });

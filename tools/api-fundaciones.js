@@ -43,6 +43,8 @@ if (!LOCAL && process.env.RYM_NUBE !== '1') {
   console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
+/* Registra cuentas: contra la nube, solo con una cuenta real de superadministración. */
+R.exigirRealEnNube('api-fundaciones');
 const BD = process.env.RYM_PGDATABASE || '';
 /* RYM_SUPERADMIN se revisa antes de reiniciar nada (sin la clave manual, se detiene). */
 const REAL_ENTORNO = C2.superadminDelEntorno();

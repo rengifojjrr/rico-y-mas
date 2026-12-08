@@ -53,6 +53,9 @@ node tools/canario-aislamiento.js                         # el canario: nada de 
 - `tools/api-*.js` prueban reglas y permisos por la API; `tools/e2e-*.js`, el navegador (arnés `tools/e2e-comun.js`).
 - Las suites reinician la demo del backend que usan: contra la nube hace falta `RYM_NUBE=1`.
 - Con la base local (`RYM_PGDATABASE`) las suites crean cuentas reales de prueba con su 2FA.
+- Las suites que registran cuentas (`verificar-rls`, `api-cuentas`, `api-fundaciones`, `api-pagos`, `e2e-cuentas`; en
+  `verificar-beta`, solo su prueba de registro) se niegan a correr contra la nube sin `RYM_SUPERADMIN`: para el
+  servidor son personas reales y sus pedidos bloquean el reinicio de la demo (`tools/reinicio-comun.js`).
 - Huella de Tumbo: `tools/comparar-huella-tumbo.sql` (solo SELECT) después de cada migración aplicada en la nube.
 
 ## Supabase compartido: cada app toca solo lo suyo
