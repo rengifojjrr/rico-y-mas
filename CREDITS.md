@@ -25,7 +25,8 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
 ## Imágenes
 
 - Productos, combos, comercios, avatares y documentos de la demo (`assets/img/*.svg`): ilustraciones propias hechas
-  para este sitio, sin fotos de productos ni marcas reales.
+  para este sitio, sin fotos de productos ni marcas reales. Las 45 de productos y combos se generan con
+  `tools/generar_imagenes.py` (formas planas, etiquetas genéricas como «ARROZ 1 kg»).
 - Seguimiento del pedido: ilustración propia del recorrido, sin mapa de terceros ni posición inventada de un
   repartidor.
 
