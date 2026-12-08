@@ -24,10 +24,15 @@ const { iniciar } = require('./e2e-comun');
     await abrir('tienda/inicio');
     const r = await p.evaluate(() => ({
       tipos: [typeof APP.nav, typeof APP.gancho, typeof APP.ganchos, typeof APP.trasPintar, typeof RYM.api,
-        typeof RYM.apiPublica, typeof RYM.qr, typeof (RYM.archivos && RYM.archivos.subir), typeof (RYM.archivos && RYM.archivos.selector)],
+        typeof RYM.apiPublica, typeof (RYM.archivos && RYM.archivos.subir), typeof (RYM.archivos && RYM.archivos.selector)],
       requiere: RYM.requiereServidor(), modo: RYM.modo }));
     if (r.tipos.some((x) => x !== 'function')) throw new Error('falta algo: ' + r.tipos.join(','));
     if (r.requiere !== (r.modo === 'local')) throw new Error('requiereServidor no coincide con el modo ' + r.modo);
+    /* el QR (2FA y etiquetas) solo va donde se usa: no pesa en el resto de la tienda */
+    if (await p.evaluate(() => typeof RYM.qr) !== 'undefined') throw new Error('el QR se carga en el inicio de la tienda');
+    await login('comprador');
+    await abrir('tienda/cuenta');
+    if (await p.evaluate(() => typeof RYM.qr) !== 'function') throw new Error('falta RYM.qr en la cuenta (2FA)');
   });
 
   await prueba('APP.nav agrega entradas al menú del panel en su orden y solo para su rol', async () => {
@@ -43,19 +48,27 @@ const { iniciar } = require('./e2e-comun');
     if (/Solo del operador/.test(nav)) throw new Error('el seller ve una entrada de otro rol');
   });
 
-  await prueba('APP.nav agrega mosaicos y menú a la cuenta del comprador y enlaces al pie', async () => {
+  /* En Rico y Más el pie de la tienda es el del concepto y es fijo (Compra,
+     Ayuda, Conócenos): APP.nav('pie') se acepta, pero no agrega enlaces. */
+  await prueba('APP.nav agrega mosaicos y menú a la cuenta del comprador; el pie es el fijo del concepto', async () => {
     await login('comprador');
     await abrir('tienda/cuenta');
     await p.evaluate(() => {
       APP.nav('cuenta', { id: 'favoritos', texto: 'Favoritos', descripcion: 'Lo que guardaste', icono: 'favorite', href: 'app/tienda/resultados.html' });
       APP.nav('cuenta', { id: 'seguridad', texto: 'Seguridad de la cuenta', descripcion: 'Contraseña y sesiones', icono: 'lock', href: 'app/tienda/cuenta.html' });
-      APP.nav('pie', { texto: 'Centro de ayuda', href: 'app/tienda/inicio.html' });
+      APP.nav('pie', { texto: 'Enlace de un módulo', href: 'app/tienda/inicio.html' });
     });
     await repintar();
     const main = await p.locator('#raiz main').innerText();
     if (!/Favoritos/.test(main) || !/Lo que guardaste/.test(main)) throw new Error('falta el mosaico nuevo');
     if (!/Seguridad de la cuenta/.test(main) || /\(demo\)/.test(main)) throw new Error('el mosaico con el mismo id no reemplazó al fijo');
-    if (!(await p.locator('footer [data-pie-enlaces] a', { hasText: 'Centro de ayuda' }).count())) throw new Error('falta el enlace del pie');
+    const pie = p.locator('#raiz footer[data-pie-enlaces]');
+    if ((await pie.count()) !== 1) throw new Error('falta el pie de la tienda');
+    const textoPie = await pie.innerText();
+    for (const x of ['Compra', 'Ayuda', 'Conócenos', 'Centro de ayuda', 'Compra Protegida']) {
+      if (!textoPie.includes(x)) throw new Error('al pie fijo le falta «' + x + '»');
+    }
+    if (/Enlace de un módulo/.test(textoPie)) throw new Error('un módulo agregó un enlace al pie fijo');
     if (!(await p.locator('[data-cuenta-panel] a', { hasText: 'Favoritos' }).count())) throw new Error('falta en el menú de la cuenta');
   });
 
@@ -72,8 +85,8 @@ const { iniciar } = require('./e2e-comun');
     await repintar();
     if (!/SKU-MOT-0832/.test(await p.locator('[data-g-galeria]').innerText())) throw new Error('la galería no recibió el producto');
     if (await p.locator('#raiz img.aspect-square').count()) throw new Error('la galería no reemplazó a la imagen única');
-    if (!(await p.locator('aside [data-g-compra]', { hasText: 'TechElectro' }).count())) throw new Error('falta el gancho de la caja de compra');
-    if (!(await p.locator('[data-g-secciones]', { hasText: 'Caucho' }).count())) throw new Error('falta la sección');
+    if (!(await p.locator('aside [data-g-compra]', { hasText: 'Mercado Familiar' }).count())) throw new Error('falta el gancho de la caja de compra');
+    if (!(await p.locator('[data-g-secciones]', { hasText: 'Olla multiuso eléctrica' }).count())) throw new Error('falta la sección');
     if (!(await p.locator('[data-agregar]').count())) throw new Error('la caja de compra se rompió');
     const pintadas = await p.evaluate(() => window.__pintadas);
     if (!pintadas.includes('tienda/producto:SKU-MOT-0832:comprador')) throw new Error('trasPintar no recibió la vista: ' + pintadas);
@@ -81,7 +94,8 @@ const { iniciar } = require('./e2e-comun');
 
   await prueba('cada punto de gancho recibe los datos de su vista', async () => {
     const casos = [
-      ['comprador', 'tienda/inicio', 'inicio.secciones', ['catalogo', 'length'], /^\d+$/],
+      /* la portada del concepto: «inicio.colecciones» (antes «inicio.secciones») */
+      ['comprador', 'tienda/inicio', 'inicio.colecciones', ['catalogo', 'length'], /^[1-9]\d*$/],
       ['comprador', 'tienda/pedido?id=RM-2026-00431', 'pedido.comprador', ['pedido', 'id'], /^RM-2026-00431$/],
       ['seller', 'seller/pedido?id=RM-2026-00434', 'pedido.seller', ['pedido', 'id'], /^RM-2026-00434$/],
       ['seller', 'seller/panel', 'panel.seller', ['sesion', 'sellerId'], /^SEL-014$/],
@@ -163,7 +177,7 @@ const { iniciar } = require('./e2e-comun');
     await login('comprador');
     await abrir('tienda/cuenta');
     await p.evaluate(() => {
-      APP.nav('cuenta', { id: 'soporte-telefono', texto: 'Llámanos', icono: 'call', href: 'tel:+582125550000' });
+      APP.nav('cuenta', { id: 'soporte-telefono', texto: 'Llámanos', icono: 'call', href: 'tel:+5378301234' });
       APP.nav('cuenta', { id: 'soporte-correo', texto: 'Escríbenos', icono: 'mail', href: 'mailto:soporte@rym.example' });
     });
     await repintar();
@@ -171,7 +185,7 @@ const { iniciar } = require('./e2e-comun');
       const externos = (sel) => [...document.querySelectorAll(sel)].map((a) => a.getAttribute('href')).filter((h) => /(tel|mailto):/.test(h));
       return { menu: externos('[data-cuenta-panel] a'), mosaicos: externos('#raiz main a') };
     });
-    const esperado = JSON.stringify(['tel:+582125550000', 'mailto:soporte@rym.example']);
+    const esperado = JSON.stringify(['tel:+5378301234', 'mailto:soporte@rym.example']);
     if (JSON.stringify(r.menu) !== esperado || JSON.stringify(r.mosaicos) !== esperado) throw new Error(JSON.stringify(r));
   });
 
@@ -301,7 +315,7 @@ const { iniciar } = require('./e2e-comun');
       return c.toDataURL('image/png').split(',')[1];
     });
     await p.setInputFiles('#prueba-selector [data-rym-archivo-input]:not([capture])',
-      { name: 'caucho.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+      { name: 'olla.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await p.waitForFunction(() => window.__subida, null, { timeout: 20000 });
     const r = await p.evaluate(async () => {
       const s = window.__subida;
@@ -312,7 +326,7 @@ const { iniciar } = require('./e2e-comun');
         campo: caja.querySelector('[data-rym-archivo-id]').value === s.id, previa: !caja.querySelector('[data-rym-archivo-previa]').hidden,
         barra: caja.querySelector('[data-rym-archivo-barra]').style.width, estado: caja.querySelector('[data-rym-archivo-estado]').textContent };
     });
-    if (r.tipo !== 'image/webp' || r.ancho !== 1600 || r.alto !== 1200 || r.nombre !== 'caucho.webp' || !r.campo || !r.previa ||
+    if (r.tipo !== 'image/webp' || r.ancho !== 1600 || r.alto !== 1200 || r.nombre !== 'olla.webp' || !r.campo || !r.previa ||
         r.barra !== '100%' || !/listo/.test(r.estado)) throw new Error(JSON.stringify(r));
     await p.locator('#prueba-selector [data-rym-archivo-quitar]').click();
     const q = await p.evaluate(() => {
@@ -342,7 +356,7 @@ const { iniciar } = require('./e2e-comun');
 
   await pruebaSolo('remoto', 'un documento privado se ve con URL firmada y solo quien puede verlo', async () => {
     const r = await p.evaluate(async () => {
-      const f = new File(['%PDF-1.4\n% Rico y Más\n%%EOF\n'], 'rif.pdf', { type: 'application/pdf' });
+      const f = new File(['%PDF-1.4\n% Rico y Más\n%%EOF\n'], 'nit.pdf', { type: 'application/pdf' });
       const a = await RYM.archivos.subir(f, { proposito: 'kyc', entidad: 'SEL-014' });
       const url = await RYM.archivos.ver(a.id);
       return { a, firmada: /token=/.test(url), texto: (await (await fetch(url)).text()).slice(0, 8) };

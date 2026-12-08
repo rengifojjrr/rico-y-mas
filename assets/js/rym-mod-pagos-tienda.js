@@ -292,9 +292,13 @@
      (con provincia y municipio de Cuba); si no, la predeterminada o la primera
      completa. Las incompletas se ofrecen para completarlas. */
   function completa(d) { return !!RYM.direcciones.campos(d).municipioId; }
-  function dirElegida(dirs, actual) {
+  function dirElegida(dirs, actual, recien) {
     var ok = dirs.filter(completa);
     if (actual && ok.some(function (d) { return d.id === actual; })) return actual;
+    /* la que se acaba de crear: la libreta todavía se está recargando y no la
+       trae; un repintado en ese momento no debe volver a la predeterminada */
+    if (actual && recien != null && String(recien) === String(actual) &&
+        !dirs.some(function (d) { return String(d.id) === String(actual); })) return actual;
     var pre = ok.find(function (d) { return d.predeterminada; }) || ok[0];
     return pre ? pre.id : null;
   }
@@ -845,7 +849,8 @@
     var c = estadoChk();
     var dirs = RYM.estado.direcciones[s.email] || [];
     var antes = c.dir;
-    c.dir = dirElegida(dirs, c.dir);
+    c.dir = dirElegida(dirs, c.dir, c.dirRecien);
+    if (c.dirRecien != null && dirs.some(function (d) { return String(d.id) === String(c.dirRecien); })) c.dirRecien = null;
     if (c.dir !== antes) c.envios = {};
     var activos = metodosActivos();
     if (activos && activos.length && !activos.some(function (x) { return x.id === c.metodo; })) c.metodo = activos[0].id;
@@ -937,7 +942,7 @@
       if (est) est.textContent = textoEstadoConfirmar(c, cotizacionVigente());
     });
     enlazarDestinatarios(raiz, RYM.estado.direcciones[s.email] || [], function (id) {
-      if (id) { c.dir = id; c.envios = {}; }
+      if (id) { c.dir = id; c.dirRecien = id; c.envios = {}; }
       c.clave = null; c.error = null;
       cotizar();
     });
@@ -1082,12 +1087,12 @@
     var p = g.pagador || {};
     var etiquetaRef = g.metodo.id === 'zelle' ? 'Código de confirmación de Zelle' : g.metodo.id === 'usdt' ? 'ID de la orden o hash de la transacción' : 'Número de referencia';
     var html = '<div class="grid sm:grid-cols-2 gap-3">' +
-      (tiene('banco') ? '<div><label class="' + ETIQUETA + '" for="pg-banco">Banco desde el que pagaste</label>' +
-        '<select id="pg-banco" name="banco" class="' + CAMPO + '">' + P().opcionesBancos(p.banco) + '</select></div>' : '') +
+      /* desde Miami o desde cualquier banco: el nombre, a mano (el servidor lo guarda como texto) */
+      (tiene('banco') ? campo('pg-banco', 'Banco desde el que transferiste', 'name="banco" maxlength="60" autocomplete="off" placeholder="Ej.: Bank of America" value="' + esc(p.banco_nombre || p.banco || '') + '"') : '') +
       (tiene('telefono') ? campo('pg-telefono', 'Teléfono desde el que pagaste', 'name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(p.telefono || '') + '"') : '') +
       (tiene('cedula') ? campo('pg-cedula', 'Documento de identidad del titular', 'name="cedula" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 85010112345" value="' + esc(p.cedula || '') + '"') : '') +
       (tiene('correo') ? campo('pg-correo', 'Correo de la cuenta Zelle', 'name="correo" type="email" maxlength="120" value="' + esc(p.correo || '') + '"') : '') +
-      (tiene('titular') ? campo('pg-titular', 'Titular de la cuenta Zelle', 'name="titular" maxlength="80" value="' + esc(p.titular || '') + '"') : '') +
+      (tiene('titular') ? campo('pg-titular', g.metodo.id === 'zelle' ? 'Titular de la cuenta Zelle' : 'Titular de la cuenta', 'name="titular" maxlength="80" value="' + esc(p.titular || '') + '"') : '') +
       '<div><label class="' + ETIQUETA + '" for="pg-ref">' + esc(etiquetaRef) + '</label>' +
         '<input id="pg-ref" name="referencia" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" class="' + CAMPO + ' font-data-mono"/>' +
         '<p data-err-ref class="hidden mt-1 font-body-sm text-body-sm text-error"></p></div>' +

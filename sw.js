@@ -20,7 +20,7 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-54e8f4b7f3275667';
+var VERSION = 'rym-5931d27b041a40a2';
 var PRECACHE = [
   "index.html",
   "sin-conexion.html",
@@ -46,14 +46,12 @@ var PRECACHE = [
   "assets/js/rym-ui.js",
   "assets/js/rym-app.js",
   "assets/js/rym-vistas-tienda.js",
-  "assets/js/vendor/qrcode-generator/qrcode.js",
   "assets/js/rym-mod-archivos.js",
   "assets/js/rym-mod-catalogo.js",
   "assets/js/rym-mod-compra-tienda.js",
   "assets/js/rym-mod-comunicacion-chat.js",
   "assets/js/rym-mod-comunicacion-confianza.js",
   "assets/js/rym-mod-comunicacion-cuenta.js",
-  "assets/js/rym-mod-comunicacion-disputas.js",
   "assets/js/rym-mod-comunicacion.js",
   "assets/js/rym-mod-crecimiento-analitica.js",
   "assets/js/rym-mod-crecimiento-tienda.js",
@@ -64,10 +62,8 @@ var PRECACHE = [
   "assets/js/rym-mod-logistica-base.js",
   "assets/js/rym-mod-logistica-tienda.js",
   "assets/js/rym-mod-logistica.js",
-  "assets/js/rym-mod-pagos-tienda.js",
   "assets/js/rym-mod-pagos.js",
   "assets/js/rym-mod-plataforma.js",
-  "assets/js/rym-mod-qr.js",
   "app/tienda/inicio.html",
   "app/tienda/resultados.html",
   "app/tienda/producto.html",

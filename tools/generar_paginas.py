@@ -124,9 +124,15 @@ MODULOS_SUPERFICIE = {
     'rym-mod-logistica-tienda.js': ['tienda'],
     'rym-mod-pagos-admin.js': ['admin'],
     'rym-mod-pagos-seller.js': ['seller'],
-    'rym-mod-pagos-tienda.js': ['tienda'],
+    # carrito, checkout, pago, reembolsos y recibo: solo registra esas páginas
+    'rym-mod-pagos-tienda.js': ['tienda/carrito', 'tienda/checkout', 'tienda/confirmacion', 'tienda/pago', 'tienda/reembolsos', 'tienda/recibo'],
     'rym-mod-plataforma-admin.js': ['admin'],
     'rym-mod-reparto.js': ['reparto'],
+    # los reclamos del comprador viven en su pedido y en el reclamo (no en la portada)
+    'rym-mod-comunicacion-disputas.js': ['seller', 'admin', 'tienda/pedido', 'tienda/pedidos', 'tienda/reclamo'],
+    # el QR: etiquetas (Seller Center, Backoffice, reparto) y el alta de la 2FA (Mi cuenta)
+    'qrcode.js': ['seller', 'admin', 'reparto', 'tienda/cuenta'],
+    'rym-mod-qr.js': ['seller', 'admin', 'reparto', 'tienda/cuenta'],
 }
 NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-cuba.js', 'rym-ui.js', 'rym-app.js',
           'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']

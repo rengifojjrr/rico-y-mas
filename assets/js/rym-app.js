@@ -1053,6 +1053,7 @@
     document.addEventListener('focusout', alLiberar);
     document.addEventListener('click', alLiberar);
     document.addEventListener('input', alLiberar);
+    document.addEventListener('rym:modal-cerrado', alLiberar);
   }
 
   window.APP = {

@@ -69,9 +69,11 @@ async function sesionApi(email) {
   /* Sesiones de la API para preparar datos (solo con servidor) */
   const s = {};
   let refN = 500000 + Math.floor(Math.random() * 400000);
+  /* (en Rico y Más se paga desde fuera en dólares: Zelle o transferencia;
+     lo reparte el reparto propio, courier «rym») */
   async function pedidoPagado() {
     await rpc('rym_carrito_poner', { p_sesion: s.comprador, p_sku: SKU, p_cant: 1 });
-    const r = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+    const r = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
     if (!r.ok) throw new Error('pedido: ' + r.texto);
     const id = r.dato[0];
     const c = await rpc('rym_conciliar_pago', { p_sesion: s.finanzas, p_id: id });
@@ -82,7 +84,7 @@ async function sesionApi(email) {
     const id = await pedidoPagado();
     await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: id });
     await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: id, p_peso: null });
-    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'zoom', guia: 'ZM-E2E-' + (refN++) } });
+    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'rym', guia: 'RM-' + id.slice(-5) + '-' + (refN++ % 10000) } });
     const c = await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: id });
     if (!d.ok || !c.ok) throw new Error('entrega: ' + d.texto + ' ' + c.texto);
     return id;
@@ -143,22 +145,23 @@ async function sesionApi(email) {
     await login('comprador');
     await abrir('tienda/producto?sku=' + SKU);
     await p.waitForSelector('[data-preguntar]');
-    await p.fill('[data-preguntar] textarea', '¿La batería dura todo el día?');
+    await p.fill('[data-preguntar] textarea', '¿Las toallas destiñen con el primer lavado?');
     await p.locator('[data-enviar-pregunta]').click();
     await aviso('Pregunta enviada');
     await login('seller');
     await abrir('seller/preguntas');
     await p.waitForSelector('[data-responder-pregunta]');
     const f = p.locator('[data-responder-pregunta]').first();
-    await f.locator('textarea').fill('Sí, unas 20 horas de uso.');
+    await f.locator('textarea').fill('No destiñen: son de algodón con tinte reactivo.');
     await f.locator('[data-enviar-respuesta]').click();
     await aviso('Respuesta publicada');
     await login('comprador');
     await abrir('tienda/producto?sku=' + SKU);
-    await esperarTexto(/unas 20 horas de uso/);
+    await esperarTexto(/algodón con tinte reactivo/);
   });
+  /* (un móvil de Cuba: +53 y 8 cifras que empiezan por 5) */
   await pruebaSolo('remoto', 'una pregunta con un teléfono se rechaza (es pública)', async () => {
-    await p.fill('[data-preguntar] textarea', '¿Me escribes al 0414-555.12.34?');
+    await p.fill('[data-preguntar] textarea', '¿Me escribes al +53 5234-5678?');
     await p.locator('[data-enviar-pregunta]').click();
     await aviso('No se envió');
   }, /status of 400/);
@@ -170,7 +173,7 @@ async function sesionApi(email) {
     await login('comprador');
     await abrir('tienda/pedido?id=' + P1);
     await p.waitForSelector('[data-chat-form="' + P1 + '"]');
-    await p.fill('[data-chat-form="' + P1 + '"] textarea', 'Hola, mi número es 0414-555.12.34 por si acaso');
+    await p.fill('[data-chat-form="' + P1 + '"] textarea', 'Hola, el móvil de mi mamá es +53 5234 5678 por si acaso');
     await p.locator('[data-chat-form="' + P1 + '"] [data-chat-enviar]').click();
     await aviso('Mensaje enviado con datos ocultos');
     await esperarTexto(/teléfono oculto/);
@@ -178,11 +181,35 @@ async function sesionApi(email) {
     await abrir('seller/pedido?id=' + P1);
     await p.waitForSelector('[data-chat-pedido="' + P1 + '"] [data-chat-msg]');
     const tx = await p.locator('[data-chat-pedido="' + P1 + '"]').innerText();
-    if (/0414/.test(tx) || !/teléfono oculto/.test(tx)) throw new Error('el comercio vio el teléfono: ' + tx.slice(0, 200));
+    if (/5234/.test(tx) || !/teléfono oculto/.test(tx)) throw new Error('el comercio vio el teléfono: ' + tx.slice(0, 200));
     await p.locator('[data-chat-form="' + P1 + '"] [data-chat-rapida]').first().click();
     await p.locator('[data-chat-form="' + P1 + '"] [data-chat-enviar]').click();
     await aviso('Mensaje enviado');
   });
+  /* Como se escriben de verdad: el móvil de la familia en Cuba sin el +53 y
+     el teléfono de quien compra en Miami sin el +1. */
+  await pruebaSolo('remoto', 'un móvil de Cuba o un teléfono de Miami sin prefijo también se ocultan en el chat y no se publican en una pregunta', async () => {
+    if (!P1) throw new Error('falta el pedido de la prueba del chat');
+    const fallas = [];
+    await login('comprador');
+    await abrir('tienda/pedido?id=' + P1);
+    await p.waitForSelector('[data-chat-form="' + P1 + '"]');
+    await p.fill('[data-chat-form="' + P1 + '"] textarea', 'Mi mamá tiene el 5234 5678 y yo el (305) 555-0123');
+    await p.locator('[data-chat-form="' + P1 + '"] [data-chat-enviar]').click();
+    await aviso('Mensaje enviado');
+    await esperarTexto(/Mi mamá tiene el/);
+    const tx = await p.locator('[data-chat-pedido="' + P1 + '"]').innerText();
+    if (/5234 5678/.test(tx)) fallas.push('el chat dejó a la vista el móvil cubano «5234 5678»');
+    if (/555-0123/.test(tx)) fallas.push('el chat dejó a la vista el teléfono de Miami «(305) 555-0123»');
+    await abrir('tienda/producto?sku=' + SKU);
+    await p.waitForSelector('[data-preguntar]');
+    await p.fill('[data-preguntar] textarea', '¿Me escribes al 5234-5678?');
+    await p.locator('[data-enviar-pregunta]').click();
+    const toast = p.locator('.rym-toast', { hasText: /No se envió|Pregunta enviada/ }).first();
+    await toast.waitFor({ timeout: 15000 });
+    if (!/No se envió/.test(await toast.innerText())) fallas.push('se publicó la pregunta pública con el móvil cubano «5234-5678»');
+    if (fallas.length) throw new Error(fallas.join('; ') + ' (rym_privado.ocultar_contacto solo reconoce móviles de Venezuela, 04xx, o números con «+»)');
+  }, /status of 400/);
 
   /* ================= Preferencias de aviso ================= */
   await pruebaSolo('remoto', 'el comprador apaga un aviso por correo y queda guardado; WhatsApp pide el teléfono', async () => {
@@ -208,7 +235,7 @@ async function sesionApi(email) {
     await p.waitForSelector('[data-ticket-form]');
     await p.selectOption('[data-ticket-form] [name=categoria]', 'envio');
     await p.fill('[data-ticket-form] [name=asunto]', 'Consulta por el envío');
-    await p.fill('[data-ticket-form] [name=texto]', 'Quisiera saber qué courier usan para el interior del país.');
+    await p.fill('[data-ticket-form] [name=texto]', 'Quisiera saber si el reparto de Rico y Más llega a Santiago de Cuba.');
     await p.locator('[data-enviar-ticket]').click();
     await p.waitForURL(/tienda\/soporte\.html\?id=TCK-/, { timeout: 15000 });
     TCK = new URL(p.url()).searchParams.get('id');
@@ -235,7 +262,7 @@ async function sesionApi(email) {
     await abrir('tienda/reclamo?id=' + PD);
     await p.waitForSelector('[data-paso="1"]');
     await p.locator('input[name=motivo][value="Faltan piezas o accesorios"]').check();
-    await p.fill('[data-desc]', 'Llegó sin el cable de carga original.');
+    await p.fill('[data-desc]', 'Llegaron 3 toallas y el juego es de 4.');
     await p.locator('[data-enviar]').click();
     await p.waitForURL(/tienda\/pedido\.html/, { timeout: 15000 });
     await p.waitForSelector('[data-reclamo-expediente]');
@@ -247,7 +274,7 @@ async function sesionApi(email) {
     await login('seller');
     await abrir('seller/disputas?id=' + D1);
     await p.waitForSelector('[data-mensaje-expediente="' + D1 + '"]');
-    await p.fill('[data-mensaje-expediente="' + D1 + '"] textarea', 'El cable iba en el fondo de la caja, adjuntamos la foto del empaque.');
+    await p.fill('[data-mensaje-expediente="' + D1 + '"] textarea', 'Las 4 toallas iban dobladas juntas, adjuntamos la foto del empaque.');
     await p.locator('[data-enviar-expediente]').click();
     await aviso('Mensaje en el expediente');
     await login('ops');
@@ -257,21 +284,21 @@ async function sesionApi(email) {
     await p.waitForSelector('.rym-velo [name=decision]');
     await p.selectOption('.rym-velo [name=decision]', 'reembolso_parcial');
     await p.fill('.rym-velo [name=monto]', '5');
-    await p.fill('.rym-velo [name=nota]', 'Se reconoce el cable faltante.');
+    await p.fill('.rym-velo [name=nota]', 'Se reconoce la toalla faltante.');
     await p.locator('.rym-velo [data-ok]').click();
     await aviso('resuelta');
     await login('comprador');
     await abrir('tienda/reclamo?id=' + PD);
     await p.waitForSelector('[data-resolucion]');
     const tx = await p.locator('[data-resolucion]').innerText();
-    if (!/reembolso parcial/i.test(tx) || !/\$5\.00/.test(tx)) throw new Error('resolución: ' + tx);
+    if (!/reembolso parcial/i.test(tx) || !/\$5,00/.test(tx)) throw new Error('resolución (en dólares con coma decimal, «$5,00»): ' + tx);
     if (!(await p.locator('[data-apelar]').count())) throw new Error('falta el botón de apelar');
   });
 
   await pruebaSolo('remoto', 'el comprador apela el reembolso parcial con evidencia nueva y el comercio todavía puede apelar el suyo', async () => {
     await p.locator('[data-apelar]').click();
     await p.waitForSelector('.rym-velo [name=motivo]');
-    await p.fill('.rym-velo [name=motivo]', 'El cable original cuesta más de 5 dólares: adjunto la factura.');
+    await p.fill('.rym-velo [name=motivo]', 'Una toalla del juego cuesta más de 5 dólares: adjunto la factura.');
     await subirEn('.rym-velo', 'factura.png');
     await p.waitForSelector('.rym-velo [data-adjuntos-lista]', { timeout: 20000 });
     await p.locator('.rym-velo [data-ok]').click();
@@ -317,7 +344,7 @@ async function sesionApi(email) {
     await p.waitForSelector('[data-envio-vuelta] [data-reportar-vuelta]');
     await p.locator('[data-reportar-vuelta]').click();
     await p.waitForSelector('.rym-velo [name=monto]');
-    await p.fill('.rym-velo [name=monto]', '350');
+    await p.fill('.rym-velo [name=monto]', '12.50');   /* en dólares (hasta $200,00) */
     await subirEn('.rym-velo', 'recibo.png');
     await p.waitForSelector('.rym-velo [data-adjuntos-lista]', { timeout: 20000 });
     await p.locator('.rym-velo [data-ok]').click();
@@ -359,12 +386,12 @@ async function sesionApi(email) {
     const f = p.locator('[data-resena-pedido="' + E + '"]');
     await f.waitFor();
     await f.locator('[data-item="' + SKU + '"] [data-estrella="5"]').first().click();
-    await f.locator('[data-item="' + SKU + '"] textarea').fill('Excelente sonido, llegó en dos días.');
+    await f.locator('[data-item="' + SKU + '"] textarea').fill('Muy suaves y absorbentes, llegaron en dos días.');
     await f.locator('[data-comercio] [data-estrella="4"]').first().click();
     await f.locator('[data-publicar-resena]').click();
     await aviso('Gracias por tu calificación');
     await abrir('tienda/producto?sku=' + SKU);
-    await esperarTexto(/Excelente sonido, llegó en dos días/);
+    await esperarTexto(/Muy suaves y absorbentes, llegaron en dos días/);
   });
 
   /* ================= Documentos legales por aceptar (con SQL) ================= */

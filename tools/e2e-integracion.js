@@ -55,7 +55,12 @@ function secretoNuevo() {
   }
   return { base32: s, hex: b.toString('hex') };
 }
-const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+/* hoy en Cuba (America/Havana: UTC−5 en invierno, UTC−4 en verano), «2026-12-08» */
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+/* quien recibe en Cuba (Mayabeque, donde reparte SEL-014), con su carnet de identidad de 11 dígitos */
+const DIR_REAL = { nombre: 'Casa', destinatario: 'Compradora E2E Integración', telefono_destinatario: '+53 5 234 5678', provincia_id: 'MAY',
+  municipio_id: 'MAY-san-jose-de-las-lajas', linea: 'Calle 34 #1205, Edificio E2E, apto 3', entre_calles: 'entre 33 y 35',
+  reparto: 'Pueblo Nuevo', referencia: 'Frente al parque', carnet: '85010112345', predeterminada: true };
 
 (async () => {
   const t = await iniciar();
@@ -109,9 +114,9 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
   let pedReal = null;
   if (conBD) {
     psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion)
-          values ('SEL-993', 'Comercio Real E2E, C.A.', 'Maracay', 'en_revision', current_date, 'Comercio real de las pruebas')
+          values ('SEL-993', 'Comercio Real E2E, S.R.L.', 'Cienfuegos', 'en_revision', current_date, 'Comercio real de las pruebas')
           on conflict (id) do update set estado = 'en_revision';
-          insert into rym.sellers_kyc (seller_id, rif) values ('SEL-993', 'J-41234567-2') on conflict (seller_id) do update set rif = excluded.rif;
+          insert into rym.sellers_kyc (seller_id, rif) values ('SEL-993', '50993123456') on conflict (seller_id) do update set rif = excluded.rif;
           insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id) values
             (${lit(SA.email)}, extensions.crypt(${lit(CLAVE)}, extensions.gen_salt('bf', 4)), ${lit(SA.nombre)}, 'superadmin', null),
             (${lit(COMPRA.email)}, extensions.crypt(${lit(CLAVE)}, extensions.gen_salt('bf', 4)), ${lit(COMPRA.nombre)}, 'comprador', null),
@@ -122,24 +127,30 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
             select id, rym_privado.cifrar_2fa(decode(${lit(sa.hex)}, 'hex')), true, now() from rym.usuarios where email = ${lit(SA.email)};
           delete from rym.intentos_seguridad where clave in (select id::text from rym.usuarios where email in (${lit(SA.email)}, ${lit(COMPRA.email)}));
           delete from rym.carrito_items where usuario_id = (select id from rym.usuarios where email = ${lit(COMPRA.email)});
+          delete from rym.direcciones where usuario_id = (select id from rym.usuarios where email = ${lit(COMPRA.email)});
           insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, stock_res, estado, img, descripcion, specs)
-            values ('SKU-E2E-0993', 'SEL-993', 'Taladro real de pruebas', 'Pruebas', 'hogar', 30, 5, 0, 'en_revision', 'producto-01', 'Taladro del comercio real', '{}')
+            values ('SKU-E2E-0993', 'SEL-993', 'Cafetera real de pruebas', 'Pruebas', 'hogar', 30, 5, 0, 'en_revision', 'olla-multiuso', 'Cafetera del comercio real', '{}')
             on conflict (sku) do update set estado = 'en_revision', seller_id = 'SEL-993';`);
     /* un pedido de la persona real, conciliado por la cuenta real (sesión elevada por SQL) */
     const ses = (email) => psql(`select rym_privado.abrir_sesion(id) from rym.usuarios where email = ${lit(email)}`);
     const sc = ses(COMPRA.email);
     const sr = ses(SA.email);
     psql(`update rym.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
+    /* compra desde fuera con entrega a domicilio en Cuba (el reparto de Rico y Más) y paga por Zelle */
+    const dir = await rpc('rym_direccion_agregar', { p_sesion: sc, p_datos: DIR_REAL });
     await rpc('rym_carrito_poner', { p_sesion: sc, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-    const datos = { entrega: 'agencia', metodo: 'pago_movil', agencia: { ciudad: 'Caracas', estado: 'Distrito Capital' } };
+    const datos = { entrega: 'domicilio', direccion_id: dir.dato, metodo: 'zelle' };
     const cot = await rpc('rym_checkout_cotizar', { p_sesion: sc, p_datos: datos });
-    const ch = await rpc('rym_checkout_crear', { p_sesion: sc, p_datos: Object.assign({}, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
+    const ch = await rpc('rym_checkout_crear', { p_sesion: sc, p_datos: Object.assign({ acepta_terminos: true }, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd } }) });
+    let rep = null, con = null;
     if (ch.ok) {
-      await rpc('rym_pago_reportar', { p_sesion: sc, p_id: ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567', cedula: 'V-20111222',
-        referencia: String(60000000 + (Date.now() % 9000000)), fecha: hoy() } });
-      const con = await rpc('rym_conciliar_pago', { p_sesion: sr, p_id: ch.dato.pago });
+      rep = await rpc('rym_pago_reportar', { p_sesion: sc, p_id: ch.dato.pago, p_datos: { correo: 'compradora.e2e@correo.test',
+        titular: COMPRA.nombre, banco: 'Bank of America', referencia: 'ZL-' + (60000000 + (Date.now() % 9000000)), fecha: hoy() } });
+      con = await rpc('rym_conciliar_pago', { p_sesion: sr, p_id: ch.dato.pago });
       if (con.ok) pedReal = ch.dato.pedidos[0];
     }
+    if (!pedReal) console.log(t.rojo('No se pudo crear el pedido de la persona real: ' +
+      [dir.texto, cot.texto, ch.texto, rep && rep.texto, con && con.texto].filter(Boolean).join(' | ').slice(0, 400)));
     /* un código de verificación de la persona real en la bandeja de salida */
     await rpc('rym_verificacion_enviar', { p_sesion: sc, p_tipo: 'correo' });
   }
@@ -164,7 +175,10 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     await abrir('admin/pedido?id=' + pedReal);
     await p.locator('[data-360-bloqueado]').waitFor({ timeout: 15000 });
     if (await p.locator('[data-360], [data-nota]').count()) throw new Error('ofrece acciones o notas');
-    if ((await texto()).includes(COMPRA.nombre)) throw new Error('muestra el nombre de la persona real');
+    const tx360 = await texto();
+    if (tx360.includes(COMPRA.nombre)) throw new Error('muestra el nombre de la persona real');
+    /* ni la dirección en Cuba ni el carnet de quien recibe */
+    if (/Edificio E2E|85010112345|5\s*234\s*5678/.test(tx360)) throw new Error('muestra la dirección, el carnet o el teléfono de quien recibe');
   });
 
   await soloBD('admin/bandeja: el superadministrador real ve el código, lo copia y lo marca enviado', async () => {

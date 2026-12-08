@@ -94,7 +94,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     if (!/necesita el servidor de Rico y Más/.test(await p.locator('#raiz main').innerText())) throw new Error('acceso/clave no avisa');
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
-    await p.fill('#rc-correo', 'alguien@correo-demo.ve');
+    await p.fill('#rc-correo', 'alguien@correo-demo.test');
     await p.locator('form[data-paso=recuperar] button[type=submit]').click();
     if (!/necesita el servidor/.test(await p.locator('#rc-err').innerText())) throw new Error('la recuperación no avisa en local');
   });
@@ -105,16 +105,19 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.locator('[data-nueva]').click();
     const f = p.locator('.rym-modal [data-form-dir]');
     await f.locator('[name=nombre]').fill('Casa de playa');
-    await f.locator('[name=destinatario]').fill('María González');
-    await f.locator('[name=telefono_destinatario]').fill('0414-555-0202');
-    await f.locator('[name=estado]').selectOption('Falcón');
-    await f.locator('[name=ciudad]').fill('Chichiriviche');
-    await f.locator('[name=municipio]').fill('Monseñor Iturriza');
-    await f.locator('[name=linea]').fill('Calle La Playa, casa 12');
+    await f.locator('[name=destinatario]').fill('Marta González Pérez');
+    await f.locator('[name=telefono_destinatario]').fill('55550202');
+    await f.locator('#dir-provincia').selectOption('MTZ');
+    await f.locator('#dir-municipio').selectOption('MTZ-cardenas');
+    await f.locator('[name=linea]').fill('Calle 13 #205');
+    await f.locator('[name=entre_calles]').fill('entre Avenida 1 y Avenida 2');
+    await f.locator('[name=reparto]').fill('Varadero');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección guardada');
     const tarjeta = p.locator('[data-direccion]', { hasText: 'Casa de playa' });
-    if (!/Falcón/.test(await tarjeta.innerText())) throw new Error('la dirección no muestra el estado');
+    const txt = await tarjeta.innerText();
+    if (!/Cárdenas, Matanzas/.test(txt)) throw new Error('la dirección no muestra el municipio y la provincia: ' + txt);
+    if (!/\+53 5 555 0202/.test(txt)) throw new Error('el móvil de Cuba no quedó normalizado: ' + txt);
     await tarjeta.locator('[data-editar-dir]').click();
     await p.locator('.rym-modal [data-ok]').click();
     await p.locator('.rym-modal [data-err]:not(.hidden)').waitFor();
@@ -131,13 +134,14 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await abrir('tienda/direcciones');
     await p.locator('[data-nueva]').click();
     const f = p.locator('.rym-modal [data-form-dir]');
-    await f.locator('[name=nombre]').fill('Depósito');
-    await f.locator('[name=destinatario]').fill('María González');
-    await f.locator('[name=telefono_destinatario]').fill('0414-555-0303');
-    await f.locator('[name=estado]').selectOption('Lara');
-    await f.locator('[name=ciudad]').fill('Barquisimeto');
-    await f.locator('[name=municipio]').fill('Iribarren');
-    await f.locator('[name=linea]').fill('Zona industrial, galpón 7');
+    await f.locator('[name=nombre]').fill('Casa de la abuela');
+    await f.locator('[name=destinatario]').fill('Carmen Pérez Ruiz');
+    await f.locator('[name=telefono_destinatario]').fill('+53 5 555 0303');
+    await f.locator('#dir-provincia').selectOption('MAY');
+    await f.locator('#dir-municipio').selectOption('MAY-guines');
+    await f.locator('[name=linea]').fill('Calle 80 #7104');
+    await f.locator('[name=entre_calles]').fill('entre 71 y 73');
+    await f.locator('[name=reparto]').fill('Centro');
     await f.locator('[name=predeterminada]').check();
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección guardada');
@@ -146,7 +150,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await aviso('Agregado al carrito');
     await abrir('tienda/checkout');
     const marcada = await p.locator('input[name=dir]:checked').evaluate((i) => i.closest('label').innerText);
-    if (!/Depósito/.test(marcada)) throw new Error('el checkout propone otra dirección: ' + marcada);
+    if (!/Casa de la abuela/.test(marcada) || !/Güines, Mayabeque/.test(marcada)) throw new Error('el checkout propone otra dirección: ' + marcada);
   });
 
   /* ================= Modo remoto ================= */
@@ -154,7 +158,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     liberarTopeRecuperacion();
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
-    await p.fill('#rc-correo', 'nadie-' + SELLO + '@correo-demo.ve');
+    await p.fill('#rc-correo', 'nadie-' + SELLO + '@correo-demo.test');
     await p.locator('form[data-paso=recuperar] button[type=submit]').click();
     const ok = p.locator('[data-rc-ok]:not(.hidden)');
     await ok.waitFor({ timeout: 15000 });
@@ -162,7 +166,8 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     if (!/Si ese correo tiene una cuenta/.test(texto) || !/bandeja de salida/.test(texto)) throw new Error('mensaje inesperado: ' + texto);
   });
 
-  const B = { email: 'e2e-' + SELLO + '@correo-demo.ve', clave: 'clave-e2e-uno' };
+  const B = { email: 'e2e-' + SELLO + '@correo-demo.test', clave: 'clave-e2e-uno' };
+  /* quien compra suele estar en Miami: escribe su teléfono de EE. UU. sin el +1 y el servidor lo normaliza */
   await pruebaSolo('remoto', 'registro con teléfono opcional y los términos con su versión', async () => {
     /* en local todas las suites registran desde 127.0.0.1 (tope de 10 cada 10 minutos por red) */
     if (conBD) psql(`delete from rym.intentos_acceso where tipo = 'registro' and ip = '127.0.0.1'`);
@@ -174,7 +179,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.fill('#rg-nombre', 'Elena Pruebas');
     await p.fill('#rg-correo', B.email);
     await p.fill('#rg-clave', B.clave);
-    await p.fill('#rg-telefono', '0414 555 7788');
+    await p.fill('#rg-telefono', '305-555-7788');
     await p.locator('#rg-terminos').check();
     await p.locator('form[data-paso=registro] button[type=submit]').click();
     await p.waitForURL('**/tienda/inicio.html', { timeout: 15000 });
@@ -182,21 +187,22 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.locator('[data-form="perfil"]').waitFor({ timeout: 10000 });
     const main = await p.locator('#raiz main').innerText();
     if (!/Términos aceptados/.test(main) || !/versión/.test(main)) throw new Error('no muestra los términos aceptados');
-    if (await p.locator('[data-form="perfil"] [name=telefono]').inputValue() !== '+584145557788') throw new Error('el teléfono no quedó normalizado');
+    if (await p.locator('[data-form="perfil"] [name=telefono]').inputValue() !== '+13055557788') throw new Error('el teléfono no quedó normalizado');
   });
 
-  await pruebaSolo('remoto', 'Mi cuenta: el perfil se guarda con cédula y teléfono validados', async () => {
+  /* el documento es el carnet de identidad cubano (11 dígitos) o un pasaporte: letras y números */
+  await pruebaSolo('remoto', 'Mi cuenta: el perfil se guarda con documento de identidad y teléfono validados', async () => {
     const f = p.locator('[data-form="perfil"]');
     await f.locator('[name=cedula]').fill('x-1');
     await f.locator('button[type=submit]').click();
     await f.locator('[data-error]:not(.hidden)').waitFor({ timeout: 15000 });
-    if (!/cédula/.test(await f.locator('[data-error]').innerText())) throw new Error('no rechazó la cédula');
-    await f.locator('[name=cedula]').fill('V-20111222');
+    if (!/documento de identidad/.test(await f.locator('[data-error]').innerText())) throw new Error('no rechazó el documento');
+    await f.locator('[name=cedula]').fill('850101 12345');
     await f.locator('[name=nombre]').fill('Elena María Pruebas');
     await f.locator('button[type=submit]').click();
     await aviso('Perfil guardado');
     await p.waitForTimeout(400);
-    if (await p.locator('[data-form="perfil"] [name=cedula]').inputValue() !== 'V-20111222') throw new Error('la cédula no se guardó');
+    if (await p.locator('[data-form="perfil"] [name=cedula]').inputValue() !== '85010112345') throw new Error('el carnet no se guardó normalizado');
     if (!/Hola, Elena/.test(await p.locator('#raiz header').innerText())) throw new Error('el saludo no se actualizó');
   }, /status of 400/);
 
@@ -279,42 +285,53 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.waitForFunction(() => document.querySelectorAll('[data-bloque="sesiones"] tbody tr').length === 1, null, { timeout: 15000 });
   });
 
+  /* quien recibe en Cuba: nombre y apellidos, móvil +53 5…, provincia y municipio de la lista, calle y número,
+     entre calles y reparto; la persona autorizada es opcional y el carnet solo se pide si Logística lo exige */
   await pruebaSolo('remoto', 'libreta: crear, editar, elegir la predeterminada y borrar', async () => {
     await abrir('tienda/direcciones');
-    const nueva = async (nombre, estado, extra) => {
+    const nueva = async (nombre, provincia, municipio, extra) => {
       await p.locator('[data-nueva]').click();
       const f = p.locator('.rym-modal [data-form-dir]');
       await f.locator('[name=nombre]').fill(nombre);
-      await f.locator('[name=destinatario]').fill('Elena Pruebas');
-      await f.locator('[name=cedula_destinatario]').fill('20111222');
-      await f.locator('[name=telefono_destinatario]').fill('0424-555-3344');
-      await f.locator('[name=estado]').selectOption(estado);
-      await f.locator('[name=ciudad]').fill('Maracaibo');
-      await f.locator('[name=municipio]').fill('Maracaibo');
-      await f.locator('[name=parroquia]').fill('Olegario Villalobos');
-      await f.locator('[name=linea]').fill('Av. 5 de Julio, edificio Lago, piso 3');
+      await f.locator('[name=destinatario]').fill('Elena Pruebas Gómez');
+      await f.locator('[name=telefono_destinatario]').fill('5 555 3344');
+      await f.locator('#dir-provincia').selectOption(provincia);
+      await f.locator('#dir-municipio').selectOption(municipio);
+      await f.locator('[name=linea]').fill('Calle 23 #1054, apto 4');
+      await f.locator('[name=entre_calles]').fill('entre 10 y 12');
+      await f.locator('[name=reparto]').fill('Vedado');
       await f.locator('[name=referencia]').fill('Al lado de la farmacia');
       if (extra) await extra(f);
       await p.locator('.rym-modal [data-ok]').click();
       await aviso('Dirección guardada');
     };
-    await nueva('Casa', 'Zulia');
+    await nueva('Casa', 'HAB', 'HAB-plaza-de-la-revolucion', async (f) => {
+      if (await f.locator('[name=carnet]').count()) throw new Error('el formulario pide el carnet sin que Logística lo exija');
+      await f.locator('[name=autorizado_nombre]').fill('Luis Gómez Pérez');
+      await f.locator('[name=autorizado_telefono]').fill('54567890');
+    });
     const casa = p.locator('[data-direccion]', { hasText: 'Casa' });
     const txt = await casa.innerText();
-    if (!/Predeterminada/.test(txt) || !/V-20111222/.test(txt) || !/\+58 424-555-3344/.test(txt) || !/Zulia/.test(txt)) throw new Error('tarjeta: ' + txt);
-    await nueva('Oficina', 'Zulia');
+    if (!/Predeterminada/.test(txt) || !/\+53 5 555 3344/.test(txt) || !/Vedado, Plaza de la Revolución, La Habana/.test(txt) ||
+        !/Autorizado: Luis Gómez Pérez · \+53 5 456 7890/.test(txt)) throw new Error('tarjeta: ' + txt);
+    await nueva('Oficina', 'HAB', 'HAB-playa');
     await p.locator('[data-direccion]', { hasText: 'Oficina' }).locator('[data-editar-dir]').click();
     const f = p.locator('.rym-modal [data-form-dir]');
     await f.locator('[name=nombre]').fill('Oficina centro');
-    await f.locator('[name=estado]').selectOption('Lara');
+    await f.locator('#dir-provincia').selectOption('SCU');
+    await f.locator('#dir-municipio').selectOption('SCU-santiago-de-cuba');
     await f.locator('[name=telefono_destinatario]').fill('123');
     await p.locator('.rym-modal [data-ok]').click();
-    if (!/teléfono de Venezuela/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('no validó el teléfono');
-    await f.locator('[name=telefono_destinatario]').fill('+58 251 555 0000');
+    if (!/móvil de quien recibe/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('no validó el teléfono');
+    /* un fijo de La Habana tampoco vale: el repartidor llama a un móvil */
+    await f.locator('[name=telefono_destinatario]').fill('+53 7 830 1234');
+    await p.locator('.rym-modal [data-ok]').click();
+    if (!/móvil de quien recibe/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('aceptó un teléfono fijo como móvil');
+    await f.locator('[name=telefono_destinatario]').fill('+53 5 255 0000');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección actualizada');
     const ofi = p.locator('[data-direccion]', { hasText: 'Oficina centro' });
-    if (!/Lara/.test(await ofi.innerText())) throw new Error('no se editó');
+    if (!/Santiago de Cuba/.test(await ofi.innerText())) throw new Error('no se editó');
     await ofi.locator('[data-predeterminar-dir]').click();
     await aviso('Dirección predeterminada');
     await p.waitForFunction(() => /Predeterminada/.test([...document.querySelectorAll('[data-direccion]')].find((x) => /Oficina centro/.test(x.innerText)).innerText));
@@ -329,11 +346,13 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.locator('[data-agregar]').click();
     await aviso('Agregado al carrito');
     await abrir('tienda/checkout');
+    await p.locator('input[name=dir]').first().waitFor({ timeout: 15000 });
     const t1 = await p.locator('#raiz main').innerText();
-    if (!/Casa/.test(t1) || !/\+584245553344/.test(t1)) throw new Error('el checkout no muestra la dirección: ' + t1.slice(0, 300));
+    if (!/Casa/.test(t1) || !/\+53 5 555 3344/.test(t1)) throw new Error('el checkout no muestra la dirección: ' + t1.slice(0, 300));
     /* una dirección más nueva marcada como predeterminada pasa a ser la propuesta (la libreta lo promete) */
-    const idTaller = await p.evaluate(() => RYM.api('rym_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas',
-      telefono_destinatario: '+584245553344', estado: 'Zulia', ciudad: 'Maracaibo', municipio: 'San Francisco', linea: 'Calle 1, galpón 4', predeterminada: true } }, { recargar: true }));
+    const idTaller = await p.evaluate(() => RYM.api('rym_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas Gómez',
+      telefono_destinatario: '+5355553344', provincia_id: 'HAB', municipio_id: 'HAB-playa', linea: 'Calle 1 #4', entre_calles: 'entre A y B',
+      reparto: 'Miramar', predeterminada: true } }, { recargar: true }));
     await abrir('tienda/checkout');
     const marcada = await p.locator('input[name=dir]:checked').getAttribute('value');
     if (marcada !== idTaller) throw new Error('el checkout no propone la predeterminada: ' + marcada + ' en vez de ' + idTaller);
@@ -442,7 +461,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   }, /status of 400/);
 
   await soloBD('invitar personal interno: el enlace abre la aceptación y la cuenta entra', async () => {
-    correoOps = 'ops-e2e-' + SELLO + '@correo-demo.ve';
+    correoOps = 'ops-e2e-' + SELLO + '@correo-demo.test';
     await abrir('admin/usuarios');
     await p.locator('[data-invitar]').click();
     await p.fill('.rym-modal [data-form-inv] [name=email]', correoOps);

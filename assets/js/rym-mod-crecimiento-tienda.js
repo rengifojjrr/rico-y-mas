@@ -28,7 +28,7 @@
      con la oferta y el origen de la visita. */
   function tarjeta(p, oferta, origen) {
     /* sin oferta programada: la tarjeta del catálogo (con el botón «+») */
-    if (!oferta && RYM.cat && RYM.cat.tarjeta) return RYM.cat.tarjeta(p);
+    if (!oferta && RYM.cat && RYM.cat.tarjeta) return RYM.cat.tarjeta(p, { origen: origen || 'coleccion' });
     var disp = p.stockFis - p.stockRes;
     return '<div class="relative min-w-0">' +
       '<a data-crec-tarjeta="' + esc(p.sku) + '" class="group flex flex-col gap-2 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 hover:border-secondary hover:shadow-nivel-2 transition min-w-0" href="' +

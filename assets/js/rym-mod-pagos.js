@@ -238,15 +238,11 @@
   function nombreInsignia(grupo, clave) { return ((INSIGNIAS[grupo] || {})[clave] || [clave])[0]; }
 
   /* ---------------------------------------------------------------------
-     Bancos (códigos SUDEBAN, los mismos de rym.bancos)
+     Bancos (los mismos de rym.bancos)
      ------------------------------------------------------------------- */
+  /* los de rym.bancos: los de Cuba para cobrar el comercio y la cuenta en EE. UU. */
   var BANCOS = [
-    ['0102', 'Banco de Venezuela'], ['0104', 'Venezolano de Crédito'], ['0105', 'Mercantil'], ['0108', 'Provincial (BBVA)'],
-    ['0114', 'Bancaribe'], ['0115', 'Banco Exterior'], ['0128', 'Banco Caroní'], ['0134', 'Banesco'], ['0137', 'Sofitasa'],
-    ['0138', 'Banco Plaza'], ['0151', 'BFC Banco Fondo Común'], ['0156', '100% Banco'], ['0157', 'DelSur'],
-    ['0163', 'Banco del Tesoro'], ['0166', 'Banco Agrícola de Venezuela'], ['0168', 'Bancrecer'],
-    ['0169', 'R4 Banco Microfinanciero'], ['0171', 'Banco Activo'], ['0172', 'Bancamiga'], ['0174', 'Banplus'],
-    ['0175', 'Banco Digital de los Trabajadores'], ['0177', 'Banfanb'], ['0191', 'Banco Nacional de Crédito (BNC)']
+    ['0001', 'Banco Metropolitano'], ['0002', 'Banco de Crédito y Comercio (BANDEC)'], ['0003', 'Banco Popular de Ahorro (BPA)'], ['0101', 'Cuenta en EE. UU. (ACH)']
   ];
   function opcionesBancos(elegido) {
     return '<option value="">Elige el banco…</option>' + BANCOS.slice().sort(function (a, b) { return a[1] < b[1] ? -1 : 1; })
@@ -266,7 +262,11 @@
     var r = String(ref || '').trim().toUpperCase();
     if (r.length < 5 || r.length > 30) return 'La referencia del pago debe tener entre 5 y 30 caracteres.';
     if (!/^[A-Z0-9 .\/_-]+$/.test(r)) return 'La referencia solo admite letras sin tilde, números, espacios y . / _ -';
-    if (metodo === 'zelle') return r.replace(/[^A-Z0-9]/g, '').length < 5 ? 'Escribe el código de confirmación de Zelle completo.' : null;
+    var completo = {
+      zelle: 'Escribe el código de confirmación de Zelle completo.', tropipay: 'Escribe el código de la operación de Tropipay completo.',
+      efectivo: 'Escribe el número del recibo completo.', transferencia: 'Escribe el número de confirmación de la transferencia completo.'
+    };
+    if (completo[metodo]) return r.replace(/[^A-Z0-9]/g, '').length < 5 ? completo[metodo] : null;
     if (r.replace(/[^0-9]/g, '').replace(/^0+/, '').length < 4) return 'La referencia debe tener al menos 4 dígitos, sin contar los ceros iniciales.';
     return null;
   }

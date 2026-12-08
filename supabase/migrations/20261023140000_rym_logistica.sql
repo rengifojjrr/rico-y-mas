@@ -1262,12 +1262,13 @@ begin
   from rym.pedido_items i where i.pedido_id = v.id and i.sku = p.sku;
   v_texto := case k.tipo
     when 'tienda' then 'Entregado al comprador en la tienda · falta su confirmación'
-    when 'propio' then 'Paquete en camino con el delivery del comercio' || coalesce(' · referencia ' || v_guia, '') || ' · en tránsito'
+    when 'propio' then 'Paquete en camino con ' || case when k.codigo = 'rym' then 'el reparto de Rico y Más' else 'el repartidor del comercio' end
+                       || coalesce(' · referencia ' || v_guia, '') || ' · en tránsito'
     else 'Paquete entregado a ' || k.nombre || coalesce(' · guía ' || v_guia, '') || ' · en tránsito' end;
   perform rym_privado.evento(v.id, case when k.tipo = 'courier' then 'Courier' else v.seller_id end, v_texto, 'local_shipping');
   perform rym_privado.notificar('usr:' || v.comprador_id,
     case when k.tipo = 'tienda' then 'Retiraste tu pedido ' || v.id || ': confirma que lo recibiste bien'
-         else 'Tu pedido ' || v.id || ' va en camino' || coalesce(' (guía ' || v_guia || ')', '') end,
+         else 'Tu pedido ' || v.id || ' va en camino' || coalesce(case when k.tipo = 'propio' then ' (referencia ' else ' (guía ' end || v_guia || ')', '') end,
     'local_shipping', 'tienda/pedido.html?id=' || v.id);
   perform rym_privado.notificar('rol:ops', 'Pedido ' || v.id || ' despachado con ' || k.nombre, 'local_shipping', 'admin/pedido.html?id=' || v.id);
   perform rym_privado.auditar(p_yo, 'Despacho al courier', v.id || ' · ' || k.nombre || coalesce(' · guía ' || v_guia, ''));

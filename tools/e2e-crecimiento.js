@@ -180,7 +180,7 @@ function psql(consulta) {
     await como('comprador');
     await abrir('tienda/inicio');
     if (await p.locator('[data-portada-banners],[data-coleccion]').count()) throw new Error('la portada local muestra marketing');
-    await abrir('tienda/resultados?q=caucho');
+    await abrir('tienda/resultados?q=arroz');
     await abrir('tienda/producto?sku=SKU-MOT-0832');
     if (await p.locator('[data-oferta]').count()) throw new Error('la ficha local muestra ofertas');
     await p.locator('[data-agregar]').click();
@@ -192,26 +192,40 @@ function psql(consulta) {
   });
 
   /* ================= Solo con el servidor ================= */
-  await pruebaSolo('remoto', 'portada: el banner y la colección de la demo; la colección tiene su página y cuenta la visita', async () => {
+  await pruebaSolo('remoto', 'portada: los banners y la colección de la demo; la colección tiene su página y cuenta la visita', async () => {
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
+    /* los dos banners de la demo, en su orden: los combos (de la casa) y el desayuno en familia (patrocinado) */
     await esperar('[data-portada-banners] [data-banner]');
-    if (!/Semana Rico y Más/.test(await texto('[data-portada-banners]'))) throw new Error('banner inesperado');
-    await esperar('[data-coleccion="para-estrenar"] [data-crec-tarjeta]');
-    if (await p.locator('[data-coleccion="para-estrenar"] [data-crec-tarjeta]').count() !== 4) throw new Error('la colección no tiene sus 4 productos');
-    await p.locator('[data-portada-banners] a', { hasText: 'Ver la colección' }).first().click();
-    await p.waitForURL('**/coleccion.html?id=para-estrenar*');
-    await esperar('[data-coleccion-productos] [data-crec-tarjeta]');
-    if (await p.locator('[data-coleccion-productos] [data-crec-tarjeta]').count() !== 4) throw new Error('la página de la colección no tiene sus productos');
-    await p.locator('[data-crec-tarjeta="SKU-HOG-0110"]').click();
-    await p.waitForURL('**/producto.html?sku=SKU-HOG-0110*');
-    if (!/origen=coleccion/.test(p.url())) throw new Error('el enlace no dice de dónde viene: ' + p.url());
+    const banners = await p.locator('[data-portada-banners] [data-banner]').allInnerTexts();
+    if (banners.length !== 2 || !/Combos para compartir/.test(banners[0]) || !/Desayuno en familia/.test(banners[1]) ||
+        !/Rico y Más/.test(banners[0]) || !/Patrocinado/.test(banners[1])) throw new Error('banners inesperados: ' + banners.join(' | ').replace(/\s+/g, ' '));
+    /* la primera colección de la portada: «Los favoritos de la familia», con sus 6 productos en su orden */
+    const FAVORITOS = ['RYM-DES-0001', 'RYM-DES-0002', 'RYM-LAC-0001', 'RYM-CAF-0001', 'RYM-DES-0003', 'RYM-LAC-0002'];
+    const enPortada = '[data-coleccion="favoritos-familia"] a[href*="producto.html?sku="]';
+    await esperar(enPortada);
+    const skus = (sel) => p.locator(sel).evaluateAll((as) => as.map((a) => new URL(a.href).searchParams.get('sku')));
+    if ((await skus(enPortada)).join() !== FAVORITOS.join()) throw new Error('la colección de la portada no tiene sus 6 productos en orden: ' + (await skus(enPortada)).join());
+    /* el banner lleva a donde dice y dice de dónde viene */
+    await p.locator('[data-portada-banners] [data-banner] a', { hasText: 'Ver combos' }).first().click();
+    await p.waitForURL('**/combos.html?origen=banner*');
+    await abrir('tienda/inicio');
+    await esperar(enPortada);
+    await p.locator('[data-coleccion="favoritos-familia"] a', { hasText: 'Ver la colección' }).first().click();
+    await p.waitForURL('**/coleccion.html?id=favoritos-familia*');
+    const enPagina = '[data-coleccion-productos] a[href*="producto.html?sku="]';
+    await esperar(enPagina);
+    if ((await skus(enPagina)).join() !== FAVORITOS.join()) throw new Error('la página de la colección no tiene sus productos: ' + (await skus(enPagina)).join());
+    await p.locator('[data-coleccion-productos] a[href*="sku=RYM-DES-0001"]').first().click();
+    await p.waitForURL('**/producto.html?sku=RYM-DES-0001*');
+    const destino = p.url();
     await p.waitForSelector('#raiz > *');
     await p.waitForTimeout(3600);      /* los eventos salen de a lotes (3 s) o al salir de la página */
     if (BD) {
-      const n = psql(`select count(*) from rym.eventos_analitica where sku = 'SKU-HOG-0110' and tipo = 'vista_producto' and origen = 'coleccion' and creado > now() - interval '2 minutes'`);
+      const n = psql(`select count(*) from rym.eventos_analitica where sku = 'RYM-DES-0001' and tipo = 'vista_producto' and origen = 'coleccion' and creado > now() - interval '2 minutes'`);
       if (n === '0') throw new Error('no se registró la vista que trajo la colección');
     }
+    if (!/origen=coleccion/.test(destino)) throw new Error('el enlace de la colección no dice de dónde viene (falta «origen=coleccion»): ' + destino);
   });
 
   await pruebaSolo('remoto', 'oferta del comercio: tachada en la ficha, descontada en el carrito y con el cupón en el checkout', async () => {
@@ -228,7 +242,8 @@ function psql(consulta) {
     await abrir('tienda/producto?sku=SKU-TEC-0450');
     await esperar('[data-oferta="precio"]');
     const of = await texto('[data-oferta="precio"]');
-    if (!/−20 %/.test(of) || !/\$20\.00 ref\. · antes \$25\.00/.test(of)) throw new Error('oferta en la ficha: ' + of);
+    /* en dólares, con coma decimal y sin bolívares de referencia */
+    if (!/−20 %/.test(of) || !/\$20,00 antes \$25,00/.test(of) || /Bs\.|ref\./.test(of)) throw new Error('oferta en la ficha: ' + of);
     if (!await p.locator('[data-oferta="precio"] .rym-crec-tachado').count()) throw new Error('el precio anterior no está tachado');
     await p.locator('[data-agregar]').click();
     await aviso('Agregado al carrito');
@@ -237,14 +252,19 @@ function psql(consulta) {
     await esperar('[data-promo-linea]');
     if (!/Oferta: −/.test(await texto('[data-promo-linea]'))) throw new Error('el carrito no dice el descuento de la línea');
     await esperar('[data-promo-ahorro]');
+    /* checkout en dos pasos: la entrega (la dirección predeterminada, Casa de mamá en Plaza) y, en el pago, el cupón */
     await abrir('tienda/checkout');
+    await p.waitForFunction(() => { const b = document.querySelector('[data-continuar-pago]'); return b && !b.disabled; }, null, { timeout: 15000 });
+    await p.locator('[data-continuar-pago]').click();
+    await p.waitForURL(/#pago/, { timeout: 15000 });
     await esperar('#chk-cupon');
-    await p.fill('#chk-cupon', 'TECH5');
+    /* el cupón de la demo de Mercado Familiar (SEL-014, el comercio de las toallas): 5 % */
+    await p.fill('#chk-cupon', 'FAMILIA5');
     await p.locator('[data-aplicar-cupon]').click();
-    await p.waitForFunction(() => /TECH5 aplicado/.test((document.querySelector('[data-chk-cupon]') || {}).innerText || ''), null, { timeout: 15000 });
+    await p.waitForFunction(() => /FAMILIA5 aplicado/.test((document.querySelector('[data-chk-cupon]') || {}).innerText || ''), null, { timeout: 15000 });
     await esperar('[data-crec-promos]:not([hidden])');
     const pr = await texto('[data-crec-promos]');
-    if (!/Cupón TECH5 \(del comercio\)/.test(pr) || !/Oferta · Audífonos/.test(pr)) throw new Error('promociones del checkout: ' + pr);
+    if (!/Cupón FAMILIA5 \(del comercio\)/.test(pr) || !/Oferta · Juego de toallas de baño/.test(pr) || !/−\$\d+,\d{2}/.test(pr)) throw new Error('promociones del checkout: ' + pr);
     /* deja la oferta como estaba */
     await como('seller');
     await abrir('seller/promociones');
@@ -333,7 +353,7 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'moderación: un producto que nombra una réplica llega marcado a la cola', async () => {
     await como('seller');
-    const sku = await p.evaluate(() => RYM.api('rym_guardar_producto', { p_datos: { nombre: 'Lentes réplica de marca', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '12', stockFis: '4' }, p_enviar: true })
+    const sku = await p.evaluate(() => RYM.api('rym_guardar_producto', { p_datos: { nombre: 'Colonia réplica de marca famosa', marca: 'Genérica', categoria: 'aseo', precioUsd: '4.50', stockFis: '3' }, p_enviar: true })
       .then((r) => (r && r.sku) || r));
     if (!/^SKU-/.test(String(sku))) throw new Error('no se creó el producto: ' + JSON.stringify(sku));
     await como('superadmin');
@@ -354,7 +374,8 @@ function psql(consulta) {
       await p.fill('#aj-aviso', 'Pagos con demora por mantenimiento del banco esta noche.');
       await p.locator('[data-aviso-publicar]').click();
       await aviso('Aviso publicado');
-      await p.locator('[data-cats-pausa] input[value="tecnologia"]').check();
+      /* las toallas (SKU-TEC-0450) son de «Hogar» (hogar-textil): en pausa la categoría raíz */
+      await p.locator('[data-cats-pausa] input[value="hogar"]').check();
       await p.locator('[data-guardar-cats]').click();
       await aviso('Categorías en pausa');
       await abrir('tienda/producto?sku=SKU-TEC-0450');
@@ -363,7 +384,7 @@ function psql(consulta) {
       await esperar('[data-categoria-pausa]');
       await abrir('admin/ajustes');
       await esperar('[data-aviso-quitar]');
-      await p.locator('[data-cats-pausa] input[value="tecnologia"]').uncheck();
+      await p.locator('[data-cats-pausa] input[value="hogar"]').uncheck();
       await p.locator('[data-guardar-cats]').click();
       await aviso('Ninguna categoría en pausa');
       await p.locator('[data-aviso-quitar]').click();

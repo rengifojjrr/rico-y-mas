@@ -82,8 +82,9 @@ function cerrarReal() {
   psql(`delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = ${lit(REAL)});
         update rym.usuarios set activo = false where email = ${lit(REAL)};`);
 }
-function hoyCaracas() {
-  const d = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10).split('-');
+/* hoy en Cuba (America/Havana: UTC−5 en invierno, UTC−4 en verano), «08/12/2026» */
+function hoyCuba() {
+  const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-');
   return d[2] + '/' + d[1] + '/' + d[0];
 }
 
@@ -130,7 +131,7 @@ function servidor(sitio) {
   await abrir('tienda/inicio');
   const producto = await p.evaluate(() => {
     const x = RYM.catalogoPublico().find((y) => y.sellerId === 'SEL-014') || RYM.catalogoPublico()[0];
-    return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtPrecio(x.precioUsd), seller: x.sellerId };
+    return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtPrecio(x.precioUsd), usd: x.precioUsd, seller: x.sellerId };
   });
 
   /* ================= Lo generado ================= */
@@ -159,7 +160,8 @@ function servidor(sitio) {
       if (/og:title/.test(h)) throw new Error(r + ' trae Open Graph');
     }
     const ini = await leer('app/tienda/inicio.html');
-    if (!/<title>Rico y Más: compra en Venezuela con protección<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
+    if (!/<title>Rico y Más: sabor que une a la familia<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
+    if (!/<meta name="description" content="[^"]*Cuba[^"]*"/.test(ini) || /Venezuela|bolívar/i.test(ini)) throw new Error('la descripción del inicio no habla de Cuba');
     if (/rel="canonical"/.test(await leer('app/tienda/producto.html'))) throw new Error('la ficha trae una canónica fija (juntaría todos los productos)');
     if (!/<title>Mis pedidos · Rico y Más<\/title>/.test(await leer('app/tienda/pedidos.html'))) throw new Error('título de Mis pedidos');
     const mapa = await leer('sitemap.xml');
@@ -168,7 +170,7 @@ function servidor(sitio) {
     if (!/Disallow: .*\/app\/admin\//.test(robots) || !/Sitemap: https?:\/\/\S+\/sitemap\.xml/.test(robots)) throw new Error('robots: ' + robots);
   });
 
-  await prueba('la ficha dice de qué producto se trata: título, Open Graph, canónica con su SKU y datos estructurados con el precio del día', async () => {
+  await prueba('la ficha dice de qué producto se trata: título, Open Graph, canónica con su SKU y datos estructurados con su precio en dólares', async () => {
     await abrir('tienda/producto?sku=' + producto.sku);
     const m = await p.evaluate(() => ({
       titulo: document.title,
@@ -181,7 +183,9 @@ function servidor(sitio) {
     const ld = JSON.parse(m.ld || '{}');
     if (!m.titulo.startsWith(producto.nombre) || m.og !== producto.nombre || !m.desc.includes(producto.precio)) throw new Error(JSON.stringify(m).slice(0, 300));
     if (!m.url.includes('sku=' + producto.sku) || m.canon !== m.url) throw new Error('canónica: ' + m.url + ' / ' + m.canon);
-    if (ld['@type'] !== 'Product' || ld.sku !== producto.sku || ld.offers.priceCurrency !== 'VES' || !(Number(ld.offers.price) > 0) ||
+    /* Rico y Más vende solo en dólares: la oferta va en USD con el precio de la ficha */
+    if (ld['@type'] !== 'Product' || ld.sku !== producto.sku || ld.offers.priceCurrency !== 'USD' || !(Number(ld.offers.price) > 0) ||
+        Number(ld.offers.price) !== Math.round(producto.usd * 100) / 100 ||
         !/InStock|OutOfStock/.test(ld.offers.availability) || ld.aggregateRating) throw new Error('datos estructurados: ' + m.ld);
   });
 
@@ -190,18 +194,19 @@ function servidor(sitio) {
     const enlace = await a.getAttribute('href');
     const texto = decodeURIComponent(enlace.replace(/^https:\/\/wa\.me\/\?text=/, ''));
     if (!/^https:\/\/wa\.me\/\?text=/.test(enlace) || !texto.includes(producto.nombre) || !texto.includes(producto.precio) ||
-        !texto.includes('precio del ' + hoyCaracas()) || !texto.includes('producto.html?sku=' + producto.sku)) throw new Error(texto);
+        !texto.includes('precio del ' + hoyCuba()) || !texto.includes('producto.html?sku=' + producto.sku) || /Bs\.|bolívar|tasa/i.test(texto)) throw new Error(texto);
     if (await a.getAttribute('target') !== '_blank' || !/noopener/.test(await a.getAttribute('rel'))) throw new Error('el enlace no abre aparte');
   });
 
-  await prueba('«Compartir por WhatsApp» en la tienda del comercio con la tasa del día; su título y su vista previa son los del comercio', async () => {
+  await prueba('«Compartir por WhatsApp» en la tienda del comercio, con precios en dólares (sin tasa de cambio); su título y su vista previa son los del comercio', async () => {
     await abrir('tienda/seller?id=' + producto.seller);
     const enlace = await p.locator('[data-rym-compartir]').first().getAttribute('href');
     const texto = decodeURIComponent(enlace.replace(/^https:\/\/wa\.me\/\?text=/, ''));
     const nombre = await p.locator('main section h1').innerText();
     const og = await p.evaluate(() => (document.querySelector('meta[property="og:title"]') || {}).content);
-    if (!texto.includes(nombre) || !texto.includes('tasa del ' + hoyCaracas()) || !/Bs\. [\d.,]+ por USD/.test(texto) ||
-        !texto.includes('seller.html?id=' + producto.seller)) throw new Error(texto);
+    /* Rico y Más trabaja solo en dólares: el mensaje lo dice y no trae una tasa de cambio ni bolívares */
+    if (!texto.includes(nombre) || !/precios en dólares/.test(texto) || !/entrega a tu familia en Cuba/.test(texto) ||
+        /tasa|Bs\.|bolívar|por USD/i.test(texto) || !texto.includes('seller.html?id=' + producto.seller)) throw new Error(texto);
     if (og !== nombre || !(await p.title()).startsWith(nombre)) throw new Error('vista previa: ' + og);
   });
 
@@ -266,6 +271,8 @@ function servidor(sitio) {
     await p.goto(t.BASE + '/index.html');
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
+    /* con servidor, el inicio se repinta cuando llegan sus datos (y se llevaría el botón de la prueba): que termine antes */
+    await p.waitForLoadState('networkidle');
     const r = await p.evaluate(async () => {
       const b = document.createElement('button');
       b.textContent = 'abrir';
@@ -289,6 +296,8 @@ function servidor(sitio) {
 
   await prueba('«Saltar al contenido» es lo primero con el teclado y lleva al contenido; los menús dicen si están abiertos', async () => {
     await abrir('tienda/inicio');
+    /* con servidor, el inicio se repinta cuando llegan sus datos (y el foco volvería al cuerpo): que termine antes */
+    await p.waitForLoadState('networkidle');
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     await p.keyboard.press('Tab');
     const primero = await p.evaluate(() => ({ texto: document.activeElement.textContent, visible: document.activeElement.getBoundingClientRect().top >= 0 }));
@@ -375,7 +384,7 @@ function servidor(sitio) {
     const oir = (req) => { if (/rym_error_cliente/.test(req.url())) enviados.push(req.postDataJSON()); };
     p.on('request', oir);
     await p.evaluate((m) => {
-      setTimeout(() => { throw new Error('Fallo ' + m + ' de ana@correo.com con 04141234567'); }, 0);
+      setTimeout(() => { throw new Error('Fallo ' + m + ' de ana@correo.com con +53 52345678'); }, 0);
       Promise.reject(new Error('Promesa ' + m));
       RYM.api('rym_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
     }, marca);
@@ -383,7 +392,7 @@ function servidor(sitio) {
     p.off('request', oir);
     const tipos = enviados.map((x) => x.p_datos.tipo).sort().join(',');
     if (tipos !== 'error,promesa,rpc') throw new Error('enviados: ' + JSON.stringify(enviados).slice(0, 400));
-    if (/ana@|04141234567/.test(JSON.stringify(enviados))) throw new Error('el navegador envió datos personales');
+    if (/ana@|52345678/.test(JSON.stringify(enviados))) throw new Error('el navegador envió datos personales');
     const rpcFalla = enviados.find((x) => x.p_datos.tipo === 'rpc').p_datos;
     if (!/PGRST/.test(rpcFalla.codigo) || !/^rym_funcion_que_no_existe/.test(rpcFalla.rpc)) throw new Error(JSON.stringify(rpcFalla));
     /* la cuenta de prueba (contraseña pública) solo ve cuántos */
@@ -429,9 +438,11 @@ function servidor(sitio) {
     }
     await p.locator('[data-sistema] table').first().waitFor({ timeout: 10000 });
     const texto = await p.locator('[data-sistema]').innerText();
-    for (const x of ['sla', 'pagos', 'almacenamiento', 'mantenimiento', 'archivos', 'Tasa BCV', 'Bandeja de salida', 'Errores recientes', 'Almacenamiento', 'pg_cron']) {
+    for (const x of ['sla', 'pagos', 'almacenamiento', 'mantenimiento', 'archivos', 'Moneda', 'Solo USD', 'Bandeja de salida', 'Errores recientes', 'Almacenamiento', 'pg_cron']) {
       if (!texto.includes(x)) throw new Error('falta «' + x + '»');
     }
+    /* Rico y Más trabaja solo en dólares: ni la tasa del BCV ni su tarea */
+    if (/BCV|bolívar|Bs\./.test(texto) || await p.locator('[data-correr="tasa"]').count()) throw new Error('admin/sistema sigue con la tasa de cambio: ' + texto.slice(0, 300));
     if (!/cada 15 minutos/.test(texto) || !/La corre su función/.test(texto)) throw new Error('horarios o estados: ' + texto.slice(0, 300));
     if (!(await p.locator('[data-correr="sla"]').isDisabled()) || !(await p.locator('[data-programar]').isDisabled())) {
       throw new Error('una cuenta de prueba puede correr o programar');

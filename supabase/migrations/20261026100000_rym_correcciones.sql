@@ -939,7 +939,149 @@ begin
       order by p.resenas desc, p.sku limit 12) x), '[]'::jsonb));
 end $$;
 
+-- 13. El chat, las disputas y las preguntas ocultan los teléfonos de quienes
+-- usan Rico y Más: un móvil o fijo de Cuba y un teléfono de EE. UU. escritos
+-- sin «+» (antes solo los de Venezuela o los que empezaban por «+»), y los
+-- dominios .cu y .us.
+create or replace function rym_privado.ocultar_contacto(p_texto text) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare
+  -- (NFKC: las cifras de ancho completo y otras variantes pasan a 0-9)
+  v text := normalize(coalesce(p_texto, ''), NFKC);
+  v_ocultos text[] := '{}';
+  v_dom constant text := '\m[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.(com|net|org|ve|cu|co|us|info|io|me|app|link|ly|gl|xyz|shop|store|site|online|top|biz|page|bio)\M(/[^[:space:]]*)?';
+  v_sep constant text := '[[:space:].()/_‐‑‒–—―−-]';
+  v_dig constant text := '(?:[0-9]|[OoIl|](?=[0-9])|(?<=[0-9])[OoIl|])';
+  v_cel constant text := '0?4(12|14|16|22|24|26)[0-9]{7}';
+  m text;
+  d text;
+  r text;
+begin
+  if v ~ '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' then
+    v := regexp_replace(v, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[correo oculto]', 'g');
+    v_ocultos := v_ocultos || 'correo'::text;
+  end if;
+  if v ~* '(https?://|www\.)[^[:space:]]+' or v ~* v_dom then
+    v := regexp_replace(v, '(https?://|www\.)[^[:space:]]+', '[enlace oculto]', 'gi');
+    v := regexp_replace(v, v_dom, '[enlace oculto]', 'gi');
+    v_ocultos := v_ocultos || 'enlace'::text;
+  end if;
+  if v ~ '(^|[^[:alnum:]_.])@[A-Za-z0-9_.]{3,30}' then
+    v := regexp_replace(v, '(^|[^[:alnum:]_.])@[A-Za-z0-9_.]{3,30}', '\1[usuario oculto]', 'g');
+    v_ocultos := v_ocultos || 'usuario'::text;
+  end if;
+  for m in
+    select y from (select distinct x[1] as y
+                   from regexp_matches(v, '(?<![[:alnum:]])(\+?' || v_dig || '(?:' || v_sep || '{0,3}' || v_dig || '){6,})(?![[:alnum:]])', 'g') as t (x)) z
+    order by char_length(y) desc, y
+  loop
+    d := regexp_replace(translate(m, 'OoIl|', '00111'), '[^0-9]', '', 'g');
+    r := case when char_length(d) >= 16 then case when d ~ v_cel then '[teléfono oculto]' else '[número de cuenta oculto]' end
+              when d ~ '^(58)?0?(2[0-9]{2}|4(12|14|16|22|24|26))[0-9]{7}$' then '[teléfono oculto]'
+              when char_length(d) >= 10 and d ~ v_cel then '[teléfono oculto]'
+              -- Cuba: móvil 5XXXXXXX y fijo de 8 cifras (La Habana 7…, provincias 2… a 4…), con o sin 53 / 0053
+              when d ~ '^(00)?(53)?(5[0-9]{7}|7[0-9]{7}|[2-4][0-9]{7})$' then '[teléfono oculto]'
+              -- EE. UU. (Miami y el resto): 10 cifras con o sin el 1
+              when d ~ '^(00)?1?[2-9][0-9]{2}[2-9][0-9]{6}$' then '[teléfono oculto]'
+              when m like '+%' and char_length(d) between 8 and 15 then '[teléfono oculto]' end;
+    continue when r is null;
+    v := replace(replace(v, '(' || m, r), m, r);   -- «(305) 555-0123»: sin el paréntesis suelto
+    v_ocultos := v_ocultos || case when r like '%cuenta%' then 'cuenta' else 'telefono' end;
+  end loop;
+  return jsonb_build_object('texto', v,
+    'ocultos', coalesce((select jsonb_agg(distinct o) from unnest(v_ocultos) o), '[]'::jsonb));
+end $$;
+
+-- 14. El aviso del recibo no remite a la autoridad fiscal de Venezuela (venía
+-- de la copia): es un documento no fiscal de Rico y Más.
+create or replace function public.rym_pedido_recibo(p_sesion text, p_id text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  yo rym.usuarios := rym_privado.exigir_rol(p_sesion, array['comprador', 'seller', 'finanzas', 'superadmin']);
+  x rym.pedidos;
+  g rym.pagos;
+  m jsonb;
+  v_ve boolean;
+begin
+  select * into x from rym.pedidos where id = p_id;
+  if not found
+     or (yo.rol = 'comprador' and x.comprador_id <> yo.id)
+     or (yo.rol = 'seller' and (x.seller_id is distinct from yo.seller_id or x.estado = 'pago_por_verificar'
+                                or (x.estado = 'cancelado' and x.sla_horas is null))) then
+    raise exception 'Pedido % no encontrado.', p_id;
+  end if;
+  select * into g from rym.pagos where id = x.pago_id;
+  m := rym_privado.montos_pedido(x);
+  v_ve := yo.id = x.comprador_id or rym_privado.ve_comprador(yo, x.comprador_id);
+  return jsonb_build_object(
+    'aviso', 'Documento no fiscal: recibo y nota de entrega de Rico y Más. Si corresponde una factura, la emite el comercio.',
+    'pedido', rym_privado.pedido_lectura_json(yo, x,
+                jsonb_build_object('id', x.id, 'creado', x.creado, 'estado', x.estado, 'envio_tipo', x.envio_tipo, 'envio_dir', x.envio_dir,
+                                   'courier', x.courier, 'guia', x.guia, 'envio_dias', x.envio_dias, 'destino', x.destino)),
+    'items', coalesce((select jsonb_agg(jsonb_build_object('sku', i.sku, 'nombre', i.nombre, 'cant', i.cant, 'precio_usd', i.precio_usd,
+                                                          'total_usd', i.precio_usd * i.cant, 'exento', rym_privado.iva_exento(i.sku)) order by i.sku)
+                       from rym.pedido_items i where i.pedido_id = x.id), '[]'::jsonb),
+    'montos', m || jsonb_build_object('exento', x.exento_usd, 'tasa', x.tasa,
+                                      'total_bs', coalesce(x.monto_bs, round((m ->> 'pagado')::numeric * x.tasa, 2)),
+                                      'iva_pct', rym_privado.numero(coalesce(rym_privado.ajuste('impuestos'), '{}'::jsonb) -> 'iva_pct', 16)),
+    'comercio', (select jsonb_build_object('id', s.id, 'nombre', s.nombre, 'ciudad', s.ciudad,
+                                           'rif', case when yo.rol in ('comprador', 'seller') or rym_privado.expediente_visible(yo, s.id) then k.rif end)
+                 from rym.sellers s left join rym.sellers_kyc k on k.seller_id = s.id where s.id = x.seller_id),
+    'comprador', case when v_ve then (select jsonb_build_object('nombre', coalesce(g.fiscal ->> 'razon_social', u.nombre), 'documento', g.fiscal ->> 'documento')
+                                      from rym.usuarios u where u.id = x.comprador_id)
+                      else jsonb_build_object('nombre', 'Cuenta real (oculta a las cuentas de prueba)', 'documento', null, 'oculto', true) end,
+    'pago', case when g.id is null then jsonb_build_object('metodo', x.metodo, 'referencia', nullif(x.ref, ''))
+                 else jsonb_build_object('id', g.id, 'metodo', x.metodo, 'referencia', g.referencia, 'estado', g.estado,
+                                         'verificado_el', g.verificado_el, 'moneda', g.moneda) end);
+end $$;
+
 -- ---------------------------------------------------------------------------
+-- 15. El reinicio de la demo también olvida el municipio que eligió quien
+-- la probó antes (las cuentas de prueba son compartidas: el siguiente
+-- visitante encontraba Centro Habana en vez de la ubicación por omisión).
+-- Copia de rym_integracion_ola2 con esa línea.
+create or replace function public.rym_reiniciar_demo(p_sesion text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  yo rym.usuarios;
+  v_reales text;
+begin
+  if coalesce(rym_privado.ajuste('demo_activa'), 'true'::jsonb) = 'false'::jsonb then
+    raise exception 'La demo está apagada (ajuste demo_activa): el reinicio borraría los pedidos, productos y expedientes reales y ya no está disponible.'
+      using errcode = '42501';
+  end if;
+  yo := rym_privado.exigir(p_sesion, array['superadmin']);
+  -- (un reinicio a la vez: mientras se decide, nadie crea datos reales nuevos que se pierdan)
+  perform pg_advisory_xact_lock(hashtextextended('rym:reinicio_demo', 0));
+  v_reales := rym_privado.reinicio_borra_reales();
+  if v_reales is not null then
+    if rym_privado.cuenta_demo(yo.email) then
+      raise exception 'Hay datos de personas o comercios reales (%) y el reinicio los borraría: solo lo puede pedir una cuenta real de superadministración con verificación en dos pasos.', v_reales
+        using errcode = '42501';
+    end if;
+    perform rym_privado.exigir_elevada(yo);
+  end if;
+  truncate rym.notificaciones_leidas, rym.notificaciones, rym.liquidaciones,
+           rym.disputas, rym.pedido_eventos, rym.pedido_items, rym.reembolsos, rym.pedidos,
+           rym.carrito_items restart identity;
+  -- (con WHERE explícito: el proyecto usa pg-safeupdate, que rechaza DELETE sin condición)
+  delete from rym.direcciones d
+  where d.usuario_id in (select u.id from rym.usuarios u where rym_privado.cuenta_demo(u.email));
+  -- el municipio que eligió quien probó la demo antes (es compartida)
+  update rym.usuarios u set ubicacion_municipio = null
+  where rym_privado.cuenta_demo(u.email) and u.ubicacion_municipio is not null;
+  update rym.archivos set estado = 'descartado', motivo = 'reinicio de la demo' where estado <> 'descartado';
+  delete from rym.salida where plantilla in ('pago_confirmado', 'pedido_despachado', 'pedido_listo_retiro', 'pago_por_vencer',
+                                               'pedido_por_aceptar', 'reclamo_actualizado', 'reembolso_enviado', 'liquidacion_pagada');
+  delete from rym.productos where sku is not null;
+  delete from rym.seller_documentos where seller_id is not null;
+  delete from rym.sellers_kyc where seller_id is not null;
+  perform rym_privado.sembrar(false);
+  perform rym_privado.sembrar_extensiones(false);
+  perform rym_privado.auditar(yo, 'Demo reiniciada', 'Datos de negocio restaurados a la semilla' ||
+    case when v_reales is not null then ' · también se borraron ' || v_reales else '' end);
+end $$;
+
 -- Permisos: por firma exacta, las públicas que se redefinen aquí
 -- ---------------------------------------------------------------------------
 revoke all on function public.rym_envio_config_guardar(text, jsonb) from public;
@@ -955,7 +1097,11 @@ grant execute on function public.rym_disputa_envio_vuelta(text, text, numeric, t
 revoke all on function public.rym_sistema(text) from public;
 grant execute on function public.rym_sistema(text) to anon, authenticated;
 
+revoke all on function public.rym_pedido_recibo(text, text) from public;
+grant execute on function public.rym_pedido_recibo(text, text) to anon, authenticated;
 revoke all on function public.rym_mas_vendidos(text) from public;
 grant execute on function public.rym_mas_vendidos(text) to anon, authenticated;
+revoke all on function public.rym_reiniciar_demo(text) from public;
+grant execute on function public.rym_reiniciar_demo(text) to anon, authenticated;
 
 notify pgrst, 'reload schema';

@@ -75,14 +75,19 @@
     }
     return null;
   }
+  /* Mientras llegan las referencias del servidor: los repartos de la semilla
+     (rym_logistica) y las 16 provincias de rym-cuba.js, con los mismos nombres. */
   var COURIERS_BASE = [
-    { codigo: 'mrw', nombre: 'MRW', tipo: 'courier' }, { codigo: 'zoom', nombre: 'Zoom', tipo: 'courier' },
-    { codigo: 'tealca', nombre: 'Tealca', tipo: 'courier' }, { codigo: 'liberty', nombre: 'Liberty Express', tipo: 'courier' },
-    { codigo: 'domesa', nombre: 'Domesa', tipo: 'courier' }, { codigo: 'propio', nombre: 'Delivery propio', tipo: 'propio' },
+    { codigo: 'rym', nombre: 'Reparto Rico y Más', tipo: 'propio' },
+    { codigo: 'propio', nombre: 'Repartidor del comercio', tipo: 'propio' },
     { codigo: 'tienda', nombre: 'Retiro en tienda', tipo: 'tienda' }];
   function couriers() { var r = referencias(); return (r && r.couriers) || COURIERS_BASE; }
   function courier(codigo) { return couriers().find(function (c) { return c.codigo === codigo; }) || null; }
-  function estados() { var r = referencias(); return (r && r.estados) || []; }
+  function estados() {
+    var r = referencias();
+    if (r && r.estados) return r.estados;
+    return RYM.cuba ? RYM.cuba.provincias.map(function (p) { return { estado: p.nombre }; }) : [];
+  }
 
   /* ---------------------------------------------------------------------
      Fechas y plazos

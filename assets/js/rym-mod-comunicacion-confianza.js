@@ -66,7 +66,7 @@
     return '<div data-compra-protegida class="mt-3 rounded-btn border border-outline-variant p-3">' +
       '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface">' + ic('verified_user', 'text-[18px] text-tertiary shrink-0') +
       '<span><strong>Compra Protegida.</strong> Si no llega o no es lo que pediste, reclamas desde tu pedido y el dinero del comercio queda congelado hasta la decisión. ' +
-      '<a class="text-secondary hover:underline" href="' + href('app/ayuda/compra-protegida.html') + '">Cómo funciona</a></span></p>' +
+      '<a class="text-secondary underline underline-offset-2" href="' + href('app/ayuda/compra-protegida.html') + '">Cómo funciona</a></span></p>' +
       (rep && rep.listo && rep.dato && !rep.dato.error ? '<div data-reputacion-ficha class="mt-2">' + lineaReputacion(rep.dato) + '</div>' : '') + '</div>';
   });
 

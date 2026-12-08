@@ -417,6 +417,8 @@
       if (cerrado) return;
       cerrado = true;
       velo.remove();
+      /* un repintado que esperaba a que se cerrara el diálogo puede soltarse ya */
+      try { document.dispatchEvent(new Event('rym:modal-cerrado')); } catch (e) { }
       document.removeEventListener('keydown', teclas, true);
       if (fondo && !document.querySelector('.rym-velo')) fondo.inert = false;
       if (previo && previo.isConnected && typeof previo.focus === 'function' && !document.querySelector('.rym-velo')) {

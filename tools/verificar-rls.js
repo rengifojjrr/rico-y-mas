@@ -52,15 +52,17 @@ async function sesion(email) {
    SEL-014 y SEL-022), 45 productos (42 publicados de comercios aprobados; los
    otros 3 son de SEL-014: borrador, en revisión y pausado) y 4 documentos del
    expediente por comercio. */
+/* La demo de Cuba: 20 pedidos (6 de la compradora de prueba y el historial de ventas de
+   rym_ventas_demo), 13 de SEL-014 (el comercio del seller y su operador); 4 liquidaciones, 1 de SEL-014. */
 const ESPERADO = {
   anon:       { categorias: 13, sellers: 3, productos: 42, pedidos: 0, eventos: 0, direcciones: 0 },
   comprador:  { sellers: 3, productos: 42, pedidos: 6, direcciones: 2, carrito: 0, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  seller:     { sellers: 3, productos: 45, pedidos: 4, disputas: 1, liquidaciones: 0, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
+  seller:     { sellers: 3, productos: 45, pedidos: 13, disputas: 1, liquidaciones: 1, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
   precios:    { productos: 45, pedidos: 0, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 0, eventos: 0 },
-  operador:   { productos: 45, pedidos: 4, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  superadmin: { sellers: 5, productos: 45, pedidos: 6, disputas: 1, liquidaciones: 1, kyc: 5, docs: 20, notificaciones: 1, eventos: '4+', direcciones: 0 },
-  ops:        { sellers: 5, productos: 42, pedidos: 6, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  finanzas:   { sellers: 5, productos: 42, pedidos: 6, disputas: 0, liquidaciones: 1, kyc: 5, docs: 0, notificaciones: 1, eventos: '4+' }
+  operador:   { productos: 45, pedidos: 13, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  superadmin: { sellers: 5, productos: 45, pedidos: 20, disputas: 1, liquidaciones: 4, kyc: 5, docs: 20, notificaciones: 1, eventos: '4+', direcciones: 0 },
+  ops:        { sellers: 5, productos: 42, pedidos: 20, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  finanzas:   { sellers: 5, productos: 42, pedidos: 20, disputas: 0, liquidaciones: 4, kyc: 5, docs: 0, notificaciones: 1, eventos: '4+' }
 };
 
 /* Registro de un comprador de prueba: desde la ola 1 de cuentas el

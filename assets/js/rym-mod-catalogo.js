@@ -282,7 +282,7 @@
       '</span>';
   }
 
-  /* o: {min, max, variantes} de la familia (opcional). La tarjeta del
+  /* o: {min, max, variantes} de la familia y origen de la visita (opcionales). La tarjeta del
      concepto: foto, nombre, contenido, precio grande, corazón y el botón «+»
      que agrega uno al carrito sin salir de la página. */
   function tarjeta(p, o) {
@@ -295,7 +295,7 @@
     var mas = disp > 0 && !nl && variantes < 2;
     return '<div class="relative" data-tarjeta="' + esc(p.sku) + '">' +
       '<a class="group flex flex-col gap-1.5 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 pb-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
-        href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' +
+        href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku) + (o.origen ? '&origen=' + encodeURIComponent(o.origen) : '')) + '">' +
         UI.imgProducto(p) +
         etiquetas(p) +
         '<span class="font-body-md text-body-md font-semibold text-on-surface leading-snug line-clamp-2 group-hover:text-secondary">' + esc(p.nombre) + '</span>' +
