@@ -625,7 +625,28 @@
     var catsN = {};
     (fa.categorias || []).forEach(function (c) { catsN[c.id] = c.n; });
     var filtros = '';
-    if (!opciones.sinCategorias) {
+    if (opciones.tienda) {
+      /* la tienda del concepto: «Filtrar por categoría» con mosaicos grandes y chevrón */
+      var raizT = catActual ? raizDe(catActual) : '';
+      filtros += '<div data-filtro-categorias class="mb-4">' +
+        (catActual ? '<a class="inline-flex items-center gap-1 min-h-[44px] mb-1 font-label-md text-label-md font-bold text-primary hover:underline" href="' + url({ cat: null }) + '">' +
+          ic('arrow_back', 'text-[18px]') + 'Todas las categorías</a>' : '') +
+        '<ul class="space-y-2">' + raices().filter(function (c) { return catsN[c.id] || c.id === raizT; }).map(function (c) {
+          var act = catActual === c.id;
+          var subs = c.id === raizT ? hijas(c.id).filter(function (h) { return catsN[h.id] || h.id === catActual; }) : [];
+          return '<li><a class="flex items-center gap-3 min-h-[52px] px-3 rounded-btn bg-surface-container-lowest shadow-nivel-1 text-[17px] leading-tight font-bold ' +
+              (act ? 'ring-2 ring-primary text-primary' : 'text-on-surface hover:text-primary') + '"' + (act ? ' aria-current="true"' : '') + ' href="' +
+              url({ cat: c.id }, Array.from(q.keys()).filter(function (k) { return /^at_/.test(k); })) + '">' +
+              ic(c.icono || 'category', 'text-[26px] text-primary shrink-0') + '<span class="flex-1 min-w-0">' + esc(c.nombre) + '</span>' +
+              '<span class="font-body-sm text-body-sm text-on-surface-variant">' + (catsN[c.id] || 0) + '</span>' + ic('chevron_right', 'text-[22px] text-primary shrink-0') + '</a>' +
+            (subs.length ? '<ul class="mt-1 ml-4 space-y-0.5">' + subs.map(function (h) {
+              var actH = catActual === h.id;
+              return '<li><a class="flex items-center gap-2 min-h-[44px] px-3 rounded-btn font-body-md text-body-md ' + (actH ? 'text-primary font-bold' : 'text-on-surface hover:text-primary') + '"' +
+                (actH ? ' aria-current="true"' : '') + ' href="' + url({ cat: h.id }, Array.from(q.keys()).filter(function (k) { return /^at_/.test(k); })) + '">' +
+                '<span class="flex-1 min-w-0">' + esc(h.nombre) + '</span><span class="font-body-sm text-body-sm text-on-surface-variant">' + (catsN[h.id] || 0) + '</span></a></li>';
+            }).join('') + '</ul>' : '') + '</li>';
+        }).join('') + '</ul></div>';
+    } else if (!opciones.sinCategorias) {
       var raizActual = catActual ? raizDe(catActual) : '';
       var claseCat = 'flex items-center gap-1 min-h-[32px] py-1 font-body-sm text-body-sm ';
       filtros += '<div class="mb-4"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Categoría</p>' +
@@ -642,6 +663,9 @@
             }).join('');
         }).join('') + '</div>';
     }
+    /* en la tienda, el resto de los filtros va plegado bajo «Más filtros» */
+    var filtrosCat = filtros;
+    filtros = '';
     if ((fa.marcas || []).length) {
       filtros += '<div class="mb-4"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Marca</p>' +
         fa.marcas.slice(0, 12).map(function (m) { return opcion((o.filtros.marcas || []).indexOf(m.valor) >= 0, alternar('marca', m.valor), m.valor, m.n); }).join('') + '</div>';
@@ -683,6 +707,11 @@
           return '<option value="' + esc(x.id) + '"' + (o.filtros.seller === x.id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>';
         }).join('') + '</select></label>';
     }
+    filtros = opciones.tienda
+      ? filtrosCat + '<details data-mas-filtros class="rounded-btn"' + (activos.some(function (a) { return a.texto !== nombreCategoria(catActual); }) ? ' open' : '') + '>' +
+          '<summary class="flex items-center gap-2 min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden font-label-md text-label-md font-bold text-primary">' +
+          ic('tune', 'text-[20px]') + 'Más filtros</summary><div class="pt-2">' + filtros + '</div></details>'
+      : filtrosCat + filtros;
     if (activos.length) {
       filtros += '<a data-limpiar-filtros class="mt-3 inline-flex items-center gap-1.5 min-h-[44px] font-label-md text-label-md font-bold text-primary hover:underline" href="' + href(sinFiltros) + '">' +
         ic('restart_alt', 'text-[20px]') + 'Limpiar filtros</a>';
@@ -725,7 +754,7 @@
       (datos.aproximado ? '<p data-aproximado class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-secondary-container bg-secondary-container rounded-btn px-3 py-2 mb-3">' +
         ic('info', 'text-[16px] mt-0.5') + 'No encontramos productos con todas las palabras: estos coinciden con parte de tu búsqueda.</p>' : '') +
       chipsActivos +
-      '<div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 lg:gap-6 items-start">' +
+      '<div class="grid grid-cols-1 ' + (opciones.tienda ? 'lg:grid-cols-[272px_1fr]' : 'lg:grid-cols-[240px_1fr]') + ' gap-4 lg:gap-6 items-start">' +
         '<aside class="min-w-0">' +
           /* teléfono: «Filtros» abre una hoja desde abajo */
           '<button type="button" data-abrir-filtros aria-haspopup="dialog" aria-controls="rym-hoja-filtros" class="lg:hidden w-full flex items-center gap-2 min-h-[48px] px-4 rounded-card border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
@@ -742,14 +771,17 @@
               '<div class="sticky bottom-0 px-4 py-3 bg-surface-container-lowest border-t border-outline-variant"><button type="button" data-cerrar-filtros class="w-full min-h-[48px] rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold">Ver ' +
                 datos.total + ' producto' + (datos.total === 1 ? '' : 's') + '</button></div>' +
             '</div></div>' +
-        '<div class="hidden lg:block rounded-card bg-marfil p-4"><h2 class="font-headline-sm text-headline-sm font-bold text-primary mb-3 pb-2 border-b border-primary/20">Filtrar productos</h2>' + filtros + '</div></aside>' +
+        '<div class="hidden lg:block rounded-card bg-marfil p-4"><h2 class="font-headline-sm text-headline-sm font-bold text-primary mb-3 pb-2 border-b border-primary/20">' +
+          (opciones.tienda ? 'Filtrar por categoría' : 'Filtrar productos') + '</h2>' + filtros + '</div></aside>' +
         '<div class="min-w-0">' +
-          '<div class="flex items-center justify-end gap-2 mb-4 min-w-0"><label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">Ordenar por' +
+          '<div class="flex flex-wrap items-center ' + (opciones.tituloResultados ? 'justify-between' : 'justify-end') + ' gap-3 mb-4 min-w-0">' +
+          (opciones.tituloResultados ? '<h2 class="font-titular font-extrabold text-[26px] sm:text-[32px] leading-tight text-primary">' + esc(opciones.tituloResultados) + '</h2>' : '') +
+          '<label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">Ordenar por' +
           '<select data-orden class="h-11 pl-3 pr-8 rounded-btn border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
-          [['relevancia', 'Más relevantes'], ['precio_asc', 'Menor precio'], ['precio_desc', 'Mayor precio'], ['novedades', 'Novedades'], ['vendidos', 'Más vendidos']].map(function (x) {
+          [['relevancia', q.get('q') ? 'Más relevantes' : 'Recomendados'], ['precio_asc', 'Menor precio'], ['precio_desc', 'Mayor precio'], ['novedades', 'Novedades'], ['vendidos', 'Más vendidos']].map(function (x) {
             return '<option value="' + x[0] + '"' + (o.orden === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
           }).join('') + '</select></label></div>' +
-          (tarjetas.length ? grilla(tarjetas, 'xl:grid-cols-4') + paginacion
+          (tarjetas.length ? grilla(tarjetas, opciones.tienda ? 'xl:grid-cols-3' : 'xl:grid-cols-4') + paginacion
             : UI.vacio('search_off', 'Sin resultados', opciones.vacio || (activos.length
                 ? 'Ningún producto publicado coincide con la búsqueda y los filtros. Prueba quitando algún filtro.'
                 : 'Ningún producto publicado coincide con la búsqueda. Prueba con otra palabra o revisa cómo se escribe.'), vacio)) +
@@ -872,7 +904,7 @@
     /* los más vendidos del municipio, con «Añadir lo más vendido» */
     (CO ? CO.bloqueMasVendidos(6) : '') +
     APP.ganchos('inicio.publicidad', { sesion: s }) +
-    (sellers.length ? '<section class="mb-8">' + titulo('Comercios en Rico y Más') +
+    (sellers.length ? '<section id="tiendas" class="mb-8 scroll-mt-4">' + titulo('Comercios en Rico y Más') +
       '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       sellers.map(function (x) {
         return '<a class="flex gap-3 rounded-card border border-outline-variant bg-surface-container-lowest p-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
@@ -915,8 +947,8 @@
       : cat ? nombreCategoria(cat) : 'Todo para tu casa';
     return bloqueBusqueda(q, {
       encabezado: function (d) {
-        return '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / ' +
-          (texto || cat ? '<a class="hover:underline" href="' + href('app/tienda/resultados.html') + '">Catálogo</a>' : '<span>Catálogo</span>') + '</nav>' +
+        return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold underline underline-offset-2" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / ' +
+          (texto || cat ? '<a class="underline underline-offset-2" href="' + href('app/tienda/resultados.html') + '">Catálogo</a>' : '<span>Catálogo</span>') + '</nav>' +
           '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-4">' +
           '<h1 class="min-w-0 break-words font-titular italic font-extrabold text-[32px] sm:text-[44px] leading-tight text-primary">' + esc(titulo) + '</h1>' +
           '<span class="font-body-sm text-body-sm text-on-surface-variant">' + d.total + ' resultado' + (d.total === 1 ? '' : 's') + '</span></div>' +
@@ -1225,6 +1257,49 @@
   /* =====================================================================
      Tienda pública del seller
      ===================================================================== */
+  /* Pantalla 13 del concepto: cabecera con «Contactar tienda», pestañas
+     Productos / Información / Entrega y devoluciones (#informacion, #entrega),
+     filtro por categoría, «Ordenar por» y la banda «Una tienda dentro de Rico y Más». */
+  var DEMO_TIENDA = !(window.RYM_CONFIG && window.RYM_CONFIG.demo === false);
+  var PESTANAS_TIENDA = [['productos', 'Productos'], ['informacion', 'Información'], ['entrega', 'Entrega y devoluciones', 'Entrega']];
+  function pestanaTienda() {
+    var h = (location.hash || '').replace('#', '');
+    return PESTANAS_TIENDA.some(function (x) { return x[0] === h; }) ? h : 'productos';
+  }
+  function lemaTienda(x) {
+    var d = String(x.descripcion || '').split(/[\n:.]/)[0].trim();
+    return d.length > 90 ? d.slice(0, 88) + '…' : d;
+  }
+  function panelTienda(id, actual, html) {
+    return '<section role="tabpanel" id="panel-' + id + '" aria-labelledby="pt-' + id + '" data-panel-tienda="' + id + '" tabindex="0" class="outline-none"' +
+      (id === actual ? '' : ' hidden') + '>' + html + '</section>';
+  }
+  function filaDato(icono, titulo, valor) {
+    return '<div class="flex items-start gap-3 py-3">' + ic(icono, 'text-[24px] text-primary shrink-0') +
+      '<div class="min-w-0"><dt class="font-body-sm text-body-sm text-on-surface-variant">' + titulo + '</dt><dd class="font-body-md text-body-md text-on-surface">' + valor + '</dd></div></div>';
+  }
+  function contactoTienda(x, s) {
+    var soporte = s && s.rol === 'comprador' ? 'app/tienda/soporte.html?nuevo=1&categoria=otro' : 'app/ayuda/contacto.html?categoria=otro';
+    function opcion(icono, titulo, texto, extra) {
+      return '<li class="flex items-start gap-3 rounded-card bg-marfil p-3">' + ic(icono, 'text-[28px] text-primary shrink-0') +
+        '<div class="min-w-0 flex-1"><p class="font-body-lg text-body-lg font-bold text-on-surface">' + titulo + '</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">' + texto + '</p>' + extra + '</div></li>';
+    }
+    var claseEnlace = 'inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2';
+    return '<dialog data-dialogo-contacto aria-labelledby="contacto-tienda-t" class="w-[min(560px,calc(100vw-2rem))] rounded-card p-0 shadow-nivel-3 backdrop:bg-carbon/50">' +
+      '<div class="p-5 sm:p-6">' +
+        '<div class="flex items-start justify-between gap-3 mb-2"><h2 id="contacto-tienda-t" class="font-titular font-extrabold text-[26px] leading-tight text-primary">Contactar a ' + esc(x.nombre) + '</h2>' +
+          '<button type="button" data-cerrar-contacto class="inline-flex items-center justify-center w-11 h-11 rounded-full hover:bg-marfil shrink-0" aria-label="Cerrar">' + ic('close', 'text-[24px]') + '</button></div>' +
+        '<p class="font-body-md text-body-md text-on-surface mb-4">Para cuidar tu compra, hablas con la tienda dentro de Rico y Más. No compartas teléfonos, enlaces ni cuentas: el sistema los oculta.</p>' +
+        '<ul class="space-y-2">' +
+          opcion('help', 'Sobre un producto', 'Abre el producto y escribe en «Preguntas y respuestas»: la tienda te contesta ahí, a la vista de todos.',
+            '<button type="button" data-ir-productos class="' + claseEnlace + '">Ver los productos' + ic('chevron_right', 'text-[18px]') + '</button>') +
+          opcion('package_2', 'Sobre un pedido que ya hiciste', 'Escribe en el chat de ese pedido: lo leen la tienda y Rico y Más.',
+            '<a class="' + claseEnlace + '" href="' + href('app/tienda/pedidos.html') + '">Ir a mis pedidos' + ic('chevron_right', 'text-[18px]') + '</a>') +
+          opcion('support_agent', 'Otra consulta', 'Escríbenos con el nombre de la tienda y te respondemos nosotros o la ponemos al tanto.',
+            '<a class="' + claseEnlace + '" href="' + href(soporte) + '">Escribir a soporte' + ic('chevron_right', 'text-[18px]') + '</a>') +
+        '</ul></div></dialog>';
+  }
   function vTiendaSeller(q, s) {
     var id = q.get('id');
     var x = RYM.estado.sellers.find(function (y) { return y.id === id; });
@@ -1233,26 +1308,71 @@
         '<a class="font-label-md text-label-md text-secondary hover:underline" href="' + href('app/tienda/resultados.html') + '">Explorar el catálogo</a>');
     }
     var n = RYM.catalogoPublico().filter(function (p) { return p.sellerId === x.id; }).length;
-    return '<section class="rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden mb-6">' +
-      (x.portada ? '<img src="' + esc(x.portada) + '" alt="Portada de ' + esc(x.nombre) + '" class="w-full h-36 sm:h-48 object-cover"/>'
-                 : '<div class="h-24 sm:h-32 bg-primary-container"></div>') +
-      '<div class="p-4 sm:p-6 flex flex-wrap gap-4 items-start">' +
-        '<div class="-mt-12 sm:-mt-14">' + logoSeller(x, 'w-20 h-20 sm:w-24 sm:h-24 border-4 border-surface-container-lowest') + '</div>' +
-        '<div class="flex-1 min-w-[220px]">' +
-          '<h1 class="font-headline-md text-headline-md text-on-surface break-words">' + esc(x.nombre) + '</h1>' +
-          '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">' + esc(x.ciudad) + ' · ' + esc(antiguedad(x)) + ' · ' + n + ' producto' + (n === 1 ? '' : 's') + '</p>' +
-          (insignia(x, true) || '<p class="font-body-sm text-body-sm text-on-surface-variant">Comercio aprobado por Rico y Más · verificación de documentos en curso</p>') +
-          (x.descripcion ? '<p class="font-body-md text-body-md text-on-surface mt-3 whitespace-pre-line">' + esc(x.descripcion) + '</p>' : '') +
+    var actual = pestanaTienda();
+    var lema = lemaTienda(x);
+    var cabecera = '<nav aria-label="Ruta" class="mb-3 font-body-md text-body-md text-on-surface-variant">' +
+        '<a class="text-primary underline underline-offset-2" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / ' +
+        '<a class="text-primary underline underline-offset-2" href="' + href('app/tienda/inicio.html#tiendas') + '">Tiendas</a> / ' +
+        '<span aria-current="page" class="text-primary font-bold">' + esc(x.nombre) + '</span></nav>' +
+      '<section data-tienda-cabecera class="rounded-card bg-marfil p-4 sm:p-6 mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-6">' +
+        '<span class="inline-flex items-center justify-center w-16 h-16 sm:w-24 sm:h-24 rounded-card bg-surface-container-lowest shadow-nivel-1 shrink-0 overflow-hidden self-start sm:self-center">' +
+          (x.logo ? '<img src="' + esc(x.logo) + '" alt="Logo de ' + esc(x.nombre) + '" class="w-full h-full object-cover"/>' : ic('storefront', 'text-[40px] sm:text-[60px] text-primary')) + '</span>' +
+        '<span class="hidden sm:block w-px self-stretch bg-primary/30" aria-hidden="true"></span>' +
+        '<div class="flex-1 min-w-[180px]">' +
+          '<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><h1 class="font-titular font-extrabold text-[30px] sm:text-[46px] leading-none text-primary break-words">' + esc(x.nombre) + '</h1>' +
+            (DEMO_TIENDA ? '<span class="inline-flex items-center h-8 px-3 rounded-full bg-surface-container-lowest/80 border border-outline-variant text-on-surface font-label-md text-label-md font-bold">Tienda de ejemplo</span>' : '') + '</div>' +
+          (lema ? '<p class="mt-1 font-body-lg text-body-lg text-on-surface">' + esc(lema) + '</p>' : '') +
+          '<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">' + ic('location_on', 'text-[16px]') + esc(x.ciudad) +
+            ' · ' + n + ' producto' + (n === 1 ? '' : 's') + (insignia(x) ? ' ' + insignia(x) : '') + '</p>' +
         '</div>' +
-        ((x.horario || x.politicas) ? '<div class="w-full lg:w-80 space-y-2">' +
-          (x.horario ? '<p class="flex items-start gap-2 font-body-sm text-body-sm text-on-surface">' + ic('schedule', 'text-[18px] text-on-surface-variant') + esc(x.horario) + '</p>' : '') +
-          (x.politicas ? '<details class="font-body-sm text-body-sm"><summary class="cursor-pointer font-label-md text-label-md text-secondary">Políticas de envío y devolución</summary>' +
-            '<p class="mt-2 text-on-surface whitespace-pre-line">' + esc(x.politicas) + '</p></details>' : '') + '</div>' : '') +
-      '</div></section>' +
-      '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">Catálogo de ' + esc(x.nombre) + '</h2>' +
-      '<form data-buscar-tienda class="mb-4 max-w-md flex" role="search"><input name="q" value="' + esc(q.get('q') || '') + '" placeholder="Buscar en esta tienda…" aria-label="Buscar en esta tienda" class="flex-1 min-w-0 h-10 px-3 rounded-l-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm focus:border-secondary outline-none"/>' +
-      '<button class="inline-flex items-center justify-center h-10 w-11 shrink-0 rounded-r-btn bg-secondary text-on-secondary" aria-label="Buscar">' + ic('search') + '</button></form>' +
-      bloqueBusqueda(q, { fijos: { seller: x.id }, base: 'app/tienda/seller.html', vacio: 'Este comercio no tiene productos que coincidan.' });
+        '<div class="w-full sm:w-auto flex flex-wrap items-center gap-3">' +
+        '<div data-tienda-compartir class="w-full sm:w-auto"></div>' +
+        '<button type="button" data-contactar-tienda aria-haspopup="dialog" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-full bg-primary text-on-primary font-body-lg text-[18px] font-bold whitespace-nowrap hover:brightness-110">' +
+          ic('chat_bubble', 'text-[24px]') + 'Contactar tienda</button></div>' +
+      '</section>';
+    var pestanas = '<div role="tablist" aria-label="Secciones de la tienda" data-pestanas-tienda class="flex gap-1 sm:gap-3 border-b border-outline-variant mb-5 overflow-x-auto rym-tira-movil">' +
+      PESTANAS_TIENDA.map(function (t) {
+        var a = t[0] === actual;
+        return '<button type="button" role="tab" id="pt-' + t[0] + '" aria-controls="panel-' + t[0] + '" aria-selected="' + a + '" tabindex="' + (a ? '0' : '-1') + '" data-pestana="' + t[0] + '"' +
+          ' class="shrink-0 min-h-[48px] px-3 sm:px-5 mb-2 rounded-full text-[16px] sm:text-[18px] font-bold whitespace-nowrap aria-selected:bg-primary aria-selected:text-on-primary text-on-surface hover:bg-marfil aria-selected:hover:bg-primary">' +
+          (t[2] ? '<span class="sm:hidden">' + t[2] + '</span><span class="hidden sm:inline">' + t[1] + '</span>' : t[1]) + '</button>';
+      }).join('') + '</div>';
+    var productos = '<form data-buscar-tienda class="mb-4 max-w-md flex" role="search"><input name="q" value="' + esc(q.get('q') || '') + '" placeholder="Buscar en esta tienda…" aria-label="Buscar en esta tienda" class="flex-1 min-w-0 h-11 px-4 rounded-l-full border border-outline-variant bg-surface-container-lowest font-body-md text-body-md focus:border-primary outline-none"/>' +
+      '<button class="inline-flex items-center justify-center h-11 w-12 shrink-0 rounded-r-full bg-primary text-on-primary" aria-label="Buscar">' + ic('search', 'text-[22px]') + '</button></form>' +
+      bloqueBusqueda(q, { fijos: { seller: x.id }, base: 'app/tienda/seller.html', tienda: true, tituloResultados: 'Productos de esta tienda',
+        vacio: 'Este comercio no tiene productos que coincidan.' });
+    var info = '<div data-tienda-info class="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5 items-start">' +
+      '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-5 shadow-nivel-1">' +
+        '<h2 class="font-titular font-extrabold text-[26px] text-primary mb-2">Sobre la tienda</h2>' +
+        (x.descripcion ? '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line">' + esc(x.descripcion) + '</p>' : '') +
+        '<dl class="mt-2 divide-y divide-outline-variant">' +
+          filaDato('location_on', 'Desde', esc(x.ciudad)) +
+          filaDato('storefront', 'En Rico y Más', esc(antiguedad(x))) +
+          filaDato('inventory_2', 'Productos publicados', String(n)) +
+          (x.horario ? filaDato('schedule', 'Horario de atención', esc(x.horario)) : '') +
+          filaDato('verified_user', 'Verificación', insignia(x, true) || 'Comercio aprobado por Rico y Más · verificación de documentos en curso') +
+        '</dl></section>' +
+      '<div data-tienda-reputacion class="min-w-0"></div></div>';
+    var entrega = '<div class="grid lg:grid-cols-2 gap-5 items-start">' +
+      '<section data-tienda-entrega class="rounded-card border border-outline-variant bg-surface-container-lowest p-5 shadow-nivel-1">' +
+        '<h2 class="flex items-center gap-2 font-titular font-extrabold text-[26px] text-primary mb-2">' + ic('local_shipping', 'text-[28px]') + 'Entrega en Cuba</h2>' +
+        '<p class="font-body-md text-body-md text-on-surface mb-2">Los pedidos de esta tienda se entregan a domicilio a quien elijas en Cuba, en la franja que marques al comprar.</p>' +
+        '<p class="font-body-md text-body-md text-on-surface mb-3">El envío depende del municipio de destino y lo ves antes de pagar. Si la tienda no llega a un municipio, te lo decimos en el producto.</p>' +
+        UI.enlace('Cómo funcionan las entregas', href('app/ayuda/envios.html')) + '</section>' +
+      '<section data-tienda-devoluciones class="rounded-card border border-outline-variant bg-surface-container-lowest p-5 shadow-nivel-1">' +
+        '<h2 class="flex items-center gap-2 font-titular font-extrabold text-[26px] text-primary mb-2">' + ic('assignment_return', 'text-[28px]') + 'Devoluciones</h2>' +
+        (x.politicas ? '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line mb-3">' + esc(x.politicas) + '</p>'
+          : '<p class="font-body-md text-body-md text-on-surface mb-3">Esta tienda sigue la política de devoluciones de Rico y Más. Si algo llega mal o no llega, abre un reclamo desde el pedido: la Compra Protegida te cubre.</p>') +
+        '<p class="flex flex-wrap gap-x-4">' + UI.enlace('Política de devoluciones', href('app/ayuda/devoluciones.html')) + UI.enlace('Compra Protegida', href('app/ayuda/compra-protegida.html')) + '</p></section></div>';
+    var banda = '<section data-banda-tienda aria-label="Rico y Más" class="mt-8 rounded-card bg-marfil px-4 py-5 flex items-center justify-center gap-4 sm:gap-6">' +
+      '<img src="' + href('assets/img/marca/logo-128.webp') + '" alt="" width="64" height="64" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full shrink-0"/>' +
+      '<span class="w-px h-10 bg-primary/40" aria-hidden="true"></span>' +
+      '<p class="font-titular italic font-extrabold text-[22px] sm:text-[32px] leading-tight text-primary">Una tienda dentro de Rico y Más</p></section>';
+    return cabecera + pestanas +
+      panelTienda('productos', actual, productos) +
+      panelTienda('informacion', actual, info) +
+      panelTienda('entrega', actual, entrega) +
+      banda + contactoTienda(x, s);
   }
   function despuesTiendaSeller(raiz, q) {
     var id = q.get('id');
@@ -1265,6 +1385,38 @@
       u.delete('pag');
       location.search = u.toString();
     });
+    /* pestañas: clic o flechas; la elegida queda en el ancla sin saltar */
+    var tabs = Array.prototype.slice.call(raiz.querySelectorAll('[data-pestana]'));
+    function elegir(nombre, enfocar) {
+      tabs.forEach(function (t) {
+        var a = t.getAttribute('data-pestana') === nombre;
+        t.setAttribute('aria-selected', String(a));
+        t.setAttribute('tabindex', a ? '0' : '-1');
+        if (a && enfocar) t.focus();
+      });
+      raiz.querySelectorAll('[data-panel-tienda]').forEach(function (pn) { pn.hidden = pn.getAttribute('data-panel-tienda') !== nombre; });
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + (nombre === 'productos' ? '' : '#' + nombre));
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { elegir(t.getAttribute('data-pestana')); });
+      t.addEventListener('keydown', function (ev) {
+        var k = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+        if (ev.key === 'Home') k = -i; else if (ev.key === 'End') k = tabs.length - 1 - i;
+        if (!k) return;
+        ev.preventDefault();
+        elegir(tabs[(i + k + tabs.length) % tabs.length].getAttribute('data-pestana'), true);
+      });
+    });
+    var dlg = raiz.querySelector('[data-dialogo-contacto]');
+    var abrir = raiz.querySelector('[data-contactar-tienda]');
+    if (dlg && abrir) {
+      abrir.addEventListener('click', function () { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+      dlg.addEventListener('click', function (ev) {
+        if (ev.target === dlg || ev.target.closest('[data-cerrar-contacto]')) dlg.close();
+        if (ev.target.closest('[data-ir-productos]')) { dlg.close(); elegir('productos'); var g = raiz.querySelector('[data-panel-tienda=productos]'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      });
+      dlg.addEventListener('close', function () { abrir.focus(); });
+    }
     if (id) despuesBusqueda(raiz, q, { seller: id });
   }
 

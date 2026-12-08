@@ -248,9 +248,11 @@
     if (vista === 'tienda/seller') {
       var id = q.get('id');
       var x = id && RYM.estado.sellers.find(function (y) { return y.id === id; });
-      var primera = raiz.querySelector('main > section');
+      /* la tienda del concepto le guarda un hueco en «Información»; si no, va tras la cabecera */
+      var hueco = raiz.querySelector('[data-tienda-reputacion]');
+      var primera = hueco || raiz.querySelector('main > section');
       if (x && x.estado === 'aprobado' && primera && !raiz.querySelector('[data-reputacion-tienda]')) {
-        primera.insertAdjacentHTML('afterend', bloqueTienda(id, s && s.rol === 'comprador' ? s : RYM.sesion()));
+        primera.insertAdjacentHTML(hueco ? 'beforeend' : 'afterend', bloqueTienda(id, s && s.rol === 'comprador' ? s : RYM.sesion()));
         if (RYM.archivos) RYM.archivos.enlazar(raiz);
       }
     }

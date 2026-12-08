@@ -112,7 +112,7 @@
   function enlaceWhatsApp(texto) { return 'https://wa.me/?text=' + encodeURIComponent(texto); }
   function botonCompartir(texto, extra) {
     return '<a data-rym-compartir href="' + esc(enlaceWhatsApp(texto)) + '" target="_blank" rel="noopener noreferrer" ' +
-      'class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-btn border border-outline-variant ' +
+      'class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-btn border border-outline-variant ' +
       'bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:border-secondary ' + (extra || '') + '">' +
       ic('share', 'text-[18px]') + 'Compartir por WhatsApp</a>';
   }
@@ -134,11 +134,12 @@
   function compartirTienda(raiz, q) {
     var x = (RYM.estado.sellers || []).find(function (y) { return y.id === q.get('id'); });
     var titulo = raiz.querySelector('main section h1');
-    if (!x || x.estado !== 'aprobado' || !titulo || raiz.querySelector('[data-rym-compartir]')) return;
+    var hueco = raiz.querySelector('[data-tienda-compartir]');   /* la tienda del concepto le guarda sitio */
+    if (!x || x.estado !== 'aprobado' || !(hueco || titulo) || raiz.querySelector('[data-rym-compartir]')) return;
     var caja = document.createElement('div');
-    caja.className = 'mt-3';
+    caja.className = hueco ? '' : 'mt-3';
     caja.innerHTML = botonCompartir(textoTienda(x));
-    titulo.parentNode.appendChild(caja);
+    (hueco || titulo.parentNode).appendChild(caja);
   }
 
   /* =====================================================================

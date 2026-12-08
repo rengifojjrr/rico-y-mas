@@ -120,7 +120,7 @@
 
   function vCarrito() {
     var items = RYM.carrito();
-    var cab = '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / Carrito</nav>' +
+    var cab = '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold underline underline-offset-2" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / Carrito</nav>' +
       '<div class="flex flex-wrap items-end justify-between gap-2 mb-4"><div><h1 class="font-titular font-extrabold text-[36px] sm:text-[48px] leading-none text-primary">Tu carrito</h1>' +
       '<p class="font-body-lg text-body-lg text-on-surface mt-1">Todo listo para llevar sabor a casa.</p></div>' +
       (!(window.RYM_CONFIG && window.RYM_CONFIG.demo === false) ? '<span class="inline-flex items-center h-9 px-4 rounded-full bg-marfil text-primary font-label-md text-label-md font-bold">Pedido de demostración</span>' : '') + '</div>';

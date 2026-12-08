@@ -709,7 +709,7 @@
       if (fijo >= 0) mosaicos[fijo] = nuevo; else mosaicos.push(nuevo);
     });
     var nombre = String(yo.nombre || s.nombre || '').split(' ')[0];
-    return '<nav aria-label="Ruta" class="font-body-md text-body-md text-on-surface-variant mb-3"><a class="text-primary hover:underline" href="' + esc(href('app/tienda/inicio.html')) + '">Inicio</a> / Mi cuenta</nav>' +
+    return '<nav aria-label="Ruta" class="font-body-md text-body-md text-on-surface-variant mb-3"><a class="text-primary underline underline-offset-2" href="' + esc(href('app/tienda/inicio.html')) + '">Inicio</a> / Mi cuenta</nav>' +
       '<div class="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-6 items-start">' + menuCuenta(s, yo) +
       '<div id="resumen" class="min-w-0 space-y-5">' +
         '<div><div class="flex flex-wrap items-center gap-x-4 gap-y-2"><h1 class="font-titular font-extrabold italic text-[40px] sm:text-[56px] leading-none text-primary">Hola, ' + esc(nombre) + '</h1>' +

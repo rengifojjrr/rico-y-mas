@@ -422,8 +422,8 @@
     var envioD = d && d.envio;
     var cliente = s && (s.nombre || s.email);
     return '<nav aria-label="Ruta" class="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface-variant mb-1">' +
-        '<a class="inline-flex items-center min-h-[40px] text-primary hover:underline" href="' + href('app/tienda/cuenta.html') + '">' + ic('home', 'text-[22px] mr-1') + 'Mi cuenta</a><span aria-hidden="true">/</span>' +
-        '<a class="inline-flex items-center min-h-[40px] hover:underline" href="' + href('app/tienda/pedidos.html') + '">Mis pedidos</a><span aria-hidden="true">/</span>' +
+        '<a class="inline-flex items-center min-h-[44px] text-primary underline underline-offset-2" href="' + href('app/tienda/cuenta.html') + '">' + ic('home', 'text-[22px] mr-1') + 'Mi cuenta</a><span aria-hidden="true">/</span>' +
+        '<a class="inline-flex items-center min-h-[44px] underline underline-offset-2" href="' + href('app/tienda/pedidos.html') + '">Mis pedidos</a><span aria-hidden="true">/</span>' +
         '<span class="font-semibold text-on-surface rym-id">' + esc(p.id) + '</span></nav>' +
       '<div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5"><h1 class="font-titular font-extrabold italic text-[34px] sm:text-[52px] leading-none text-primary">' + esc(tituloSeguimiento(p, estadoVisible)) + '</h1>' +
         '<span class="inline-flex flex-wrap items-center gap-2">' + UI.badge(estadoVisible, opcEstado) +

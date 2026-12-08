@@ -190,7 +190,7 @@
   function vCategorias() {
     var cats = categoriasVisibles(OCHO_CATEGORIAS);
     var resto = (RYM.estado.categorias || []).filter(function (c) { return OCHO_CATEGORIAS.indexOf(c.id) < 0 && c.id !== 'combos' && contar(c.id) > 0; });
-    return '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Categorías</span></nav>' +
+    return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="underline underline-offset-2 hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Categorías</span></nav>' +
       '<h1 class="font-headline-lg text-headline-lg text-primary-container mb-1">Encuentra todo lo que necesitas</h1>' +
       '<p class="font-body-md text-body-md text-on-surface-variant mb-5">Para la mesa y para la casa, con entrega a domicilio en Cuba.</p>' +
       '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6" data-categorias-grandes>' +
@@ -254,7 +254,7 @@
     var actual = q.get('tipo') || 'todos';
     var combos = RYM.catalogoPublico().filter(function (p) { return p.esCombo; });
     var visibles = combos.filter(function (p) { return actual === 'todos' || pestanaDe(p) === actual; });
-    return '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Combos familiares</span></nav>' +
+    return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="underline underline-offset-2 hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Combos familiares</span></nav>' +
       '<section class="rounded-card bg-marfil p-5 sm:p-8 mb-5 grid sm:grid-cols-[1fr_auto] items-center gap-4 overflow-hidden">' +
         '<div><h1 class="font-headline-lg text-[34px] sm:text-[44px] leading-tight italic font-bold text-primary">Más para tu familia.<br/>Menos vueltas.</h1>' +
         '<p class="font-body-lg text-body-lg text-on-surface mt-2">Combina tus favoritos en una sola compra.</p></div>' +
