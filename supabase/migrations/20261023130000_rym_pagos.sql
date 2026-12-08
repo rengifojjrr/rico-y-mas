@@ -510,24 +510,16 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- Valida la referencia según el método: {ref, clave, numero} o {error}.
---   · bancos (Pago Móvil, transferencia): las reglas y los mensajes de
---     siempre; el pago se identifica por su número sin ceros a la
---     izquierda, con cualquiera de los dos métodos;
---   · Zelle: el código de confirmación (letras y números);
---   · USDT: el ID de la orden de Binance Pay o el hash de la transacción.
+--   · Zelle, transferencia, Tropipay y efectivo: el código de confirmación,
+--     de la operación o del recibo (letras y números); el pago se
+--     identifica por esos caracteres, con el prefijo de su método;
+--   · cualquier otro: por su número sin ceros a la izquierda.
 create function rym_privado.referencia_pago(p_metodo text, p_ref text) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
   v_ref text := upper(trim(coalesce(p_ref, '')));
   v_num text;
 begin
-  if p_metodo = 'usdt' then
-    v_ref := trim(coalesce(p_ref, ''));
-    if v_ref !~ '^(0x)?[A-Za-z0-9]{8,100}$' then
-      return jsonb_build_object('error', 'Escribe el ID de la orden de Binance Pay o el hash de la transacción (solo letras y números).');
-    end if;
-    return jsonb_build_object('ref', v_ref, 'clave', 'u:' || lower(regexp_replace(v_ref, '^0x', '', 'i')), 'numero', '');
-  end if;
   if char_length(v_ref) < 5 or char_length(v_ref) > 30 then
     return jsonb_build_object('error', 'La referencia del pago debe tener entre 5 y 30 caracteres.');
   end if;
@@ -1998,8 +1990,6 @@ begin
       raise exception 'Escribe el nombre del titular de la cuenta Zelle.';
     end if;
     v_pagador := jsonb_build_object('correo', v_correo, 'titular', v_titular);
-  elsif g.metodo = 'usdt' then
-    v_pagador := jsonb_build_object('red', left(coalesce(nullif(trim(v_d ->> 'red'), ''), 'Binance Pay'), 30));
   end if;
   if nullif(v_d ->> 'comprobante', '') is not null then
     v_comp := rym_privado.uuid_texto(v_d ->> 'comprobante');
