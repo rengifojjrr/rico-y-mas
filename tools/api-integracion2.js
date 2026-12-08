@@ -676,7 +676,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
             'fin_sitio', pg_temp.intento(sf, 'sitio_url', '"https://rico-y-mas.ejemplo-atacante.net"'),
             'fin_envios', pg_temp.intento(sf, 'envios', '{"funcion_url": "https://atacante.example/functions/v1/rym-envios", "lote": 50, "max_intentos": 5}'),
             'admin_ajeno', pg_temp.intento(sa, 'sitio_url', '"https://rico-y-mas.ejemplo-atacante.net"'),
-            'admin_mismo', pg_temp.intento(sa, 'sitio_url', '"https://rengifojjrr.github.io/Rico y Más"'),
+            'admin_mismo', pg_temp.intento(sa, 'sitio_url', '"https://rengifojjrr.github.io/RicoYMas"'),
             'umbral_alto', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 10000000}'),
             'umbral', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 1000}'),
             'tasa_url', pg_temp.intento(sf, 'tasa_bcv', '{"url": "https://tasa.atacante.example/v1", "horas_alerta": 24, "variacion_max_pct": 15}'),

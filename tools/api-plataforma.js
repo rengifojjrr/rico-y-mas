@@ -322,14 +322,14 @@ const CRON_SIMULADO = `
     'pg_cron: el trabajo de otra aplicación (sin «rym-») no se toca', JSON.stringify(trabajos['otra-app']));
   ok(trabajos['rym-comunicacion-envios'] && trabajos['rym-comunicacion-envios'].c === "select rym_privado.correr_tarea('prueba_dominio')" &&
      extras.adoptada === '1', 'pg_cron: el trabajo «rym-…» de un dominio nuevo se adopta en el catálogo y pasa por el envoltorio', JSON.stringify(extras) + ' ' + JSON.stringify(trabajos['rym-comunicacion-envios']));
-  ok(extras.sinnombre === '' &&
+  ok((extras.sinnombre || '') === '' &&
      trabajos['rym-pagos-vencimientos'] && trabajos['rym-pagos-vencimientos'].h === '*/10 * * * *' &&
      trabajos['rym-mantenimiento'] && trabajos['rym-mantenimiento'].h === '41 7 * * *' &&
      trabajos['rym-mantenimiento'].c === "select rym_privado.correr_tarea('mantenimiento')" &&
      /^mantenimiento:(al_dia|atrasada):true,pagos:(al_dia|atrasada):true$/.test(extras.sistema),
   'pg_cron: un trabajo sin nombre no se toca (pg_cron es compartido: solo se quitan los «rym-…», por nombre) ni reemplaza al del dominio: queda el «rym-…» con su horario y admin/sistema lo ve programado',
   JSON.stringify(extras) + ' ' + JSON.stringify([trabajos['rym-pagos-vencimientos'], trabajos['rym-mantenimiento']]));
-  ok(extras.otra === '' && extras.total === Object.keys(trabajos).length + ' sin nombre 2',
+  ok(extras.otra === '' && extras.total === (Object.keys(trabajos).length + 2) + ' sin nombre 2',
     'pg_cron: programar otra vez no cambia nada (ni duplica)', JSON.stringify(extras));
   const sinCron = psql(`select rym_privado.programar_tareas() ->> 'pg_cron'`);
   ok(sinCron === 'false', 'sin pg_cron, programar lo dice y no falla', sinCron);

@@ -1460,7 +1460,7 @@ begin
   v_clave := rym_privado.base32(v_secreto);
   return jsonb_build_object('secreto', v_clave,
     'uri', 'otpauth://totp/' || rym_privado.url_codificar('Rico y Más') || ':' || rym_privado.url_codificar(yo.email)
-           || '?secret=' || v_clave || '&issuer=Rico y Más%20Market&algorithm=SHA1&digits=6&period=30');
+           || '?secret=' || v_clave || '&issuer=Rico%20y%20M%C3%A1s&algorithm=SHA1&digits=6&period=30');
 end $$;
 
 -- Confirma el alta con un código de la app: la activa, entrega los 10

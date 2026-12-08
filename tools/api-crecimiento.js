@@ -256,7 +256,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     ok(nota.ok && c360b.dato.notas.some((n) => /Llamó por su pedido/.test(n.texto)), 'una nota interna queda en la ficha del comprador', nota.texto);
     const notaMala = await rpc('rym_ficha_nota', { p_sesion: s.seller, p_entidad: 'seller', p_id: 'SEL-014', p_texto: 'El comercio no se escribe notas internas.' });
     ok(!notaMala.ok, 'el comercio no escribe notas internas', notaMala.texto);
-    const metDemo = await rpc('rym_metricas_negocio', { p_sesion: s.superadmin, p_filtros: { desde: '2026-07-01', hasta: '2026-10-23', agrupar: 'semana' } });
+    const metDemo = await rpc('rym_metricas_negocio', { p_sesion: s.superadmin, p_filtros: { desde: new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10), hasta: new Date().toISOString().slice(0, 10), agrupar: 'semana' } });
     ok(metDemo.ok && metDemo.dato.solo_demo === true && metDemo.dato.kpis && Number(metDemo.dato.kpis.pedidos) > 0 && Array.isArray(metDemo.dato.serie) &&
        metDemo.dato.serie.length > 0 && Array.isArray(metDemo.dato.por_categoria) && metDemo.dato.embudo,
       'las métricas de negocio por período (la demo) traen KPIs, serie, categorías y embudo', metDemo.texto);
