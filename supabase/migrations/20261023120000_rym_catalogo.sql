@@ -1549,9 +1549,9 @@ begin
       end;
     end loop;
     if coalesce(p_simular, false) then
-      raise exception using errcode = 'TMSIM', message = 'simulación';
+      raise exception using errcode = 'RMSIM', message = 'simulación';
     end if;
-  exception when sqlstate 'TMSIM' then
+  exception when sqlstate 'RMSIM' then
     null;                               -- la simulación no deja nada guardado
   end;
 

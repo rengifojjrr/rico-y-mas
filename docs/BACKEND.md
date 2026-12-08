@@ -224,7 +224,7 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    código `123456` son públicos—: con ellas nadie cambia ajustes, decide un
    KYC, mueve dinero de una persona o un comercio real ni edita la
    configuración de envíos. En el navegador, `RYM.api` pide el código cuando
-   el servidor responde que falta (`TMELV`) y repite la acción.
+   el servidor responde que falta (`RMELV`) y repite la acción.
 8. **Las cuentas de prueba no ven a las personas reales** (regla de todos
    los dominios): ni sus mensajes (bandeja), ni su expediente KYC, ni sus
    datos de pago o de reembolso, ni el destino de sus pedidos (lectura
@@ -327,7 +327,7 @@ equipo le pidió a otro (no agrega funciones `public.rym_*`):
   y al final el retiro en la tienda); la opción por omisión nunca es una que
   cuesta 0 por no entregar o por cobrarse al retirar.
 - **En el navegador**: `RYM.api` pide el código de la sesión elevada cuando
-  el servidor responde `TMELV` y repite la acción (todas las acciones de
+  el servidor responde `RMELV` y repite la acción (todas las acciones de
   dinero, KYC, envíos y ajustes de una cuenta real); las vistas de pedidos de
   Logística muestran lo cobrado (`RYM.fmtTotalPedido`, con descuentos e IGTF) y
   los Bs. con la tasa congelada del pedido; la ficha ya no promete una fecha
@@ -497,7 +497,7 @@ crece en sus propias piezas, sin tocar las de los demás:
 
   | Contrato | Hoy | Lo completa |
   | --- | --- | --- |
-  | `exigir_elevada(yo)` | **ola 1 (Cuentas)**: rechaza las cuentas de prueba; con la 2FA activa exige el código confirmado hace menos de 10 minutos (`TMELV`); superadmin, finanzas y el seller principal la necesitan activa | — |
+  | `exigir_elevada(yo)` | **ola 1 (Cuentas)**: rechaza las cuentas de prueba; con la 2FA activa exige el código confirmado hace menos de 10 minutos (`RMELV`); superadmin, finanzas y el seller principal la necesitan activa | — |
   | `tiene_permiso(yo, permiso)` | **ola 1 (Cuentas)**: superadmin, implícito del rol o asignado (catálogo en `rym.permisos`) | Cada dominio al consultarlo (hoy solo lo usa Cuentas: `usuarios`) |
   | `cotizar_envio(seller, destino, items)` | **ola 1 (Logística)**: couriers, zonas, tarifas de referencia, delivery propio, retiro en tienda, cobro en destino, envío gratis y promesa en días hábiles; ordenadas para que la primera sea la de omisión | — |
   | `aplicar_promociones(usuario, items, cupón)` | **ola 2 (Crecimiento)**: la mejor oferta vigente de cada línea y el cupón del comercio o de Rico y Más, con vigencia, mínimo, usos, presupuesto y tope de códigos probados | — |

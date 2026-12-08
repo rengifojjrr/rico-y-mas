@@ -111,7 +111,7 @@
      de SQL (42…, salvo «tu rol no permite»: 42501), de datos (22…), de
      tiempo (57…) o de recursos (53, 54), y una respuesta ilegible. Los
      mensajes de negocio (P0001), la sesión vencida (28000), la sesión
-     elevada (TMELV) y los choques de concurrencia no son fallas. */
+     elevada (RMELV) y los choques de concurrencia no son fallas. */
   var REGISTRABLE = /^(PGRST|42(?!501)|22|XX|53|54|57|58|08|0A|25|2B|38|39|ILEGIBLE)/;
   window.RYM_OBS = {
     rpc: function (nombre, estado, codigo, mensaje) {

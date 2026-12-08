@@ -459,7 +459,7 @@
      ------------------------------------------------------------------- */
   /* Función de negocio con la sesión actual; al terminar, recarga la caché
      (la acción ya se hizo: si la recarga falla, el sondeo la traerá). Pasa
-     por api(): si el servidor pide la sesión elevada (TMELV: KYC, dinero de
+     por api(): si el servidor pide la sesión elevada (RMELV: KYC, dinero de
      un pedido real…), se pide el código y se repite, como en los módulos. */
   function rpc(nombre, params, accion) {
     return api(nombre, params, { recargar: true, accion: accion });
@@ -577,7 +577,7 @@
      caché se recarga después (como las acciones de arriba). Los errores
      llegan como { error } con el mensaje del servidor.
      Sesión elevada (Cuentas, ola 1): si el servidor responde que falta
-     (TMELV, de exigir_elevada), se pide el código de verificación en dos
+     (RMELV, de exigir_elevada), se pide el código de verificación en dos
      pasos (UI.pedir2fa, que lo comprueba con rym_elevar) y la llamada se
      repite una vez. Así lo piden todas las acciones que pasan por
      exigir_elevada (dinero, KYC, envíos, ajustes) sin código propio en
@@ -588,7 +588,7 @@
     var accion = (opciones && opciones.accion) || T.accionElevada || 'Esta acción';
     function una() { return llamar(nombre, Object.assign({ p_sesion: token() }, params || {})); }
     var llamada = una().catch(function (e) {
-      if (!e || e.codigo !== 'TMELV' || nombre === 'rym_elevar' || !window.UI || !UI.pedir2fa) throw e;
+      if (!e || e.codigo !== 'RMELV' || nombre === 'rym_elevar' || !window.UI || !UI.pedir2fa) throw e;
       return new Promise(function (ok, mal) {
         UI.pedir2fa(accion, function () { una().then(ok, mal); }, function () {
           mal({ error: 'No se hizo: falta confirmar el código de verificación en dos pasos.', codigo: 'cancelado' });

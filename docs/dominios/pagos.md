@@ -369,7 +369,7 @@ libro de ventas y el recibo no entregan el RIF de un comercio real a una
 cuenta de prueba, y el recibo no lleva el destino de una persona real a una
 cuenta de prueba ni el de un pedido cerrado al comercio; `baja_impedida`
 (Cuentas) cuenta el saldo a favor. En el navegador, `RYM.api` pide el código
-cuando el servidor responde `TMELV` (las cuentas reales de finanzas tienen
+cuando el servidor responde `RMELV` (las cuentas reales de finanzas tienen
 la 2FA obligatoria) y las vistas de pedidos de Logística usan
 `RYM.fmtTotalPedido` y `RYM.fmtBs(monto, tasa)`. `tools/api-pagos.js` activa
 la 2FA de sus cuentas reales y comprueba el contrato de envío (no los 2,5 y

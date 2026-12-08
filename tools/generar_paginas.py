@@ -61,14 +61,14 @@ DINAMICAS = {'tienda/producto', 'tienda/seller', 'tienda/resultados'}
 
 # Título y descripción de cada página (lo que ve un buscador o una vista
 # previa que no ejecuta JavaScript; la vista los afina al pintarse).
-DESCRIPCION = ('Marketplace curado de Venezuela: comercios homologados, precios en bolívares a la tasa BCV '
-               'del día con referencia en dólares, pago móvil o transferencia y protección en cada compra.')
+DESCRIPCION = ('Rico y Más: compra desde fuera comida y cosas del hogar, paga en dólares y entregamos a tu '
+               'familia en Cuba, a domicilio y con foto de la entrega.')
 PAGINAS = {
-    'tienda/inicio': ('Rico y Más: compra en Venezuela con protección', DESCRIPCION),
-    'tienda/resultados': ('Buscar productos', 'Busca entre los productos de los comercios homologados de Rico y Más: '
-                          'precios en bolívares a la tasa del día y envíos a toda Venezuela.'),
-    'tienda/producto': ('Producto', 'Ficha del producto en Rico y Más: precio en bolívares a la tasa del día, '
-                        'opciones de envío, garantía y protección de compra.'),
+    'tienda/inicio': ('Rico y Más: sabor que une a la familia', DESCRIPCION),
+    'tienda/resultados': ('Buscar productos', 'Busca comida, bebidas y cosas del hogar en Rico y Más: precios en '
+                          'dólares y entrega a domicilio en tu municipio de Cuba.'),
+    'tienda/producto': ('Producto', 'Ficha del producto en Rico y Más: precio en dólares, si llega a tu municipio, '
+                        'plazo de entrega y pago protegido.'),
     'tienda/seller': ('Tienda del comercio', 'Tienda de un comercio homologado por Rico y Más: sus productos, '
                       'horario y políticas.'),
     'tienda/carrito': ('Carrito', None), 'tienda/checkout': ('Pagar', None), 'tienda/confirmacion': ('Pedido recibido', None),
@@ -121,11 +121,11 @@ MODULOS_SUPERFICIE = {
     'rym-mod-pagos-tienda.js': ['tienda'],
     'rym-mod-plataforma-admin.js': ['admin'],
 }
-NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-ui.js', 'rym-app.js',
+NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-cuba.js', 'rym-ui.js', 'rym-app.js',
           'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']
 
 PLANTILLA = """<!DOCTYPE html>
-<html lang="es-VE">
+<html lang="es">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -161,7 +161,7 @@ SOCIAL = """%(canonica)s<meta property="og:site_name" content="Rico y Más"/>
 %(og_url)s<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="Rico y Más, marketplace curado de Venezuela"/>
+<meta property="og:image:alt" content="Rico y Más, sabor que une a la familia"/>
 <meta name="twitter:card" content="summary_large_image"/>
 """
 
@@ -227,7 +227,7 @@ def pagina(area, n, mods, version):
     if not titulo:
         titulo = TITULO_AREA.get(area, 'Rico y Más')
     titulo_completo = titulo if vista == 'tienda/inicio' else titulo + ' · Rico y Más'
-    desc = desc or 'Rico y Más, marketplace curado de Venezuela.'
+    desc = desc or 'Rico y Más: compra desde fuera y entregamos a tu familia en Cuba.'
     indexable = vista in INDEXABLES or area in AREAS_INDEXABLES
     social = ''
     if indexable:

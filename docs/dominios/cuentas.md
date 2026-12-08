@@ -254,7 +254,7 @@ de este dominio: ver «Lo que depende de otros equipos».
 | `rym_admin_sesiones_cerrar` · `rym_admin_bloquear` · `rym_admin_recuperacion` · `rym_admin_rol` · `rym_admin_2fa_quitar` · `rym_admin_baja` | superadmin (ops con `usuarios`: las tres primeras, solo a compradores y sin recibir el enlace) | administración; bloquear y desbloquear con motivo; `rym_admin_recuperacion` → `{ok, enlace (solo superadmin), enBandeja, vence}`; `rym_admin_bloquear` → `{ok, invitacionesRevocadas}` |
 | `rym_direccion_agregar` · `rym_direccion_editar` · `rym_direccion_predeterminada` · `rym_direccion_quitar` | comprador | libreta |
 
-Los errores que el cliente necesita distinguir: `TMELV` (falta la sesión
+Los errores que el cliente necesita distinguir: `RMELV` (falta la sesión
 elevada: pedir el código y repetir) y `42501` (rol, o la 2FA no está activa).
 
 ## Contratos (para los demás dominios)
@@ -264,14 +264,14 @@ elevada: pedir el código y repetir) y `42501` (rol, o la 2FA no está activa).
   (superadmin, finanzas, seller principal y, desde la revisión de la
   integración, operaciones: `rol_obliga_2fa`) necesitan tenerla activa
   (`42501`); con la 2FA activa, la sesión de la llamada debe estar elevada
-  (`TMELV`). Los demás roles sin 2FA pasan. La sesión de la llamada la anota
+  (`RMELV`). Los demás roles sin 2FA pasan. La sesión de la llamada la anota
   `rym_privado.usuario()` en el ajuste de la transacción
   `rym.sesion_actual`: llamar después de validar la sesión con
   `exigir`/`exigir_rol`/`usuario`.
 - **`rym_privado.tiene_permiso(p_yo, p_permiso)`**: superadmin, o
   implícito del rol, o asignado (si el rol lo admite). Catálogo arriba.
 - En el cliente: `RYM.cuentas.conElevacion(accion, fn)` ejecuta `fn` (que
-  devuelve la promesa de `RYM.api`) y, si el servidor responde `TMELV`, pide
+  devuelve la promesa de `RYM.api`) y, si el servidor responde `RMELV`, pide
   el código con `UI.pedir2fa` y la repite. `UI.pedir2fa(accion, alValidar,
   alCancelar)` verifica en el servidor (`rym_elevar`) con backend.
 - `rym_privado.actor_cuenta(u)`: el actor neutro («cuenta <id> (rol)»)
@@ -436,7 +436,7 @@ Pagos ya pasaban por `exigir_elevada` con las personas y los comercios
 reales; `tools/api-pagos.js` registra con `p_telefono` y `p_terminos`; el
 checkout de Pagos propone la predeterminada también en modo local, y
 `docs/PLAN-PRODUCCION.md` documenta `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`.
-En el navegador, `RYM.api` pide el código ante un `TMELV` de cualquier
+En el navegador, `RYM.api` pide el código ante un `RMELV` de cualquier
 dominio y `conElevacion` le da el nombre de la acción.
 Sigue pendiente que los demás dominios consulten `tiene_permiso`.
 

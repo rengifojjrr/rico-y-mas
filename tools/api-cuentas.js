@@ -98,12 +98,12 @@ function llamarDesde(ip, fn, args, cab) {
   });
 }
 /* Las llamadas del superadministrador real repiten la acción si su sesión
-   elevada (10 minutos) venció a mitad de la suite (código TMELV). */
+   elevada (10 minutos) venció a mitad de la suite (código RMELV). */
 let REAL_AUTO = null;
 const rpcBase = (fn, args, cab) => llamarDesde(IP_CORRIDA, fn, args, cab);
 const rpc = async (fn, args, cab) => {
   const r = await rpcBase(fn, args, cab);
-  if (REAL_AUTO && args && args.p_sesion === REAL_AUTO.sesion && r.dato && r.dato.code === 'TMELV') {
+  if (REAL_AUTO && args && args.p_sesion === REAL_AUTO.sesion && r.dato && r.dato.code === 'RMELV') {
     await C.elevar(rpcBase, REAL_AUTO.sesion, REAL_AUTO.secreto);
     return rpcBase(fn, args, cab);
   }
@@ -229,8 +229,8 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     if (BD) {
       psql(`update rym.sesiones set elevada_hasta = now() - interval '1 minute' where token_hash = rym_privado.hash_token(${lit(real.sesion)})`);
       const g3 = await rpcBase('rym_ajuste_guardar', { p_sesion: real.sesion, p_clave: 'aviso_incidencia', p_valor: null });
-      ok(!g3.ok && g3.dato && g3.dato.code === 'TMELV' && /Confirma tu código/.test(g3.texto),
-        'pasados los 10 minutos la sesión deja de estar elevada (código TMELV para que el cliente pida el código)', g3.texto);
+      ok(!g3.ok && g3.dato && g3.dato.code === 'RMELV' && /Confirma tu código/.test(g3.texto),
+        'pasados los 10 minutos la sesión deja de estar elevada (código RMELV para que el cliente pida el código)', g3.texto);
       await C.elevar(rpc, real.sesion, real.secreto);
       const g4 = await rpc('rym_ajuste_guardar', { p_sesion: real.sesion, p_clave: 'aviso_incidencia', p_valor: null });
       ok(g4.ok, 'rym_elevar con el TOTP la vuelve a elevar', g4.texto);

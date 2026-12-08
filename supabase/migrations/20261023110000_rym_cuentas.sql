@@ -747,7 +747,7 @@ $$;
 --     necesitan tenerla activa;
 --   · con la 2FA activa, la sesión de la llamada debe estar elevada (código
 --     confirmado con rym_elevar hace menos de 10 minutos). El error lleva el
---     código TMELV: el cliente pide el código y repite la acción.
+--     código RMELV: el cliente pide el código y repite la acción.
 -- Los demás roles sin 2FA activa pasan (su rol ya lo validó quien llama).
 create or replace function rym_privado.exigir_elevada(p_yo rym.usuarios) returns void
 language plpgsql stable security definer set search_path = '' as $$
@@ -770,7 +770,7 @@ begin
     where s.token_hash = decode(v_sesion, 'hex') and s.usuario_id = p_yo.id;
   end if;
   if v_hasta is null or v_hasta < now() then
-    raise exception 'Confirma tu código de verificación en dos pasos para continuar.' using errcode = 'TMELV', hint = 'elevar';
+    raise exception 'Confirma tu código de verificación en dos pasos para continuar.' using errcode = 'RMELV', hint = 'elevar';
   end if;
 end $$;
 

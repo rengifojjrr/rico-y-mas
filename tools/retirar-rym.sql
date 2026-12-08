@@ -14,6 +14,13 @@
 do $$
 declare
   firmas text[] := array[
+    -- Cuba y compra (migraciones rym_cuba y rym_compra)
+    'public.rym_direcciones_carnet(text)', 'public.rym_ubicacion_guardar(text,text)', 'public.rym_cobertura_municipio(text)',
+    'public.rym_zonas_entrega(text)', 'public.rym_zona_entrega_guardar(text,jsonb)', 'public.rym_zona_entrega_quitar(text,bigint)',
+    'public.rym_cobertura(text,text)', 'public.rym_cobertura_guardar(text,text,jsonb)', 'public.rym_repartidor_entregas(text)',
+    'public.rym_entrega_entregado(text,text,jsonb)', 'public.rym_entrega_fallida(text,text,text)', 'public.rym_entrega_reprogramar(text,text,date,text)',
+    'public.rym_direccion_error(text,text,text)', 'public.rym_pedido_corregir_direccion(text,text,jsonb)', 'public.rym_repartidor_zona(text,uuid,text[],text[])',
+    'public.rym_producto_detalles(text,text,jsonb)',
     'public.rym_acceder(text,text)', 'public.rym_registrar(text,text,text)', 'public.rym_sesion(text)',
     'public.rym_salir(text)', 'public.rym_cargar(text)', 'public.rym_cargar(text,text)',
     'public.rym_auditoria(text,bigint,text)', 'public.rym_marcar_notificaciones_leidas(text)',

@@ -2,7 +2,7 @@
   "name": "rico-y-mas-beta",
   "version": "1.0.0-beta",
   "private": true,
-  "description": "Beta funcional de Rico y Más: marketplace curado de Venezuela con tienda, Seller Center y Backoffice interconectados sobre Supabase (con modo local de respaldo).",
+  "description": "Rico y Más: marketplace de comida y hogar que se compra desde fuera y se entrega a la familia en Cuba (tienda, Seller Center y Backoffice sobre Supabase, con modo local de respaldo).",
   "scripts": {
     "start": "python3 serve.py 8000",
     "build": "npm run build:css && npm run build:paginas",

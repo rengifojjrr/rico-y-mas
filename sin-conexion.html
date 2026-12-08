@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es-VE">
+<html lang="es">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -71,11 +71,11 @@
   }
   var c = leer('rym.sinconexion.v1');
   if (!c || c.firma !== firma()) return;
-  /* el formato de fecha del sitio («24/10/2026 05:35 pm», hora de Caracas) */
+  /* el formato de fecha del sitio («24/10/2026 05:35 pm», hora de Cuba) */
   var guardado = '';
   try {
     var partes = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Caracas', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true })
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: true })
       .formatToParts(new Date(c.guardado)).forEach(function (x) { partes[x.type] = x.value; });
     guardado = partes.day + '/' + partes.month + '/' + partes.year + ' a las ' + partes.hour + ':' + partes.minute + ' ' + String(partes.dayPeriod || '').toLowerCase();
   } catch (e) { }

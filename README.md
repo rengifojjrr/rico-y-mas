@@ -2,7 +2,9 @@
 
 Base copiada de Tumbo Market (Marketplace@b95edf5, 8/12/2026); desde aquí evolucionan por separado.
 
-Marketplace curado de Venezuela: **tienda**, **Seller Center** y **Backoffice**
+Marketplace de comida y hogar: se compra desde el exterior (sobre todo Miami), se
+paga en dólares y se entrega a domicilio a la familia en Cuba. **Tienda**, **Seller
+Center**, **Backoffice** y **Reparto**
 funcionando como una sola aplicación sobre un backend real (Postgres en
 Supabase, con cuentas y sesiones propias). Lo que el comprador compra llega a la cola del seller, lo
 que Finanzas concilia habilita la preparación, lo que Moderación aprueba

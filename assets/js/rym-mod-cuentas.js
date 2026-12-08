@@ -14,7 +14,7 @@
      entrada(op) · aviso(tono, icono, html) · avisoServidor(que) ·
      conElevacion(accion, fn) · copiar(texto) · modificado(el) · nombreRol(rol)
    conElevacion repite la acción tras pedir el código cuando el servidor
-   responde que falta la sesión elevada (código TMELV de exigir_elevada).
+   responde que falta la sesión elevada (código RMELV de exigir_elevada).
 
    En modo local todo lo nuevo dice que necesita el servidor de Rico y Más; los
    mosaicos de la cuenta siguen funcionando como antes.
@@ -106,7 +106,7 @@
     RYM.accionElevada = accion;
     try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); } finally { RYM.accionElevada = previa; }
     return p.catch(function (e) {
-      if (!e || e.codigo !== 'TMELV') throw e;
+      if (!e || e.codigo !== 'RMELV') throw e;
       return new Promise(function (ok, mal) {
         UI.pedir2fa(accion, function () { Promise.resolve().then(fn).then(ok, mal); }, function () {
           mal({ error: 'No se hizo: falta confirmar el código de verificación en dos pasos.' });

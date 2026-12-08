@@ -308,7 +308,7 @@ otra posterior; lo que se unió fue lo que cada equipo le pidió a otro:
   `expediente_visible`; `baja_impedida` suma el saldo a favor y los
   reembolsos sin pedido; el checkout respeta el orden de `cotizar_envio`.
 - Cliente: `RYM.api` pide el código de la sesión elevada cuando el servidor
-  responde `TMELV` y repite la acción (todas las acciones de dinero, KYC,
+  responde `RMELV` y repite la acción (todas las acciones de dinero, KYC,
   envíos y ajustes de las cuentas reales; `RYM.cuentas.conElevacion` le da el
   nombre de la acción); el checkout local también propone la dirección
   predeterminada; las vistas de pedidos de Logística muestran lo cobrado

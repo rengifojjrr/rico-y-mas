@@ -378,7 +378,7 @@ function psql(consulta) {
     await esperar('[data-importar]');
     if (!/3 movimientos leídos/.test(await texto('[data-vista-previa]'))) throw new Error('vista previa: ' + await texto('[data-vista-previa]'));
     await p.locator('[data-importar]').click();
-    /* sin sesión elevada, el servidor responde TMELV: se pide el código
+    /* sin sesión elevada, el servidor responde RMELV: se pide el código
        (el del intervalo siguiente: el del acceso ya se usó) y se repite */
     await esperar('.rym-modal [data-codigo]');
     await p.fill('.rym-modal [data-codigo]', C2.totp(REAL_FIN_TOTP, 1));
@@ -401,7 +401,7 @@ function psql(consulta) {
     await como('comprador');
     await abrir('tienda/pago?id=' + c.pago);
     await esperar('[data-pago] >> text=Pago verificado');
-  }, /status of 400/);   /* el TMELV que pide el código (sesión elevada) */
+  }, /status of 400/);   /* el RMELV que pide el código (sesión elevada) */
 
   await pruebaSolo('remoto', 'liquidación: preparada por Finanzas, aprobada por otra persona y pagada a la cuenta verificada', async () => {
     await como('seller');
