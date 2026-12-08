@@ -279,7 +279,7 @@
         (s ? '<div class="shrink-0">' + campanita(s) + '</div>' : '') +
         /* la insignia cuelga del icono (no del enlace): con el texto «Carrito» al lado ya no lo tapa */
         (vuelta ? '' : '<a class="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-1.5 rounded hover:bg-white/10 shrink-0" href="' + href('app/tienda/carrito.html') + '" aria-label="Carrito (' + nCarrito + ')">' +
-          '<span class="relative inline-flex">' + ic('shopping_cart', 'text-[26px]') +
+          '<span class="relative inline-flex sm:mr-2">' + ic('shopping_cart', 'text-[26px]') +
           '<span class="absolute -top-1.5 -right-2.5 min-w-[20px] h-5 inline-flex items-center justify-center px-1 rounded-full bg-marfil text-primary text-[12px] leading-none font-bold"' + (nCarrito ? '' : ' hidden') + '>' + nCarrito + '</span></span>' +
           '<span class="hidden sm:inline text-[13px] font-bold">Carrito</span></a>') +
       '</div>' +
@@ -316,8 +316,8 @@
           /* sobre marfil, el logo va en un campo blanco limpio */
           '<span class="shrink-0 inline-flex items-center justify-center w-24 h-24 rounded-full bg-white"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="80" height="80" alt="Rico y Más" class="w-20 h-20"/></span>' +
           '<p class="pl-5 border-l border-primary/40 font-titular italic font-extrabold text-[22px] leading-tight text-primary">Tu mercado, más cerca de tu familia.</p></div>' +
-        col('Compra', [['Catálogo', 'app/tienda/resultados.html'], ['Mis pedidos', 'app/tienda/pedidos.html'], ['Carrito', 'app/tienda/carrito.html']]) +
-        col('Ayuda', [['Entregas en Cuba', 'app/ayuda/inicio.html'], ['Devoluciones', 'app/ayuda/devoluciones.html'], ['Compra protegida', 'app/ayuda/compra-protegida.html']]) +
+        col('Compra', [['Catálogo', 'app/tienda/categorias.html'], ['Ofertas', 'app/tienda/coleccion.html?id=ofertas'], ['Combos', 'app/tienda/combos.html']]) +
+        col('Ayuda', [['Mis pedidos', 'app/tienda/pedidos.html'], ['Entregas', 'app/ayuda/envios.html'], ['Devoluciones', 'app/ayuda/devoluciones.html']]) +
         col('Conócenos', [['Sobre nosotros', 'app/ayuda/inicio.html'], ['Contacto', 'app/ayuda/contacto.html'], ['Vende con nosotros', 'app/ayuda/vendedores.html']]) +
       '</div>' +
       (DEMO ? '<p class="max-w-[1280px] mx-auto px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">Versión beta: datos ficticios y operaciones simuladas. Aquí no se mueve dinero real ni se hacen entregas reales.</p>' : '') +
@@ -330,7 +330,9 @@
         'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full border border-primary text-primary font-label-md text-label-md hover:bg-primary/5">' +
         ic('install_mobile', 'text-[18px]') + 'Instalar la app de Rico y Más</button></div>' +
       '<div class="max-w-[1280px] mx-auto px-4"><div class="border-t border-primary/40 py-3 flex flex-wrap justify-between gap-2 font-body-sm text-body-sm">' +
-        '<span>Sabor que une a la familia.</span><span>© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</span></div></div></footer>' +
+        '<span class="flex flex-wrap items-center gap-x-3"><a class="inline-flex items-center min-h-[44px] hover:text-primary hover:underline" href="' + href('app/ayuda/privacidad.html') + '">Privacidad</a>' +
+        '<span class="w-px h-4 bg-primary/40" aria-hidden="true"></span><a class="inline-flex items-center min-h-[44px] hover:text-primary hover:underline" href="' + href('app/ayuda/terminos.html') + '">Términos y condiciones</a></span>' +
+        '<span class="inline-flex items-center min-h-[44px]">© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</span></div></div></footer>' +
       barraInferior(s);
   }
   /* En el teléfono: Inicio, Categorías, Combos, Carrito y Cuenta fijos abajo

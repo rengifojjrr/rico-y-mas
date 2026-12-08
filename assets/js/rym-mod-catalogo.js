@@ -301,17 +301,18 @@
         '<span class="font-body-md text-body-md font-semibold text-on-surface leading-snug line-clamp-2 group-hover:text-secondary">' + esc(p.nombre) + '</span>' +
         (cont ? '<span class="font-body-sm text-body-sm text-on-surface-variant -mt-1">' + esc(cont) + (ppu ? ' · ' + esc(ppu) : '') + '</span>' : '') +
         estrellasReales(p.rating, p.resenas) +
-        '<span class="mt-auto pr-12">' + (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
-                 '<span class="text-[20px] leading-7 font-bold text-primary">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
-               : precioConAnterior(p)) + '</span>' +
         (variantes > 1 ? '<span class="font-body-sm text-body-sm text-secondary">' + variantes + ' opciones</span>' : '') +
         (p.condicion && p.condicion !== 'nuevo' ? '<span class="font-label-sm text-label-sm text-on-surface-variant">' + esc(CONDICION[p.condicion] || p.condicion) + '</span>' : '') +
         /* sin fecha fija: el plazo depende del municipio (la ficha lo promete); lo que no llega a la ubicación, se dice */
         (nl ? '<span data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error">' + ic('block', 'text-[16px] mt-0.5 shrink-0') + 'No llega a ' + esc(nl) + '</span>'
-          : '<span class="font-body-sm text-body-sm ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
-            (disp > 3 ? (ub ? 'Llega a ' + esc(ub.municipio().nombre) : 'Entrega a domicilio en Cuba') : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span>') + '</a>' +
+          : '<span class="font-body-sm text-[13px] leading-tight ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
+            (disp > 3 ? (ub ? 'Llega a ' + esc(ub.municipio().nombre) : 'Entrega a domicilio en Cuba') : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span>') +
+        /* el precio abajo, a la izquierda del botón «+» */
+        '<span class="mt-auto pt-1 pr-12 min-h-[44px] flex items-end">' + (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
+                 '<span class="text-[20px] leading-7 font-bold text-primary">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
+               : precioConAnterior(p)) + '</span></a>' +
       corazon(p.sku, 'absolute top-3 right-3') +
-      (mas ? '<button type="button" data-mas="' + esc(p.sku) + '" class="absolute bottom-3 right-3 inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary text-on-primary shadow-nivel-2 hover:bg-primary-container" aria-label="Agregar ' + esc(p.nombre) + ' al carrito">' +
+      (mas ? '<button type="button" data-anadir="' + esc(p.sku) + '" class="absolute bottom-3 right-3 inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary text-on-primary shadow-nivel-2 hover:bg-primary-container" aria-label="Agregar ' + esc(p.nombre) + ' al carrito">' +
         ic('add', 'text-[26px]') + '</button>' : '') +
       '</div>';
   }
@@ -449,6 +450,7 @@
     var ciudades = q.getAll('ciudad').filter(Boolean); if (ciudades.length) f.ciudades = ciudades;
     if (q.get('disp') === '1') f.disponible = true;
     if (q.get('verif') === '1') f.verificados = true;
+    if (/^[A-Za-z0-9-]{1,60}$/.test(q.get('vend') || '')) f.seller = q.get('vend');
     if (/^\d+(\.\d{1,2})?$/.test(q.get('pmin') || '')) f.precio_min = q.get('pmin');
     if (/^\d+(\.\d{1,2})?$/.test(q.get('pmax') || '')) f.precio_max = q.get('pmax');
     var at = {};
@@ -605,7 +607,11 @@
       o.filtros.atributos[k].forEach(function (v) { activo(v, alternar('at_' + k, v)); });
     });
     (o.filtros.ciudades || []).forEach(function (v) { activo(v, alternar('ciudad', v)); });
-    if (o.filtros.disponible) activo('Con stock', url({ disp: null }));
+    if (o.filtros.seller && !(opciones.fijos && opciones.fijos.seller)) {
+      var vendElegido = (RYM.estado.sellers || []).find(function (x) { return x.id === o.filtros.seller; });
+      activo(vendElegido ? vendElegido.nombre : 'Vendedor', url({ vend: null }));
+    }
+    if (o.filtros.disponible) activo('En stock', url({ disp: null }));
     if (o.filtros.verificados) activo('Vendedores verificados', url({ verif: null }));
     if (o.filtros.precio_min || o.filtros.precio_max) {
       activo('Precio ' + (o.filtros.precio_min ? 'desde $' + o.filtros.precio_min : '') + (o.filtros.precio_min && o.filtros.precio_max ? ' ' : '') +
@@ -658,7 +664,7 @@
       }
     }
     filtros += '<div class="mb-4"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Disponibilidad</p>' +
-      opcion(!!o.filtros.disponible, url({ disp: o.filtros.disponible ? null : '1' }), 'Con stock', fa.disponibles) +
+      opcion(!!o.filtros.disponible, url({ disp: o.filtros.disponible ? null : '1' }), 'En stock', fa.disponibles) +
       (remoto() && (!opciones.fijos || !opciones.fijos.seller) ? opcion(!!o.filtros.verificados, url({ verif: o.filtros.verificados ? null : '1' }), 'Vendedores verificados por Rico y Más') : '') + '</div>';
     /* (el bloque de filtros va dos veces —teléfono y escritorio—: etiquetas que envuelven el campo, sin id) */
     filtros += '<form data-precio-filtro class="mb-2"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Precio (USD)</p>' +
@@ -668,18 +674,42 @@
       '<label class="block min-w-0"><span class="block font-body-sm text-body-sm text-on-surface-variant mb-0.5">Hasta</span>' +
         '<input name="pmax" inputmode="decimal" value="' + esc(o.filtros.precio_max || '') + '" placeholder="' + esc(fa.precio && fa.precio.max != null ? Math.ceil(fa.precio.max) : 'máx.') + '" class="w-full min-w-0 h-9 px-2 rounded-btn border border-outline-variant bg-surface-container-low font-body-sm text-body-sm"/></label>' +
       '<button class="h-9 min-w-[44px] px-3 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" aria-label="Filtrar por precio">Ir</button></div></form>';
+    /* Vendedor: los comercios aprobados (sin comercio fijo, como en su tienda) */
+    var vendedores = (RYM.estado.sellers || []).filter(function (x) { return x.estado === 'aprobado'; });
+    if ((!opciones.fijos || !opciones.fijos.seller) && vendedores.length > 1) {
+      filtros += '<label class="block mt-4 mb-2"><span class="block font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Vendedor</span>' +
+        '<select data-filtro-vendedor class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm">' +
+        '<option value="">Todos</option>' + vendedores.map(function (x) {
+          return '<option value="' + esc(x.id) + '"' + (o.filtros.seller === x.id ? ' selected' : '') + '>' + esc(x.nombre) + '</option>';
+        }).join('') + '</select></label>';
+    }
+    if (activos.length) {
+      filtros += '<a data-limpiar-filtros class="mt-3 inline-flex items-center gap-1.5 min-h-[44px] font-label-md text-label-md font-bold text-primary hover:underline" href="' + href(sinFiltros) + '">' +
+        ic('restart_alt', 'text-[20px]') + 'Limpiar filtros</a>';
+    }
 
     var tarjetas = datos.familias.map(function (f) {
       return tarjeta(f.rep, { min: f.min, max: f.max, variantes: f.miembros.length });
     });
-    var paginacion = datos.paginas > 1 ? '<nav class="flex flex-wrap items-center justify-center gap-2 mt-6" aria-label="Páginas">' +
-      (datos.pagina > 1 ? '<a class="inline-flex items-center min-h-[40px] px-4 rounded-btn border border-outline-variant font-label-md text-label-md hover:border-secondary" href="' + url({ pag: String(datos.pagina - 1) }) + '">Anterior</a>' : '') +
-      '<span class="font-body-sm text-body-sm text-on-surface-variant">Página ' + datos.pagina + ' de ' + datos.paginas + '</span>' +
-      (datos.pagina < datos.paginas ? '<a class="inline-flex items-center min-h-[40px] px-4 rounded-btn border border-outline-variant font-label-md text-label-md hover:border-secondary" href="' + url({ pag: String(datos.pagina + 1) }) + '">Siguiente</a>' : '') +
+    function numeros(actual, total) {
+      var n = [], i;
+      for (i = 1; i <= total; i++) if (i === 1 || i === total || Math.abs(i - actual) <= 1) n.push(i);
+      return n.reduce(function (r, x, k) { if (k && x - n[k - 1] > 1) r.push('…'); r.push(x); return r; }, []);
+    }
+    var claseFlecha = 'inline-flex items-center justify-center w-11 h-11 rounded-btn bg-marfil text-primary hover:bg-primary/10';
+    var paginacion = datos.paginas > 1 ? '<nav data-paginacion class="flex flex-wrap items-center justify-center gap-2 mt-6" aria-label="Páginas">' +
+      (datos.pagina > 1 ? '<a class="' + claseFlecha + '" href="' + url({ pag: String(datos.pagina - 1) }) + '" aria-label="Página anterior">' + ic('chevron_left', 'text-[22px]') + '</a>' : '') +
+      numeros(datos.pagina, datos.paginas).map(function (x) {
+        if (x === '…') return '<span class="px-1 text-on-surface-variant">…</span>';
+        return x === datos.pagina
+          ? '<span aria-current="page" class="inline-flex items-center justify-center w-11 h-11 rounded-btn bg-primary text-on-primary font-label-md text-label-md font-bold">' + x + '</span>'
+          : '<a class="inline-flex items-center justify-center w-11 h-11 rounded-btn bg-marfil text-on-surface font-label-md text-label-md font-bold hover:bg-primary/10" href="' + url({ pag: String(x) }) + '" aria-label="Página ' + x + '">' + x + '</a>';
+      }).join('') +
+      (datos.pagina < datos.paginas ? '<a class="' + claseFlecha + '" href="' + url({ pag: String(datos.pagina + 1) }) + '" aria-label="Página siguiente">' + ic('chevron_right', 'text-[22px]') + '</a>' : '') +
       '</nav>' : '';
     var chipsActivos = activos.length ? '<div data-filtros-activos class="flex flex-wrap items-center gap-2 mb-4 rym-tira-movil" aria-label="Filtros aplicados">' +
       activos.map(function (a) {
-        return '<a class="rym-chip border border-secondary bg-secondary-container text-on-secondary-container font-label-md text-label-md" href="' + esc(a.enlace) + '"' +
+        return '<a class="rym-chip bg-marfil text-primary font-label-md text-label-md font-bold" href="' + esc(a.enlace) + '"' +
           ' aria-label="Quitar el filtro ' + esc(a.texto) + '">' + esc(a.texto) + ic('close', 'text-[16px]') + '</a>';
       }).join('') +
       (activos.length > 1 ? UI.enlace('Quitar todos', href(sinFiltros)) : '') + '</div>' : '';
@@ -696,17 +726,29 @@
         ic('info', 'text-[16px] mt-0.5') + 'No encontramos productos con todas las palabras: estos coinciden con parte de tu búsqueda.</p>' : '') +
       chipsActivos +
       '<div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 lg:gap-6 items-start">' +
-        '<aside class="min-w-0"><details class="lg:hidden rounded-card border border-outline-variant bg-surface-container-lowest">' +
-          '<summary class="flex items-center gap-2 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-label-md text-label-md text-on-surface">' +
-            ic('tune', 'text-[20px] text-secondary') + '<span class="flex-1">Filtros' + (activos.length ? ' (' + activos.length + ')' : '') + '</span>' +
-            ic('expand_more', 'text-[20px] text-on-surface-variant') + '</summary>' +
-          '<div class="px-4 pb-3">' + filtros + '</div></details>' +
-        '<div class="hidden lg:block rounded-card border border-outline-variant bg-surface-container-lowest p-4">' + filtros + '</div></aside>' +
+        '<aside class="min-w-0">' +
+          /* teléfono: «Filtros» abre una hoja desde abajo */
+          '<button type="button" data-abrir-filtros aria-haspopup="dialog" aria-controls="rym-hoja-filtros" class="lg:hidden w-full flex items-center gap-2 min-h-[48px] px-4 rounded-card border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
+            ic('tune', 'text-[20px] text-primary') + '<span class="flex-1 text-left">Filtrar productos' + (activos.length ? ' (' + activos.length + ')' : '') + '</span>' +
+            ic('expand_less', 'text-[20px] text-on-surface-variant') + '</button>' +
+          '<div id="rym-hoja-filtros" data-hoja-filtros hidden class="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="rym-hoja-filtros-t">' +
+            '<div data-cerrar-filtros class="absolute inset-0 bg-carbon/50"></div>' +
+            '<div class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-surface-container-lowest shadow-nivel-3" style="padding-bottom: env(safe-area-inset-bottom)">' +
+              '<div class="sticky top-0 z-10 flex items-center justify-between gap-2 px-4 pt-2 pb-2 bg-surface-container-lowest border-b border-outline-variant">' +
+                '<span class="absolute left-1/2 -translate-x-1/2 top-1.5 w-10 h-1 rounded-full bg-outline-variant" aria-hidden="true"></span>' +
+                '<h2 id="rym-hoja-filtros-t" class="mt-2 font-headline-sm text-headline-sm font-bold text-primary">Filtrar productos</h2>' +
+                '<button type="button" data-cerrar-filtros class="mt-2 inline-flex items-center justify-center w-11 h-11 rounded-full hover:bg-surface-container-low" aria-label="Cerrar los filtros">' + ic('close', 'text-[24px]') + '</button></div>' +
+              '<div class="px-4 py-3">' + filtros + '</div>' +
+              '<div class="sticky bottom-0 px-4 py-3 bg-surface-container-lowest border-t border-outline-variant"><button type="button" data-cerrar-filtros class="w-full min-h-[48px] rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold">Ver ' +
+                datos.total + ' producto' + (datos.total === 1 ? '' : 's') + '</button></div>' +
+            '</div></div>' +
+        '<div class="hidden lg:block rounded-card bg-marfil p-4"><h2 class="font-headline-sm text-headline-sm font-bold text-primary mb-3 pb-2 border-b border-primary/20">Filtrar productos</h2>' + filtros + '</div></aside>' +
         '<div class="min-w-0">' +
-          '<div class="flex items-center gap-2 mb-4 min-w-0"><span class="shrink-0 font-body-sm text-body-sm text-on-surface-variant">Ordenar:</span>' +
-          '<div class="flex flex-wrap gap-2 min-w-0 rym-tira-movil">' +
-          chipOrden('relevancia', 'Relevancia') + chipOrden('precio_asc', 'Menor precio') + chipOrden('precio_desc', 'Mayor precio') +
-          chipOrden('novedades', 'Novedades') + chipOrden('vendidos', 'Más vendidos') + '</div></div>' +
+          '<div class="flex items-center justify-end gap-2 mb-4 min-w-0"><label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">Ordenar por' +
+          '<select data-orden class="h-11 pl-3 pr-8 rounded-btn border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
+          [['relevancia', 'Más relevantes'], ['precio_asc', 'Menor precio'], ['precio_desc', 'Mayor precio'], ['novedades', 'Novedades'], ['vendidos', 'Más vendidos']].map(function (x) {
+            return '<option value="' + x[0] + '"' + (o.orden === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+          }).join('') + '</select></label></div>' +
           (tarjetas.length ? grilla(tarjetas, 'xl:grid-cols-4') + paginacion
             : UI.vacio('search_off', 'Sin resultados', opciones.vacio || (activos.length
                 ? 'Ningún producto publicado coincide con la búsqueda y los filtros. Prueba quitando algún filtro.'
@@ -714,6 +756,7 @@
         '</div></div></div>';
   }
 
+  var hojaAbierta = false;
   function despuesBusqueda(raiz, q, fijos) {
     var form = raiz.querySelector('[data-precio-filtro]');
     raiz.querySelectorAll('[data-precio-filtro]').forEach(function (fm) {
@@ -728,6 +771,30 @@
         location.search = u.toString();
       });
     });
+    function ir(k, v) {
+      var u = new URLSearchParams(location.search);
+      if (v) u.set(k, v); else u.delete(k);
+      u.delete('pag');
+      location.search = u.toString();
+    }
+    var orden = raiz.querySelector('select[data-orden]');
+    if (orden) orden.addEventListener('change', function () { ir('orden', orden.value === 'relevancia' ? '' : orden.value); });
+    raiz.querySelectorAll('select[data-filtro-vendedor]').forEach(function (sel) {
+      sel.addEventListener('change', function () { ir('vend', sel.value); });
+    });
+    var hoja = raiz.querySelector('[data-hoja-filtros]'), abrir = raiz.querySelector('[data-abrir-filtros]');
+    if (hoja && abrir) {
+      /* (un repintado por datos que llegan no la cierra: se recuerda abierta) */
+      var cerrar = function () { hojaAbierta = false; hoja.hidden = true; document.body.style.overflow = ''; abrir.focus(); };
+      var mostrar = function (enfocar) {
+        hojaAbierta = true; hoja.hidden = false; document.body.style.overflow = 'hidden';
+        var f = hoja.querySelector('h2'); if (f && enfocar) { f.setAttribute('tabindex', '-1'); f.focus(); }
+      };
+      abrir.addEventListener('click', function () { mostrar(true); });
+      if (hojaAbierta) mostrar(false);
+      hoja.querySelectorAll('[data-cerrar-filtros]').forEach(function (b) { b.addEventListener('click', cerrar); });
+      hoja.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrar(); });
+    }
     if (remoto() && raiz.querySelector('[data-buscando]')) buscarServidor(parametros(q, fijos));
     return form;
   }
@@ -845,11 +912,13 @@
     /* el título dice lo que se ve: «Bridgestone en Automotriz», «Bridgestone en todo el catálogo» */
     var titulo = texto ? 'Resultados para «' + texto + '»'
       : marcas.length ? marcas.join(', ') + ' en ' + (cat ? nombreCategoria(cat) : 'todo el catálogo')
-      : cat ? nombreCategoria(cat) : 'Todo el catálogo';
+      : cat ? nombreCategoria(cat) : 'Todo para tu casa';
     return bloqueBusqueda(q, {
       encabezado: function (d) {
-        return '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-4">' +
-          '<h1 class="min-w-0 break-words font-headline-md text-headline-md text-primary-container">' + esc(titulo) + '</h1>' +
+        return '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / ' +
+          (texto || cat ? '<a class="hover:underline" href="' + href('app/tienda/resultados.html') + '">Catálogo</a>' : '<span>Catálogo</span>') + '</nav>' +
+          '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-4">' +
+          '<h1 class="min-w-0 break-words font-titular italic font-extrabold text-[32px] sm:text-[44px] leading-tight text-primary">' + esc(titulo) + '</h1>' +
           '<span class="font-body-sm text-body-sm text-on-surface-variant">' + d.total + ' resultado' + (d.total === 1 ? '' : 's') + '</span></div>' +
           (cat && rutaCategoria(cat).length > 1 ? '<nav class="font-body-sm text-body-sm text-on-surface-variant -mt-2 mb-4"><a class="hover:text-secondary" href="' +
             href('app/tienda/resultados.html?cat=' + rutaCategoria(cat)[0].id) + '">' + esc(rutaCategoria(cat)[0].nombre) + '</a> › ' + esc(nombreCategoria(cat)) + '</nav>' : '');
@@ -952,67 +1021,88 @@
     var galeria = APP.ganchos('producto.galeria', ctx);
     var variantes = selectorVariantes(p);
 
+    var cont = contenidoTexto(p), ppu = precioPorUnidad(p);
+    var tope = Math.max(1, Math.min(disp, p.topePedido || 10, 10));
+    var acordeon = function (id, titulo, cuerpo, abierto) {
+      return '<details data-acordeon="' + id + '" class="group rounded-card bg-marfil"' + (abierto ? ' open' : '') + '>' +
+        '<summary class="flex items-center justify-between gap-2 min-h-[48px] px-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-headline-sm text-[17px] font-bold text-on-surface">' +
+        esc(titulo) + ic('expand_more', 'text-[22px] text-primary transition group-open:rotate-180') + '</summary>' +
+        '<div class="px-4 pb-4">' + cuerpo + '</div></details>';
+    };
+    var ub = RYM.ubicacion ? RYM.ubicacion.municipio() : null;
+
     return '' +
-    /* En el teléfono y la tableta, un solo enlace para volver a la categoría
-       (los de la ruta completa eran blancos de 17 px); desde lg, la ruta completa. */
-    (ruta.length ? '<p class="lg:hidden -mt-1 mb-1">' + UI.enlace(ruta[ruta.length - 1].nombre, href('app/tienda/resultados.html?cat=' + ruta[ruta.length - 1].id), 'arrow_back') + '</p>' : '') +
-    '<nav class="' + (ruta.length ? 'hidden lg:flex' : 'flex') + ' items-center gap-1 min-w-0 font-body-sm text-body-sm text-on-surface-variant mb-3" aria-label="Ruta">' +
-      '<a class="shrink-0 hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a>' +
-      ruta.map(function (c) { return '<span class="shrink-0" aria-hidden="true">›</span><a class="shrink-0 hover:text-secondary" href="' + href('app/tienda/resultados.html?cat=' + c.id) + '">' + esc(c.nombre) + '</a>'; }).join('') +
-      '<span class="shrink-0" aria-hidden="true">›</span><span class="min-w-0 truncate text-on-surface">' + esc(p.nombre) + '</span></nav>' +
+    '<nav class="flex flex-wrap items-center gap-x-1.5 min-w-0 font-body-sm text-body-sm text-on-surface-variant mb-3" aria-label="Ruta">' +
+      '<a class="shrink-0 text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a>' +
+      (ruta.length ? '<span aria-hidden="true">/</span><a class="shrink-0 text-primary font-semibold hover:underline" href="' + href('app/tienda/resultados.html?cat=' + ruta[0].id) + '">' + esc(ruta[0].nombre) + '</a>' : '') +
+      '<span aria-hidden="true">/</span><span class="min-w-0 truncate text-on-surface">' + esc(p.nombre) + '</span></nav>' +
 
-    /* En el teléfono: galería, título, caja de compra y después la
-       descripción y la ficha (el precio y «Agregar al carrito» quedan a
-       la vista sin bajar dos pantallas). Desde md, galería a la izquierda;
-       en lg, las tres columnas de siempre. */
-    '<div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-6 lg:grid-cols-[1.1fr_1.3fr_360px] items-start">' +
-      '<div class="relative min-w-0 md:col-start-1 md:row-start-1 md:row-span-2">' + (galeria || galeriaHtml(p)) + corazon(p.sku, 'absolute top-2 left-2') + '</div>' +
+    /* Galería a la izquierda; a la derecha, todo lo que decide la compra
+       (en el teléfono, uno debajo del otro). */
+    '<div class="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-8 items-start">' +
+      '<div class="relative min-w-0 rounded-card bg-marfil p-2">' + (galeria || galeriaHtml(p)) + '</div>' +
 
-      '<div class="min-w-0 md:col-start-2 md:row-start-1">' +
-        '<h1 class="font-headline-md text-headline-md text-on-surface mb-1 break-words">' + esc(p.nombre) + '</h1>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-1">Marca: <strong>' + esc(p.marca) + '</strong> · ' +
-          '<span class="font-data-mono text-data-mono rym-id">' + esc(p.sku) + '</span>' +
-          (p.condicion && p.condicion !== 'nuevo' ? ' · <strong class="text-on-surface">' + esc(CONDICION[p.condicion]) + '</strong>' : '') + '</p>' +
-        (estrellasReales(p.rating, p.resenas) || '<p class="font-body-sm text-body-sm text-on-surface-variant">Sin reseñas todavía</p>') +
-        (variantes ? '<hr class="my-3 border-outline-variant"/>' + variantes : '') + '</div>' +
-
-      '<aside data-caja-compra class="min-w-0 rounded-card border border-outline-variant bg-surface-container-lowest p-4 md:col-start-2 md:row-start-2 lg:col-start-3 lg:row-start-1 lg:row-span-2">' +
-        UI.precio(p.precioUsd, true) +
-        /* ofertas y promesa de entrega (de los ganchos) suben aquí al pintar */
-        '<div data-compra-arriba></div>' +
-        '<p class="mt-3 font-body-sm text-body-sm ' + (disp > 3 ? 'text-on-surface-variant' : 'text-error font-semibold') + ' mb-3">' +
-          (disp > 3 ? 'Disponible' : disp > 0 ? 'Solo quedan ' + disp + ' unidades' : 'Agotado') + '</p>' +
+      '<aside data-caja-compra class="min-w-0">' +
+        '<h1 class="font-titular font-extrabold text-[32px] sm:text-[42px] leading-[1.05] text-primary mb-1 break-words">' + esc(p.nombre) + '</h1>' +
+        '<p class="font-body-md text-body-md text-on-surface mb-1">' + (cont ? esc(cont) + ' · ' : '') + esc(p.marca) +
+          (p.condicion && p.condicion !== 'nuevo' ? ' · <strong>' + esc(CONDICION[p.condicion]) + '</strong>' : '') + '</p>' +
+        '<p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 font-body-sm text-body-sm text-on-surface-variant">' +
+          (estrellasReales(p.rating, p.resenas) || 'Sin reseñas todavía') + '<span class="font-data-mono text-data-mono rym-id">' + esc(p.sku) + '</span></p>' +
+        '<div class="flex flex-wrap items-center gap-2 mb-2">' +
+          '<span data-disponibilidad class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full font-label-md text-label-md font-bold ' +
+            (disp > 3 ? 'bg-tertiary-container text-on-tertiary-container' : disp > 0 ? 'bg-warning-container text-on-warning-container' : 'bg-error-container text-on-error-container') + '">' +
+            '<span class="w-2 h-2 rounded-full ' + (disp > 3 ? 'bg-tertiary' : disp > 0 ? 'bg-warning' : 'bg-error') + '" aria-hidden="true"></span>' +
+            (disp > 3 ? 'Disponible' : disp > 0 ? 'Solo quedan ' + disp + ' unidades' : 'Agotado') + '</span>' +
+          etiquetas(p, true) + '</div>' +
+        '<div class="mb-1 [&_span.font-headline-md]:text-[40px] [&_span.font-headline-md]:leading-tight">' + precioConAnterior(p, true) + '</div>' +
+        (ppu ? '<p class="font-body-sm text-body-sm text-on-surface-variant -mt-1 mb-2">' + esc(ppu) + '</p>' : '') +
+        (variantes ? '<div class="my-3">' + variantes + '</div>' : '') +
+        '<p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 font-body-md text-body-md text-on-surface">' +
+          '<span>Vendido por <strong>' + esc(vend.nombre) + '</strong></span>' + (insignia(vend) || '') +
+          '<span class="w-px h-5 bg-outline-variant" aria-hidden="true"></span>' +
+          '<a data-vendido-por class="inline-flex items-center min-h-[44px] font-bold text-primary underline underline-offset-2" href="' + href('app/tienda/seller.html?id=' + encodeURIComponent(vend.id)) + '">Ver tienda</a></p>' +
         (disp > 0
-          ? '<label class="flex items-center gap-3 mb-3 font-body-sm text-body-sm">Cantidad' +
-            '<select data-cant class="h-10 w-20 pl-3 rounded-btn border border-outline-variant bg-surface-container-low">' +
-            Array.from({ length: Math.min(disp, 5) }, function (_, i) { return '<option>' + (i + 1) + '</option>'; }).join('') +
-            '</select></label>' +
-            btn('Agregar al carrito', { estilo: 'primario', icono: 'shopping_cart', attr: 'data-agregar', clase: 'w-full mb-2' }) +
-            btn('Comprar ahora', { estilo: 'marca', icono: 'arrow_forward', attr: 'data-comprar', clase: 'w-full mb-2' })
-          : '') +
-        avisosProducto(p, s, disp) +
-        /* Compra Protegida, compartir… (el plazo de entrega lo promete
-           Logística en el gancho, sin fecha fija) */
-        '<div data-compra-ganchos>' + APP.ganchos('producto.compra', ctx) + '</div>' +
-        '<hr class="my-3 border-outline-variant"/>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant">Vendido por</p>' +
-        '<a data-vendido-por class="inline-flex items-center min-h-[32px] font-body-md text-body-md font-bold text-secondary hover:underline" href="' + href('app/tienda/seller.html?id=' + encodeURIComponent(vend.id)) + '">' + esc(vend.nombre) + '</a>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 mb-2">Comercio homologado · ' + esc(vend.ciudad) + '</p>' +
-        (insignia(vend) ? '<p class="mb-2">' + insignia(vend) + '</p>' : '') +
-        '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' +
-          ic('undo', 'text-[16px] mt-0.5') + 'Devolución dentro de los ' + RYM.estado.config.ventanaReclamoDias + ' días posteriores a la entrega.</p>' +
+          ? '<div class="flex items-stretch gap-2 sm:gap-3 mb-2">' +
+              '<div class="shrink-0 inline-flex items-center rounded-btn border border-outline-variant bg-surface-container-lowest" data-cantidad>' +
+                '<button type="button" data-cant-menos class="inline-flex items-center justify-center w-10 sm:w-11 h-12 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
+                '<label class="sr-only" for="rym-cant">Cantidad</label>' +
+                '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="1" class="w-10 sm:w-12 h-12 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
+                '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-10 sm:w-11 h-12 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
+              '<button type="button" data-agregar aria-label="Agregar al carrito" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 rounded-full bg-primary text-on-primary font-label-md text-[16px] font-bold whitespace-nowrap hover:bg-primary-container transition">' +
+                ic('shopping_cart', 'text-[20px]') + '<span class="sm:hidden">Agregar</span><span class="hidden sm:inline">Agregar al carrito</span></button>' +
+              (corazon(p.sku, '') ? '<span class="shrink-0 inline-flex items-center">' + corazon(p.sku, '') + '</span>' : '') +
+            '</div>' +
+            (p.topePedido ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Máximo ' + p.topePedido + ' por pedido.</p>' : '') +
+            '<div class="flex flex-wrap items-center gap-x-6 gap-y-1 mb-3"><button type="button" data-comprar class="inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md font-bold text-primary hover:underline">' + ic('bolt', 'text-[18px]') + 'Comprar ahora</button>' +
+            avisosProducto(p, s, disp) + '</div>'
+          : avisosProducto(p, s, disp)) +
+        /* la entrega en la ubicación elegida (la promesa del gancho sube aquí) */
+        '<div data-entrega-ubicacion class="rounded-card bg-marfil px-4 py-3 mb-3">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<p class="flex items-center gap-2 font-label-md text-label-md font-bold text-on-surface">' + ic('location_on', 'text-[22px] text-primary') +
+              (ub ? 'Entrega en ' + esc(ub.nombre) : 'Consulta la entrega en tu ubicación') + '</p>' +
+            '<button type="button" data-ubicacion-abrir class="inline-flex items-center min-h-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2">' +
+              (ub ? 'Cambiar ubicación' : 'Seleccionar ubicación') + ic('chevron_right', 'text-[18px]') + '</button></div>' +
+          '<div data-compra-arriba></div></div>' +
+        '<div class="space-y-2">' +
+          acordeon('descripcion', 'Descripción', '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line break-words">' + esc(p.descripcion) + '</p>', true) +
+          acordeon('caracteristicas', 'Características', fichaTecnica(p)) +
+          acordeon('entrega', 'Entrega y devoluciones',
+            '<ul class="space-y-2 font-body-sm text-body-sm text-on-surface">' +
+            '<li class="flex items-start gap-2">' + ic('local_shipping', 'text-[18px] text-primary mt-0.5') + 'Entrega a domicilio en el municipio de tu familia, en la franja que elijas. Al entregar, el repartidor deja foto de la entrega.</li>' +
+            '<li class="flex items-start gap-2">' + ic('undo', 'text-[18px] text-primary mt-0.5') + 'Devolución dentro de los ' + RYM.estado.config.ventanaReclamoDias + ' días posteriores a la entrega.</li>' +
+            '<li class="flex items-start gap-2">' + ic('verified_user', 'text-[18px] text-primary mt-0.5') + 'Pago protegido: pagas en dólares y Rico y Más lo verifica antes de preparar tu pedido.</li></ul>' +
+            '<p class="mt-2">' + UI.enlace('Cómo funcionan las entregas', href('app/ayuda/envios.html')) + '</p>') +
+        '</div>' +
+        /* Compra Protegida, compartir… (de los ganchos) */
+        '<div data-compra-ganchos class="mt-3">' + APP.ganchos('producto.compra', ctx) + '</div>' +
       '</aside>' +
-
-      '<div class="min-w-0 md:col-span-2 md:row-start-3 lg:col-span-1 lg:col-start-2 lg:row-start-2">' +
-        '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Descripción</h2>' +
-        '<p class="font-body-md text-body-md text-on-surface mb-4 whitespace-pre-line break-words">' + esc(p.descripcion) + '</p>' +
-        '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Ficha técnica</h2>' +
-        fichaTecnica(p) + '</div>' +
     '</div>' +
 
     APP.ganchos('producto.secciones', ctx) +
 
-    (relacionados.length ? '<section class="mt-10"><div class="flex flex-wrap items-end justify-between gap-2 mb-4"><h2 class="font-headline-md text-headline-md text-primary-container">Relacionados en ' +
+    /* sin el módulo de compra rápida, los de la misma categoría */
+    (!RYM.compra && relacionados.length ? '<section class="mt-10"><div class="flex flex-wrap items-end justify-between gap-2 mb-4"><h2 class="font-headline-md text-headline-md text-primary-container">Relacionados en ' +
       esc(nombreCategoria(raizCat)) + '</h2></div>' +
       '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + relacionados.map(tarjetaFamilia).join('') + '</div></section>' : '');
   }
@@ -1030,9 +1120,19 @@
     if (arriba && ganchos) {
       ganchos.querySelectorAll('[data-categoria-pausa], [data-oferta], [data-rym-envio-promesa]').forEach(function (n) { arriba.appendChild(n); });
     }
+    var campo = raiz.querySelector('[data-cant]');
+    function fijar(n) {
+      if (!campo) return;
+      var max = parseInt(campo.max, 10) || 10;
+      campo.value = String(Math.max(1, Math.min(max, n || 1)));
+    }
+    var menos = raiz.querySelector('[data-cant-menos]'), masUno = raiz.querySelector('[data-cant-mas]');
+    if (menos) menos.addEventListener('click', function () { fijar(parseInt(campo.value, 10) - 1); });
+    if (masUno) masUno.addEventListener('click', function () { fijar(parseInt(campo.value, 10) + 1); });
+    if (campo) campo.addEventListener('change', function () { fijar(parseInt(campo.value, 10)); });
     function agregar(boton, cb) {
       var sel = raiz.querySelector('[data-cant]');
-      var cant = sel ? parseInt(sel.value, 10) : 1;
+      var cant = sel ? Math.max(1, parseInt(sel.value, 10) || 1) : 1;
       UI.accion(boton, function () { return RYM.carritoAgregar(sku, cant); }, cb, 'No se pudo agregar');
     }
     var a = raiz.querySelector('[data-agregar]');

@@ -104,10 +104,10 @@
 
   /* El botón «+» y «Añadir lo más vendido»: un solo oyente para toda la página. */
   document.addEventListener('click', function (ev) {
-    var mas = ev.target.closest && ev.target.closest('[data-mas]');
+    var mas = ev.target.closest && ev.target.closest('[data-anadir]');
     if (mas) {
       ev.preventDefault();
-      var sku = mas.getAttribute('data-mas');
+      var sku = mas.getAttribute('data-anadir');
       UI.accion(mas, function () { return RYM.carritoAgregar(sku, 1); }, function () {
         var p = RYM.producto(sku);
         UI.toast('Agregado al carrito', p ? p.nombre : sku, 'shopping_cart', { accion: { texto: 'Ver carrito', href: href('app/tienda/carrito.html') } });
@@ -147,15 +147,26 @@
     }, 60000);
     return r.listo ? r.dato : null;
   }
+  /* relleno: lo de la misma categoría raíz (o, sin ella, los más vendidos) */
+  function relleno(skusFuente) {
+    var raices = skusFuente.map(function (sku) { var p = RYM.producto(sku); return p && CAT() ? CAT().raizDe(p.categoria) : ''; });
+    return RYM.catalogoPublico().filter(function (p) {
+      return raices.indexOf(CAT() ? CAT().raizDe(p.categoria) : '') >= 0 && CAT().disponible(p) > 0 && !p.padreSku;
+    }).map(function (p) { return p.sku; });
+  }
   function seccionSugeridos(titulo, skusFuente, n, atributo) {
-    var d = sugerencias(skusFuente);
+    var d = remoto() ? sugerencias(skusFuente) : { completa: [], interes: [] };
     if (!d) return '';
     var ya = {};
-    var prods = [].concat(d.completa || [], d.interes || []).filter(function (sku) {
+    skusFuente.forEach(function (sku) { ya[sku] = true; });
+    var ub = RYM.ubicacion;
+    var prods = [].concat(d.completa || [], d.interes || [], relleno(skusFuente)).filter(function (sku) {
       if (ya[sku]) return false; ya[sku] = true; return true;
-    }).map(function (sku) { return RYM.producto(sku); }).filter(function (p) { return p && p.estado === 'publicado'; }).slice(0, n);
+    }).map(function (sku) { return RYM.producto(sku); }).filter(function (p) {
+      return p && p.estado === 'publicado' && !(ub && ub.noLlega(p));
+    }).slice(0, n);
     if (!prods.length) return '';
-    return '<section class="mt-8" ' + atributo + '><h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">' + esc(titulo) + '</h2>' +
+    return '<section class="mt-8" ' + atributo + '><h2 class="font-headline-md text-headline-md text-primary-container mb-3">' + esc(titulo) + '</h2>' +
       CAT().grilla(prods.map(function (p) { return CAT().tarjeta(p); })) + '</section>';
   }
   APP.gancho('producto.secciones', function (ctx) {
@@ -234,7 +245,7 @@
         '<span>' + CAT().precioConAnterior(p, true) +
           (CAT().ofertaVigente(p) ? '<span class="block font-body-sm text-body-sm font-bold text-tertiary">Ahorras ' + esc(RYM.fmtUsd(p.precioAnteriorUsd - p.precioUsd)) + '</span>' : '') + '</span>' +
         (nl ? '<span class="font-body-sm text-body-sm font-semibold text-error">No llega a ' + esc(nl) + '</span>'
-          : disp > 0 ? '<button type="button" data-mas="' + esc(p.sku) + '" class="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-btn bg-primary text-on-primary font-label-md text-label-md font-bold">' +
+          : disp > 0 ? '<button type="button" data-anadir="' + esc(p.sku) + '" class="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-btn bg-primary text-on-primary font-label-md text-label-md font-bold">' +
               ic('add_shopping_cart', 'text-[18px]') + 'Agregar combo</button>'
           : '<span class="font-body-sm text-body-sm font-semibold text-error">Agotado</span>') +
       '</div></article>';

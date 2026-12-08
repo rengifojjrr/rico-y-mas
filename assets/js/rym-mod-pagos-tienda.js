@@ -86,54 +86,110 @@
       }).join('') + '</div>';
   }
 
+  /* Envío estimado del carrito: una entrega por comercio y tipo de envío,
+     con la tarifa de la zona del municipio elegido (gratis desde su monto o
+     si todo lo del grupo tiene envío gratis). El servidor lo confirma al
+     cotizar la entrega. null si aún no hay cobertura. */
+  function envioEstimado(items) {
+    var ub = RYM.ubicacion;
+    var c = ub && ub.cobertura ? ub.cobertura() : null;
+    if (!c || !c.zonas) return null;
+    var grupos = {};
+    items.forEach(function (i) {
+      var p = RYM.producto(i.sku);
+      var t = ub.tipo ? ub.tipo(p) : (p.tipoEnvio || 'regular');
+      var k = p.sellerId + '|' + t;
+      (grupos[k] = grupos[k] || { tipo: t, sub: 0, gratis: true }).sub += p.precioUsd * i.cant;
+      if (!p.envioGratis) grupos[k].gratis = false;
+    });
+    var total = 0, falta = false;
+    Object.keys(grupos).forEach(function (k) {
+      var g = grupos[k], z = c.zonas[g.tipo];
+      if (!z) { falta = true; return; }
+      if (g.gratis || (z.gratis_desde_usd && g.sub >= z.gratis_desde_usd)) return;
+      total += Number(z.tarifa_usd) || 0;
+    });
+    return falta ? null : { usd: Math.round(total * 100) / 100, entregas: Object.keys(grupos).length };
+  }
+  var CUPON_GUARDADO = 'rym.cupon';
+  function cuponGuardado() { try { return sessionStorage.getItem(CUPON_GUARDADO) || ''; } catch (e) { return ''; } }
+
   function vCarrito() {
     var items = RYM.carrito();
+    var cab = '<nav class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / Carrito</nav>' +
+      '<div class="flex flex-wrap items-end justify-between gap-2 mb-4"><div><h1 class="font-titular font-extrabold text-[36px] sm:text-[48px] leading-none text-primary">Tu carrito</h1>' +
+      '<p class="font-body-lg text-body-lg text-on-surface mt-1">Todo listo para llevar sabor a casa.</p></div>' +
+      (!(window.RYM_CONFIG && window.RYM_CONFIG.demo === false) ? '<span class="inline-flex items-center h-9 px-4 rounded-full bg-marfil text-primary font-label-md text-label-md font-bold">Pedido de demostración</span>' : '') + '</div>';
     if (!items.length && RYM.carritoNoDisponible().length) {
-      return tituloSeccion('Tu carrito') + lineasNoDisponibles();
+      return cab + lineasNoDisponibles();
     }
     if (!items.length) {
-      return tituloSeccion('Tu carrito') + UI.vacio('shopping_cart', 'El carrito está vacío',
-        'Agrega productos del catálogo: aquí verás el subtotal en dólares.',
-        '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' +
-        href('app/tienda/resultados.html') + '">' + ic('search', 'text-[18px]') + 'Explorar el catálogo</a>');
+      return cab + UI.vacio('shopping_cart', 'El carrito está vacío',
+        'Agrega productos del catálogo o, de un toque, los más vendidos que llegan a tu familia.',
+        '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-primary text-on-primary font-label-md text-label-md font-bold" href="' +
+        href('app/tienda/categorias.html') + '">' + ic('search', 'text-[18px]') + 'Explorar productos</a>');
     }
     var fuera = items.filter(function (i) { return noLlega(RYM.producto(i.sku)); });
-    return tituloSeccion('Tu carrito') + lineasNoDisponibles() +
+    var unidades = items.reduce(function (t, i) { return t + i.cant; }, 0);
+    var etiqueta = 'block font-body-sm text-[12px] text-on-surface-variant';
+    return cab + lineasNoDisponibles() +
       (fuera.length ? '<div data-carrito-no-llega class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-error bg-error-container/40 px-4 py-3 mb-4 font-body-sm text-body-sm text-on-error-container">' +
         ic('block', 'text-[18px]') + '<span class="flex-1 min-w-[12rem]"><strong>' + (fuera.length === 1 ? 'Un producto no llega' : fuera.length + ' productos no llegan') + ' a ' +
         esc(RYM.ubicacion.municipio().nombre) + '.</strong> Quítalos del carrito o elige otra ubicación para pagar.</span>' +
         '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar ubicación</button></div>' : '') +
-      '<div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 lg:gap-6 items-start">' +
-      '<div class="rounded-card border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant">' +
+      '<div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 lg:gap-6 items-start">' +
+      '<div class="rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden">' +
+      '<p data-carrito-cuenta class="px-4 py-3 bg-marfil font-headline-sm text-[18px] font-bold text-on-surface">' + items.length + ' producto' + (items.length === 1 ? '' : 's') + ' · ' + unidades + ' unidad' + (unidades === 1 ? '' : 'es') + '</p>' +
+      '<div class="divide-y divide-outline-variant">' +
       items.map(function (i) {
         var p = RYM.producto(i.sku);
         var disponible = p.stockFis - p.stockRes;
-        /* En el teléfono: la foto a la izquierda y, a su lado, el nombre, el
-           precio y la cantidad uno debajo del otro (antes el precio a la
-           derecha dejaba el nombre en una columna de 85 px). Desde sm, el
-           precio vuelve a la derecha. (La línea de una oferta se agrega
-           junto al nombre.) */
-        return '<div class="grid grid-cols-[80px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-4">' +
-          '<div class="row-span-3 sm:row-span-2">' + UI.imgProducto(p, 'w-20 h-20 sm:w-24 sm:h-24 object-cover') + '</div>' +
+        var cont = RYM.cat && RYM.cat.contenidoTexto ? RYM.cat.contenidoTexto(p) : '';
+        /* teléfono: foto | nombre, precio unitario, cantidad y total; desde
+           sm, en columnas como el concepto */
+        return '<div data-linea="' + esc(p.sku) + '" class="grid grid-cols-[72px_minmax(0,1fr)] sm:grid-cols-[88px_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-x-4 gap-y-2 p-4">' +
+          '<div class="row-span-3 sm:row-span-1">' + UI.imgProducto(p, 'w-[72px] h-[72px] sm:w-[88px] sm:h-[88px] object-contain') + '</div>' +
           '<div class="min-w-0">' +
-          /* (py-3 -my-3: 44 px de blanco táctil sin mover el texto) */
-          '<a class="inline-block py-3 -my-3 font-body-md text-body-md text-on-surface hover:text-secondary leading-snug break-words" href="' + href('app/tienda/producto.html?sku=' + p.sku) + '">' + esc(p.nombre) + '</a>' +
-          (noLlega(p) ? '<p data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error mt-0.5">' + ic('block', 'text-[16px] mt-0.5 shrink-0') +
-            'No llega a ' + esc(noLlega(p)) + '</p>'
-          : '<p class="font-body-sm text-body-sm ' + (disponible >= i.cant + 1 ? 'text-tertiary' : 'text-warning') + ' mt-0.5">' +
-            (disponible >= i.cant + 1 ? 'Disponible' : 'Quedan pocas unidades') + '</p>') + '</div>' +
-          '<div class="sm:col-start-3 sm:row-start-1 sm:text-right">' + UI.precio(p.precioUsd * i.cant) + '</div>' +
-          '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 sm:col-start-2">' +
-            '<span class="inline-flex items-center rounded-btn border border-outline-variant" role="group" aria-label="Cantidad">' +
-            '<button data-menos="' + p.sku + '" class="inline-flex items-center justify-center w-11 h-11 text-[20px] leading-none" aria-label="' + (i.cant <= 1 ? 'Quitar del carrito' : 'Restar uno') + '">−</button>' +
-            '<span class="min-w-[2rem] text-center font-data-mono text-data-mono" aria-live="polite">' + i.cant + '</span>' +
-            '<button data-mas="' + p.sku + '" class="inline-flex items-center justify-center w-11 h-11 text-[20px] leading-none" aria-label="Sumar uno">+</button></span>' +
-            /* en el teléfono, solo el icono (cabe junto a la cantidad) */
-            '<button data-quitar="' + p.sku + '" class="inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-1 font-label-md text-label-md text-secondary hover:underline" aria-label="Eliminar ' + esc(p.nombre) + ' del carrito">' +
-              ic('delete', 'text-[20px]') + '<span class="hidden sm:inline">Eliminar</span></button>' +
+            '<a class="inline-block py-2 -my-2 font-body-md text-body-md font-bold text-on-surface hover:text-secondary leading-snug break-words" href="' + href('app/tienda/producto.html?sku=' + p.sku) + '">' + esc(p.nombre) + '</a>' +
+            (cont ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(cont) + '</span>' : '') +
+            (noLlega(p) ? '<p data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error mt-0.5">' + ic('block', 'text-[16px] mt-0.5 shrink-0') +
+              'No llega a ' + esc(noLlega(p)) + '</p>'
+            : '<p class="font-body-sm text-body-sm ' + (disponible >= i.cant + 1 ? 'text-tertiary' : 'text-warning') + ' mt-0.5">' +
+              (disponible >= i.cant + 1 ? 'Disponible' : 'Quedan pocas unidades') + '</p>') + '</div>' +
+          '<div class="col-start-2 sm:col-start-auto flex flex-wrap items-end gap-x-5 gap-y-2 sm:contents">' +
+            '<div class="sm:border-l sm:border-outline-variant sm:pl-4"><span class="' + etiqueta + '">Precio unitario</span><span class="font-headline-sm text-[18px] font-bold text-primary">' + esc(RYM.fmtPrecio(p.precioUsd)) + '</span></div>' +
+            '<div class="sm:border-l sm:border-outline-variant sm:pl-4"><span class="' + etiqueta + '">Cantidad</span>' +
+              '<span class="inline-flex items-center rounded-btn bg-marfil" role="group" aria-label="Cantidad de ' + esc(p.nombre) + '">' +
+              '<button data-menos="' + p.sku + '" class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="' + (i.cant <= 1 ? 'Quitar del carrito' : 'Restar uno') + '">' + ic('remove', 'text-[20px]') + '</button>' +
+              '<span class="min-w-[2rem] text-center font-label-md text-[17px] font-bold" aria-live="polite">' + i.cant + '</span>' +
+              '<button data-mas="' + p.sku + '" class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Sumar uno">' + ic('add', 'text-[20px]') + '</button></span></div>' +
+            '<div class="sm:border-l sm:border-outline-variant sm:pl-4"><span class="' + etiqueta + '">Total</span><span class="font-headline-sm text-[18px] font-bold text-primary">' + esc(RYM.fmtPrecio(p.precioUsd * i.cant)) + '</span></div>' +
+            '<button data-quitar="' + p.sku + '" class="inline-flex items-center justify-center min-h-[44px] min-w-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2" aria-label="Eliminar ' + esc(p.nombre) + ' del carrito">Eliminar</button>' +
           '</div></div>';
-      }).join('') + '</div>' +
-      '<div>' + resumenPedidoRail(items, null) + '</div></div>';
+      }).join('') + '</div></div>' +
+      '<div>' + resumenCarrito(items) + '</div></div>';
+  }
+  function resumenCarrito(items) {
+    var sub = subtotalUsd(items);
+    var env = envioEstimado(items);
+    var total = sub + (env ? env.usd : 0);
+    var cupon = cuponGuardado();
+    return '<div data-resumen-carrito class="rounded-card border border-outline-variant bg-surface-container-lowest p-5 lg:sticky lg:top-4">' +
+      '<h2 class="font-titular font-extrabold text-[26px] leading-tight text-primary mb-3">Resumen de tu compra</h2>' +
+      '<dl class="space-y-2 font-body-md text-body-md">' +
+      '<div class="flex justify-between"><dt>Subtotal</dt><dd class="font-bold">' + esc(RYM.fmtPrecio(sub)) + '</dd></div>' +
+      '<div class="flex justify-between gap-3"><dt>Envío estimado' + (env && env.entregas > 1 ? ' <span class="font-body-sm text-body-sm text-on-surface-variant">(' + env.entregas + ' entregas)</span>' : '') + '</dt><dd data-envio class="font-bold text-right">' +
+        (env ? (env.usd ? esc(RYM.fmtPrecio(env.usd)) : 'Gratis') : 'por calcular') + '</dd></div>' +
+      '<div class="flex justify-between items-center rounded-card bg-marfil px-4 py-3 mt-3"><dt class="font-titular font-extrabold text-[24px] text-primary">TOTAL</dt><dd><span data-total-bs class="font-titular font-extrabold text-[30px] text-primary">' + esc(RYM.fmtUsd(total)) + '</span></dd></div>' +
+      '</dl>' +
+      '<form data-cupon-carrito class="mt-4 flex gap-2"><label class="sr-only" for="carrito-cupon">Código de descuento</label>' +
+        '<input id="carrito-cupon" name="cupon" value="' + esc(cupon) + '" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código de descuento" class="flex-1 min-w-0 h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-lowest uppercase placeholder:normal-case font-body-md text-body-md"/>' +
+        '<button class="h-11 px-4 rounded-btn bg-primary text-on-primary font-label-md text-label-md font-bold">Aplicar</button></form>' +
+      (cupon ? '<p data-cupon-guardado class="mt-1 font-body-sm text-body-sm text-tertiary">Cupón ' + esc(cupon) + ' guardado: lo validamos y descontamos al elegir la entrega.</p>' : '') +
+      '<div data-rail-accion class="mt-4"></div>' +
+      '<p class="mt-3 flex items-center justify-center gap-1.5 font-body-sm text-body-sm text-on-surface">' + ic('lock', 'text-[20px] text-primary') + 'Compra segura y protegida</p>' +
+      '<p class="mt-2 pt-2 border-t border-outline-variant text-center"><a class="inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md font-bold text-primary hover:underline" href="' + href('app/tienda/categorias.html') + '">' +
+        ic('chevron_left', 'text-[20px]') + 'Seguir comprando</a></p></div>';
   }
 
   function despuesCarrito(raiz, q, s) {
@@ -156,10 +212,18 @@
         UI.accion(b, function () { return RYM.carritoQuitar(b.getAttribute('data-quitar')); });
       });
     });
+    var fc = raiz.querySelector('form[data-cupon-carrito]');
+    if (fc) fc.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = (fc.cupon.value || '').trim().toUpperCase().slice(0, 40);
+      try { if (v) sessionStorage.setItem(CUPON_GUARDADO, v); else sessionStorage.removeItem(CUPON_GUARDADO); } catch (e) { }
+      UI.toast(v ? 'Cupón guardado' : 'Cupón quitado', v ? 'Lo validamos y descontamos al elegir la entrega.' : '', 'sell');
+      RYM._avisar('externo');
+    });
     var rail = raiz.querySelector('[data-rail-accion]');
     if (rail) {
       var bloqueado = RYM.carrito().some(function (i) { return noLlega(RYM.producto(i.sku)); });
-      rail.innerHTML = btn('Continuar la compra', { estilo: 'primario', icono: 'arrow_forward', attr: 'data-checkout' + (bloqueado ? ' disabled' : ''), clase: 'w-full' }) +
+      rail.innerHTML = '<button type="button" data-checkout' + (bloqueado ? ' disabled' : '') + ' class="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-5 rounded-full bg-primary text-on-primary font-label-md text-[18px] font-bold hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed">Continuar con la entrega</button>' +
         (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">Quita lo que no llega a ' + esc(RYM.ubicacion.municipio().nombre) + ' para continuar.</p>' : '');
       rail.querySelector('[data-checkout]').addEventListener('click', function () {
         if (s && s.rol === 'comprador') location.href = href('app/tienda/checkout.html');
@@ -441,7 +505,8 @@
   var chk = null;
   function estadoChk() {
     if (!chk) {
-      chk = { dir: null, metodo: null, envios: {}, franja: null, fecha: '', cupon: '', borradorCupon: '', usarCredito: false, doc: '', razon: '',
+      var guardado = cuponGuardado();
+      chk = { dir: null, metodo: null, envios: {}, franja: null, fecha: '', cupon: guardado, borradorCupon: guardado, usarCredito: false, doc: '', razon: '',
         cot: null, clave: null, error: null, enCurso: null, turno: 0, foco: null };
     }
     return chk;
@@ -764,6 +829,7 @@
       var datos = Object.assign(datosCot(), { franja: c.franja || cot.franja, fiscal: fiscal, esperado: { total_usd: cot.total_usd, total_bs: cot.total_bs } });
       UI.accion(confirmar, function () { return RYM.api('rym_checkout_crear', { p_datos: datos }); }, function (r) {
         chk = null;
+        try { sessionStorage.removeItem(CUPON_GUARDADO); } catch (e) { }
         location.href = href('app/tienda/confirmacion.html?ids=' + (r.pedidos || []).join(',') + '&pago=' + encodeURIComponent(r.pago));
       }, 'No se pudo crear el pedido', function (e) {
         if (/total cambió|ya no está disponible|solo tiene/.test(UI.mensajeError(e))) {
