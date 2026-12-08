@@ -16,7 +16,7 @@ window.RYM_SEED = {
     comisionPct: 10,           /* comisión del marketplace sobre el bruto      */
     tarifaFijaUsd: 0.60,       /* tarifa fija por pedido liquidado             */
     ventanaReclamoDias: 3,     /* días tras la entrega para abrir reclamo      */
-    ciudadEntrega: 'Caracas 1010'
+    ciudadEntrega: 'La Habana'
   },
 
   usuarios: [
@@ -26,7 +26,8 @@ window.RYM_SEED = {
     { email: 'operador@demo.ricoymas',       clave: 'demo1234', nombre: 'Luis Medina',     rol: 'operador',   mfa: false, sellerId: 'SEL-014' },
     { email: 'superadmin@demo.ricoymas', clave: 'demo1234', nombre: 'Carla Núñez',     rol: 'superadmin', mfa: true },
     { email: 'operaciones@demo.ricoymas',clave: 'demo1234', nombre: 'Pedro Salas',     rol: 'ops',        mfa: true },
-    { email: 'finanzas@demo.ricoymas',   clave: 'demo1234', nombre: 'Rosa Blanco',     rol: 'finanzas',   mfa: true }
+    { email: 'finanzas@demo.ricoymas',   clave: 'demo1234', nombre: 'Rosa Blanco',     rol: 'finanzas',   mfa: true },
+    { email: 'repartidor@demo.ricoymas', clave: 'demo1234', nombre: 'Yunior Pérez',    rol: 'repartidor', mfa: true }
   ],
 
   categorias: [
@@ -128,10 +129,13 @@ window.RYM_SEED = {
   /* Direcciones del comprador demo */
   direcciones: {
     'comprador@demo.ricoymas': [
-      { id: 'DIR-1', nombre: 'Casa', linea: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2',
-        municipio: 'Chacao', ciudad: 'Caracas', codigo: '1060', telefono: '0412-5550101', predeterminada: true },
-      { id: 'DIR-2', nombre: 'Oficina', linea: 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela',
-        municipio: 'Libertador', ciudad: 'Caracas', codigo: '1050', telefono: '0212-7810202', predeterminada: false }
+      { id: 'DIR-1', nombre: 'Casa de mamá', destinatario: 'Marta González Pérez', telefono_destinatario: '+5352345678',
+        provincia_id: 'HAB', municipio_id: 'HAB-plaza-de-la-revolucion', provincia: 'La Habana', municipio: 'Plaza de la Revolución',
+        linea: 'Calle 23 #1054, apto 4', entre_calles: 'entre 10 y 12', reparto: 'Vedado', referencia: 'Edificio verde, portón negro',
+        predeterminada: true },
+      { id: 'DIR-2', nombre: 'Casa de mi hermano', destinatario: 'Raúl González Pérez', telefono_destinatario: '+5358765432',
+        provincia_id: 'SCU', municipio_id: 'SCU-santiago-de-cuba', provincia: 'Santiago de Cuba', municipio: 'Santiago de Cuba',
+        linea: 'Calle Heredia #305', entre_calles: 'entre San Félix y Carnicería', reparto: 'Centro histórico', predeterminada: false }
     ]
   },
 

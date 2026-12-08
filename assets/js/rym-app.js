@@ -24,7 +24,8 @@
     operador:   { nombre: 'Operador',            inicio: 'app/seller/pedidos.html',   superficie: 'seller' },
     superadmin: { nombre: 'Superadministrador',  inicio: 'app/admin/panel.html',      superficie: 'admin' },
     ops:        { nombre: 'Operaciones',         inicio: 'app/admin/pedidos.html',    superficie: 'admin' },
-    finanzas:   { nombre: 'Finanzas',            inicio: 'app/admin/conciliacion.html', superficie: 'admin' }
+    finanzas:   { nombre: 'Finanzas',            inicio: 'app/admin/conciliacion.html', superficie: 'admin' },
+    repartidor: { nombre: 'Repartidor',          inicio: 'app/reparto/index.html',    superficie: 'reparto' }
   };
 
   /* Elementos de navegación por superficie; cada uno declara qué roles lo ven. */
@@ -45,6 +46,10 @@
       { vista: 'admin/conciliacion', texto: 'Conciliación',   icono: 'fact_check',    roles: ['superadmin', 'finanzas'] },
       { vista: 'admin/liquidaciones',texto: 'Liquidaciones',  icono: 'receipt_long',  roles: ['superadmin', 'finanzas'] },
       { vista: 'admin/auditoria',    texto: 'Auditoría',      icono: 'history',       roles: ['superadmin', 'finanzas'] }
+    ],
+    /* el repartidor: una sola pantalla, sin menú lateral */
+    reparto: [
+      { vista: 'reparto/index',      texto: 'Entregas',       icono: 'local_shipping', roles: ['repartidor'] }
     ]
   };
 
@@ -185,20 +190,24 @@
   function cabeceraTienda(s, panel) {
     var carrito = RYM.carrito();
     var vuelta = panel && ROLES[panel.rol]
-      ? { href: href(ROLES[panel.rol].inicio), texto: ROLES[panel.rol].superficie === 'seller' ? 'Seller Center' : 'Backoffice' } : null;
+      ? { href: href(ROLES[panel.rol].inicio), texto: MARCA[ROLES[panel.rol].superficie] || 'Backoffice' } : null;
     var nCarrito = carrito.reduce(function (t, i) { return t + i.cant; }, 0);
     var cats = categoriasBarra();
     /* en los resultados, el buscador muestra lo que se buscó */
     var buscado = document.body.getAttribute('data-vista') === 'tienda/resultados' ? (params().get('q') || '') : '';
     var item = ITEM_MENU;
+    var ub = RYM.ubicacion ? { m: RYM.ubicacion.municipio(), propuesta: RYM.ubicacion.propuesta() } : null;
+    var lugar = ub ? 'Elige tu ubicación: entregar en ' + ub.m.nombre + ', ' + ub.m.provincia : '';
     return '' +
     '<header class="bg-primary-container text-on-primary">' +
       '<div class="relative max-w-[1280px] mx-auto px-4 py-2 lg:py-0 lg:h-[72px] flex flex-wrap lg:flex-nowrap items-center gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-4">' +
         /* el logo entero, recortado en círculo con transparencia (assets/img/marca) */
         '<a class="flex items-center min-h-[44px] pr-1 rounded-full shrink-0" href="' + href('app/tienda/inicio.html') + '" aria-label="Rico y Más, inicio">' +
           '<img src="' + href('assets/img/marca/logo-128.webp') + '" width="64" height="64" alt="Rico y Más" class="w-12 h-12 lg:w-16 lg:h-16 block"/></a>' +
-        '<span class="hidden xl:inline-flex items-center gap-1 pl-3 border-l border-white/40 font-label-md text-[14px] font-semibold shrink-0" data-ubicacion-cabecera>' +
-          ic('location_on', 'text-[20px]') + 'Entregar en ' + esc(RYM.estado.config.ciudadEntrega) + '</span>' +
+        /* «Elige tu ubicación» (rym-mod-cuba-tienda.js): en el teléfono, la tira bajo la cabecera */
+        (ub ? '<button type="button" data-ubicacion-abrir data-ubicacion-cabecera class="hidden lg:flex items-center gap-1 min-h-[44px] max-w-[190px] pl-3 pr-2 border-l border-white/40 rounded-r text-left leading-tight shrink-0 hover:bg-white/10" aria-label="' +
+          esc(lugar) + '">' + ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0"><span class="block text-[12px] text-white/90">' + (ub.propuesta ? 'Elige tu ubicación' : 'Entregar en') + '</span>' +
+          '<span class="block text-[13px] font-bold truncate">' + esc(ub.m.nombre) + '</span></span></button>' : '') +
         '<span class="flex-1 lg:hidden"></span>' +
         '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex items-center min-w-0 lg:min-w-[240px] h-11 pl-4 pr-1 rounded-full bg-white focus-within:ring-2 focus-within:ring-marfil" role="search" aria-label="Buscar en Rico y Más">' +
           '<input name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(buscado) + '" placeholder="Buscar productos y marcas…" aria-label="Buscar en Rico y Más" ' +
@@ -240,6 +249,9 @@
           '<span class="absolute -top-1.5 -right-2.5 min-w-[20px] h-5 inline-flex items-center justify-center px-1 rounded-full bg-marfil text-primary text-[12px] leading-none font-bold"' + (nCarrito ? '' : ' hidden') + '>' + nCarrito + '</span></span>' +
           '<span class="hidden sm:inline text-[13px] font-bold">Carrito</span></a>') +
       '</div>' +
+      (ub ? '<div class="lg:hidden border-t border-white/20"><button type="button" data-ubicacion-abrir class="w-full flex items-center gap-1.5 min-h-[44px] px-4 text-left font-label-md text-[14px] text-on-primary" aria-label="' + esc(lugar) + '">' +
+        ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0 truncate">' + (ub.propuesta ? 'Elige tu ubicación · ' : 'Entregar en ') + '<strong>' + esc(ub.m.nombre + ', ' + ub.m.provincia) + '</strong></span>' +
+        ic('expand_more', 'text-[18px] ml-auto shrink-0') + '</button></div>' : '') +
       /* categorías: se desplazan a lo ancho con el borde que se desvanece
          (data-desborda); «Ver todo» queda fijo a la derecha */
       '<nav class="bg-marfil" aria-label="Categorías"><div class="max-w-[1280px] mx-auto px-4 flex items-center gap-1">' +
@@ -360,9 +372,11 @@
      menú pasa a «Cerrar») y se desplaza por dentro (con 25 entradas no
      cabía en la pantalla); las entradas miden 44 px y van por secciones.
      Desde lg, la columna fija de siempre. */
+  var MARCA = { seller: 'Seller Center', admin: 'Backoffice', reparto: 'Reparto' };
   function armazonPanel(s, contenidoHtml, vistaActiva) {
     var superficie = ROLES[s.rol].superficie;
-    var marca = superficie === 'seller' ? 'Seller Center' : 'Backoffice';
+    var marca = MARCA[superficie] || 'Backoffice';
+    var sinMenu = superficie === 'reparto';
     var comercio = superficie === 'seller' && RYM.seller(s.sellerId) ? RYM.seller(s.sellerId).nombre : '';
     var sub = superficie === 'seller' ? (comercio || ROLES[s.rol].nombre) : ROLES[s.rol].nombre;
     var items = NAV_PANEL[superficie].filter(function (i) { return !i.roles || i.roles.indexOf(s.rol) >= 0; });
@@ -387,7 +401,7 @@
     '<div class="min-h-screen flex flex-col">' +
     '<header class="bg-primary-container text-on-primary sticky top-0 z-40">' +
       '<div class="relative h-14 pl-1 pr-2 sm:px-4 flex items-center gap-1 sm:gap-2">' +
-        '<button data-abrir-nav class="lg:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false" aria-controls="rym-menu-panel">' + ic('menu') + '</button>' +
+        (sinMenu ? '<span class="w-1 sm:w-0"></span>' : '<button data-abrir-nav class="lg:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false" aria-controls="rym-menu-panel">' + ic('menu') + '</button>') +
         '<span class="flex items-center gap-2 min-w-0"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="40" height="40" alt="" class="w-10 h-10 shrink-0"/>' +
           '<span class="font-bold text-[15px] whitespace-nowrap truncate"><span class="hidden sm:inline">Rico y Más · </span>' + marca + '</span>' +
           '<span class="hidden md:inline text-[12px] text-white/90 truncate">· ' + esc(sub) + '</span></span>' +
@@ -409,7 +423,7 @@
             '<button data-salir class="' + ITEM_MENU + '">Cerrar sesión</button>' +
           '</div></div>' +
       '</div></header>' +
-    '<div class="flex-1 flex min-h-0">' +
+    '<div class="flex-1 flex min-h-0">' + (sinMenu ? '' :
       /* desde lg, la columna se queda a la vista al desplazar la página
          (sticky) y se desplaza por dentro: con 25 entradas no cabía en 800 px */
       '<aside data-nav id="rym-menu-panel" class="fixed lg:sticky top-14 bottom-0 left-0 z-[35] lg:z-auto w-72 max-w-[85vw] lg:w-60 lg:max-w-none lg:h-[calc(100vh-3.5rem)] lg:self-start shrink-0 flex flex-col ' +
@@ -423,8 +437,8 @@
         '<nav class="flex flex-col gap-0.5 p-3" aria-label="Menú de ' + marca + '">' + nav + '</nav>' +
         '<p class="mt-2 px-7 pb-[max(24px,env(safe-area-inset-bottom))] font-body-sm text-body-sm text-on-surface-variant">Ves solo las secciones de tu rol: <strong>' + esc(ROLES[s.rol].nombre) + '</strong>.</p>' +
       '</aside>' +
-      '<div data-velo-nav hidden class="fixed inset-x-0 top-14 bottom-0 z-30 bg-black/40 lg:hidden"></div>' +
-      '<main id="contenido" tabindex="-1" class="flex-1 min-w-0 p-4 sm:p-6 max-w-[1200px] focus:outline-none">' + contenidoHtml + '</main>' +
+      '<div data-velo-nav hidden class="fixed inset-x-0 top-14 bottom-0 z-30 bg-black/40 lg:hidden"></div>') +
+      '<main id="contenido" tabindex="-1" class="flex-1 min-w-0 p-4 sm:p-6 ' + (sinMenu ? 'max-w-[760px] mx-auto' : 'max-w-[1200px]') + ' focus:outline-none">' + contenidoHtml + '</main>' +
     '</div></div>';
   }
 
@@ -864,7 +878,7 @@
      fijarlo con def.armazon ('tienda' | 'panel'). */
   function armazonDe(def, vista) {
     if (def.armazon) return def.armazon === 'tienda' ? 'tienda' : 'panel';
-    return /^(seller|admin)\//.test(vista) ? 'panel' : 'tienda';
+    return /^(seller|admin|reparto)\//.test(vista) ? 'panel' : 'tienda';
   }
 
   function montar() {
@@ -897,7 +911,7 @@
         document.title = 'Sin acceso · Rico y Más';
         /* dentro del armazón de quien entra: conserva su menú y su cabecera */
         var sup = ROLES[s.rol] ? ROLES[s.rol].superficie : 'tienda';
-        if (sup === 'seller' || sup === 'admin') {
+        if (MARCA[sup]) {
           raiz.innerHTML = armazonPanel(s, html403(s, def.titulo || vista), null);
         } else {
           raiz.innerHTML = saltar() + cabeceraTienda(s.rol === 'comprador' ? s : null, s.rol !== 'comprador' ? s : null) +

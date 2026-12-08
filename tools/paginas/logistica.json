@@ -1,4 +1,5 @@
 {
   "seller": ["envios", "imprimir"],
-  "admin": ["pedido", "operaciones", "envios", "imprimir"]
+  "admin": ["pedido", "operaciones", "envios", "imprimir"],
+  "reparto": ["index"]
 }

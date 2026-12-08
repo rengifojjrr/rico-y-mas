@@ -29,7 +29,7 @@ const LOCALHOST = /\/\/(localhost|127\.0\.0\.1)[:/]/;
 /* Rol → etiqueta del botón de la cuenta demo en el acceso. */
 const ETIQUETAS = {
   comprador: 'Comprador', seller: 'Seller principal', precios: 'Gestor de precios', operador: 'Operador',
-  superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas'
+  superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas', repartidor: 'Repartidor'
 };
 
 async function iniciar(opciones) {

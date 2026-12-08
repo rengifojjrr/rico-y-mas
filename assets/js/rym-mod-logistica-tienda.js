@@ -2,12 +2,13 @@
    Rico y Más — Logística (ola 1): pedidos del comprador
    -------------------------------------------------------------------------
    tienda/pedidos y tienda/pedido (reemplazan las vistas originales de
-   rym-vistas-tienda.js): además del seguimiento de siempre, el envío con su
-   courier, su guía y el enlace de rastreo, la promesa de entrega en días
-   hábiles, la cancelación (al momento antes de que el comercio acepte; ya
-   aceptado, como solicitud), el reclamo «no llegó» cuando pasa la fecha
-   prometida, las novedades del envío y la devolución con sus instrucciones.
-   En modo local se conserva el seguimiento original.
+   rym-vistas-tienda.js): el seguimiento de la entrega en Cuba con los
+   estados que entiende quien compra (Recibido, Pago confirmado, En
+   preparación, En camino, Entregado), quién recibe, la franja y el plazo,
+   la entrega fallida con «Reprogramar», la dirección con error con
+   «Corregir dirección» y, al entregarse, la foto y quién recibió. También
+   la cancelación, el reclamo «no llegó», las novedades y la devolución.
+   Sin mapas. En modo local se conserva el seguimiento original.
    ========================================================================= */
 (function () {
   'use strict';
@@ -25,29 +26,28 @@
     return (d && d.pedidos) || {};
   }
 
-  /* «Zoom · Entrega a domicilio»; sin repetir «Delivery propio · Delivery propio» */
-  function courierYServicio(courier, servicio) {
-    courier = String(courier || '').trim(); servicio = String(servicio || '').trim();
-    if (!servicio || servicio.toLowerCase() === courier.toLowerCase()) return courier;
-    return courier ? courier + ' · ' + servicio : servicio;
-  }
-
-  /* Una línea con lo esencial del envío para la tarjeta del pedido. */
+  /* Una línea con lo esencial de la entrega para la tarjeta del pedido. */
   function resumenEnvio(p, e) {
     var L = RYM.log;
-    if (!e) return '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">' + esc(p.envio.courier) + (p.guia ? ' · ' + esc(p.guia) : '') + '</p>';
-    var partes = [esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))];
-    if (e.guia) partes.push((/^RM-GUIA-/.test(e.guia) ? 'etiqueta Rico y Más' : 'guía') + ' <span class="font-data-mono text-data-mono rym-id">' + esc(e.guia) + '</span>');
     var texto = '';
-    if (['entregado', 'cerrado'].indexOf(p.estado) >= 0) texto = '';
-    else if (p.estado === 'despachado' && e.en_agencia_en) texto = '<strong class="text-tertiary">Listo para retirar en la agencia</strong>';
-    else if (['cancelado', 'reembolsado', 'devolucion'].indexOf(p.estado) < 0 && e.fecha_prometida) {
-      texto = 'Llega entre el ' + esc(L.fecha(e.fecha_minima)) + ' y el ' + esc(L.fecha(e.fecha_prometida));
+    if (['entregado', 'cerrado'].indexOf(p.estado) >= 0) {
+      texto = p.recibioNombre ? 'Recibió: ' + esc(p.recibioNombre) + ' (' + (p.recibioQuien === 'autorizado' ? 'persona autorizada' : 'destinatario') + ')' : '';
+    } else if (p.estado === 'despachado' && p.direccionErrorEl) {
+      texto = '<strong class="text-error">Revisa la dirección: el repartidor no la encontró</strong>';
+    } else if (p.estado === 'despachado' && p.entregaEstado === 'fallida') {
+      texto = '<strong class="text-error">No pudimos entregarlo: reprográmalo</strong>';
+    } else if (p.estado === 'despachado' && p.entregaEstado === 'reprogramada' && p.fechaEntrega) {
+      texto = 'Reprogramado para el ' + esc(L.fecha(p.fechaEntrega)) + (p.franja ? ', de ' + esc(p.franja) : '');
+    } else if (['cancelado', 'reembolsado', 'devolucion'].indexOf(p.estado) < 0 && e && e.fecha_prometida) {
+      texto = 'Llega entre el ' + esc(L.fecha(e.fecha_minima)) + ' y el ' + esc(L.fecha(e.fecha_prometida)) + (p.franja ? ', de ' + esc(p.franja) : '');
     }
-    return '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1" data-envio-resumen>' + partes.join(' · ') +
+    return '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1" data-envio-resumen>' + esc(nombreTipo(p.tipoEnvio)) +
       (texto ? '<span class="block text-on-surface">' + texto + '</span>' : '') +
-      (e.solicitud ? '<span class="block text-warning font-semibold">Pediste cancelarlo: el comercio responde antes del ' + esc(L.fechaHora(e.solicitud.vence)) + '</span>' : '') +
+      (e && e.solicitud ? '<span class="block text-warning font-semibold">Pediste cancelarlo: el comercio responde antes del ' + esc(L.fechaHora(e.solicitud.vence)) + '</span>' : '') +
       '</p>';
+  }
+  function nombreTipo(t) {
+    return { pesado: 'Envío pesado', refrigerado: 'Envío refrigerado', express: 'Envío Express' }[t] || 'Entrega a domicilio';
   }
 
   /* =====================================================================
@@ -59,8 +59,8 @@
     return '<div class="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-6 rounded-t-card bg-surface-container-low border-b border-outline-variant px-4 py-2.5 font-body-sm text-body-sm text-on-surface-variant">' +
       '<span class="min-w-0"><span class="block font-label-caps text-label-caps uppercase">Pedido realizado</span>' + esc(p.creado.split(' ')[0]) + '</span>' +
       '<span class="min-w-0"><span class="block font-label-caps text-label-caps uppercase">Total</span><span class="rym-num">' + esc(RYM.fmtTotalPedido(p)) + '</span></span>' +
-      '<span class="hidden sm:block min-w-0"><span class="block font-label-caps text-label-caps uppercase">Enviar a</span><span class="block truncate max-w-[220px]">' +
-      esc(p.envio.dir.split(',')[0]) + '</span></span>' +
+      '<span class="hidden sm:block min-w-0"><span class="block font-label-caps text-label-caps uppercase">Para</span><span class="block truncate max-w-[220px]">' +
+      esc((p.destino && p.destino.destinatario) || (p.envio.destinatario) || String(p.envio.dir || '').split(',')[0]) + '</span></span>' +
       '<span class="col-span-2 min-w-0 sm:ml-auto sm:text-right"><span class="block font-label-caps text-label-caps uppercase">N.º de pedido</span>' +
       '<span class="font-data-mono text-data-mono text-on-surface rym-id">' + esc(p.id) + '</span></span></div>';
   }
@@ -68,7 +68,17 @@
      está «por verificar» sino esperando su pago (con servidor, el pedido
      nace sin referencia y la recibe al reportar el pago). */
   function estadoComprador(p) {
-    return p.estado === 'pago_por_verificar' && RYM.log.remoto() && p.pagoId && !p.ref ? 'por_pagar' : p.estado;
+    switch (p.estado) {
+      case 'pago_por_verificar': return RYM.log.remoto() && p.pagoId && !p.ref ? 'por_pagar' : 'c_recibido';
+      case 'por_aceptar': return 'c_pago';
+      case 'listo': return 'preparando';
+      case 'despachado':
+        return p.direccionErrorEl ? 'c_direccion' : p.entregaEstado === 'fallida' ? 'c_fallida'
+          : p.entregaEstado === 'reprogramada' ? 'c_reprogramado' : 'despachado';
+      case 'cerrado': return 'entregado';
+      case 'reembolsado': return 'c_reembolso';
+      default: return p.estado;
+    }
   }
   /* «Listo para retiro» solo si se retira en la tienda */
   function opcionesEstado(p) { return { retiro: /^retiro en tienda/i.test(String((p.envio || {}).courier || '')) }; }
@@ -103,10 +113,9 @@
             resumenEnvio(p, e) + '</div>' +
           /* en el teléfono, dos botones a lo ancho que no parten su texto */
           '<div class="grid grid-cols-2 gap-2 w-full sm:flex sm:flex-col sm:w-52 sm:shrink-0">' +
-            '<a class="' + BOTON + 'bg-secondary text-on-secondary' + (e && e.rastreo ? '' : ' col-span-2') + '" href="' + href('app/tienda/pedido.html?id=' + p.id) + '">' +
-            ic('local_shipping', 'text-[18px]') + 'Seguir pedido</a>' +
-            (e && e.rastreo ? '<a class="' + BOTON_BORDE + '" target="_blank" rel="noopener noreferrer" href="' +
-              esc(e.rastreo) + '">' + ic('open_in_new', 'text-[18px]') + 'Rastrear</a>' : '') +
+            '<a class="' + BOTON + 'bg-secondary text-on-secondary col-span-2" href="' + href('app/tienda/pedido.html?id=' + p.id) + '">' +
+            ic(p.entregaEstado === 'fallida' && p.estado === 'despachado' ? 'event' : 'local_shipping', 'text-[18px]') +
+            (p.entregaEstado === 'fallida' && p.estado === 'despachado' ? 'Reprogramar' : p.direccionErrorEl && TERMINADOS.indexOf(p.estado) < 0 ? 'Corregir dirección' : 'Seguir pedido') + '</a>' +
             (p.estado === 'entregado' && !p.disputaId
               ? '<a class="' + BOTON_BORDE + ' col-span-2" href="' + href('app/tienda/reclamo.html?id=' + p.id) + '">' + ic('gavel', 'text-[18px]') + 'Problema con el pedido</a>'
               : TERMINADOS.indexOf(p.estado) >= 0
@@ -120,36 +129,76 @@
      ===================================================================== */
   function tarjetaEnvio(p, d) {
     var L = RYM.log;
+    var franja = p.franja || p.envio.franja;
     if (!L.remoto()) {
-      return '<p class="font-body-sm text-body-sm"><strong>Entrega:</strong> ' + esc(p.envio.dir) + '</p>' +
-        '<p class="font-body-sm text-body-sm"><strong>Courier:</strong> ' + esc(p.envio.courier) + (p.guia ? ' · <span class="font-data-mono text-data-mono">' + esc(p.guia) + '</span>' : '') + '</p>';
+      return '<dl>' + L.fila('Recibe', esc(p.envio.destinatario || '—')) + L.fila('Entrega', esc(p.envio.dir)) +
+        (franja ? L.fila('Franja', esc(franja) + ' (hora de Cuba)') : '') + L.fila('Reparto', esc(p.envio.courier)) + '</dl>';
     }
-    if (!d) return '<p class="font-body-sm text-body-sm"><strong>Entrega:</strong> ' + esc(p.envio.dir) + '</p>' + L.cargandoHtml('Cargando el envío…');
+    if (!d) return '<p class="font-body-sm text-body-sm"><strong>Entrega:</strong> ' + esc(p.envio.dir) + '</p>' + L.cargandoHtml('Cargando la entrega…');
     var e = d.envio || {};
-    var activo = ['por_aceptar', 'preparando', 'listo', 'despachado'].indexOf(p.estado) >= 0;
+    var activo = ['por_aceptar', 'preparando', 'listo', 'despachado'].indexOf(p.estado) >= 0 && !p.entregaEstado && !p.direccionErrorEl;
     var promesa = '';
     if (activo && e.fecha_prometida) {
       promesa = '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-tertiary font-semibold mt-1" data-promesa>' + ic('event', 'text-[18px] shrink-0') +
         '<span>Llega entre el ' + esc(L.fecha(e.fecha_minima)) + ' y el ' + esc(L.fecha(e.fecha_prometida)) +
-        ' <span class="font-normal text-on-surface-variant">(días hábiles)</span></span></p>';
+        (franja ? ', de ' + esc(franja) : '') + '</span></p>';
     }
-    return '<dl>' +
-      L.fila('Entrega', esc(p.envio.dir)) +
-      L.fila('Envío', esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))) +
-      (e.cobro_destino ? L.fila('Pago del envío', 'al retirar en la agencia (cobro en destino)') : '') +
-      /* la guía es la del courier; la referencia RM-GUIA-… es la etiqueta de Rico y Más que pega el comercio.
-         Con delivery propio o retiro en la tienda no hay courier: sin la fila de la guía. */
-      (e.guia || ['propio', 'tienda'].indexOf(e.courier) < 0
-        ? L.fila(/^RM-GUIA-/.test(e.guia || '') ? 'Etiqueta Rico y Más' : 'Guía del courier', e.guia ? '<span class="font-data-mono text-data-mono rym-id" data-guia-real>' + esc(e.guia) + '</span>'
-          : (p.estado === 'despachado' ? 'pendiente: el comercio aún no la registra' : 'la da el courier al despachar')) : '') +
-      (e.referencia && e.referencia !== e.guia ? L.fila('Etiqueta Rico y Más', '<span class="font-data-mono text-data-mono rym-id">' + esc(e.referencia) + '</span>') : '') +
-      (d.tienda && (d.tienda.direccion || d.tienda.horario) ? L.fila('Retiro en', esc([d.tienda.direccion, d.tienda.horario].filter(Boolean).join(' · '))) : '') +
-      '</dl>' + promesa +
-      (e.guia ? '<p class="mt-2">' + L.rastreo(e) + '</p>' : '') +
-      (p.estado === 'despachado' && e.en_agencia_en ? '<p class="mt-2 flex items-start gap-1.5 font-body-sm text-body-sm text-tertiary font-semibold">' +
-        ic('storefront', 'text-[18px]') + 'Tu pedido ya está en la agencia: retíralo con tu documento de identidad.</p>' : '') +
-      (p.estado === 'despachado' && e.autoconfirmar_el && !p.disputaId ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Si no confirmas ni reportas un problema, ' +
+    return '<div data-destinatario-pedido>' + L.destinatario(d.destinatario) + '</div>' +
+      '<dl>' + L.fila('Entrega', esc(nombreTipo(p.tipoEnvio))) +
+      (franja ? L.fila('Franja', '<span class="rym-num">' + esc(franja) + '</span> (hora de Cuba)') : '') +
+      (p.fechaEntrega ? L.fila('Fecha elegida', esc(L.fecha(p.fechaEntrega))) : '') + '</dl>' + promesa +
+      (p.estado === 'despachado' && e.autoconfirmar_el && !p.disputaId && !p.entregaEstado ? '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Si no confirmas ni reportas un problema, ' +
         'la entrega se dará por recibida el ' + esc(L.fechaHora(e.autoconfirmar_el)) + '.</p>' : '');
+  }
+
+  /* Lo que pasó en la puerta: entrega fallida (reprogramar), dirección con
+     error (corregir), reprogramada, o entregada con su foto y quién recibió. */
+  function ajusteCuba(k, omision) {
+    var a = RYM.crec && RYM.crec.ajustesPublicos ? RYM.crec.ajustesPublicos() : null;
+    var v = a && a.entregas_cuba ? a.entregas_cuba[k] : null;
+    return v == null ? omision : v;
+  }
+  function sumarHoras(v, h) { var t = new Date(v).getTime(); return isNaN(t) ? null : new Date(t + h * 3600000).toISOString(); }
+  function entregaCuba(p, d) {
+    var L = RYM.log;
+    if (!L.remoto()) return '';
+    var caja = function (tono, icono, titulo, cuerpo, attr) {
+      return '<section ' + attr + ' class="rounded-card border p-4 ' + tono + '">' +
+        '<h2 class="flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface mb-1">' + ic(icono, 'text-[22px] shrink-0') + esc(titulo) + '</h2>' + cuerpo + '</section>';
+    };
+    if (['por_aceptar', 'preparando', 'listo', 'despachado'].indexOf(p.estado) >= 0 && p.direccionErrorEl) {
+      var limite = sumarHoras(p.direccionErrorEl, ajusteCuba('horas_direccion', 72));
+      return caja('border-error bg-error-container/40', 'wrong_location', 'Revisa la dirección',
+        '<p class="font-body-sm text-body-sm text-on-surface mb-1">El repartidor avisó: <strong>' + esc(p.direccionErrorDetalle || 'la dirección no está clara') + '</strong>.</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface mb-3">Corrígela' + (limite ? ' antes del <strong>' + esc(L.fechaHora(limite)) + '</strong>' : ' en las próximas 72 horas') +
+          ' (en el mismo municipio); si no, se cancela el pedido y te devolvemos el dinero.</p>' +
+        btn('Corregir dirección', { estilo: 'primario', icono: 'edit_location', attr: 'data-corregir-direccion', clase: 'w-full sm:w-auto min-h-[44px]' }), 'data-direccion-error');
+    }
+    if (p.estado === 'despachado' && p.entregaEstado === 'fallida') {
+      var dias = ajusteCuba('dias_fallida', 5);
+      var hasta = p.entregaFallidaEl ? sumarHoras(p.entregaFallidaEl, dias * 24) : null;
+      return caja('border-error bg-error-container/40', 'report', 'No pudimos entregar tu pedido',
+        '<p class="font-body-sm text-body-sm text-on-surface mb-1">Motivo: <strong data-motivo-fallida>' + esc(p.entregaMotivo || 'sin indicar') + '</strong>' +
+          (p.entregaFallidaEl ? ' · ' + esc(L.fechaHora(p.entregaFallidaEl)) : '') + '.</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface mb-3" data-aviso-dias>Reprográmalo en los próximos ' + dias + ' días' +
+          (hasta ? ' (hasta el ' + esc(L.fecha(hasta)) + ')' : '') + '; si no, se cancela y te devolvemos el dinero.</p>' +
+        btn('Reprogramar entrega', { estilo: 'primario', icono: 'event', attr: 'data-reprogramar', clase: 'w-full sm:w-auto min-h-[44px]' }), 'data-entrega-fallida');
+    }
+    if (p.estado === 'despachado' && p.entregaEstado === 'reprogramada') {
+      return caja('border-outline-variant bg-surface-container-lowest', 'event', 'Entrega reprogramada',
+        '<p class="font-body-sm text-body-sm text-on-surface">Llevamos tu pedido el <strong>' + esc(L.fecha(p.fechaEntrega)) + '</strong>' +
+          (p.franja ? ', de <strong class="rym-num">' + esc(p.franja) + '</strong> (hora de Cuba)' : '') + '.</p>', 'data-entrega-reprogramada');
+    }
+    if (['entregado', 'cerrado'].indexOf(p.estado) >= 0 && (p.recibioNombre || (d && d.envio && d.envio.entrega_foto))) {
+      var foto = d && d.envio && d.envio.entrega_foto;
+      return caja('border-success bg-success-container/30', 'check_circle', 'Entregado',
+        (p.recibioNombre ? '<p class="font-body-sm text-body-sm text-on-surface" data-recibio>Recibió: <strong>' + esc(p.recibioNombre) + '</strong> (' +
+          (p.recibioQuien === 'autorizado' ? 'persona autorizada' : 'destinatario') + ')' +
+          (p.entregadoEl ? ' · ' + esc(p.entregadoEl) : '') + '</p>' : '') +
+        (foto ? '<figure class="mt-3"><img data-foto-entrega="' + esc(foto) + '" alt="Foto de la entrega" class="hidden w-full max-w-sm rounded-card border border-outline-variant object-cover"/>' +
+          '<figcaption data-foto-cargando class="font-body-sm text-body-sm text-on-surface-variant">Cargando la foto de la entrega…</figcaption></figure>' : ''), 'data-entregado');
+    }
+    return '';
   }
 
   function novedades(d) {
@@ -260,15 +309,18 @@
     }
     var d = L.remoto() ? L.dato('comprador:pedido:' + p.id, 'rym_pedido_envio', { p_id: p.id }) : null;
     var disp = p.disputaId ? RYM.disputa(p.disputaId) : null;
-    var pasos = ['pago_por_verificar', 'por_aceptar', 'preparando', 'listo', 'despachado', 'entregado'];
-    var idx = pasos.indexOf(p.estado);
-    if (['cerrado', 'reembolsado', 'devolucion'].indexOf(p.estado) >= 0) idx = pasos.length - 1;
+    var pasos = ['pago_por_verificar', 'por_aceptar', 'preparando', 'despachado', 'entregado'];
+    var idx = pasos.indexOf(p.estado === 'listo' ? 'preparando' : p.estado);
+    if (['cerrado', 'devolucion'].indexOf(p.estado) >= 0) idx = pasos.length - 1;
     var solicitud = d && d.solicitudes && d.solicitudes.find(function (x) { return x.estado === 'pendiente'; });
     var cancelable = L.remoto() ? (d ? d.cancelable : null)
       : (['pago_por_verificar', 'por_aceptar', 'preparando', 'listo'].indexOf(p.estado) >= 0 ? 'directo' : null);
     var noLlego = d && d.no_llego;
     var estadoVisible = estadoComprador(p), opcEstado = opcionesEstado(p);
-    var nombrePaso = function (e) { return UI.nombreEstado(e === 'pago_por_verificar' ? estadoVisible : e, opcEstado); };
+    var nombrePaso = function (e) {
+      return UI.nombreEstado(e === p.estado || (e === 'preparando' && p.estado === 'listo') ? estadoVisible
+        : { pago_por_verificar: 'c_recibido', por_aceptar: 'c_pago' }[e] || e, opcEstado);
+    };
 
     /* Las acciones (confirmar recepción, cancelar…) van arriba en el
        teléfono, justo después del progreso; en lg, bajo el detalle. Sin
@@ -278,7 +330,7 @@
           (estadoVisible === 'por_pagar' ? '<a class="inline-flex w-full items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" data-pagar-ahora href="' +
             href('app/tienda/pago.html?id=' + encodeURIComponent(p.pagoId)) + '">' + ic('payments', 'text-[18px]') + 'Pagar ahora</a>' : '') +
           /* con un reclamo abierto («no llegó») la entrega se decide en el reclamo */
-          (p.estado === 'despachado' && !p.disputaId ? btn('Confirmar recepción', { estilo: 'exito', icono: 'check_circle', attr: 'data-recibir', clase: 'w-full' }) : '') +
+          (p.estado === 'despachado' && !p.disputaId && !p.entregaEstado && !p.direccionErrorEl ? btn('Confirmar recepción', { estilo: 'exito', icono: 'check_circle', attr: 'data-recibir', clase: 'w-full' }) : '') +
           (p.estado === 'despachado' && p.disputaId ? '<p class="font-body-sm text-body-sm text-on-surface-variant" data-reclamo-abierto>Tienes abierto el reclamo <span class="rym-id">' + esc(p.disputaId) +
             '</span>: si el paquete ya te llegó, avísale a soporte para que Operaciones cierre el reclamo.</p>' : '') +
           (p.estado === 'entregado' && !p.disputaId
@@ -305,6 +357,8 @@
         '<p class="font-body-sm text-body-sm text-on-surface">El comercio ya lo estaba preparando: debe aprobar la cancelación. Si no responde antes del ' +
         esc(L.fechaHora(solicitud.vence)) + ', se aprueba sola y el reembolso queda en cola.</p></section>' : '') +
 
+      '<div class="mb-4 empty:hidden">' + entregaCuba(p, d) + '</div>' +
+
       /* teléfono: acciones, detalle y el resto; lg: el resto a la izquierda
          y, a la derecha, el detalle y las acciones */
       '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-6 items-start">' +
@@ -321,12 +375,12 @@
           filaImporte('Envío', esc(RYM.fmtUsd(p.envio.costoUsd)), 'font-body-sm text-body-sm text-on-surface-variant') +
           /* lo cobrado (pagos, ola 1): descuentos, IGTF (solo si lo hubo) y el total en dólares */
           ((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0) ? filaImporte('Descuentos', '−' + esc(RYM.fmtUsd((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0))), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
-          (p.igtfUsd > 0 ? filaImporte('IGTF', esc(RYM.fmtUsd(p.igtfUsd)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
+          (p.igtfUsd > 0 ? filaImporte('Recargo del método de pago', esc(RYM.fmtUsd(p.igtfUsd)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           '</div>' +
           filaImporte('Total', esc(RYM.fmtTotalPedido(p)), 'font-body-md text-body-md font-bold border-t border-outline-variant mt-2 pt-2') +
           '<hr class="my-3 border-outline-variant"/>' +
           '<div data-envio-comprador>' + tarjetaEnvio(p, d) + '</div>' +
-          '<p class="font-body-sm text-body-sm mt-1"><strong>Pago:</strong> ' + esc(p.metodo || 'Pago Móvil') + ' · ' +
+          '<p class="font-body-sm text-body-sm mt-1"><strong>Pago:</strong> ' + esc(p.metodo || 'Zelle') + ' · ' +
             (p.ref ? 'ref. <span class="font-data-mono text-data-mono rym-id">' + esc(p.ref) + '</span>' : estadoVisible === 'por_pagar' ? 'por pagar' : 'sin referencia') + '</p>' +
         '</aside>' +
 
@@ -414,10 +468,71 @@
         return L.accion('rym_devolucion_guia', { p_id: id, p_courier: fg.querySelector('[name=courier]').value, p_guia: fg.querySelector('[name=guia]').value });
       }, function () { UI.toast('Guía registrada', 'El comercio y Operaciones ya saben que el producto va en camino.', 'assignment_return'); }, 'No se registró la guía');
     });
+    var rp = raiz.querySelector('[data-reprogramar]');
+    if (rp) rp.addEventListener('click', function () { reprogramar(id); });
+    var cd = raiz.querySelector('[data-corregir-direccion]');
+    if (cd) cd.addEventListener('click', function () { corregirDireccion(id); });
+    var img = raiz.querySelector('[data-foto-entrega]');
+    if (img) fotoEntrega(img);
     var rec = raiz.querySelector('[data-recibo]');
     if (rec) rec.addEventListener('click', function () {
       UI.toast('Recibo (demo)', 'En producción se descargaría el PDF del pedido.', 'download');
     });
+  }
+
+  /* Reprogramar una entrega fallida: desde mañana y hasta los días del
+     ajuste, sin domingos; con la franja. */
+  function isoDia(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function reprogramar(id) {
+    var L = RYM.log;
+    var hoy = new Date();
+    var min = isoDia(new Date(hoy.getTime() + 86400000));
+    var max = isoDia(new Date(hoy.getTime() + ajusteCuba('fecha_elegida_dias', 14) * 86400000));
+    var franjas = ajusteCuba('franjas', null) || ['9:00 a 13:00', '14:00 a 18:00'];
+    L.modalFormulario('Reprogramar la entrega',
+      L.campo('Día de entrega', '<input type="date" name="fecha" min="' + min + '" max="' + max + '" class="' + L.CLASE_INPUT + '"/>',
+        'Desde mañana. No repartimos los domingos ni los feriados.') +
+      '<fieldset class="mt-3"><legend class="block font-label-md text-label-md mb-1">Franja (hora de Cuba)</legend>' +
+        franjas.map(function (f, i) {
+          return '<label class="flex items-center gap-2 min-h-[44px] cursor-pointer font-body-sm text-body-sm"><input type="radio" name="franja" value="' + esc(f) + '"' +
+            (i === 0 ? ' checked' : '') + ' class="text-secondary focus:ring-secondary/40"/>' + esc(f) + '</label>';
+        }).join('') + '</fieldset>',
+      'Reprogramar', function (velo) {
+        var f = velo.querySelector('[name=fecha]').value;
+        var fr = velo.querySelector('[name=franja]:checked');
+        if (!f) return L.falla('Elige el día de entrega.');
+        if (new Date(f + 'T12:00:00').getDay() === 0) return L.falla('Los domingos no repartimos: elige otro día.');
+        return L.accion('rym_entrega_reprogramar', { p_pedido: id, p_fecha: f, p_franja: fr ? fr.value : franjas[0] })
+          .then(function () { UI.toast('Entrega reprogramada', 'Para el ' + L.fecha(f) + (fr ? ', de ' + fr.value : '') + '.', 'event'); });
+      }, { icono: 'event', texto: 'Elige cuándo llevamos el pedido. Si no lo reprogramas a tiempo, se cancela y te devolvemos el dinero.' });
+  }
+
+  /* Corregir la dirección de un pedido marcado con error (mismo municipio). */
+  function corregirDireccion(id) {
+    var L = RYM.log;
+    var d = L.dato('comprador:pedido:' + id, 'rym_pedido_envio', { p_id: id });
+    var x = (d && d.destinatario) || {};
+    var D = RYM.direcciones;
+    var c = D.campos({ destinatario: x.nombre, telefono_destinatario: x.telefono, telefono_alterno: x.telefono_alterno,
+      municipio_id: x.municipio_id, linea: x.direccion, entre_calles: x.entre_calles, reparto: x.reparto, referencia: x.referencia,
+      autorizado_nombre: x.autorizado_nombre, autorizado_telefono: x.autorizado_telefono });
+    L.modalFormulario('Corregir la dirección', D.html(c, { fijo: true, sinEtiqueta: true }), 'Guardar la dirección', function (velo) {
+      var r = D.leer(velo.querySelector('[data-form-dir]'));
+      if (r.error) return L.falla(r.error);
+      return L.accion('rym_pedido_corregir_direccion', { p_pedido: id, p_datos: r.datos })
+        .then(function () { UI.toast('Dirección corregida', 'El repartidor la verá en su próxima salida.', 'edit_location'); });
+    }, { icono: 'edit_location', texto: 'El municipio no cambia: corrige la calle, las entre calles, el reparto o los teléfonos.' });
+  }
+
+  /* La foto de la entrega (enlace firmado, una vez por foto). */
+  var FOTOS = {};
+  function fotoEntrega(img) {
+    var id = img.getAttribute('data-foto-entrega');
+    var nota = img.parentNode.querySelector('[data-foto-cargando]');
+    var pintar = function (url) { img.src = url; img.classList.remove('hidden'); if (nota) nota.textContent = 'Foto tomada por el repartidor al entregar.'; };
+    if (FOTOS[id]) return pintar(FOTOS[id]);
+    if (!RYM.archivos) return;
+    RYM.archivos.ver(id).then(function (url) { FOTOS[id] = url; pintar(url); }, function () { if (nota) nota.textContent = 'No se pudo cargar la foto de la entrega.'; });
   }
 
   APP.registrar({
