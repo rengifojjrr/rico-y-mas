@@ -3,7 +3,8 @@
  * Pruebas por la API de la ola 2 de backoffice y crecimiento: ajustes con
  * su validación, historial y doble aprobación; comisiones por comercio y
  * categoría con vigencia (y la que guarda cada pedido); interruptores
- * aplicados en el servidor (compras, categorías y ciudades en pausa);
+ * aplicados en el servidor (compras, categorías, municipios y provincias
+ * en pausa);
  * moderación con reglas (prohibidos, regulados, precio anómalo, duplicados,
  * denuncias, revisión de lo publicado y retiro); sanciones (advertencia,
  * límite de publicaciones, retención de fondos) y su efecto en la
@@ -70,6 +71,11 @@ const APOYO = {
 const SEL9 = ['crec-sel9@rym-local.test', 'Hogar Real Pruebas', 'seller', 'SEL-009'];
 const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
 const CASA = 'd0000000-0000-4000-8000-000000000001';
+/* La otra dirección de la compradora de la demo: «Casa del abuelo», en Santiago de Cuba */
+const CASA_ABUELO = 'd0000000-0000-4000-8000-000000000002';
+/* Quién recibe en Cuba (las cuentas de apoyo compran con entrega a domicilio) */
+const DIR = { nombre: 'Casa de la tía', destinatario: 'Rosa Prueba Díaz', telefono_destinatario: '+5351234567', provincia_id: 'HAB',
+  municipio_id: 'HAB-plaza-de-la-revolucion', linea: 'Calle 17 #210', entre_calles: 'entre J e I', reparto: 'Vedado', predeterminada: true };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 async function rpc(fn, args, cabeceras) {
@@ -163,6 +169,12 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
   if (BD) {
     for (const [k, v] of Object.entries(APOYO)) s[k] = cuentaReal(...v);
     psql(`insert into rym.permisos_usuario (usuario_id, permiso, otorgado_por) select id, 'marketing', 'pruebas' from rym.usuarios where email = ${lit(APOYO.opsMk[0])}`);
+    /* los compradores de apoyo reciben en una dirección de La Habana (la predeterminada) */
+    for (const k of ['riesgo', 'otro', 'tercero']) {
+      psql(`delete from rym.direcciones where usuario_id = (select id from rym.usuarios where email = ${lit(APOYO[k][0])})`);
+      const d = await rpc('rym_direccion_agregar', { p_sesion: s[k], p_datos: DIR });
+      if (!d.ok) throw new Error('dirección de ' + k + ': ' + d.texto);
+    }
     for (const k of ['pagos_beneficiario', 'checkout_activo', 'categorias_apagadas', 'ciudades_apagadas', 'aviso_incidencia', 'riesgo', 'moderacion', 'niveles', 'promociones', 'analitica']) {
       ORIG[k] = psql(`select valor::text from rym.ajustes where clave = ${lit(k)}`);
     }
@@ -191,9 +203,17 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     ok(!('riesgo' in (pub.dato || {})) && !('moderacion' in (pub.dato || {})) && !('promociones' in (pub.dato || {})),
       'las reglas de riesgo, moderación y los topes de promociones no son públicos');
     const portada = await rpc('rym_marketing_portada', {});
-    ok(portada.ok && portada.dato.banners.length === 1 && portada.dato.banners[0].enlace === 'app/tienda/coleccion.html?id=para-estrenar' &&
-       portada.dato.colecciones.length === 1 && portada.dato.colecciones[0].skus.length === 4,
-      'la portada trae el banner y la colección de la demo (vigentes)', portada.texto);
+    const pBan = (portada.dato && portada.dato.banners) || [], pCol = (portada.dato && portada.dato.colecciones) || [];
+    ok(portada.ok && pBan.length === 2 &&
+       pBan[0].titulo === 'Combos para compartir' && pBan[0].enlace === 'app/tienda/combos.html' && pBan[0].tono === 'marca' &&
+       pBan[1].titulo === 'Desayuno en familia' && pBan[1].enlace === 'app/tienda/producto.html?sku=RYM-COM-0002' && pBan[1].tono === 'calido' &&
+       !pBan.some((b) => /Semana Rico y Más/.test(b.titulo)),
+      'la portada trae los dos banners de la demo en su orden (combos y desayuno en familia)', portada.texto);
+    ok(portada.ok && pCol.map((c) => c.slug).join() === 'favoritos-familia,ofertas,para-estrenar' &&
+       pCol[0].titulo === 'Los favoritos de la familia' &&
+       pCol[0].skus.join() === 'RYM-DES-0001,RYM-DES-0002,RYM-LAC-0001,RYM-CAF-0001,RYM-DES-0003,RYM-LAC-0002' &&
+       pCol[1].skus.length > 0 && pCol[2].skus.length === 4,
+      'la portada trae las colecciones vigentes de la demo en su orden (los favoritos de la familia primero, con sus productos en orden)', portada.texto);
     const col = await rpc('rym_coleccion', { p_slug: 'para-estrenar' });
     ok(col.ok && col.dato.titulo && col.dato.skus.includes('SKU-TEC-0450'), 'una colección vigente se lee por su identificador', col.texto);
     const colNo = await rpc('rym_coleccion', { p_slug: 'no-existe' });
@@ -234,14 +254,14 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     ok(!demoCom.ok && /cuentas de prueba/.test(demoCom.texto), 'una cuenta de prueba no propone comisiones', demoCom.texto);
     const demoSan = await rpc('rym_sancion_aplicar', { p_sesion: s.superadmin, p_seller: 'SEL-014', p_tipo: 'advertencia', p_motivo: 'Motivo suficiente de prueba', p_datos: {} });
     ok(!demoSan.ok && /cuentas de prueba/.test(demoSan.texto), 'una cuenta de prueba no sanciona', demoSan.texto);
-    const demoLista = await rpc('rym_lista_negra_guardar', { p_sesion: s.finanzas, p_tipo: 'telefono', p_valor: '04141112233', p_motivo: 'Motivo de prueba' });
+    const demoLista = await rpc('rym_lista_negra_guardar', { p_sesion: s.finanzas, p_tipo: 'telefono', p_valor: '+53 5 111 2233', p_motivo: 'Motivo de prueba' });
     ok(!demoLista.ok && /cuentas de prueba/.test(demoLista.texto), 'una cuenta de prueba no agrega a la lista negra', demoLista.texto);
     const demoBan = await rpc('rym_banner_guardar', { p_sesion: s.superadmin, p_datos: { titulo: 'Banner demo', hasta: new Date(Date.now() + 864e5).toISOString() } });
     ok(!demoBan.ok && /cuentas de prueba/.test(demoBan.texto), 'una cuenta de prueba no publica banners', demoBan.texto);
     const demoSubir = await funcion(s.superadmin, { accion: 'subir', proposito: 'marketing', entidad: 'marketing', tipo: 'image/png', bytes: PNG.length, nombre: 'x.png' });
     ok(!demoSubir.ok, 'una cuenta de prueba no sube imágenes de marketing', demoSubir.texto);
     const mkDemo = await rpc('rym_marketing_admin', { p_sesion: s.superadmin });
-    ok(mkDemo.ok && mkDemo.dato.editable === false && mkDemo.dato.banners.length === 1 && mkDemo.dato.cupones.some((c) => c.codigo === 'TECH5'),
+    ok(mkDemo.ok && mkDemo.dato.editable === false && mkDemo.dato.banners.length === 2 && mkDemo.dato.cupones.some((c) => c.codigo === 'FAMILIA5'),
       'el superadmin de prueba ve el marketing en modo lectura (con el cupón de la demo)', mkDemo.texto);
     const ajDemo = await rpc('rym_ajustes_admin', { p_sesion: s.superadmin });
     ok(ajDemo.ok && ajDemo.dato.editable === false && ajDemo.dato.ajustes.some((a) => a.clave === 'riesgo' && a.grupo === 'Riesgo') &&
@@ -268,8 +288,8 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     /* ================= Analítica sin datos personales ================= */
     psql_safe(`delete from rym.eventos_analitica where visitante like 'prueba%'`);
     const ev = await rpc('rym_analitica_registrar', { p_eventos: [
-      { tipo: 'busqueda', texto: 'Cauchos 185 ana.perez@correo.com 0414-123.4567', visitante: 'prueba0001' },
-      { tipo: 'vista_producto', sku: 'SKU-TEC-0450', origen: 'busqueda', texto: 'audifonos', visitante: 'prueba0001' },
+      { tipo: 'busqueda', texto: 'Arroz 5 kg ana.perez@correo.com +53 5 123 4567', visitante: 'prueba0001' },
+      { tipo: 'vista_producto', sku: 'SKU-TEC-0450', origen: 'busqueda', texto: 'toallas', visitante: 'prueba0001' },
       { tipo: 'vista_producto', sku: 'SKU-ELE-1045', visitante: 'prueba0001' },
       { tipo: 'agregar_carrito', sku: 'SKU-TEC-0450', visitante: 'prueba0001' },
       { tipo: 'inventado', visitante: 'prueba0001' },
@@ -279,9 +299,9 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     if (BD) {
       const filas = json(`select jsonb_agg(to_jsonb(e) order by e.id) from rym.eventos_analitica e where e.creado > now() - interval '1 minute' and (e.visitante like 'prueba%' or e.visitante is null)`);
       const busq = filas.find((e) => e.tipo === 'busqueda');
-      ok(busq && !/@|\d{4}/.test(busq.texto) && /cauchos/.test(busq.texto), 'la búsqueda se guarda sin correos ni números largos', busq && busq.texto);
+      ok(busq && !/@|\d{4}/.test(busq.texto) && /arroz/.test(busq.texto), 'la búsqueda se guarda sin correos ni números largos', busq && busq.texto);
       const vista = filas.find((e) => e.tipo === 'vista_producto');
-      ok(vista && vista.seller_id === 'SEL-014' && vista.categoria === 'tecnologia' && vista.origen === 'busqueda' && vista.texto === 'audifonos',
+      ok(vista && vista.seller_id === 'SEL-014' && vista.categoria === 'hogar' && vista.origen === 'busqueda' && vista.texto === 'toallas',
         'una vista guarda el producto, su comercio, su categoría raíz y la búsqueda que la trajo', JSON.stringify(vista));
       ok(filas.some((e) => e.tipo === 'inicio_checkout' && e.visitante === null), 'un visitante inválido se guarda vacío');
       ok(psql(`select count(*) from information_schema.columns where table_schema = 'rym' and table_name = 'eventos_analitica'
@@ -310,7 +330,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       psql(`update rym.ajustes set valor = ${lit(ORIG.analitica)}::jsonb where clave = 'analitica'`);
       const est = await rpc('rym_seller_estadisticas', { p_sesion: s.seller, p_filtros: { agrupar: 'dia' } });
       const fila = est.ok && est.dato.por_producto.find((p) => p.sku === 'SKU-TEC-0450');
-      ok(est.ok && est.dato.visitas.vistas >= 1 && fila && fila.vistas >= 1 && fila.agregados >= 1 && est.dato.busquedas.some((b) => b.texto === 'audifonos') &&
+      ok(est.ok && est.dato.visitas.vistas >= 1 && fila && fila.vistas >= 1 && fila.agregados >= 1 && est.dato.busquedas.some((b) => b.texto === 'toallas') &&
          Number(est.dato.comision_pct) === 10 && est.dato.nivel_ahora && Array.isArray(est.dato.sanciones),
         'las estadísticas del comercio: visitas por ficha, agregados, búsquedas que traen tráfico, comisión y nivel', est.texto);
       psql(`delete from rym.eventos_analitica where visitante like 'prueba%'`);
@@ -374,9 +394,9 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
 
     /* ================= Comisiones con vigencia ================= */
     let refN = 300000 + Math.floor(Math.random() * 600000);
-    async function pedidoLegado(ses, sku, cant) {
+    async function pedidoLegado(ses, sku, cant, dir) {
       await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku, p_cant: cant || 1 });
-      const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+      const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: 'domicilio', p_direccion_id: dir || CASA, p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
       if (!r.ok) await rpc('rym_carrito_quitar', { p_sesion: ses, p_sku: sku });
       return r;
     }
@@ -385,14 +405,14 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       for (const x of ((c.dato && c.dato.carrito) || [])) await rpc('rym_carrito_quitar', { p_sesion: ses, p_sku: x.sku });
     }
     if (BD) {
-      const mala = await rpc('rym_comision_proponer', { p_sesion: s.a, p_datos: { seller_id: 'SEL-014', categoria: 'tecnologia', pct: 8, desde: '2020-01-01', motivo: 'Hacia atrás' } });
+      const mala = await rpc('rym_comision_proponer', { p_sesion: s.a, p_datos: { seller_id: 'SEL-014', categoria: 'hogar', pct: 8, desde: '2020-01-01', motivo: 'Hacia atrás' } });
       ok(!mala.ok && /hacia atrás/.test(mala.texto), 'una comisión nunca empieza en el pasado', mala.texto);
-      const pc = await rpc('rym_comision_proponer', { p_sesion: s.a, p_datos: { seller_id: 'SEL-014', categoria: 'tecnologia', pct: 8, motivo: 'Campaña de tecnología' } });
+      const pc = await rpc('rym_comision_proponer', { p_sesion: s.a, p_datos: { seller_id: 'SEL-014', categoria: 'hogar', pct: 8, motivo: 'Campaña del hogar' } });
       ok(pc.ok && pc.dato.pendiente, 'una comisión por comercio y categoría queda pendiente', pc.texto);
-      ok(com('SEL-014', 'tecnologia') === 10, 'mientras está pendiente rige la global');
+      ok(com('SEL-014', 'hogar') === 10, 'mientras está pendiente rige la global');
       const ap = await rpc('rym_cambio_decidir', { p_sesion: s.b, p_id: pc.dato.cambio, p_aprobar: true, p_nota: null });
-      ok(ap.ok && com('SEL-014', 'tecnologia') === 8 && com('SEL-014', 'tec-audio') === 8 && com('SEL-014', 'automotriz') === 10 &&
-         com('SEL-009', 'tecnologia') === 10,
+      ok(ap.ok && com('SEL-014', 'hogar') === 8 && com('SEL-014', 'hogar-textil') === 8 && com('SEL-014', 'despensa') === 10 &&
+         com('SEL-009', 'hogar') === 10,
         'aprobada, rige para ese comercio en esa categoría (y sus subcategorías); en las demás, la global', ap.texto);
       await vaciar(s.comprador);
       const ped = await pedidoLegado(s.comprador, 'SKU-TEC-0450');
@@ -400,15 +420,16 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       ok(ped.ok && Number(psql(`select comision_pct from rym.pedidos where id = ${lit(idPed)}`)) === 8, 'el pedido guarda la comisión que regía al venderse', ped.texto);
       const mixto = await (async () => {
         await rpc('rym_carrito_poner', { p_sesion: s.comprador, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-        return pedidoLegado(s.comprador, 'SKU-MOT-0832');
+        return pedidoLegado(s.comprador, 'RYM-BEB-0002');
       })();
       const idMix = idPedido(mixto);
-      ok(mixto.ok && Number(psql(`select comision_pct from rym.pedidos where id = ${lit(idMix)}`)) === 9.47,
-        'un pedido con varias categorías guarda la comisión ponderada por monto (25 USD a 8 % y 70 USD a 10 %)', psql(`select comision_pct from rym.pedidos where id = ${lit(idMix)}`));
-      const vig = psql(`select id from rym.comisiones where seller_id = 'SEL-014' and categoria = 'tecnologia' and estado = 'vigente' and origen = 'manual'`);
+      /* las toallas (hogar-textil, 25 USD) a 8 % y el refresco en caja (bebidas, 14,90 USD) a 10 %: 349 / 39,90 = 8,75 */
+      ok(mixto.ok && Number(psql(`select comision_pct from rym.pedidos where id = ${lit(idMix)}`)) === 8.75,
+        'un pedido con varias categorías guarda la comisión ponderada por monto (25 USD a 8 % y 14,90 USD a 10 %)', psql(`select comision_pct from rym.pedidos where id = ${lit(idMix)}`));
+      const vig = psql(`select id from rym.comisiones where seller_id = 'SEL-014' and categoria = 'hogar' and estado = 'vigente' and origen = 'manual'`);
       const fin = await rpc('rym_comision_terminar', { p_sesion: s.a, p_id: Number(vig), p_motivo: 'Terminó la campaña' });
       const apFin = await rpc('rym_cambio_decidir', { p_sesion: s.b, p_id: fin.dato && fin.dato.cambio, p_aprobar: true, p_nota: null });
-      ok(fin.ok && apFin.ok && com('SEL-014', 'tecnologia') === 10 && Number(psql(`select comision_pct from rym.pedidos where id = ${lit(idPed)}`)) === 8,
+      ok(fin.ok && apFin.ok && com('SEL-014', 'hogar') === 10 && Number(psql(`select comision_pct from rym.pedidos where id = ${lit(idPed)}`)) === 8,
         'terminarla también pide la segunda aprobación; los pedidos ya hechos conservan su comisión', fin.texto + apFin.texto);
     } else {
       omitida('comisiones: propuesta, segunda aprobación, la del pedido y su fin');
@@ -417,21 +438,24 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     /* ================= Interruptores ================= */
     if (BD) {
       await vaciar(s.comprador);
-      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'categorias_apagadas', p_valor: ['tecnologia'] });
+      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'categorias_apagadas', p_valor: ['hogar'] });
       const pausa = await pedidoLegado(s.comprador, 'SKU-TEC-0450');
-      ok(!pausa.ok && /en pausa/.test(pausa.texto) && /Audífonos/.test(pausa.texto), 'una categoría en pausa (raíz de la del producto) no se compra', pausa.texto);
+      ok(!pausa.ok && /en pausa/.test(pausa.texto) && /toallas/.test(pausa.texto), 'una categoría en pausa (raíz de la del producto) no se compra', pausa.texto);
       const cot = await rpc('rym_promociones_cotizar', { p_sesion: s.comprador, p_items: [], p_cupon: null });
       ok(cot.ok, 'la cotización de promociones sigue respondiendo');
-      const otraCat = await pedidoLegado(s.comprador, 'SKU-HOG-0110');
-      ok(otraCat.ok, 'las demás categorías se compran', otraCat.texto);
+      const otraCat = await pedidoLegado(s.comprador, 'RYM-DES-0001');
+      ok(otraCat.ok, 'las demás categorías se compran (del mismo comercio)', otraCat.texto);
       await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'categorias_apagadas', p_valor: [] });
       await vaciar(s.comprador);
-      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'ciudades_apagadas', p_valor: ['Valencia'] });
-      const ciudad = await pedidoLegado(s.comprador, 'SKU-HOG-0110');
-      ok(!ciudad.ok && /despachos desde Valencia están en pausa/.test(ciudad.texto), 'una ciudad en pausa detiene los despachos desde ahí', ciudad.texto);
-      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'ciudades_apagadas', p_valor: ['Miranda'] });
+      /* SEL-009 despacha desde La Habana; la entrega va a Santiago de Cuba (la otra dirección de la compradora) */
+      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'ciudades_apagadas', p_valor: ['La Habana'] });
+      const ciudad = await pedidoLegado(s.comprador, 'SKU-HOG-0110', 1, CASA_ABUELO);
+      ok(!ciudad.ok && /despachos desde La Habana están en pausa/.test(ciudad.texto), 'una provincia en pausa detiene los despachos desde ahí', ciudad.texto);
+      const provincia = await pedidoLegado(s.comprador, 'SKU-TEC-0450');
+      ok(!provincia.ok && /no hacemos entregas en La Habana/.test(provincia.texto), 'una provincia en pausa detiene las entregas ahí', provincia.texto);
+      await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'ciudades_apagadas', p_valor: ['Plaza de la Revolución'] });
       const destino = await pedidoLegado(s.comprador, 'SKU-TEC-0450');
-      ok(!destino.ok && /no hacemos entregas en Miranda/.test(destino.texto), 'un estado en pausa detiene las entregas ahí', destino.texto);
+      ok(!destino.ok && /no hacemos entregas en Plaza de la Revolución/.test(destino.texto), 'un municipio en pausa detiene las entregas ahí', destino.texto);
       await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'ciudades_apagadas', p_valor: [] });
       await vaciar(s.comprador);
       await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'checkout_activo', p_valor: false });
@@ -441,13 +465,13 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'checkout_activo', p_valor: true });
       await vaciar(s.comprador);
     } else {
-      omitida('interruptores: categorías, ciudades y compras en pausa');
+      omitida('interruptores: categorías, municipios, provincias y compras en pausa');
     }
 
     /* ================= Moderación con reglas ================= */
     let skuReplica = null, skuCaro = null;
     if (BD) {
-      const g1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Reloj réplica de lujo', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '30', stockFis: '3' }, p_enviar: true });
+      const g1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Colonia réplica de marca famosa', marca: 'Genérica', categoria: 'aseo', precioUsd: '4.50', stockFis: '3' }, p_enviar: true });
       skuReplica = g1.ok ? (g1.dato.sku || g1.dato) : null;
       const marcas = json(`select coalesce(jsonb_agg(jsonb_build_object('tipo', tipo, 'detalle', detalle, 'estado', estado)), '[]') from rym.moderacion_marcas where sku = ${lit(skuReplica)}`);
       ok(g1.ok && marcas.some((m) => m.tipo === 'prohibido' && /replica/i.test(m.detalle) && m.estado === 'abierta'),
@@ -457,7 +481,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const panel = await rpc('rym_moderacion_panel', { p_sesion: s.a });
       const marcaId = panel.ok && ((panel.dato.marcas || []).find((m) => m.sku === skuReplica && m.tipo === 'prohibido') || {}).id;
       ok(panel.ok && marcaId && panel.dato.reglas.length > 30, 'el panel de reglas lista las reglas y las marcas abiertas', panel.texto);
-      const desc = await rpc('rym_moderacion_marca', { p_sesion: s.a, p_id: marcaId, p_accion: 'descartar', p_nota: 'Es un reloj original' });
+      const desc = await rpc('rym_moderacion_marca', { p_sesion: s.a, p_id: marcaId, p_accion: 'descartar', p_nota: 'Es una colonia original' });
       const pub2b = await rpc('rym_moderar_producto', { p_sesion: s.a, p_sku: skuReplica, p_aprobar: true, p_motivo: null });
       ok(desc.ok && pub2b.ok && psql(`select estado from rym.productos where sku = ${lit(skuReplica)}`) === 'publicado',
         'descartada la marca (es un error), se publica', desc.texto + pub2b.texto);
@@ -465,7 +489,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const regla = await rpc('rym_moderacion_regla', { p_sesion: s.a, p_datos: { patron: 'zz prueba crecimiento', tipo: 'regulado', grupo: 'otros', descripcion: 'Regla de las pruebas' } });
       ok(regla.ok, 'el superadministrador agrega una regla', regla.texto);
       await rpc('rym_ajuste_guardar', { p_sesion: s.a, p_clave: 'moderacion', p_valor: Object.assign(JSON.parse(ORIG.moderacion), { precio_muestra_min: 2 }) });
-      const g2 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Audífonos Bluetooth con estuche', marca: 'Genérica', descripcion: 'Incluye zz prueba crecimiento.', categoria: 'tec-accesorios', precioUsd: '900', stockFis: '2' }, p_enviar: true });
+      const g2 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Juego de toallas de baño (4 u)', marca: 'Genérica', descripcion: 'Incluye zz prueba crecimiento.', categoria: 'hogar-textil', precioUsd: '900', stockFis: '2' }, p_enviar: true });
       skuCaro = g2.ok ? (g2.dato.sku || g2.dato) : null;
       const m2 = json(`select coalesce(jsonb_agg(tipo order by tipo), '[]') from rym.moderacion_marcas where sku = ${lit(skuCaro)} and estado = 'abierta'`);
       ok(g2.ok && m2.includes('regulado') && m2.includes('precio_anomalo') && m2.includes('duplicado'),
@@ -487,7 +511,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       /* 250 productos más a la venta: la revisión los recorre en más de una llamada */
       psql(`insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, estado, img, descripcion)
             select 'SKU-ZZC-' || lpad(g::text, 5, '0'), 'SEL-014', 'Artículo de prueba de la revisión de crecimiento número ' || g, 'Genérica',
-                   'tecnologia', 20 + (g % 50), 3, 'publicado', 'producto-01', 'Carga de la prueba de crecimiento ' || g
+                   'hogar', 20 + (g % 50), 3, 'publicado', 'producto-01', 'Carga de la prueba de crecimiento ' || g
             from generate_series(1, 250) g`);
       let rev = await rpc('rym_moderacion_revisar_publicados', { p_sesion: s.a });
       const primero = rev.dato || {};
@@ -523,7 +547,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const uRiesgo = idDe(APOYO.riesgo[0]), uOtro = idDe(APOYO.otro[0]), uDemo = 'a0000000-0000-4000-8000-000000000001';
       psql(`delete from rym.denuncias where detalle like 'Prueba de crecimiento%';
             insert into rym.denuncias (tipo, objeto, seller_id, motivo, detalle, autor_id) values
-              ('producto', 'SKU-HOG-0110', 'SEL-009', 'engano', 'Prueba de crecimiento: parece usado. Me llamo Xavier, 0414-5550001', ${lit(uRiesgo)}),
+              ('producto', 'SKU-HOG-0110', 'SEL-009', 'engano', 'Prueba de crecimiento: parece usado. Me llamo Xavier, +53 5 555 0001', ${lit(uRiesgo)}),
               ('producto', 'SKU-HOG-0110', 'SEL-009', 'falsificacion', 'Prueba de crecimiento: fotos de otro producto', ${lit(uOtro)}),
               ('producto', 'SKU-TEC-0450', 'SEL-014', 'precio', 'Prueba de crecimiento: hecha por la compradora de la demo', ${lit(uDemo)})`);
       ok(psql(`select count(*) from rym.moderacion_marcas where sku = 'SKU-HOG-0110' and tipo = 'denuncia' and estado = 'abierta'`) === '1',
@@ -586,7 +610,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const filaLiq = corr.ok && (corr.dato.por_preparar || []).find((x) => x.seller_id === 'SEL-014');
       ok(corr.ok && (!filaLiq || /sanción/.test(filaLiq.retencion || '')), 'la corrida de liquidaciones muestra la retención por sanción del comercio', corr.texto.slice(0, 200));
       const lim = await rpc('rym_sancion_aplicar', { p_sesion: s.a, p_seller: 'SEL-014', p_tipo: 'limitar_publicaciones', p_motivo: 'Demasiadas publicaciones rechazadas', p_datos: { limite: 1 } });
-      const g3 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Cable USB-C trenzado', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '8', stockFis: '5' }, p_enviar: true });
+      const g3 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Paños de cocina de algodón (3)', marca: 'Genérica', categoria: 'hogar-textil', precioUsd: '8', stockFis: '5' }, p_enviar: true });
       ok(lim.ok && !g3.ok && /límite|limit/i.test(g3.texto), 'con las publicaciones limitadas no envía más productos a revisión', g3.texto);
       const vis = await rpc('rym_seller_estadisticas', { p_sesion: s.seller, p_filtros: {} });
       ok(vis.ok && vis.dato.sanciones.length === 3 && vis.dato.sanciones.every((x) => x.motivo), 'el comercio ve sus sanciones vigentes con el motivo', vis.texto);
@@ -632,7 +656,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       ok(psql(`select coalesce(nivel, '') from rym.niveles_seller where seller_id = 'SEL-014'`) === '', 'sin el expediente verificado no hay nivel');
       psql(`update rym.sellers set kyc_verificado = true where id = 'SEL-014'; select rym_privado.tarea_niveles();`);
       ok(psql(`select nivel from rym.niveles_seller where seller_id = 'SEL-014'`) === 'lider' &&
-         com('SEL-014', 'tecnologia') === 9.5,
+         com('SEL-014', 'hogar') === 9.5,
         'con el expediente verificado y las ventas, el comercio sube a Rico y Más Líder y su comisión baja 0,5 puntos');
       const fichaNivel = await rpc('rym_promos_producto', { p_sku: 'SKU-TEC-0450' });
       ok(fichaNivel.ok && fichaNivel.dato.nivel && fichaNivel.dato.nivel.nombre === 'Rico y Más Líder', 'la ficha del producto muestra la insignia del nivel', fichaNivel.texto);
@@ -643,13 +667,13 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const masBeneficio = JSON.parse(psql(`select valor::text from rym.ajustes where clave = 'niveles'`));
       masBeneficio.niveles[0].descuento_comision_pts = 2;
       psql(`update rym.ajustes set valor = ${lit(JSON.stringify(masBeneficio))}::jsonb where clave = 'niveles'; select rym_privado.tarea_niveles();`);
-      ok(com('SEL-014', 'tecnologia') === 8 && psql(`select count(*) from rym.comisiones where seller_id = 'SEL-014' and origen = 'nivel' and estado = 'vigente'
+      ok(com('SEL-014', 'hogar') === 8 && psql(`select count(*) from rym.comisiones where seller_id = 'SEL-014' and origen = 'nivel' and estado = 'vigente'
                                                       and (hasta is null or hasta > now())`) === '1' &&
          psql(`select count(*) from rym.notificaciones where para = 'seller:SEL-014' and texto like 'Cambió el beneficio de tu nivel%'`) !== '0',
-        'si cambia el beneficio de un nivel, los comercios que ya lo tienen pasan al nuevo (y se les avisa)', com('SEL-014', 'tecnologia'));
+        'si cambia el beneficio de un nivel, los comercios que ya lo tienen pasan al nuevo (y se les avisa)', com('SEL-014', 'hogar'));
       psql(`update rym.sellers set kyc_verificado = ${ORIG.kyc === 't'} where id = 'SEL-014'; update rym.ajustes set valor = ${lit(ORIG.niveles)}::jsonb where clave = 'niveles'; select rym_privado.tarea_niveles();`);
       ok(psql(`select coalesce(nivel, '') from rym.niveles_seller where seller_id = 'SEL-014'`) === '' &&
-         com('SEL-014', 'tecnologia') === 10, 'al dejar de cumplir, pierde el nivel y su descuento');
+         com('SEL-014', 'hogar') === 10, 'al dejar de cumplir, pierde el nivel y su descuento');
     } else {
       omitida('niveles: expediente, umbrales y descuento de comisión');
     }
@@ -658,16 +682,17 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     const r0r = BD ? JSON.parse(psql(`select rym_privado.riesgo_pedido(null, '{}')`)) : null;
     if (BD) {
       ok(r0r.puntaje === 0 && r0r.motivos.length === 0 && r0r.nivel === 'bajo' && r0r.umbral_retencion === 80, 'riesgo_pedido sin datos no puntúa (contrato)', JSON.stringify(r0r));
-      psql(`update rym.usuarios set cedula = 'V-19.555.444', telefono = '0414-555.44.33' where email = ${lit(APOYO.riesgo[0])};
-            update rym.usuarios set cedula = 'V19555444' where email = ${lit(APOYO.otro[0])};`);
+      const pfR = await rpc('rym_perfil_guardar', { p_sesion: s.riesgo, p_datos: { cedula: '850101-12345', telefono: '+53 5 555 4433' } });
+      const pfO = await rpc('rym_perfil_guardar', { p_sesion: s.otro, p_datos: { cedula: '850101 12345' } });
+      if (!pfR.ok || !pfO.ok) ok(false, 'el perfil de las cuentas de apoyo guarda el carné y el móvil', pfR.texto + ' | ' + pfO.texto);
       const uR = idDe(APOYO.riesgo[0]);
       const dato = JSON.parse(psql(`select rym_privado.riesgo_pedido(${lit(uR)}, '{"total_usd": 500}')`));
       ok(dato.motivos.some((m) => m.regla === 'cuenta_nueva') && dato.motivos.some((m) => m.regla === 'dato_compartido'),
-        'una cuenta nueva con un monto alto y una cédula usada en otra cuenta suman puntos', JSON.stringify(dato));
-      const lista = await rpc('rym_lista_negra_guardar', { p_sesion: s.fin, p_tipo: 'telefono', p_valor: '+58 414 555 4433', p_motivo: 'Pagos con comprobantes falsos' });
+        'una cuenta nueva con un monto alto y un carné de identidad usado en otra cuenta suman puntos', JSON.stringify(dato));
+      const lista = await rpc('rym_lista_negra_guardar', { p_sesion: s.fin, p_tipo: 'telefono', p_valor: '+53 5 555 4433', p_motivo: 'Pagos con comprobantes falsos' });
       ok(lista.ok, 'finanzas (cuenta real) agrega un teléfono a la lista negra', lista.texto);
-      const dup = await rpc('rym_lista_negra_guardar', { p_sesion: s.fin, p_tipo: 'telefono', p_valor: '04145554433', p_motivo: 'Otra vez' });
-      ok(!dup.ok, 'el mismo dato normalizado no se repite en la lista', dup.texto);
+      const dup = await rpc('rym_lista_negra_guardar', { p_sesion: s.fin, p_tipo: 'telefono', p_valor: '5555 4433', p_motivo: 'Otra vez' });
+      ok(!dup.ok, 'el mismo dato normalizado no se repite en la lista (el móvil con +53 o como se marca en Cuba)', dup.texto);
       const mal = await rpc('rym_lista_negra_guardar', { p_sesion: s.fin, p_tipo: 'telefono', p_valor: '12', p_motivo: 'Teléfono inválido' });
       ok(!mal.ok, 'un dato inválido no entra en la lista', mal.texto);
       const conLista = JSON.parse(psql(`select rym_privado.riesgo_pedido(${lit(uR)}, '{"total_usd": 50}')`));
@@ -676,7 +701,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       ok(marca.ok, 'el superadministrador marca al comprador como riesgoso (con motivo)', marca.texto);
       /* su pedido queda retenido */
       await rpc('rym_carrito_poner', { p_sesion: s.riesgo, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-      const pr = await rpc('rym_crear_pedido', { p_sesion: s.riesgo, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+      const pr = await rpc('rym_crear_pedido', { p_sesion: s.riesgo, p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
       const pedR = idPedido(pr);
       const pagoR = pedR && psql(`select pago_id from rym.pedidos where id = ${lit(pedR)}`);
       const rp = pagoR && json(`select to_jsonb(r) from rym.riesgo_pagos r where pago_id = ${lit(pagoR)}`);
@@ -720,14 +745,14 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       /* las comparaciones entre cuentas usan los índices de riesgo_doc y riesgo_tel */
       const plan = psql(`begin;
         insert into rym.usuarios (email, clave_hash, nombre, rol, cedula, telefono)
-        select 'crec-carga' || g || '@x.invalid', 'x', 'Carga ' || g, 'comprador', 'V-' || (20000000 + g), '0414' || lpad(g::text, 7, '0')
+        select 'crec-carga' || g || '@x.invalid', 'x', 'Carga ' || g, 'comprador', (85010100000 + g)::text, '+535' || lpad(g::text, 7, '0')
         from generate_series(1, 3000) g;
         analyze rym.usuarios;
-        explain select 1 from rym.usuarios o where rym_privado.riesgo_doc(o.cedula) = any (array['V-20000001']);
+        explain select 1 from rym.usuarios o where rym_privado.riesgo_doc(o.cedula) = any (array['85010100001']);
         rollback;`);
       ok(/usuarios_riesgo_doc_crec_idx/.test(plan), 'la regla de datos compartidos busca con índice (sin recorrer todas las cuentas)', plan);
       const tRiesgo = Date.now();
-      psql(`select rym_privado.riesgo_pedido(${lit(uR)}, '{"total_usd": 50, "pagador": {"cedula": "V-19555444", "telefono": "04145554433"}}')`);
+      psql(`select rym_privado.riesgo_pedido(${lit(uR)}, '{"total_usd": 50, "pagador": {"cedula": "85010112345", "telefono": "+5355554433"}}')`);
       ok(Date.now() - tRiesgo < 2000, 'el puntaje de un pago se calcula en milisegundos', Date.now() - tRiesgo);
       /* la lista negra de cuentas bancarias: los datos de cobro de los comercios */
       const cuenta14 = psql(`select numero from rym.cuentas_liquidacion where seller_id = 'SEL-014' and estado = 'verificada' order by id desc limit 1`);
@@ -813,17 +838,17 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       await rpc('rym_carrito_poner', { p_sesion: s.tercero, p_sku: 'SKU-HOG-0110', p_cant: 1 });
       const cot = (codigo) => rpc('rym_promociones_cotizar', { p_sesion: s.tercero, p_items: null, p_cupon: codigo }, red);
       const noExiste = await cot('NOEXISTE77');
-      const deOtro = await cot('TECH5');
-      ok(noExiste.ok && deOtro.ok && noExiste.dato.cupon_error.replace('NOEXISTE77', 'X') === deOtro.dato.cupon_error.replace('TECH5', 'X'),
+      const deOtro = await cot('FAMILIA5');
+      ok(noExiste.ok && deOtro.ok && noExiste.dato.cupon_error.replace('NOEXISTE77', 'X') === deOtro.dato.cupon_error.replace('FAMILIA5', 'X'),
         'un código que no existe y uno que no aplica a este carrito reciben el mismo mensaje', noExiste.dato && noExiste.dato.cupon_error + ' | ' + (deOtro.dato && deOtro.dato.cupon_error));
       for (let i = 1; i <= 8; i++) await cot('ADIVINA0' + i);
       const tope = await cot('ADIVINA09');
       ok(tope.ok && tope.dato.cupon === null && /muchos códigos/.test(tope.dato.cupon_error || ''), 'tras 10 códigos distintos en 10 minutos, uno nuevo ya no se prueba', tope.texto);
-      const repetidoOk = await cot('TECH5');
+      const repetidoOk = await cot('FAMILIA5');
       ok(repetidoOk.ok && !/muchos códigos/.test(repetidoOk.dato.cupon_error || ''), 'un código ya probado en la ventana sí se vuelve a consultar', repetidoOk.texto);
       await vaciar(s.tercero);
       await rpc('rym_carrito_poner', { p_sesion: s.tercero, p_sku: 'SKU-TEC-0450', p_cant: 2 });
-      const chkTope = await rpc('rym_checkout_cotizar', { p_sesion: s.tercero, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: codigo } }, red);
+      const chkTope = await rpc('rym_checkout_cotizar', { p_sesion: s.tercero, p_datos: { entrega: 'domicilio', metodo: 'zelle', cupon: codigo } }, red);
       ok(chkTope.ok && chkTope.dato.cupon.aplicado === false, 'el tope también frena el checkout de Pagos (un cupón válido nuevo no se prueba)', chkTope.texto.slice(0, 200));
       const otraRed = await rpc('rym_promociones_cotizar', { p_sesion: s.tercero, p_items: null, p_cupon: codigo }, { 'cf-connecting-ip': '198.19.1.' + Math.floor(Math.random() * 200 + 10) });
       ok(otraRed.ok && otraRed.dato.cupon === null && /muchos códigos/.test(otraRed.dato.cupon_error || ''), 'el tope es por persona: cambiar de red no lo salta', otraRed.texto);
@@ -844,10 +869,10 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       'cotiza la oferta tachada, el descuento por cantidad y el cupón del comercio solo sobre sus productos', cot.texto);
     const malCup = await rpc('rym_promociones_cotizar', { p_sesion: s.comprador, p_items: null, p_cupon: 'HOLA10' });
     ok(malCup.ok && malCup.dato.cupon === null && /no es válido/.test(malCup.dato.cupon_error || ''), 'un cupón que no existe se informa', malCup.texto);
-    const chk = await rpc('rym_checkout_cotizar', { p_sesion: s.comprador, p_datos: { entrega: 'domicilio', direccion_id: CASA, metodo: 'pago_movil', cupon: codigo } });
+    const chk = await rpc('rym_checkout_cotizar', { p_sesion: s.comprador, p_datos: { entrega: 'domicilio', direccion_id: CASA, metodo: 'zelle', cupon: codigo } });
     ok(chk.ok && chk.dato.cupon.aplicado === true, 'el checkout de Pagos aplica el cupón', chk.texto);
-    const crear = chk.ok ? await rpc('rym_checkout_crear', { p_sesion: s.comprador, p_datos: { entrega: 'domicilio', direccion_id: CASA, metodo: 'pago_movil', cupon: codigo,
-      esperado: { total_usd: chk.dato.total_usd, total_bs: chk.dato.total_bs } } }) : { ok: false, texto: 'sin cotización' };
+    const crear = chk.ok ? await rpc('rym_checkout_crear', { p_sesion: s.comprador, p_datos: { entrega: 'domicilio', direccion_id: CASA, metodo: 'zelle', cupon: codigo,
+      acepta_terminos: true, esperado: { total_usd: chk.dato.total_usd } } }) : { ok: false, texto: 'sin cotización' };
     const pagoC = crear.ok && (crear.dato.pago_id || (crear.dato.pago && crear.dato.pago.id) || crear.dato.pago);
     ok(crear.ok, 'el checkout con ofertas y cupón crea los pedidos', crear.texto);
     if (BD && crear.ok) {
@@ -890,8 +915,8 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       psql(`delete from rym.precio_historial where sku = 'SKU-TEC-0301' and por = 'pruebas'`);
       /* un producto nuevo (o en revisión) no se tacha de inmediato: el precio
          tachado tiene que haberse cobrado los días de referencia */
-      const nuevo = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Base refrigerante para portátil', marca: 'Genérica',
-        categoria: 'tec-accesorios', precioUsd: '200', stockFis: '3' }, p_enviar: true });
+      const nuevo = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Batidora de pedestal de 5 velocidades', marca: 'Genérica',
+        categoria: 'hogar-cocina', precioUsd: '200', stockFis: '3' }, p_enviar: true });
       const skuNuevo = nuevo.ok ? (nuevo.dato.sku || nuevo.dato) : null;
       const enRev = await rpc('rym_oferta_guardar', { p_sesion: s.seller, p_datos: { sku: skuNuevo, tipo: 'precio', precio_oferta_usd: 60, hasta: iso(ahora + 30 * 864e5) } });
       ok(nuevo.ok && !enRev.ok && /todavía no está a la venta/.test(enRev.texto), 'un producto en revisión no admite precio tachado', enRev.texto);
@@ -960,7 +985,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       const fuera = await rpc('rym_banner_guardar', { p_sesion: s.opsMk, p_datos: { titulo: 'Afuera', enlace: 'https://otro.sitio/x', hasta: iso(ahora + 864e5) } });
       ok(!fuera.ok && /página de la tienda/.test(fuera.texto), 'un banner no enlaza fuera de la tienda', fuera.texto);
       const ban = await rpc('rym_banner_guardar', { p_sesion: s.opsMk, p_datos: { titulo: 'Banner de pruebas', texto: 'Solo para las pruebas', imagen: imgId,
-        enlace: 'app/tienda/resultados.html?q=caucho', boton: 'Ver cauchos', tono: 'fresco', orden: 1, campana_id: camp.dato.id, hasta: iso(ahora + 3 * 864e5) } });
+        enlace: 'app/tienda/resultados.html?q=arroz', boton: 'Ver el arroz', tono: 'fresco', orden: 1, campana_id: camp.dato.id, hasta: iso(ahora + 3 * 864e5) } });
       const port = await rpc('rym_marketing_portada', {});
       const bPort = port.ok && port.dato.banners[0];
       ok(ban.ok && bPort && bPort.titulo === 'Banner de pruebas' && /^\/storage\/v1\/object\/public\/rym-publico\/marketing\//.test(bPort.imagen || ''), 'el banner vigente sale primero en la portada con su imagen pública', ban.texto + port.texto);
@@ -984,9 +1009,9 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       await rpc('rym_carrito_poner', { p_sesion: s.otro, p_sku: 'SKU-HOG-0110', p_cant: 1 });
       const ct = await rpc('rym_promociones_cotizar', { p_sesion: s.otro, p_items: null, p_cupon: codT });
       ok(ct.ok && Number(ct.dato.descuento_usd) === 5 && ct.dato.promociones.some((p) => p.tipo === 'cupon'), 'el cupón de Rico y Más aplica a todo el carrito', ct.texto);
-      const chkT = await rpc('rym_checkout_cotizar', { p_sesion: s.otro, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: codT } });
-      const pT = chkT.ok ? await rpc('rym_checkout_crear', { p_sesion: s.otro, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: codT,
-        esperado: { total_usd: chkT.dato.total_usd, total_bs: chkT.dato.total_bs } } }) : chkT;
+      const chkT = await rpc('rym_checkout_cotizar', { p_sesion: s.otro, p_datos: { entrega: 'domicilio', metodo: 'zelle', cupon: codT } });
+      const pT = chkT.ok ? await rpc('rym_checkout_crear', { p_sesion: s.otro, p_datos: { entrega: 'domicilio', metodo: 'zelle', cupon: codT,
+        acepta_terminos: true, esperado: { total_usd: chkT.dato.total_usd } } }) : chkT;
       const regT = json(`select jsonb_build_object('n', count(*), 'd', sum(descuento_usd), 'f', min(financia)) from rym.promociones_aplicadas where cupon_id = ${cupT.dato.id}`);
       ok(pT.ok && regT.n === 1 && Number(regT.d) === 5 && regT.f === 'rym', 'el checkout registra el descuento del cupón de Rico y Más (lo financia Rico y Más)', pT.texto + JSON.stringify(regT));
       await rpc('rym_carrito_poner', { p_sesion: s.riesgo, p_sku: 'SKU-HOG-0234', p_cant: 1 });
@@ -1002,7 +1027,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       /* una cuenta de prueba (contraseña pública) no lee los cupones de Rico y Más ni quién del equipo real hizo qué */
       const mkDemo2 = await rpc('rym_marketing_admin', { p_sesion: s.superadmin });
       ok(mkDemo2.ok && !mkDemo2.dato.cupones.some((c) => c.codigo === codT || c.financia === 'rym') && !mkDemo2.dato.campanas.some((k) => !k.demo) &&
-         !mkDemo2.dato.ofertas.some((o) => o.financia === 'rym') && mkDemo2.texto.indexOf('Olga Marketing') < 0 && mkDemo2.dato.cupones.some((c) => c.codigo === 'TECH5'),
+         !mkDemo2.dato.ofertas.some((o) => o.financia === 'rym') && mkDemo2.texto.indexOf('Olga Marketing') < 0 && mkDemo2.dato.cupones.some((c) => c.codigo === 'FAMILIA5'),
         'una cuenta de prueba no recibe los cupones ni las ofertas de Rico y Más, ni las campañas reales ni el nombre de quien las hizo', mkDemo2.texto.slice(0, 300));
       ok(mk2.dato.campanas.some((k) => k.por === 'Olga Marketing (ops)' || /Olga/.test(k.por || '')), 'el equipo real sí ve quién la hizo', JSON.stringify(mk2.dato.campanas.map((k) => k.por)));
       /* dos checkouts a la vez con el mismo cupón de Rico y Más: no gastan más que su presupuesto */
@@ -1014,8 +1039,8 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
       await rpc('rym_carrito_poner', { p_sesion: s.riesgo, p_sku: 'SKU-TEC-0450', p_cant: 1 });
       const datosC = {};
       for (const [k, ses] of [['a', s.otro], ['b', s.riesgo]]) {
-        const q = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: codC } });
-        datosC[k] = q.ok && q.dato.cupon.aplicado ? { entrega: 'agencia', metodo: 'pago_movil', cupon: codC, esperado: { total_usd: q.dato.total_usd, total_bs: q.dato.total_bs } } : null;
+        const q = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: { entrega: 'domicilio', metodo: 'zelle', cupon: codC } });
+        datosC[k] = q.ok && q.dato.cupon.aplicado ? { entrega: 'domicilio', metodo: 'zelle', cupon: codC, acepta_terminos: true, esperado: { total_usd: q.dato.total_usd } } : null;
       }
       ok(cupC.ok && datosC.a && datosC.b, 'los dos compradores cotizan con el cupón (10 USD cada uno; presupuesto 15)', cupC.texto);
       if (datosC.a && datosC.b) {
@@ -1114,7 +1139,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     const rf = await R.reiniciar(rpc, await sesion(CUENTAS.superadmin));
     ok(rf.ok, 'la demo vuelve a su punto de partida', rf.texto);
     if (BD) {
-      ok(com('SEL-014', 'tecnologia') === 10 && psql(`select count(*) from rym.ofertas where activa and not demo`) === '0',
+      ok(com('SEL-014', 'hogar') === 10 && psql(`select count(*) from rym.ofertas where activa and not demo`) === '0',
         'nada de la prueba queda activo (comisión global y sin ofertas de prueba)');
     }
   }

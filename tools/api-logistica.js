@@ -113,7 +113,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
             on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
           insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.otro.email)}, ${hash(APOYO.otro.clave)}, 'Otra Compradora', 'comprador')
             on conflict (email) do update set rol = 'comprador', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
-          insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id) values (${lit(APOYO.sel9.email)}, ${hash(APOYO.sel9.clave)}, 'Seller de Hogar Total', 'seller', 'SEL-009')
+          insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id) values (${lit(APOYO.sel9.email)}, ${hash(APOYO.sel9.clave)}, 'Seller de La Ceiba', 'seller', 'SEL-009')
             on conflict (email) do update set rol = 'seller', seller_id = 'SEL-009', activo = true, clave_hash = excluded.clave_hash;
           insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.opsReal.email)}, ${hash(APOYO.opsReal.clave)}, 'Operaciones de Pruebas', 'ops')
             on conflict (email) do update set rol = 'ops', seller_id = null, activo = true, clave_hash = excluded.clave_hash;`);
@@ -138,10 +138,11 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
 
   /* Ayudantes de pedidos */
   let refN = 100000 + Math.floor(Math.random() * 800000);
-  async function crearPedido(ses, sku, tipo) {
+  /* en Cuba se entrega a domicilio (sin agencias ni retiro): la casa de la demo, en Plaza de la Revolución */
+  async function crearPedido(ses, sku) {
     await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku || 'SKU-TEC-0450', p_cant: 1 });
-    const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: tipo || 'domicilio', p_direccion_id: tipo === 'agencia' ? null : CASA,
-      p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+    const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: 'domicilio', p_direccion_id: CASA,
+      p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
     if (!r.ok) throw new Error('no se pudo crear el pedido: ' + r.texto);
     return r.dato[0];
   }
@@ -149,11 +150,11 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
      de cotizar_envio); el checkout de antes toma la primera del contrato. */
   async function crearPedidoCon(ses, clave, sku) {
     await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku || 'SKU-TEC-0450', p_cant: 1 });
-    const datos = { entrega: 'domicilio', direccion_id: CASA, metodo: 'pago_movil', envios: { 'SEL-014': clave } };
+    const datos = { entrega: 'domicilio', direccion_id: CASA, metodo: 'zelle', envios: { 'SEL-014': clave } };
     const c = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: datos });
     if (!c.ok) throw new Error('no se pudo cotizar: ' + c.texto);
-    const r = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({}, datos,
-      { esperado: { total_usd: c.dato.total_usd, total_bs: c.dato.total_bs } }) });
+    const r = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({ acepta_terminos: true }, datos,
+      { esperado: { total_usd: c.dato.total_usd } }) });
     if (!r.ok) throw new Error('no se pudo crear el pedido: ' + r.texto);
     return r.dato.pedidos[0];
   }
@@ -182,46 +183,54 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   };
   const tarea = () => (BD ? JSON.parse(psql('select rym_privado.tarea_sla()')) : null);
 
-  /* ================= Contrato cotizar_envio ================= */
+  /* ================= Contrato cotizar_envio (Cuba: el reparto de Rico y Más por zonas) ================= */
   const CLAVES = ['codigo', 'tipo', 'courier', 'servicio', 'costo_usd', 'dias_min', 'dias_max', 'retiro', 'descripcion'];
+  const PLAZA = { municipio_id: 'HAB-plaza-de-la-revolucion' };
+  const cot = (seller, destino, items) => json(`select rym_privado.cotizar_envio(${lit(seller)}, ${lit(JSON.stringify(destino))}, ${lit(JSON.stringify(items))})`);
   if (BD) {
-    const cot = (seller, destino, items) => json(`select rym_privado.cotizar_envio(${lit(seller)}, ${lit(JSON.stringify(destino))}, ${lit(JSON.stringify(items))})`);
-    const sinCobro = cot('SEL-014', { estado: 'Miranda', municipio: 'Chacao' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
-    ok(sinCobro.length > 0 && !sinCobro.some((o) => o.cobro_destino), 'el cobro en destino solo aparece si el comercio lo ofrece (la semilla no lo ofrece)');
+    const sinCobro = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    ok(sinCobro.length > 0 && !sinCobro.some((o) => o.cobro_destino), 'el cobro en destino no aparece (la semilla no lo ofrece)');
     psql(`update rym.envio_config set cobro_destino = true where seller_id = 'SEL-014'`);
-    const chacao = cot('SEL-014', { estado: 'Miranda', municipio: 'Chacao' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
-    ok(Array.isArray(chacao) && chacao.length > 5 && chacao.every((o) => CLAVES.every((k) => k in o) && o.id === o.codigo && ['agencia', 'domicilio'].includes(o.tipo)) &&
-       new Set(chacao.map((o) => o.id)).size === chacao.length,
-      'cotizar_envio devuelve las opciones con las claves del contrato (id único y estable, tipo, courier, servicio, costo, días, retiro, descripción)', JSON.stringify(chacao).slice(0, 200));
-    ok(chacao.some((o) => o.codigo === 'propio:domicilio' && Number(o.costo_usd) === 3) && chacao.some((o) => o.codigo === 'mrw:agencia' && o.retiro === true) &&
-       chacao.some((o) => o.codigo === 'zoom:domicilio' && o.retiro === false),
-      'incluye el delivery propio del comercio en el municipio que cubre y los couriers con agencia y domicilio');
-    const primeraCobro = chacao.findIndex((o) => o.cobro_destino);
-    ok(primeraCobro > 0 && chacao.slice(primeraCobro).every((o) => o.cobro_destino) && chacao.filter((o) => o.cobro_destino).every((o) => Number(o.costo_usd) === 0 && o.costo_estimado_usd > 0),
-      'el cobro en destino cuesta 0 en el checkout (con su costo estimado) y va después de las opciones que se pagan ahora');
-    ok(chacao.every((o) => o.dias_min >= 1 && o.dias_max >= o.dias_min && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha_max)),
-      'cada opción trae sus días hábiles (con la preparación del comercio) y la fecha estimada');
-    const mrw = (lista, tipo) => lista.find((o) => o.codigo === 'mrw:' + tipo);
-    const local = cot('SEL-014', { estado: 'Distrito Capital' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
-    const nacional = cot('SEL-014', { estado: 'zulia' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
-    const remota = cot('SEL-014', { ciudad: 'Porlamar' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
-    ok(Number(mrw(local, 'agencia').costo_usd) < Number(mrw(nacional, 'agencia').costo_usd) &&
-       Number(mrw(nacional, 'agencia').costo_usd) < Number(mrw(remota, 'agencia').costo_usd) &&
-       mrw(remota, 'agencia').dias_max > mrw(local, 'agencia').dias_max && mrw(local, 'agencia').alcance === 'local' &&
-       mrw(nacional, 'agencia').alcance === 'nacional' && mrw(remota, 'agencia').alcance === 'remota',
-      'la zona tarifaria sale del estado de origen y el de destino (local < nacional < remota, escrito sin tildes o por ciudad)');
-    const pesado = cot('SEL-014', { estado: 'Distrito Capital' }, [{ sku: 'SKU-TEC-0450', cant: 4 }]);
-    ok(Number(mrw(pesado, 'agencia').costo_usd) > Number(mrw(local, 'agencia').costo_usd), 'más peso (peso por omisión por unidad) cuesta más');
-    const gratis = cot('SEL-014', { estado: 'Distrito Capital' }, [{ sku: 'SKU-MOT-0832', cant: 3 }]);
-    ok(gratis.filter((o) => !o.cobro_destino).every((o) => Number(o.costo_usd) === 0) && mrw(gratis, 'agencia').gratis === true &&
-       Number(mrw(gratis, 'agencia').costo_original_usd) > 0, 'desde el monto del comercio (200 USD) el envío es gratis y dice cuánto costaba');
+    const plaza = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const pesada = cot('SEL-014', PLAZA, [{ sku: 'RYM-BEB-0001', cant: 1 }]);
+    const fria = cot('SEL-014', PLAZA, [{ sku: 'RYM-CAR-0001', cant: 1 }]);
+    const mixta = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }, { sku: 'RYM-BEB-0001', cant: 1 }]);
+    const todas = plaza.concat(pesada, fria);
+    ok([plaza, pesada, fria].every((l) => l.length === 1 && l.every((o) => CLAVES.every((k) => k in o) && o.id === o.codigo && o.tipo === 'domicilio' && o.courier_codigo === 'rym')) &&
+       plaza[0].id === 'rym:regular' && pesada[0].id === 'rym:pesado' && fria[0].id === 'rym:refrigerado',
+      'cotizar_envio devuelve las opciones con las claves del contrato (en Cuba, la entrega a domicilio de Rico y Más, con id estable por tipo de envío)', JSON.stringify(plaza).slice(0, 200));
+    ok(todas.every((o) => !o.cobro_destino && o.retiro === false && Number(o.costo_usd) > 0),
+      'aunque el comercio marque el cobro en destino, en Cuba el envío se paga con la compra (desde el exterior) y no hay retiro', JSON.stringify(todas.map((o) => [o.id, o.cobro_destino, o.costo_usd])));
+    psql(`update rym.envio_config set cobro_destino = false where seller_id = 'SEL-014'`);
+    ok(todas.every((o) => o.dias_min >= 1 && o.dias_max >= o.dias_min && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha_max)),
+      'cada opción trae sus días hábiles y la fecha estimada');
+    const q9 = (dest) => cot('SEL-009', dest, [{ sku: 'SKU-HOG-0110', cant: 1 }])[0] || {};
+    const hab = q9({ municipio_id: 'HAB-playa' });
+    const artMay = q9({ municipio: 'san jose de las lajas' });
+    const cab = q9({ municipio: 'Matanzas', provincia: 'matanzas' });
+    const resto = q9({ municipio: 'cardenas' });
+    ok(Number(hab.costo_usd) < Number(artMay.costo_usd) && Number(artMay.costo_usd) < Number(cab.costo_usd) && Number(cab.costo_usd) < Number(resto.costo_usd) &&
+       resto.dias_max > hab.dias_max && hab.alcance === 'habana' && artMay.alcance === 'artemisa_mayabeque' && cab.alcance === 'cabeceras' && resto.alcance === 'resto',
+      'la zona tarifaria sale del municipio de destino (La Habana < Artemisa y Mayabeque < cabeceras < resto, escrito sin tildes o con su provincia)',
+      [hab, artMay, cab, resto].map((o) => o.alcance + ' ' + o.costo_usd).join(', '));
+    ok(Number(pesada[0].costo_usd) > Number(plaza[0].costo_usd) && mixta.length === 1 && mixta[0].id === 'rym:pesado' && Number(mixta[0].costo_usd) === Number(pesada[0].costo_usd),
+      'lo pesado cuesta más: la tarifa es por tipo de envío y un envío mixto paga la del más exigente', JSON.stringify(mixta.map((o) => [o.id, o.costo_usd])));
+    const gratis = cot('SEL-014', PLAZA, [{ sku: 'SKU-MOT-0832', cant: 1 }]);
+    ok(gratis.length === 1 && Number(gratis[0].costo_usd) === 0 && gratis[0].gratis === true && Number(gratis[0].costo_original_usd) === Number(plaza[0].costo_usd) &&
+       Number(gratis[0].gratis_desde_usd) <= 70, 'desde el monto de la zona el envío es gratis y dice cuánto costaba', JSON.stringify(gratis[0]).slice(0, 200));
+    const etiqueta = cot('SEL-014', PLAZA, [{ sku: 'RYM-DES-0007', cant: 1 }]);
+    const etiquetaMixta = cot('SEL-014', PLAZA, [{ sku: 'RYM-DES-0007', cant: 1 }, { sku: 'RYM-BEB-0001', cant: 1 }]);
+    ok(etiqueta.length === 1 && Number(etiqueta[0].costo_usd) === 0 && etiqueta[0].gratis === true && etiquetaMixta.length === 1 && Number(etiquetaMixta[0].costo_usd) > 0,
+      'lo que lleva la etiqueta «Envío gratis» no paga envío (si todo el envío la lleva)', JSON.stringify([etiqueta[0] && etiqueta[0].costo_usd, etiquetaMixta[0] && etiquetaMixta[0].costo_usd]));
     const desconocido = json(`select rym_privado.opciones_envio('SEL-014', '{}', '[]')`);
-    ok(desconocido.alcance === 'nacional' && desconocido.destino.estimado === true && desconocido.peso_kg === 1,
-      'un destino sin estado conocido cotiza como nacional (y lo marca como estimado) con el peso por omisión');
+    ok(desconocido.opciones.length === 0 && /municipio/.test(desconocido.no_llega || '') && desconocido.destino.estimado === true,
+      'un destino sin municipio conocido no se cotiza: pide elegir el municipio (y lo marca como estimado)', desconocido.no_llega);
+    const fuera = json(`select rym_privado.opciones_envio('SEL-014', '{"municipio_id": "GTM-baracoa"}', '[{"sku": "SKU-TEC-0450", "cant": 1}]')`);
+    ok(fuera.opciones.length === 0 && /no llega a Baracoa/.test(fuera.no_llega || ''), 'a un municipio que el comercio no cubre no hay opción (y dice por qué)', fuera.no_llega);
     ok(psql(`select rym_privado.sumar_habiles('2026-12-24', 1)`) === '2026-12-28' && psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`) === '2026-10-26',
       'los días hábiles saltan fines de semana y feriados nacionales de Cuba (Navidad)');
   } else {
-    omitida('cotizar_envio: claves del contrato, zonas, peso, envío gratis, cobro en destino y días hábiles');
+    omitida('cotizar_envio: claves del contrato, zonas, tipo de envío, envío gratis, cobertura y días hábiles');
   }
   for (const fn of ['cotizar_envio', 'opciones_envio', 'envio_asegurar', 'tarea_sla', 'sembrar_ext_logistica', 'cancelar_logistica', 'despachar_envio']) {
     const r = await rpc(fn, {});
@@ -230,100 +239,116 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
 
   /* ================= Referencias y promesa de la ficha ================= */
   const refs = await rpc('rym_envio_referencias', {});
-  ok(refs.ok && ['mrw', 'zoom', 'tealca', 'liberty', 'domesa', 'propio', 'tienda'].every((c) => refs.dato.couriers.some((k) => k.codigo === c)) &&
-     refs.dato.estados.length === 24 && refs.dato.couriers.every((k) => !('url_rastreo' in k)),
-    'cualquiera ve los couriers activos y los 24 estados (sin la configuración interna)', refs.texto.slice(0, 160));
-  const pv = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-MOT-0832', p_estado: 'zulia' });
-  ok(pv.ok && pv.dato.destino.estado === 'Zulia' && pv.dato.destino.fuente === 'elegido' && pv.dato.origen.ciudad === 'Caracas' &&
-     pv.dato.opciones.length > 0 && !('subtotal_usd' in pv.dato), 'un visitante ve la promesa al estado que elige (desde dónde envía y en cuántos días)', pv.texto.slice(0, 200));
+  ok(refs.ok && ['rym', 'propio'].every((c) => refs.dato.couriers.some((k) => k.codigo === c)) && !refs.dato.couriers.some((k) => k.codigo === 'tienda') &&
+     refs.dato.estados.length === 16 && refs.dato.couriers.every((k) => !('url_rastreo' in k)),
+    'cualquiera ve los repartos activos (sin el retiro en tienda) y las 16 provincias (sin la configuración interna)', refs.texto.slice(0, 160));
+  const pv = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-MOT-0832', p_estado: 'ART-artemisa' });
+  ok(pv.ok && pv.dato.destino.provincia === 'Artemisa' && pv.dato.destino.municipio_id === 'ART-artemisa' && pv.dato.destino.fuente === 'elegido' &&
+     pv.dato.origen.ciudad === 'La Habana' && pv.dato.opciones.length > 0 && !('subtotal_usd' in pv.dato),
+    'un visitante ve la promesa al municipio que elige (desde dónde envía y en cuántos días)', pv.texto.slice(0, 200));
   const pc = await rpc('rym_envio_promesa', { p_sesion: s.comprador, p_sku: 'SKU-MOT-0832', p_estado: null });
-  ok(pc.ok && pc.dato.destino.estado === 'Miranda' && pc.dato.destino.fuente === 'direccion' && pc.dato.opciones[0].codigo === 'propio:domicilio',
-    'al comprador se le promete a su dirección predeterminada (Chacao, Miranda: con el delivery del comercio)', pc.texto.slice(0, 200));
+  ok(pc.ok && pc.dato.destino.municipio_id === 'HAB-plaza-de-la-revolucion' && pc.dato.destino.fuente === 'direccion' && pc.dato.opciones[0].codigo === 'rym:regular',
+    'al comprador se le promete a su dirección predeterminada (Plaza de la Revolución, La Habana: con el reparto de Rico y Más)', pc.texto.slice(0, 200));
   const px = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-ELE-1045', p_estado: null });
   ok(!px.ok && /Producto no disponible/.test(px.texto), 'un producto sin publicar no tiene promesa', px.texto);
 
   /* ================= Configuración de envíos del comercio ================= */
   for (const rol of ['operador', 'precios', 'comprador', 'ops']) {
-    const r = await rpc('rym_envio_config_guardar', { p_sesion: s[rol], p_datos: { origen_estado: 'Lara', origen_ciudad: 'Barquisimeto', couriers: ['mrw'] } });
+    const r = await rpc('rym_envio_config_guardar', { p_sesion: s[rol], p_datos: { origen_estado: 'Villa Clara', origen_ciudad: 'Santa Clara', couriers: [] } });
     ok(!r.ok, `${rol} no cambia la configuración de envíos de un comercio`, r.texto);
   }
   const lec = await rpc('rym_envio_config', { p_sesion: s.operador });
   const lecP = await rpc('rym_envio_config', { p_sesion: s.precios });
-  ok(lec.ok && lec.dato.editable === false && lec.dato.config.origen_ciudad === 'Caracas' && !lecP.ok,
+  ok(lec.ok && lec.dato.editable === false && lec.dato.config.origen_ciudad === 'La Habana' && !lecP.ok,
     'el operador ve la configuración de su comercio sin poder editarla; el gestor de precios no la ve', lec.texto.slice(0, 120));
-  const base = { origen_estado: 'Distrito Capital', origen_ciudad: 'Caracas', couriers: ['mrw', 'zoom', 'tealca', 'liberty', 'domesa'],
-    delivery: [{ municipio: 'Libertador', estado: 'Distrito Capital', costo_usd: 3, dias: 1 }, { municipio: 'Chacao', estado: 'Miranda', costo_usd: 3, dias: 1 },
-      { municipio: 'Baruta', estado: 'Miranda', costo_usd: 3.5, dias: 1 }, { municipio: 'Sucre', estado: 'Miranda', costo_usd: 3.5, dias: 1 },
-      { municipio: 'El Hatillo', estado: 'Miranda', costo_usd: 4, dias: 1 }],
-    retiro_tienda: false, gratis_desde_usd: 200, dias_preparacion: 1, cobro_destino: true, vacaciones: false };
+  /* en Cuba entrega Rico y Más según la cobertura del comercio: sin couriers, delivery propio ni retiro (como la semilla) */
+  const base = { origen_estado: 'La Habana', origen_ciudad: 'La Habana', couriers: [], delivery: [], retiro_tienda: false, gratis_desde_usd: null,
+    dias_preparacion: 1, cobro_destino: false, vacaciones: false };
+  const semilla = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: base });
+  ok(semilla.ok, 'el comercio guarda su configuración tal como la siembra la demo (sin courier, delivery propio ni retiro: entrega Rico y Más)', semilla.texto);
+  /* (mientras rym_envio_config_guardar exija una forma de envío, el resto de la suite guarda con una fila de delivery propio, que la cotización de Cuba no usa) */
+  const conFila = { ...base, delivery: [{ municipio: 'Plaza de la Revolución', estado: 'La Habana', costo_usd: 0, dias: 1 }] };
   const malos = [
-    [{ ...base, origen_estado: 'Narnia' }, /estado desde el que envías/],
-    [{ ...base, couriers: ['mrw', 'inventado'] }, /no existe o no está activo/],
-    [{ ...base, delivery: [{ municipio: 'Chacao', costo_usd: 500 }] }, /entre 0 y 100 USD/],
-    [{ ...base, delivery: [{ municipio: 'Chacao', costo_usd: 3 }, { municipio: 'chacao', costo_usd: 4 }] }, /repetido/],
-    [{ ...base, retiro_tienda: true, retiro_direccion: 'corta' }, /dirección del local/],
-    [{ ...base, couriers: [], delivery: [], retiro_tienda: false }, /al menos una forma de envío/],
-    [{ ...base, dias_preparacion: 15 }, /de 1 a 10/],
-    [{ ...base, vacaciones: true, vacaciones_hasta: '2020-01-01' }, /fecha de regreso/]
+    [{ ...conFila, origen_estado: 'Narnia' }, /estado desde el que envías/],
+    [{ ...conFila, couriers: ['inventado'] }, /no existe o no está activo/],
+    [{ ...conFila, dias_preparacion: 15 }, /de 1 a 10/],
+    [{ ...conFila, vacaciones: true, vacaciones_hasta: '2020-01-01' }, /fecha de regreso/]
   ];
+  /* (las tarifas, los municipios y el retiro del delivery propio no tienen equivalente en Cuba: los reemplaza la cobertura, más abajo) */
   const fallas = [];
   for (const [d, re] of malos) {
     const r = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: d });
     if (r.ok || !re.test(r.texto)) fallas.push(re + ' → ' + r.texto.slice(0, 80));
   }
-  ok(!fallas.length, 'la configuración se valida en el servidor (estado, couriers, tarifas, municipios repetidos, retiro, días, vacaciones)', fallas.join(' | '));
-  const nueva = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...base, couriers: ['mrw'], delivery: [{ municipio: 'Libertador', estado: 'Distrito Capital', costo_usd: 2.5, dias: 0 }],
-    retiro_tienda: true, retiro_direccion: 'Local de pruebas, nivel PB, local 4', retiro_horario: 'Lun a vie', gratis_desde_usd: null, dias_preparacion: 2, cobro_destino: false } });
-  ok(nueva.ok && nueva.dato.guardada && nueva.dato.config.dias_preparacion === 2 && nueva.dato.config.couriers.join() === 'mrw', 'el seller guarda su configuración', nueva.texto.slice(0, 160));
+  ok(!fallas.length, 'la configuración se valida en el servidor (provincia de origen, repartos, días de preparación, vacaciones)', fallas.join(' | '));
+  const antesPrep = BD ? cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0] : null;
+  const nueva = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, dias_preparacion: 2 } });
+  ok(nueva.ok && nueva.dato.guardada && nueva.dato.config.dias_preparacion === 2 && nueva.dato.config.couriers.length === 0, 'el seller guarda su configuración', nueva.texto.slice(0, 160));
   if (BD) {
-    const op = json(`select rym_privado.cotizar_envio('SEL-014', '{"estado": "Distrito Capital", "municipio": "Libertador"}', '[{"sku": "SKU-TEC-0450", "cant": 1}]')`);
-    const codigos = op.map((o) => o.codigo).sort().join();
-    ok(codigos === 'mrw:agencia,mrw:domicilio,propio:domicilio,tienda:retiro' && op.every((o) => o.dias_min >= 2) &&
-       op.find((o) => o.codigo === 'propio:domicilio').dias_max === 2 && Number(op.find((o) => o.codigo === 'tienda:retiro').costo_usd) === 0,
-      'la cotización sigue la configuración: solo MRW, su delivery, el retiro en tienda y 2 días de preparación', codigos);
+    const conPrep = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0];
+    ok(antesPrep && conPrep && conPrep.dias_min === antesPrep.dias_min + 1 && conPrep.dias_max === antesPrep.dias_max + 1,
+      'la promesa suma los días de preparación del comercio (con 2 en vez de 1, un día más)',
+      JSON.stringify([antesPrep && [antesPrep.dias_min, antesPrep.dias_max], conPrep && [conPrep.dias_min, conPrep.dias_max]]));
   }
-  /* El delivery propio es por municipio y estado; el retiro en tienda va al final */
-  const conTienda = { ...base, retiro_tienda: true, retiro_direccion: 'Local de pruebas, nivel PB, local 4' };
-  const sinEstado = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conTienda, delivery: [{ municipio: 'Libertador', costo_usd: 3, dias: 1 },
-    { municipio: 'Sucre', estado: 'Miranda', costo_usd: 3.5, dias: 1 }, { municipio: 'Sucre', estado: 'Sucre', costo_usd: 9, dias: 3 }] } });
-  const estadoMalo = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...base, delivery: [{ municipio: 'Libertador', estado: 'Narnia', costo_usd: 3 }] } });
-  ok(sinEstado.ok && sinEstado.dato.config.delivery[0].estado === 'Distrito Capital' && sinEstado.dato.config.delivery.length === 3 &&
-     !estadoMalo.ok && /estado del delivery/.test(estadoMalo.texto),
-    'cada zona de delivery lleva su estado (sin indicarlo, el de origen; el mismo municipio puede estar en dos estados)', sinEstado.texto.slice(0, 120) + ' | ' + estadoMalo.texto);
+  await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: conFila });
+
+  /* La cobertura del comercio: a qué provincias y municipios llega con cada tipo de envío */
+  const cob0 = await rpc('rym_cobertura', { p_sesion: s.seller, p_seller: null });
+  ok(cob0.ok && ['HAB', 'ART', 'MAY'].every((p) => cob0.dato.some((c) => c.provincia_id === p && c.tipo === 'regular' && !c.municipio_id)) &&
+     !cob0.dato.some((c) => c.provincia_id === 'GTM'), 'el comercio ve su cobertura (la semilla: La Habana, Artemisa y Mayabeque)', cob0.texto.slice(0, 160));
+  for (const rol of ['precios', 'comprador']) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s[rol], p_seller: 'SEL-014', p_datos: [] });
+    ok(!r.ok, `${rol} no cambia la cobertura de un comercio`, r.texto);
+  }
+  if (s.sel9) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s.sel9, p_seller: 'SEL-014', p_datos: [] });
+    ok(!r.ok && /tu comercio/.test(r.texto), 'un comercio no toca la cobertura de otro', r.texto);
+  }
+  const malasCob = [
+    [[{ provincia_id: 'HAB', municipio_id: 'GTM-baracoa', tipo: 'regular' }], /no es de esa provincia/],
+    [[{ provincia_id: 'XYZ', tipo: 'regular' }], /provincia/],
+    [[{ provincia_id: 'HAB', tipo: 'en avión' }], /tipo de envío/]
+  ];
+  const fallasCob = [];
+  for (const [d, re] of malasCob) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s.seller, p_seller: null, p_datos: cob0.dato.concat(d) });
+    if (r.ok || !re.test(r.texto)) fallasCob.push(re + ' → ' + r.texto.slice(0, 80));
+  }
+  const cob1 = await rpc('rym_cobertura', { p_sesion: s.seller, p_seller: null });
+  ok(!fallasCob.length && cob1.dato.length === cob0.dato.length, 'la cobertura se valida en el servidor (provincia, municipio de esa provincia, tipo de envío) y un error no la borra', fallasCob.join(' | '));
+  const cobB = await rpc('rym_cobertura_guardar', { p_sesion: s.operador, p_seller: null, p_datos: cob0.dato.concat([{ provincia_id: 'GTM', municipio_id: 'GTM-baracoa', tipo: 'regular' }]) });
+  ok(cobB.ok && cobB.dato === cob0.dato.length + 1, 'el operador amplía la cobertura de su comercio a un municipio (Baracoa)', cobB.texto);
   if (BD) {
-    const cods = (dest) => json(`select rym_privado.cotizar_envio('SEL-014', ${lit(JSON.stringify(dest))}, '[{"sku": "SKU-TEC-0450", "cant": 1}]')`);
-    const merida = cods({ estado: 'Mérida', municipio: 'Libertador', ciudad: 'Mérida' });
-    const caracas = cods({ estado: 'Distrito Capital', municipio: 'Libertador' });
-    const sinEst = cods({ municipio: 'Libertador' });
-    ok(!merida.some((o) => o.codigo === 'propio:domicilio') && caracas.some((o) => o.codigo === 'propio:domicilio') && !sinEst.some((o) => o.codigo === 'propio:domicilio'),
-      'el delivery propio solo se ofrece en su municipio y estado (no en Libertador de Mérida ni con un estado desconocido)', merida.map((o) => o.codigo).join());
-    const ult = merida[merida.length - 1];
-    ok(ult.codigo === 'tienda:retiro' && ult.en_destino === false && merida[0].en_destino === true && caracas[caracas.length - 1].codigo === 'tienda:retiro',
-      'el retiro en la tienda (en la ciudad del comercio) va al final: la primera opción siempre entrega en el estado del comprador', merida.map((o) => o.codigo).join());
+    const baracoa = cot('SEL-014', { municipio_id: 'GTM-baracoa' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const guantanamo = cot('SEL-014', { municipio_id: 'GTM-guantanamo' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const pesadoB = cot('SEL-014', { municipio_id: 'GTM-baracoa' }, [{ sku: 'RYM-DES-0007', cant: 1 }]);
+    ok(baracoa.length === 1 && baracoa[0].id === 'rym:regular' && baracoa[0].alcance === 'resto' && guantanamo.length === 0 && pesadoB.length === 0,
+      'la cotización sigue la cobertura: llega a Baracoa con envío regular, no al resto de Guantánamo ni con envío pesado', JSON.stringify([baracoa.length, guantanamo.length, pesadoB.length]));
   }
-  const pz = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'Zulia' });
-  ok(pz.ok && pz.dato.opciones[0].en_destino === true && pz.dato.opciones[0].codigo !== 'tienda:retiro' &&
-     pz.dato.opciones.some((o) => o.codigo === 'tienda:retiro' && o.en_destino === false) && pz.dato.delivery_municipios.includes('Libertador (Distrito Capital)'),
-    'la promesa a Zulia sale de un envío que llega a Zulia; el retiro en la tienda de Caracas va aparte', pz.texto.slice(0, 200));
-  const vac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...base, vacaciones: true, vacaciones_mensaje: 'Volvemos pronto', vacaciones_hasta: null } });
-  const pvac = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'Lara' });
+  const cobR = await rpc('rym_cobertura_guardar', { p_sesion: s.seller, p_seller: null, p_datos: cob0.dato });
+  ok(cobR.ok && cobR.dato === cob0.dato.length, 'y vuelve a la cobertura de la semilla', cobR.texto);
+  const pz = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'GTM-baracoa' });
+  ok(pz.ok && pz.dato.opciones.length === 0 && /no llega a Baracoa/.test(pz.dato.no_llega || ''),
+    'la ficha avisa que el comercio no llega al municipio elegido', pz.texto.slice(0, 200));
+  const vac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, vacaciones: true, vacaciones_mensaje: 'Volvemos pronto', vacaciones_hasta: null } });
+  const pvac = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'HAB-playa' });
   ok(vac.ok && vac.dato.vacaciones_activas && pvac.ok && pvac.dato.vacaciones && pvac.dato.vacaciones.mensaje === 'Volvemos pronto',
     'el modo vacaciones se activa y la ficha lo avisa', pvac.texto.slice(0, 160));
   await rpc('rym_carrito_poner', { p_sesion: s.comprador, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-  const enVac = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+  const enVac = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
   ok(!enVac.ok && /de vacaciones/.test(enVac.texto), 'un comercio de vacaciones no recibe pedidos (el servidor lo rechaza aunque el checkout no lo sepa)', enVac.texto);
   if (BD) {
     let rechazo = '';
-    try { psql(`select rym_privado.cotizar_envio('SEL-014', '{}', '[]')`); } catch (e) { rechazo = e.message; }
+    try { psql(`select rym_privado.cotizar_envio('SEL-014', '{"municipio_id": "HAB-playa"}', '[]')`); } catch (e) { rechazo = e.message; }
     ok(/de vacaciones/.test(rechazo), 'cotizar_envio rechaza a un comercio de vacaciones con un mensaje para la persona', rechazo);
   }
-  const fin = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: base });
+  const fin = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: conFila });
   ok(fin.ok && !fin.dato.vacaciones_activas, 'el seller vuelve de vacaciones', fin.texto.slice(0, 120));
   if (BD) {
     psql(`update rym.envio_config set vacaciones = true, vacaciones_hasta = rym_privado.hoy() - 1 where seller_id = 'SEL-014'`);
     const ayer = psql(`select (rym_privado.hoy() - 1)::text`);
-    const vencida = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...base, dias_preparacion: 2, vacaciones: true, vacaciones_hasta: ayer } });
-    const sinVac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...base, vacaciones: false, vacaciones_hasta: 'no es una fecha' } });
+    const vencida = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, dias_preparacion: 2, vacaciones: true, vacaciones_hasta: ayer } });
+    const sinVac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, vacaciones: false, vacaciones_hasta: 'no es una fecha' } });
     ok(vencida.ok && vencida.dato.config.vacaciones === false && vencida.dato.config.dias_preparacion === 2 && sinVac.ok && !sinVac.dato.vacaciones_activas,
       'con unas vacaciones ya vencidas el seller sigue guardando sus cambios (se dan por terminadas); sin vacaciones, la fecha no se valida',
       vencida.texto.slice(0, 120) + ' | ' + sinVac.texto.slice(0, 80));
@@ -341,14 +366,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     ok(e && primera && e.codigo === primera.codigo && e.codigo === psql(`select destino ->> 'opcion' from rym.pedidos where id = ${lit(A)}`) &&
        e.fecha_prometida && e.dias_max >= e.dias_min && !e.aceptar_antes,
       'al crear el pedido queda su envío: la opción (courier y servicio) que eligió el checkout y la promesa', JSON.stringify(e).slice(0, 200));
-    /* el checkout de Pagos guarda la opción elegida en destino.opcion (el id de cotizar_envio) */
-    psql(`delete from rym.envios where pedido_id = ${lit(A)};
-          update rym.pedidos set destino = coalesce(destino, '{}'::jsonb) || '{"opcion": "mrw:domicilio"}' where id = ${lit(A)};`);
-    const op = json(`select to_jsonb(rym_privado.envio_asegurar(${lit(A)}))`);
-    ok(op.codigo === 'mrw:domicilio' && op.courier === 'mrw', 'la opción que guardó el checkout (destino.opcion) manda sobre el courier del pedido', JSON.stringify(op).slice(0, 160));
-    psql(`delete from rym.envios where pedido_id = ${lit(A)};
-          update rym.pedidos set destino = destino - 'opcion' where id = ${lit(A)};`);
-    psql(`select 1 from rym_privado.envio_asegurar(${lit(A)})`);
+    /* (que destino.opcion mande sobre el courier del pedido no tiene equivalente en Cuba: hay una sola opción por tipo de envío, la del reparto de Rico y Más) */
   }
   const desdeSalida = BD ? Number(psql('select coalesce(max(id), 0) from rym.salida')) : 0;
   await hastaEstado(A, 'por_aceptar');
@@ -373,12 +391,12 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     const r1 = await envio(s.sel9, A);
     const r2 = await rpc('rym_envio_etiquetas', { p_sesion: s.sel9, p_ids: [A] });
     const r3 = await rpc('rym_incidencia_reportar', { p_sesion: s.sel9, p_id: A, p_tipo: 'danado', p_detalle: 'intento de otro comercio' });
-    const r4 = await rpc('rym_despachar_guia', { p_sesion: s.sel9, p_id: A, p_datos: { courier: 'mrw', guia: 'X12345' } });
+    const r4 = await rpc('rym_despachar_guia', { p_sesion: s.sel9, p_id: A, p_datos: { courier: 'rym', guia: 'X12345' } });
     ok([r1, r2, r3, r4].every((r) => !r.ok && /no encontrado/i.test(r.texto)), 'un seller de otro comercio no ve ni toca el pedido (responde «no encontrado»)', [r1, r2, r3, r4].map((r) => r.texto.slice(0, 50)).join(' | '));
   } else omitida('aislamiento entre compradores y entre comercios');
   const vistaSeller = await envio(s.seller, A);
   ok(vistaSeller.ok && vistaSeller.dato.destinatario && vistaSeller.dato.destinatario.oculto === false && !!vistaSeller.dato.destinatario.direccion &&
-     vistaSeller.dato.destinatario.nombre === 'María González' && vistaSeller.dato.destinatario.telefono, 'mientras el pedido está activo el seller ve el destinatario (nombre, teléfono, dirección)',
+     vistaSeller.dato.destinatario.nombre === 'Marta Gómez Pérez' && vistaSeller.dato.destinatario.telefono, 'mientras el pedido está activo el seller ve el destinatario (nombre, teléfono, dirección)',
     JSON.stringify(vistaSeller.dato && vistaSeller.dato.destinatario).slice(0, 200));
   const cerrado = await envio(s.seller, 'RM-2026-00415');
   const cerradoOps = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'RM-2026-00415' });
@@ -389,7 +407,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     const cj = json(`select jsonb_build_object('cerrado', rym_privado.pedido_comercio_json('operador', p, to_jsonb(p)), 'ops', rym_privado.pedido_comercio_json('ops', p, to_jsonb(p)))
                      from rym.pedidos p where p.id = 'RM-2026-00415'`);
     const activo = psql(`select rym_privado.pedido_comercio_json('seller', p, to_jsonb(p)) ->> 'envio_dir' = p.envio_dir from rym.pedidos p where p.id = ${lit(A)}`);
-    ok(!('destino' in cj.cerrado) && !/Francisco de Miranda/.test(cj.cerrado.envio_dir) && /Francisco de Miranda/.test(cj.ops.envio_dir) && activo === 't',
+    ok(!('destino' in cj.cerrado) && !/Calle 23 #456/.test(cj.cerrado.envio_dir) && /Calle 23 #456/.test(cj.ops.envio_dir) && activo === 't',
       'el contrato para la lista de pedidos del comercio (rym_cargar) quita la dirección de un pedido cerrado y la deja con el pedido activo', JSON.stringify(cj.cerrado.envio_dir));
   } else omitida('contrato de la lista de pedidos del comercio');
 
@@ -402,8 +420,8 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   const etC = await rpc('rym_envio_etiquetas', { p_sesion: s.comprador, p_ids: [A] });
   const etO = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: [A] });
   const etX = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: ['RM-2026-00415'] });
-  ok(!etP.ok && !etC.ok && etO.ok && etO.dato[0].destinatario.nombre === 'María González' && /^RM-GUIA-/.test(etO.dato[0].referencia) &&
-     etO.dato[0].remitente.nombre === 'TechElectro, C.A.' && !etX.ok && /no lleva etiqueta/.test(etX.texto),
+  ok(!etP.ok && !etC.ok && etO.ok && etO.dato[0].destinatario.nombre === 'Marta Gómez Pérez' && /^RM-GUIA-/.test(etO.dato[0].referencia) &&
+     etO.dato[0].remitente.nombre === 'Mercado Familiar' && !etX.ok && /no lleva etiqueta/.test(etX.texto),
     'la etiqueta 10×15 (destinatario, remitente y referencia) la imprimen el comercio y Operaciones, solo de pedidos activos', etO.texto.slice(0, 160));
   if (BD) {
     const cuota = () => Number(psql(`select coalesce(sum(n), 0) from rym.cuotas_red where usuario_id = (select id from rym.usuarios where email = 'operador@demo.ricoymas')`));
@@ -412,39 +430,40 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     ok(cuota() === q0 + 1, 'imprimir etiquetas (que deja su rastro en la auditoría) cuenta en la cuota de escrituras de la cuenta', q0 + ' → ' + cuota());
   }
 
-  /* ================= Despacho con guía y foto ================= */
-  const d1 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'zoom' } });
-  const d2 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'zoom', guia: '<script>' } });
-  const d3 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'zoom', guia: 'ZM55501', foto: '00000000-0000-4000-8000-000000000000' } });
-  const d4 = await rpc('rym_despachar_guia', { p_sesion: s.precios, p_id: A, p_datos: { courier: 'zoom', guia: 'ZM55501' } });
-  ok(!d1.ok && /número de guía/.test(d1.texto) && !d2.ok && /solo admite/.test(d2.texto) && !d3.ok && /foto del recibo/.test(d3.texto) && !d4.ok,
-    'despachar con courier exige la guía (con formato válido), la foto debe estar subida y el gestor de precios no despacha', [d1, d2, d3].map((r) => r.texto.slice(0, 60)).join(' | '));
+  /* ================= Despacho con referencia y foto ================= */
+  /* (en Cuba entrega el reparto de Rico y Más, que no da guía de courier: la guía es su referencia, opcional; la entrega lleva la foto del repartidor, en api-cuba.js) */
+  const d2 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: '<script>' } });
+  const d3 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: 'RM55501', foto: '00000000-0000-4000-8000-000000000000' } });
+  const d4 = await rpc('rym_despachar_guia', { p_sesion: s.precios, p_id: A, p_datos: { courier: 'rym', guia: 'RM55501' } });
+  const d5 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'tienda' } });
+  ok(!d2.ok && /solo admite/.test(d2.texto) && !d3.ok && /foto del recibo/.test(d3.texto) && !d4.ok && !d5.ok && /courier activo/.test(d5.texto),
+    'el despacho valida la referencia, la foto debe estar subida, el gestor de precios no despacha y el retiro en tienda está apagado', [d2, d3, d5].map((r) => r.texto.slice(0, 60)).join(' | '));
   const fotoA = await subir(s.operador, 'guia', A);
   const desdeSalida2 = BD ? Number(psql('select coalesce(max(id), 0) from rym.salida')) : 0;
-  const dA = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'zoom', guia: 'zm 55501', foto: fotoA } });
+  const dA = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: 'rm 55501', foto: fotoA } });
   const vA = await envio(s.comprador, A);
-  ok(dA.ok && dA.dato.guia === 'ZM 55501' && vA.ok && vA.dato.envio.guia === 'ZM 55501' && vA.dato.envio.courier_nombre === 'Zoom' &&
+  ok(dA.ok && dA.dato.guia === 'RM 55501' && vA.ok && vA.dato.envio.guia === 'RM 55501' && vA.dato.envio.courier_nombre === 'Reparto Rico y Más' &&
      vA.dato.envio.rastreo === null && vA.dato.envio.guia_foto === fotoA && vA.dato.estado === 'despachado',
-    'despachado con su guía y la foto del recibo: el comprador ve courier, guía y la foto (el rastreo, pendiente del patrón)', vA.texto.slice(0, 200));
+    'despachado con su referencia y la foto del recibo: el comprador ve el reparto, la referencia y la foto (el rastreo, pendiente del patrón)', vA.texto.slice(0, 200));
   if (BD) {
     const sal = psql(`select string_agg(cuerpo, ' ') from rym.salida where id > ${desdeSalida2} and plantilla = 'pedido_despachado' and canal = 'correo'`);
-    ok(/Zoom/.test(sal) && /ZM 55501/.test(sal), 'el aviso «pedido despachado» queda en la bandeja del comprador con el courier y la guía', sal.slice(0, 160));
+    ok(/Reparto Rico y Más/.test(sal) && /RM 55501/.test(sal), 'el aviso «pedido despachado» queda en la bandeja del comprador con el reparto y la referencia', sal.slice(0, 160));
   }
 
   /* ================= Patrón de rastreo (sesión elevada) ================= */
   for (const rol of ['superadmin', 'ops', 'seller']) {
-    const r = await rpc('rym_courier_guardar', { p_sesion: s[rol], p_datos: { codigo: 'zoom', nombre: 'Zoom', url_rastreo: 'https://rastreo.example/zoom?guia={guia}' } });
-    ok(!r.ok && (rol === 'seller' || /cuentas de prueba/.test(r.texto)), `${rol} no cambia los couriers${rol === 'seller' ? '' : ' (las cuentas de prueba no tienen sesión elevada)'}`, r.texto);
+    const r = await rpc('rym_courier_guardar', { p_sesion: s[rol], p_datos: { codigo: 'rym', nombre: 'Reparto Rico y Más', url_rastreo: 'https://rastreo.example/rym?ref={guia}' } });
+    ok(!r.ok && (rol === 'seller' || /cuentas de prueba/.test(r.texto)), `${rol} no cambia los repartos${rol === 'seller' ? '' : ' (las cuentas de prueba no tienen sesión elevada)'}`, r.texto);
   }
   if (s.real) {
-    const malo = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { codigo: 'zoom', nombre: 'Zoom', url_rastreo: 'http://sin-guia.example' } });
-    const bueno = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { codigo: 'zoom', nombre: 'Zoom', url_rastreo: 'https://rastreo.example/zoom?guia={guia}',
-      agencia: true, domicilio: true, cobro_destino: true, activo: true, orden: 20, nota: null } });
+    const REPARTO = { codigo: 'rym', nombre: 'Reparto Rico y Más', agencia: false, domicilio: true, cobro_destino: false, activo: true, orden: 10,
+      nota: 'Reparto a domicilio de 8:00 a 20:00 (hora de Cuba).' };
+    const malo = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { codigo: 'rym', nombre: 'Reparto Rico y Más', url_rastreo: 'http://sin-guia.example' } });
+    const bueno = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { ...REPARTO, url_rastreo: 'https://rastreo.example/rym?ref={guia}' } });
     const vr = await envio(s.comprador, A);
-    ok(!malo.ok && /https:\/\//.test(malo.texto) && bueno.ok && vr.dato.envio.rastreo === 'https://rastreo.example/zoom?guia=ZM55501',
-      'un superadmin real configura el patrón de rastreo y el comprador recibe el enlace con su guía', vr.texto.slice(0, 160));
-    await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { codigo: 'zoom', nombre: 'Zoom', url_rastreo: null, agencia: true, domicilio: true, cobro_destino: true,
-      activo: true, orden: 20, nota: 'Patrón de rastreo pendiente de configurar.' } });
+    ok(!malo.ok && /https:\/\//.test(malo.texto) && bueno.ok && vr.dato.envio.rastreo === 'https://rastreo.example/rym?ref=RM55501',
+      'un superadmin real configura el patrón de rastreo y el comprador recibe el enlace con su referencia', vr.texto.slice(0, 160));
+    await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { ...REPARTO, url_rastreo: null } });
   } else omitida('un superadmin real configura el patrón de rastreo', SIN_REAL);
 
   /* ================= Reclamo «no llegó» ================= */
@@ -464,7 +483,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   if (BD) {
     const J = await crearPedido(s.comprador);
     await hastaEstado(J, 'listo');
-    const dJ = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: J, p_datos: { courier: 'zoom', guia: 'ZM-RECLAMO-1' } });
+    const dJ = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: J, p_datos: { courier: 'rym', guia: 'RM-RECLAMO-1' } });
     psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = ${lit(J)}`);
     const dspJ = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: J, p_motivo: 'No llegó', p_descripcion: 'El paquete no ha llegado y el rastreo no se mueve.', p_evidencia: [] });
     const fotoJ = await subir(s.ops, 'entrega', J);
@@ -475,36 +494,18 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     ok(dJ.ok && dspJ.ok && !cfC.ok && /reclamo/.test(cfC.texto) && !cfO.ok && /reclamo/.test(cfO.texto) && !cvF.ok && fJ.estado === 'despachado' && fJ.liq === 'congelado',
       'con el reclamo «no llegó» abierto ni el comprador ni Operaciones confirman la entrega: los fondos siguen congelados (no se cierra la ventana ni se liquidan)',
       [dspJ.texto, cfC.texto, cfO.texto].map((x) => x.slice(0, 90)).join(' | '));
-    const caP = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: J, p_motivo: 'perdida_courier', p_detalle: 'El courier confirmó la pérdida' });
+    const caP = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: J, p_motivo: 'perdida_courier', p_detalle: 'El reparto confirmó la pérdida' });
     const accJ = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: J })).dato.acciones;
     ok(!caP.ok && /reclamo/.test(caP.texto) && !accJ.includes('confirmar_entrega') && !accJ.includes('cancelar_perdida') && accJ.includes('novedad'),
       'tampoco se cancela por pérdida en el courier: el 360 no ofrece confirmar ni cancelar mientras el reclamo siga abierto', caP.texto);
-    const rsJ = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: dspJ.dato, p_decision: 'reembolso', p_nota: 'El courier confirmó la pérdida' });
+    const rsJ = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: dspJ.dato, p_decision: 'reembolso', p_nota: 'El reparto confirmó la pérdida' });
     const reJ = json(`select jsonb_build_object('n', count(*), 'estado', (select estado from rym.pedidos where id = ${lit(J)}),
                         'liquidado', (select liquidacion_id from rym.pedidos where id = ${lit(J)})) from rym.reembolsos where pedido_id = ${lit(J)}`);
     ok(rsJ.ok && reJ.n === 1 && reJ.estado === 'reembolsado' && !reJ.liquidado, 'al resolver el reclamo con reembolso hay un solo reembolso y el comercio no cobró ese pedido', JSON.stringify(reJ));
   } else omitida('con el reclamo abierto no se confirma la entrega ni se cancela por pérdida');
 
-  /* Retiro en tienda: la entrega lleva su constancia y no admite «no llegó» */
-  if (BD) {
-    psql(`update rym.envio_config set retiro_tienda = true, retiro_direccion = 'Local de pruebas, nivel PB, local 4' where seller_id = 'SEL-014'`);
-    const T = await crearPedido(s.comprador);
-    psql(`delete from rym.envios where pedido_id = ${lit(T)};
-          update rym.pedidos set destino = coalesce(destino, '{}'::jsonb) || '{"opcion": "tienda:retiro"}' where id = ${lit(T)};
-          select 1 from rym_privado.envio_asegurar(${lit(T)});`);
-    await hastaEstado(T, 'listo');
-    const t0 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: T, p_datos: { courier: 'tienda' } });
-    const t1 = await rpc('rym_despachar', { p_sesion: s.operador, p_id: T });
-    const fotoT = await subir(s.operador, 'guia', T);
-    const t2 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: T, p_datos: { courier: 'tienda', foto: fotoT } });
-    psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = ${lit(T)}`);
-    const vT = await envio(s.comprador, T);
-    const nlT = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: T, p_motivo: 'No llegó', p_descripcion: 'Nunca recibí el pedido que dicen que retiré.', p_evidencia: [] });
-    ok(!t0.ok && /constancia/.test(t0.texto) && !t1.ok && /constancia/.test(t1.texto) && t2.ok && vT.dato.envio.courier === 'tienda' && vT.dato.no_llego === null &&
-       !nlT.ok && /tienda/.test(nlT.texto),
-      'la entrega en la tienda exige la constancia firmada y no admite el reclamo «no llegó» (el seguimiento no lo ofrece)', [t0.texto, t1.texto, nlT.texto].map((x) => x.slice(0, 70)).join(' | '));
-    psql(`update rym.envio_config set retiro_tienda = false, retiro_direccion = null where seller_id = 'SEL-014'`);
-  } else omitida('retiro en tienda: constancia y sin «no llegó»');
+  /* (Retiro en tienda: en Cuba no existe, Rico y Más entrega a domicilio; el retiro apagado se prueba arriba en el despacho
+     y la entrega con la foto y quién recibió, en api-cuba.js) */
 
   /* ================= Autoconfirmación ================= */
   if (BD) {
@@ -562,7 +563,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   ok(ev434.some((e) => /Solicitud de cancelación/.test(e.texto) && e.actor === 'Comprador'),
     'en la línea de tiempo que ve el comercio, las acciones del comprador figuran como «Comprador» (sin su nombre)', JSON.stringify(ev434.slice(-1)));
   await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_peso: 2 });
-  const dBloq = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM77701' } });
+  const dBloq = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_datos: { courier: 'rym', guia: 'RM77701' } });
   ok(!dBloq.ok && /responde la solicitud/.test(dBloq.texto), 'con una solicitud pendiente el pedido no se despacha', dBloq.texto);
   const rj0 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: null });
   const rj1 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: 'Ya está empacado y sale hoy' });
@@ -605,53 +606,49 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   const F = await crearPedido(s.comprador);
   await hastaEstado(F, 'preparando');
   const co1 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'fraude', p_detalle: null });
-  const co2 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'perdida_courier', p_detalle: 'el courier lo perdió' });
+  const co2 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'perdida_courier', p_detalle: 'el reparto lo perdió' });
   const co3 = await rpc('rym_cancelar_ops', { p_sesion: s.seller, p_id: F, p_motivo: 'fraude', p_detalle: 'intento del comercio' });
-  const co4 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'fraude', p_detalle: 'La cédula no coincide con el titular del pago' });
+  const co4 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'fraude', p_detalle: 'El titular del Zelle no coincide con el comprador' });
   const auF = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_antes: null, p_texto: F });
   ok(!co1.ok && /detalle/.test(co1.texto) && !co2.ok && /despachado/.test(co2.texto) && !co3.ok && co4.ok && await estadoDe(F) === 'cancelado' &&
      auF.dato.eventos.some((e) => e.accion === 'Cancelación por Operaciones' && /operaciones|ops/.test(e.actor)),
     'Operaciones cancela con motivo tipificado y detalle (queda en la auditoría); la pérdida solo aplica a un despachado', co1.texto + ' | ' + co2.texto);
 
-  /* ================= Agencia, incidencias y novedades ================= */
-  const G = await crearPedido(s.comprador, 'SKU-TEC-0450', 'agencia');
+  /* ================= Incidencias y novedades ================= */
+  /* (el aviso «llegó a la agencia» no tiene equivalente en Cuba: no hay agencias, Rico y Más entrega a domicilio) */
+  const G = await crearPedido(s.comprador, 'SKU-TEC-0450');
   await hastaEstado(G, 'listo');
-  const dG = await rpc('rym_despachar_guia', { p_sesion: s.seller, p_id: G, p_datos: { courier: 'mrw', guia: 'MRW-900100' } });
-  const desdeSalida3 = BD ? Number(psql('select coalesce(max(id), 0) from rym.salida')) : 0;
-  const ag1 = await rpc('rym_envio_en_agencia', { p_sesion: s.operador, p_id: G, p_oficina: null });
-  const ag2 = await rpc('rym_envio_en_agencia', { p_sesion: s.operador, p_id: G, p_oficina: null });
-  const agA = await rpc('rym_envio_en_agencia', { p_sesion: s.operador, p_id: A, p_oficina: null });
-  ok(dG.ok && ag1.ok && !ag2.ok && /Ya se avisó/.test(ag2.texto) && !agA.ok && (await envio(s.comprador, G)).dato.envio.en_agencia_en,
-    'el comercio avisa que el paquete llegó a la agencia (una vez, y solo en envíos para retirar)', ag2.texto + ' | ' + agA.texto);
-  if (BD) ok(psql(`select count(*) from rym.salida where id > ${desdeSalida3} and plantilla = 'pedido_listo_retiro' and destino = 'comprador@demo.ricoymas'`) === '1',
-    'el aviso «listo para retirar» queda en la bandeja del comprador');
+  const agL = await rpc('rym_envio_en_agencia', { p_sesion: s.operador, p_id: G, p_oficina: null });
+  ok(!agL.ok, 'un envío a domicilio no se marca como «en la agencia»', agL.texto);
+  const dG = await rpc('rym_despachar_guia', { p_sesion: s.seller, p_id: G, p_datos: { courier: 'rym', guia: 'RM-900100' } });
+  ok(dG.ok, 'el comercio despacha con el reparto de Rico y Más', dG.texto);
   const i1 = await rpc('rym_incidencia_reportar', { p_sesion: s.operador, p_id: G, p_tipo: 'sin_stock', p_detalle: 'ya salió pero falta' });
-  const i2 = await rpc('rym_incidencia_reportar', { p_sesion: s.operador, p_id: G, p_tipo: 'direccion_incorrecta', p_detalle: 'El teléfono no responde y la agencia no existe' });
+  const i2 = await rpc('rym_incidencia_reportar', { p_sesion: s.operador, p_id: G, p_tipo: 'direccion_incorrecta', p_detalle: 'El móvil no responde y en esa dirección no la conocen' });
   const i3 = await rpc('rym_incidencia_reportar', { p_sesion: s.comprador, p_id: G, p_tipo: 'danado', p_detalle: 'intento del comprador' });
   const vG = await envio(s.comprador, G);
   const vGs = await envio(s.seller, G);
   ok(!i1.ok && i2.ok && !i3.ok && vG.dato.incidencias.length === 1 && vG.dato.incidencias[0].tipo === 'direccion_incorrecta' && vG.dato.incidencias[0].detalle === null &&
-     vGs.dato.incidencias[0].detalle === 'El teléfono no responde y la agencia no existe',
+     vGs.dato.incidencias[0].detalle === 'El móvil no responde y en esa dirección no la conocen',
     'el comercio reporta incidencias según el estado; el comprador ve la novedad pero no el detalle interno', i1.texto);
   const antesG = BD ? psql(`select fecha_prometida from rym.envios where pedido_id = ${lit(G)}`) : '';
-  const ir = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'retraso', p_detalle: 'El courier reporta lluvias en la ruta', p_datos: { dias: 3 } });
+  const ir = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'retraso', p_detalle: 'El reparto reporta lluvias en la ruta', p_datos: { dias: 3 } });
   if (BD) {
     const despues = psql(`select fecha_prometida from rym.envios where pedido_id = ${lit(G)}`);
-    ok(ir.ok && despues === psql(`select rym_privado.sumar_habiles(${lit(antesG)}, 3)`), 'Operaciones registra un retraso del courier y la fecha prometida corre 3 días hábiles', antesG + ' → ' + despues);
-  } else ok(ir.ok, 'Operaciones registra un retraso del courier', ir.texto);
-  const reS = await rpc('rym_incidencia_registrar', { p_sesion: s.seller, p_id: G, p_tipo: 'reenvio', p_detalle: 'intento del comercio', p_datos: { courier: 'zoom', guia: 'ZM1' } });
-  const re0 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Se reenvía por Zoom', p_datos: { courier: 'zoom', guia: 'ZM 55501' } });
-  const re1 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Se reenvía por Zoom', p_datos: { courier: 'zoom', guia: 'ZM-REENVIO-1' } });
+    ok(ir.ok && despues === psql(`select rym_privado.sumar_habiles(${lit(antesG)}, 3)`), 'Operaciones registra un retraso del reparto y la fecha prometida corre 3 días hábiles', antesG + ' → ' + despues);
+  } else ok(ir.ok, 'Operaciones registra un retraso del reparto', ir.texto);
+  const reS = await rpc('rym_incidencia_registrar', { p_sesion: s.seller, p_id: G, p_tipo: 'reenvio', p_detalle: 'intento del comercio', p_datos: { courier: 'propio', guia: 'RP1' } });
+  const re0 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Se reenvía con el reparto de Rico y Más', p_datos: { courier: 'rym', guia: 'RM 55501' } });
+  const re1 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Lo lleva el repartidor del comercio', p_datos: { courier: 'propio', guia: 'RP-REENVIO-1' } });
   const vG2 = await envio(s.comprador, G);
-  ok(!reS.ok && !re0.ok && /ya está registrada/.test(re0.texto) && re1.ok && vG2.dato.envio.guia === 'ZM-REENVIO-1' && vG2.dato.envio.courier === 'zoom',
-    'un reenvío con guía nueva (que no se repita) actualiza el envío que ve el comprador', re0.texto);
-  const per = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'perdida', p_detalle: 'El courier no ubica el paquete', p_datos: null });
+  ok(!reS.ok && !re0.ok && /ya está registrada/.test(re0.texto) && re1.ok && vG2.dato.envio.guia === 'RP-REENVIO-1' && vG2.dato.envio.courier === 'propio',
+    'un reenvío con referencia nueva (que no se repita) actualiza el envío que ve el comprador', re0.texto);
+  const per = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'perdida', p_detalle: 'El repartidor no ubica el paquete', p_datos: null });
   const inc = (await envio(s.seller, G)).dato.incidencias;
   const propia = inc.find((x) => x.tipo === 'direccion_incorrecta');
   const ajena = inc.find((x) => x.tipo === 'perdida');
   const rs1 = await rpc('rym_incidencia_resolver', { p_sesion: s.operador, p_incidencia: ajena.id, p_nota: 'apareció' });
   const rs2 = await rpc('rym_incidencia_resolver', { p_sesion: s.operador, p_incidencia: propia.id, p_nota: 'El comprador corrigió el teléfono' });
-  const rs3 = await rpc('rym_incidencia_resolver', { p_sesion: s.ops, p_incidencia: ajena.id, p_nota: 'El courier lo ubicó en su almacén' });
+  const rs3 = await rpc('rym_incidencia_resolver', { p_sesion: s.ops, p_incidencia: ajena.id, p_nota: 'El reparto lo ubicó en su almacén' });
   ok(per.ok && !rs1.ok && /no encontrada/.test(rs1.texto) && rs2.ok && rs3.ok, 'el comercio resuelve solo sus incidencias; Operaciones, cualquiera', rs1.texto);
 
   /* ================= Entrega confirmada por Operaciones con foto ================= */
@@ -661,45 +658,49 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   const fotoEnt = await subir(s.ops, 'entrega', G);
   const ecS = await rpc('rym_entrega_confirmar', { p_sesion: s.seller, p_id: G, p_foto: fotoEnt, p_nota: null });
   const ecL = await rpc('rym_confirmar_entrega', { p_sesion: s.ops, p_id: G });
-  const ec2 = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: G, p_foto: fotoEnt, p_nota: 'Firma en la agencia' });
+  const ec2 = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: G, p_foto: fotoEnt, p_nota: 'Firma de la destinataria' });
   const vG3 = await envio(s.comprador, G);
   ok(!ec0.ok && /foto/.test(ec0.texto) && !ec1.ok && !ecS.ok && !ecL.ok && /foto de la prueba/.test(ecL.texto) && ec2.ok && vG3.dato.estado === 'entregado' && vG3.dato.envio.entrega_foto === fotoEnt,
     'Operaciones confirma una entrega a mano solo con la foto de la prueba (propósito «entrega»); el comercio no', ec0.texto);
 
   /* ================= Despacho por lotes y despacho de antes ================= */
   const H1 = await crearPedido(s.comprador);
-  const H2 = await crearPedidoCon(s.comprador, 'zoom:domicilio');   /* con courier */
+  const H2 = await crearPedidoCon(s.comprador, 'rym:regular');   /* con la opción del checkout */
   await hastaEstado(H1, 'listo');
   await hastaEstado(H2, 'listo');
   const fotoLote = await subir(s.operador, 'guia', H1);
-  const lote = await rpc('rym_despachar_lote', { p_sesion: s.operador, p_lote: [{ id: H1, courier: 'zoom', guia: 'ZM-LOTE-1' }, { id: H2, courier: 'zoom', guia: 'ZM 55501' }], p_foto: fotoLote });
+  const lote = await rpc('rym_despachar_lote', { p_sesion: s.operador, p_lote: [{ id: H1, courier: 'rym', guia: 'RM-LOTE-1' }, { id: H2, courier: 'rym', guia: 'RM 55501' }], p_foto: fotoLote });
   const r1 = (lote.dato || []).find((x) => x.id === H1), r2 = (lote.dato || []).find((x) => x.id === H2);
   const vH1 = await envio(s.comprador, H1);
   const vH1s = await envio(s.seller, H1);
-  ok(lote.ok && r1 && r1.ok && r2 && !r2.ok && /ya está registrada/.test(r2.error) && vH1.dato.envio.guia === 'ZM-LOTE-1' && vH1.dato.envio.guia_foto === null &&
+  ok(lote.ok && r1 && r1.ok && r2 && !r2.ok && /ya está registrada/.test(r2.error) && vH1.dato.envio.guia === 'RM-LOTE-1' && vH1.dato.envio.guia_foto === null &&
      vH1s.dato.envio.guia_foto === fotoLote, 'el despacho por lotes despacha cada pedido por separado (uno con error no frena a los demás); la foto del lote no la ve el comprador', lote.texto.slice(0, 200));
-  const leg = await rpc('rym_despachar', { p_sesion: s.operador, p_id: H2 });
-  ok(!leg.ok && /número de guía/.test(leg.texto) && await estadoDe(H2) === 'listo', 'rym_despachar ya no se salta la guía: con courier hay que despachar con la guía', leg.texto);
+  /* (rym_despachar sin guía: con el reparto de Rico y Más no hay guía de courier que exigir; el despacho sin ella es el normal) */
 
   /* ================= Devolución con inspección ================= */
-  const da = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: G, p_motivo: 'Producto dañado', p_descripcion: 'La caja llegó aplastada y el producto no enciende.', p_evidencia: [] });
+  const da = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: G, p_motivo: 'Producto dañado', p_descripcion: 'El paquete llegó mojado y las toallas, manchadas.', p_evidencia: [] });
   const dr = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: da.dato, p_decision: 'devolucion', p_nota: null });
   const vD = await envio(s.comprador, G);
-  ok(da.ok && dr.ok && vD.dato.estado === 'devolucion' && vD.dato.devolucion && vD.dato.devolucion.paga === 'seller' && /MRW|Zoom/.test(vD.dato.devolucion.instrucciones),
-    'al resolver con devolución quedan sus instrucciones (a qué courier y agencia, y quién paga según el motivo)', JSON.stringify(vD.dato && vD.dato.devolucion).slice(0, 200));
+  ok(da.ok && dr.ok && vD.dato.estado === 'devolucion' && vD.dato.devolucion && vD.dato.devolucion.paga === 'seller' &&
+     /Rico y Más/.test(vD.dato.devolucion.instrucciones) && !/agencia|cobro en destino/i.test(vD.dato.devolucion.instrucciones),
+    'al resolver con devolución quedan sus instrucciones (en Cuba, con el reparto de Rico y Más, sin agencias ni cobro en destino; y quién paga según el motivo)',
+    vD.dato && vD.dato.devolucion && vD.dato.devolucion.instrucciones);
   const cd0 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: G, p_recibida: true });
   const inT = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.seller, p_id: G, p_resultado: 'apto', p_nota: null, p_foto: null });
   ok(!cd0.ok && /inspección/.test(cd0.texto) && !inT.ok && /aún no registra/.test(inT.texto),
     'sin la inspección no hay reembolso, y el comercio no la registra como recibida antes de que el comprador la envíe', cd0.texto + ' | ' + inT.texto);
   const dg0 = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'propio', p_guia: 'X1' });
-  const dg1 = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'zoom', p_guia: 'ZM-DEV-01' });
-  const dgS = await rpc('rym_devolucion_guia', { p_sesion: s.seller, p_id: G, p_courier: 'zoom', p_guia: 'ZM-DEV-02' });
-  ok(!dg0.ok && dg1.ok && !dgS.ok && (await envio(s.seller, G)).dato.devolucion.estado === 'en_transito', 'el comprador registra la guía de la devolución', dg0.texto);
+  const dg1 = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-01' });
+  const dgS = await rpc('rym_devolucion_guia', { p_sesion: s.seller, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-02' });
+  ok(!dg0.ok && dg1.ok && !dgS.ok && (await envio(s.seller, G)).dato.devolucion.estado === 'en_transito',
+    'el comprador registra la devolución entregada al reparto de Rico y Más con su referencia', dg1.texto);
+  /* (mientras rym_devolucion_guia solo admita couriers, la devolución sigue en tránsito por SQL para probar la inspección) */
+  if (BD && !dg1.ok) psql(`update rym.devoluciones set estado = 'en_transito', courier = 'rym', guia = 'RM-DEV-01', enviada_en = now() where pedido_id = ${lit(G)}`);
   const in0 = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: G, p_resultado: 'danado', p_nota: null, p_foto: null });
   const inC = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.comprador, p_id: G, p_resultado: 'apto', p_nota: null, p_foto: null });
-  const in1 = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: G, p_resultado: 'danado', p_nota: 'Llegó con la pantalla rota', p_foto: null });
+  const in1 = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: G, p_resultado: 'danado', p_nota: 'Llegó manchado y con la costura rota', p_foto: null });
   ok(!in0.ok && /Describe el daño/.test(in0.texto) && !inC.ok && in1.ok, 'el comercio inspecciona la devolución al recibirla (dañado o incompleto exige la nota)', in0.texto);
-  const dgTarde = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'zoom', p_guia: 'ZM-DEV-03' });
+  const dgTarde = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-03' });
   const inOtra = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.seller, p_id: G, p_resultado: 'apto', p_nota: 'Quiero cambiar la inspección', p_foto: null });
   const cdNo = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: G, p_recibida: false });
   const accG = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: G })).dato.acciones;
@@ -722,7 +723,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     'Operaciones registra una devolución que llegó sin guía dejando la nota, y entonces reembolsa', i428a.texto);
 
   /* ================= Notas internas, responsable, 360 y panel ================= */
-  const notaTexto = 'Llamé al courier: confirman la entrega mañana temprano';
+  const notaTexto = 'Llamé al repartidor: confirma la entrega mañana temprano';
   const n0 = await rpc('rym_nota_interna', { p_sesion: s.seller, p_id: A, p_texto: 'intento del comercio' });
   const n1 = await rpc('rym_nota_interna', { p_sesion: s.ops, p_id: A, p_texto: notaTexto });
   const v360 = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: A });
@@ -763,41 +764,41 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
 
   /* ================= Configuración de la plataforma (sesión elevada) ================= */
   const adm = await rpc('rym_logistica_admin', { p_sesion: s.ops });
-  ok(adm.ok && adm.dato.editable === false && adm.dato.tarifas.length >= 240 && adm.dato.tarifas.every((t) => t.referencia) && adm.dato.oficinas.length === 0,
-    'Operaciones ve couriers, tarifas (sembradas como referencia) y oficinas (ninguna inventada); con una cuenta de prueba, sin poder editar', adm.texto.slice(0, 120));
-  for (const [fn, args] of [['rym_tarifa_guardar', { p_datos: { id: adm.dato.tarifas[0].id, costo_usd: 1 } }],
-    ['rym_oficina_guardar', { p_datos: { courier: 'mrw', estado: 'Lara', ciudad: 'Barquisimeto', nombre: 'Oficina falsa', direccion: 'Una dirección inventada 123' } }],
-    ['rym_zona_estado', { p_estado: 'Lara', p_zona: 'central' }], ['rym_feriado_guardar', { p_fecha: '2026-11-02', p_nombre: 'Prueba', p_activo: true }]]) {
+  ok(adm.ok && adm.dato.editable === false && adm.dato.couriers.some((k) => k.codigo === 'rym') && adm.dato.estados.length === 16 &&
+     adm.dato.tarifas.length === 0 && adm.dato.oficinas.length === 0,
+    'Operaciones ve los repartos y las provincias, sin tarifas de courier ni oficinas inventadas (en Cuba, las tarifas son las zonas de entrega); con una cuenta de prueba, sin poder editar',
+    adm.texto.slice(0, 120));
+  const zon = await rpc('rym_zonas_entrega', { p_sesion: s.ops });
+  const ZH = zon.ok ? zon.dato.zonas.find((z) => z.tramo === 'habana' && z.tipo === 'regular') : null;
+  ok(ZH && ZH.ejemplo === true, 'las tarifas de las zonas de entrega se siembran como ejemplo', zon.texto.slice(0, 120));
+  const zDatos = ZH ? { id: ZH.id, nombre: ZH.nombre, tramo: ZH.tramo, tipo: ZH.tipo, municipios: [], gratis_desde_usd: ZH.gratis_desde_usd } : {};
+  for (const [fn, args] of [['rym_zona_entrega_guardar', { p_datos: { ...zDatos, tarifa_usd: 1, dias_min: 1, dias_max: 2 } }],
+    ['rym_oficina_guardar', { p_datos: { courier: 'rym', estado: 'Villa Clara', ciudad: 'Santa Clara', nombre: 'Oficina falsa', direccion: 'Una dirección inventada 123' } }],
+    ['rym_zona_estado', { p_estado: 'Villa Clara', p_zona: 'occidente' }], ['rym_feriado_guardar', { p_fecha: '2026-11-02', p_nombre: 'Prueba', p_activo: true }]]) {
     const r = await rpc(fn, Object.assign({ p_sesion: s.ops }, args));
     ok(!r.ok && /cuentas de prueba/.test(r.texto), `${fn}: las cuentas de prueba no cambian la configuración de la plataforma`, r.texto);
   }
-  if (s.real) {
-    const t0 = adm.dato.tarifas.find((t) => t.courier === 'mrw' && t.alcance === 'local' && t.tipo === 'agencia' && Number(t.peso_hasta_kg) === 1);
-    const tm = await rpc('rym_tarifa_guardar', { p_sesion: s.real, p_datos: { id: t0.id, dias_min: 4, dias_max: 2 } });
-    const tb = await rpc('rym_tarifa_guardar', { p_sesion: s.real, p_datos: { id: t0.id, costo_usd: 2.9, dias_min: 1, dias_max: 2 } });
-    ok(!tm.ok && /máximo no puede ser menor/.test(tm.texto) && tb.ok && tb.dato.referencia === false && Number(tb.dato.costo_usd) === 2.9,
-      'un superadmin real cambia una tarifa (deja de ser referencia) y se validan sus días', tm.texto);
-    const of = await rpc('rym_oficina_guardar', { p_sesion: s.real, p_datos: { courier: 'mrw', estado: 'distrito capital', ciudad: 'Caracas', nombre: 'Oficina de pruebas',
-      direccion: 'Dirección cargada en la prueba automática', telefono: null, horario: 'Lun a vie' } });
-    const adm2 = await rpc('rym_logistica_admin', { p_sesion: s.real });
-    ok(of.ok && of.dato.estado === 'Distrito Capital' && adm2.dato.oficinas.some((o) => o.id === of.dato.id) && adm2.dato.editable === true,
-      'el personal carga una oficina real (el estado se reconoce escrito a mano)', of.texto);
+  if (s.real && ZH) {
+    const tm = await rpc('rym_zona_entrega_guardar', { p_sesion: s.real, p_datos: { ...zDatos, tarifa_usd: Number(ZH.tarifa_usd), dias_min: 4, dias_max: 2 } });
+    const tb = await rpc('rym_zona_entrega_guardar', { p_sesion: s.real, p_datos: { ...zDatos, tarifa_usd: 3.9, dias_min: 1, dias_max: 2 } });
+    const ZH2 = ((await rpc('rym_zonas_entrega', { p_sesion: s.real })).dato.zonas || []).find((z) => z.id === ZH.id) || {};
+    const cotH = BD ? cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0] : null;
+    ok(!tm.ok && /Revisa los días/.test(tm.texto) && tb.ok && ZH2.ejemplo === false && Number(ZH2.tarifa_usd) === 3.9 &&
+       (!BD || (Number(cotH.costo_usd) === 3.9 && cotH.dias_max === 2)),
+      'un superadmin real cambia la tarifa de una zona (deja de ser de ejemplo), se validan sus días y la cotización la usa', tm.texto);
+    /* (las oficinas de courier y la región de cada provincia no tienen equivalente en Cuba: la tarifa sale del tramo del municipio, arriba) */
     if (BD) {
-      const antes = json(`select rym_privado.cotizar_envio('SEL-014', '{"estado": "Lara"}', '[]')`).find((o) => o.codigo === 'mrw:agencia').alcance;
-      const z = await rpc('rym_zona_estado', { p_sesion: s.real, p_estado: 'Lara', p_zona: 'central' });
-      const despues = json(`select rym_privado.cotizar_envio('SEL-014', '{"estado": "Lara"}', '[]')`).find((o) => o.codigo === 'mrw:agencia').alcance;
       const f = await rpc('rym_feriado_guardar', { p_sesion: s.real, p_fecha: '2026-10-26', p_nombre: 'Feriado de prueba', p_activo: true });
       const habil = psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`);
-      ok(z.ok && antes === 'nacional' && despues === 'regional' && f.ok && habil === '2026-10-27',
-        'cambiar la región de un estado cambia su zona tarifaria y un feriado nuevo deja de contar como día hábil', antes + ' → ' + despues + ' · ' + habil);
-      await rpc('rym_zona_estado', { p_sesion: s.real, p_estado: 'Lara', p_zona: 'centro_occidental' });
+      ok(f.ok && habil === '2026-10-27', 'un feriado nuevo deja de contar como día hábil', habil);
       psql(`delete from rym.feriados where fecha = '2026-10-26';
-            update rym.tarifas set costo_usd = 2.5, dias_min = 1, dias_max = 2, referencia = true, por = null where id = ${t0.id};
-            delete from rym.oficinas where nombre = 'Oficina de pruebas';`);
+            update rym.zonas_entrega set tarifa_usd = ${Number(ZH.tarifa_usd)}, dias_min = ${ZH.dias_min}, dias_max = ${ZH.dias_max}, ejemplo = true, por = null where id = ${ZH.id};`);
     }
-    const au = await rpc('rym_auditoria', { p_sesion: s.real, p_antes: null, p_texto: 'Tarifa de envío' });
-    ok(au.ok && au.dato.eventos.some((e) => /mrw local agencia/.test(e.detalle) && /2\.90/.test(e.detalle)), 'cada cambio de tarifa queda en la auditoría con el valor anterior y el nuevo', au.texto.slice(0, 160));
-  } else omitida('un superadmin real cambia tarifas, oficinas, regiones y feriados', SIN_REAL);
+    const au = await rpc('rym_auditoria', { p_sesion: s.real, p_antes: null, p_texto: 'Zona de entrega' });
+    const antesTxt = String(ZH.tarifa_usd).replace('.', ',');
+    ok(au.ok && au.dato.eventos.some((e) => e.detalle.includes(ZH.nombre) && /3,90/.test(e.detalle) && e.detalle.includes(antesTxt)),
+      'cada cambio de tarifa queda en la auditoría con el valor anterior y el nuevo', au.texto.slice(0, 200));
+  } else omitida('un superadmin real cambia tarifas y feriados', SIN_REAL);
 
   /* ================= Plazos (superadmin y Operaciones con sesión elevada) ================= */
   const plDemo = await rpc('rym_logistica_plazos_guardar', { p_sesion: s.ops, p_valor: { sin_novedad_dias: 6 } });
@@ -833,7 +834,8 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   const au2 = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_antes: null, p_texto: null });
   const acciones = new Set((au2.dato.eventos || []).map((e) => e.accion));
   const faltan = ['Despacho al courier', 'Paquete listo', 'Configuración de envíos', 'Cancelación por el comercio', 'Cancelación por Operaciones', 'Nota interna',
-    'Novedad de envío', 'Incidencia reportada', 'Pedido en agencia', 'Inspección de devolución', 'Etiquetas impresas', 'Solicitud de cancelación'].filter((a) => !acciones.has(a));
+    'Novedad de envío', 'Incidencia reportada', 'Inspección de devolución', 'Etiquetas impresas', 'Solicitud de cancelación'].filter((a) => !acciones.has(a));
+  /* («Pedido en agencia» no tiene equivalente en Cuba: no hay agencias) */
   ok(!faltan.length, 'las acciones de logística quedan en la auditoría', faltan.join(', '));
   /* el seller real de pruebas sale de SEL-009: con una cuenta real en su
      equipo, SEL-009 dejaría de ser un comercio de la demo para las demás
@@ -846,7 +848,7 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
                          'notas', (select count(*) from rym.notas_pedido), 'sol', (select count(*) from rym.solicitudes_cancelacion),
                          'cfg', (select to_jsonb(c) from rym.envio_config c where seller_id = 'SEL-014'),
                          'p434', (select to_jsonb(e) from rym.envios e where pedido_id = 'RM-2026-00434'))`);
-    ok(rf.ok && tras.envios === 6 && tras.inc === 0 && tras.notas === 0 && tras.sol === 0 && tras.cfg.dias_preparacion === 1 && tras.cfg.couriers.length === 5 &&
+    ok(rf.ok && tras.envios === 6 && tras.inc === 0 && tras.notas === 0 && tras.sol === 0 && tras.cfg.dias_preparacion === 1 && tras.cfg.couriers.length === 0 &&
        !tras.cfg.vacaciones && tras.p434.aceptar_antes, 'el reinicio de la demo vuelve los envíos y la configuración de los comercios a la semilla (con los plazos desde hoy)', JSON.stringify(tras).slice(0, 200));
   } else ok(rf.ok, 'superadmin reinicia la demo al terminar', rf.texto);
 

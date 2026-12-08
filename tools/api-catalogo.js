@@ -122,7 +122,7 @@ function psql(consulta) {
   ok(r0.ok, 'superadmin reinicia la demo', r0.texto);
 
   if (BD) {
-    psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-990', 'Comercio Real Pruebas, C.A.', 'Caracas', 'en_revision', current_date, '')
+    psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-990', 'Comercio Real Pruebas, S.R.L.', 'Camagüey', 'en_revision', current_date, '')
           on conflict (id) do update set estado = 'en_revision'`);
     /* los topes por red de la búsqueda (todas las suites salen de la misma red local) */
     psql(`delete from rym.topes_busqueda where red is not null`);
@@ -157,10 +157,13 @@ function psql(consulta) {
 
   /* ================= Lectura por rol ================= */
   const pub = await carga(null);
-  ok(pub.categorias.length === 5 && pub.categorias.every((c) => !c.padre), 'las categorías de siempre siguen siendo las 5 raíces', pub.categorias.length);
-  ok(pub.catalogo.categorias.length > 5 && pub.catalogo.categorias.some((c) => c.id === 'auto-cauchos' && c.padre === 'automotriz'),
+  ok(pub.categorias.length === 13 && pub.categorias.every((c) => !c.padre) &&
+     pub.categorias.filter((c) => c.visible === false).map((c) => c.id).sort().join() === 'electrodomesticos,energia,ferreteria',
+    'las categorías de la tienda son las 13 raíces (energía, electrodomésticos y ferretería, aún ocultas)', pub.categorias.length);
+  ok(pub.catalogo.categorias.length > 13 && pub.catalogo.categorias.some((c) => c.id === 'despensa-granos' && c.padre === 'despensa'),
     'el árbol completo de categorías llega en «catalogo»');
-  ok(pub.catalogo.atributos.some((a) => a.categoria === 'auto-cauchos' && a.clave === 'medida' && a.obligatorio),
+  ok(pub.catalogo.atributos.some((a) => a.categoria === 'electrodomesticos' && a.clave === 'voltaje' && a.obligatorio) &&
+     pub.catalogo.atributos.some((a) => a.categoria === 'despensa-granos' && a.clave === 'grano' && !a.obligatorio),
     'cada categoría trae su plantilla de atributos (obligatorios y opcionales)');
   ok(pub.productos.every((p) => !('precio_minimo' in p) && !('stock_minimo' in p) && !('volver_a_pausa' in p) && !('motivo_rechazo' in p) && !('creado' in p)),
     'el catálogo público no expone precio mínimo, umbral de stock ni datos internos');
@@ -177,31 +180,36 @@ function psql(consulta) {
     'el comercio ve sus productos completos (precio mínimo, galería)');
 
   /* ================= Búsqueda ================= */
-  ok(skus(await buscar('bateria')).includes('SKU-MOT-0777'), 'la búsqueda tolera tildes («bateria» encuentra «Batería»)');
-  ok(skus(await buscar('monitr')).includes('SKU-TEC-0301') && skus(await buscar('bateira')).includes('SKU-MOT-0777'),
-    'la búsqueda tolera errores de tipeo («monitr», «bateira»)');
-  ok(skus(await buscar('llantas')).includes('SKU-MOT-0832') && skus(await buscar('neumático')).includes('SKU-MOT-0832'),
-    'los sinónimos locales funcionan (llantas, neumático → caucho)');
-  const amb = await buscar('caucho rin 15');
-  ok(amb.aproximado === true && skus(amb).includes('SKU-MOT-0832'), 'sin coincidencia completa, avisa que el resultado es aproximado');
-  for (const [q, sku] of [['teclado mecanico', 'SKU-TEC-0512'], ['alternador', 'SKU-ELE-1045'], ['filtro de aceite', 'SKU-MAN-0021']]) {
+  ok(skus(await buscar('azucar')).includes('RYM-DES-0004'), 'la búsqueda tolera tildes («azucar» encuentra «Azúcar»)');
+  ok(skus(await buscar('licuadra')).includes('SKU-HOG-0110') && skus(await buscar('chocolte')).includes('RYM-CAF-0003'),
+    'la búsqueda tolera errores de tipeo («licuadra», «chocolte»)');
+  ok(skus(await buscar('abanico')).includes('SKU-MOT-0777') && skus(await buscar('guineo')).includes('RYM-FRU-0002'),
+    'los sinónimos cubanos funcionan (abanico → ventilador, guineo → plátano)');
+  const amb = await buscar('arroz integral');
+  ok(amb.aproximado === true && skus(amb).includes('RYM-DES-0001'), 'sin coincidencia completa, avisa que el resultado es aproximado');
+  for (const [q, sku] of [['olla de presion', 'SKU-TEC-0512'], ['horno electrico', 'SKU-ELE-1045'], ['cafetera italiana', 'SKU-MAN-0021']]) {
     ok(!skus(await buscar(q)).includes(sku), `lo que no está publicado no aparece (${sku})`);
   }
-  const fAuto = await buscar(null, { categoria: 'automotriz' });
-  ok(fAuto.total === 2 && fAuto.resultados.every((x) => x.categoria === 'automotriz'), 'filtro por categoría (con sus subcategorías)', fAuto.total);
+  const fCarnes = await buscar(null, { categoria: 'carnes' });
+  ok(fCarnes.total === 4 && fCarnes.resultados.every((x) => ['carnes', 'carnes-pollo', 'carnes-cerdo'].includes(x.categoria)) &&
+     fCarnes.resultados.some((x) => x.categoria !== 'carnes'), 'filtro por categoría (con sus subcategorías)', fCarnes.total);
   const fPrecio = await buscar(null, { precio_min: '50', precio_max: '100' }, 'precio_asc');
   const precios = fPrecio.resultados.map((x) => Number(x.precio_usd));
   ok(precios.length > 0 && precios.every((v) => v >= 50 && v <= 100) && precios.every((v, i) => !i || precios[i - 1] <= v),
     'filtro por precio y orden de menor a mayor', precios.join(','));
-  ok(skus(await buscar(null, { marcas: ['oster'] })).join() === 'SKU-HOG-0110', 'filtro por marca');
-  ok((await buscar(null, { ciudades: ['valencia'] })).resultados.every((x) => x.seller_id === 'SEL-009'), 'filtro por ciudad del seller');
+  ok(skus(await buscar(null, { marcas: ['cafetal serrano'] })).join() === 'RYM-CAF-0001', 'filtro por marca');
+  const fCiudad = await buscar(null, { ciudades: ['santa clara'] });
+  ok(fCiudad.total > 0 && fCiudad.resultados.every((x) => x.seller_id === 'SEL-009'), 'filtro por ciudad del seller', fCiudad.total);
   ok((await buscar(null, { condiciones: ['usado'] })).total === 0, 'filtro por condición');
   const fac = await buscar(null, {});
-  ok(fac.facetas.marcas.length >= 6 && fac.facetas.categorias.some((c) => c.id === 'automotriz') && fac.facetas.precio.min > 0,
+  ok(fac.facetas.marcas.length >= 6 && fac.facetas.categorias.some((c) => c.id === 'despensa') && fac.facetas.precio.min > 0,
     'la búsqueda devuelve las facetas para los filtros');
-  const pag2 = await buscar(null, {}, 'relevancia', 2);
-  ok(fac.tamano === 24 && fac.paginas === 1 && pag2.pagina === 1 && pag2.paginas === 1 && skus(pag2).join() === skus(fac).join(),
-    'pagina de a 24 y una página de más devuelve la última (nunca anuncia una que no se abre)', JSON.stringify([pag2.pagina, pag2.paginas]));
+  /* el catálogo de la semilla llena más de una página */
+  const pagUlt = await buscar(null, {}, 'relevancia', fac.paginas);
+  const pagMas = await buscar(null, {}, 'relevancia', fac.paginas + 1);
+  ok(fac.tamano === 24 && skus(fac).length === 24 && fac.paginas >= 2 && fac.paginas === Math.ceil(fac.total / 24) &&
+     pagMas.pagina === fac.paginas && pagMas.paginas === fac.paginas && skus(pagMas).join() === skus(pagUlt).join(),
+    'pagina de a 24 y una página de más devuelve la última (nunca anuncia una que no se abre)', JSON.stringify([fac.total, fac.paginas, pagMas.pagina, pagMas.paginas]));
   const vacia = await buscar('zqxwvk inexistente');
   ok(vacia.total === 0, 'una búsqueda sin coincidencias responde vacía');
   const bv = await rpc('rym_busquedas_sin_resultado', { p_sesion: s.superadmin });
@@ -244,33 +252,34 @@ function psql(consulta) {
       psql(`insert into rym.topes_busqueda (red, tipo, ventana, n) values ('${red}', 'buscar', date_bin('1 minute', now(), timestamptz '2000-01-01'), 300),
               ('${red}', 'buscar', date_bin('1 minute', now() + interval '1 minute', timestamptz '2000-01-01'), 300)
             on conflict (red, tipo, ventana) do update set n = 300`);
-      const tope = await rpc('rym_buscar', { p_texto: 'caucho', p_filtros: {}, p_orden: 'relevancia', p_pagina: 1 });
+      const tope = await rpc('rym_buscar', { p_texto: 'arroz', p_filtros: {}, p_orden: 'relevancia', p_pagina: 1 });
       ok(!tope.ok && /muchas búsquedas desde tu red/.test(tope.texto), 'la búsqueda pública tiene un tope de 300 por minuto y red', tope.texto);
       psql(`delete from rym.topes_busqueda where red is not null`);
-      ok((await rpc('rym_buscar', { p_texto: 'caucho', p_filtros: {}, p_orden: 'relevancia', p_pagina: 1 })).ok, 'pasado el minuto, vuelve a buscar');
+      ok((await rpc('rym_buscar', { p_texto: 'arroz', p_filtros: {}, p_orden: 'relevancia', p_pagina: 1 })).ok, 'pasado el minuto, vuelve a buscar');
     } else ok(false, 'el registro de búsquedas vacías cuenta por red');
     psql(`delete from rym.busquedas_vacias where texto like 'zqx%' and texto <> 'zqxwvk inexistente'`);
   } else omitida('registro de búsquedas vacías acotado (filtros saneados, purga, reemplazo y topes por red)');
   if (BD) {
     /* catálogo grande (como 20 comercios en el tope de la beta): la búsqueda usa el índice y todas las páginas se abren */
-    psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-991', 'Volumen Pruebas, C.A.', 'Valencia', 'aprobado', current_date, '')
+    psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-991', 'Volumen Pruebas, S.R.L.', 'Holguín', 'aprobado', current_date, '')
             on conflict (id) do update set estado = 'aprobado';
           delete from rym.productos where seller_id = 'SEL-991';
           insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, estado, img, descripcion, atributos)
           select 'SKU-VOL-' || lpad(n::text, 4, '0'), 'SEL-991',
-                 (array['Caucho', 'Nevera', 'Teléfono celular', 'Batería', 'Licuadora', 'Audífonos', 'Monitor', 'Laptop', 'Franela', 'Olla de presión'])[1 + n % 10]
-                 || ' ' || (array['Samsung', 'LG', 'Bridgestone', 'Oster', 'Sony', 'Xiaomi', 'Nike', 'Whirlpool', 'Philips', 'Lenovo'])[1 + (n / 10) % 10]
-                 || ' ' || (array['pro', 'plus', 'max', 'lite', 'grande', '14 pies', 'rin 15', '128 GB'])[1 + (n / 7) % 8] || ' modelo ' || (n % 97),
-                 (array['Samsung', 'LG', 'Bridgestone', 'Oster', 'Sony', 'Xiaomi', 'Nike', 'Whirlpool', 'Philips', 'Lenovo'])[1 + (n / 10) % 10],
-                 (array['automotriz', 'hogar', 'tecnologia', 'automotriz', 'hogar', 'tec-audio', 'tec-computacion', 'tec-computacion', 'moda-ropa', 'hogar-utensilios'])[1 + n % 10],
-                 5 + (n * 37) % 900, (n * 13) % 40, 'publicado', 'producto-0' || (1 + n % 6), 'Producto de volumen para pruebas',
-                 case when n % 3 = 0 then jsonb_build_object('color', (array['Negro', 'Blanco', 'Rojo'])[1 + n % 3]) else '{}'::jsonb end
+                 (array['Arroz', 'Frijoles negros', 'Aceite de girasol', 'Azúcar refino', 'Leche en polvo', 'Muslos de pollo', 'Jabón de baño',
+                        'Detergente en polvo', 'Café molido', 'Refresco de cola'])[1 + n % 10]
+                 || ' ' || (array['Ceibalito', 'La Estancia', 'Granja Familiar', 'Vaquita', 'Brillo', 'Cocina Fácil', 'Cafetal Serrano', 'Sabor Criollo', 'Mi Finca', 'Palmar'])[1 + (n / 10) % 10]
+                 || ' ' || (array['1 kg', '5 kg', 'paquete', 'familiar', 'grande', '500 g', '1 L', 'caja de 12'])[1 + (n / 7) % 8] || ' lote ' || (n % 97),
+                 (array['Ceibalito', 'La Estancia', 'Granja Familiar', 'Vaquita', 'Brillo', 'Cocina Fácil', 'Cafetal Serrano', 'Sabor Criollo', 'Mi Finca', 'Palmar'])[1 + (n / 10) % 10],
+                 (array['despensa-granos', 'despensa-granos', 'despensa-aceites', 'despensa-aceites', 'lacteos', 'carnes-pollo', 'aseo', 'limpieza', 'cafe-dulces', 'bebidas'])[1 + n % 10],
+                 1 + (n * 37) % 120, (n * 13) % 40, 'publicado', 'producto-0' || (1 + n % 6), 'Producto de volumen para pruebas',
+                 case when n % 3 = 0 then jsonb_build_object('presentacion', (array['1 kg', '5 kg', '500 g'])[1 + n % 3]) else '{}'::jsonb end
           from generate_series(1, 3000) n;
           analyze rym.productos`);
     const tiempos = [];
     let todas = true;
-    for (const q of ['caucho rin 15', 'nevera samsung 14 pies', 'telefono celular samsung galaxy pantalla grande camara bateria',
-      'cauchos celulares neveras audifonos computadoras baterias carros televisores']) {
+    for (const q of ['arroz 5 kg', 'leche en polvo vaquita familiar', 'frijoles negros ceibalito paquete grande aceite azucar cafe',
+      'habichuelas gaseosas guineos abanicos calderos batidoras salchichas neveras']) {
       /* (la mejor de dos: la máquina de pruebas la comparten otras suites) */
       let mejor = Infinity;
       for (let i = 0; i < 2; i++) {
@@ -284,9 +293,9 @@ function psql(consulta) {
     }
     ok(todas, 'con 3.000 productos, las búsquedas (hasta 8 palabras con sinónimos) responden en menos de 1,5 s (antes: de 1,5 s a más de 3 s)', tiempos.join(', '));
     const anon = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres', '-d', BD, '-X', '-At', '-v', 'ON_ERROR_STOP=1'],
-      { input: `set role anon; set statement_timeout = '3s'; select (public.rym_buscar('telefono celular samsung galaxy pantalla grande camara bateria', '{}', 'relevancia', 1)) ->> 'total';`, encoding: 'utf8' });
+      { input: `set role anon; set statement_timeout = '3s'; select (public.rym_buscar('frijoles negros ceibalito paquete grande aceite azucar cafe', '{}', 'relevancia', 1)) ->> 'total';`, encoding: 'utf8' });
     ok(anon.status === 0 && Number(anon.stdout.trim().split('\n').pop()) > 0, 'y caben holgadas en el statement_timeout de anon (3 s)', anon.stderr);
-    const plan = psql(`set enable_seqscan = off; explain select sku from rym.productos where busqueda like '%samsung%' or 'samsng' operator(extensions.<%) busqueda`);
+    const plan = psql(`set enable_seqscan = off; explain select sku from rym.productos where busqueda like '%vaquita%' or 'vaqita' operator(extensions.<%) busqueda`);
     ok(/productos_busqueda_idx/.test(plan) && /fastupdate=off/.test(psql(`select array_to_string(reloptions, ',') from pg_class where oid = 'rym.productos_busqueda_idx'::regclass`)),
       'la columna productos.busqueda tiene su índice de trigramas (LIKE y «<%»), sin lista de pendientes', plan);
     const p50 = await buscar(null, {}, 'precio_asc', 50);
@@ -298,30 +307,30 @@ function psql(consulta) {
   } else omitida('rendimiento y paginación con un catálogo grande');
 
   /* ================= Ficha completa y atributos ================= */
-  const n1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Caucho Rin 15 Pruebas', marca: 'Pirelli', categoria: 'auto-cauchos', precioUsd: '80', stockFis: '10' }, p_enviar: false });
-  ok(n1.ok && /^SKU-AUT-\d{4}$/.test(n1.dato), 'un borrador en una subcategoría se guarda sin sus atributos', n1.texto);
+  const n1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Refrigerador Pruebas 7 pies', marca: 'Frío Hogar', categoria: 'electrodomesticos', precioUsd: '480', stockFis: '3' }, p_enviar: false });
+  ok(n1.ok && /^SKU-ELE-\d{4}$/.test(n1.dato), 'un borrador se guarda sin sus atributos obligatorios', n1.texto);
   const SKU_N1 = n1.dato;
   const e1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1 }, p_enviar: true });
-  ok(!e1.ok && /atributos obligatorios/.test(e1.texto) && /Medida/.test(e1.texto) && /Rin/.test(e1.texto), 'al enviar a revisión se exigen los atributos obligatorios', e1.texto);
-  const e2 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { medida: '195/65 R15', rin: '21' } }, p_enviar: false });
+  ok(!e1.ok && /atributos obligatorios/.test(e1.texto) && /Voltaje/.test(e1.texto), 'al enviar a revisión se exigen los atributos obligatorios', e1.texto);
+  const e2 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { voltaje: '127 V' } }, p_enviar: false });
   ok(!e2.ok && /elige una de estas opciones/.test(e2.texto), 'una opción fuera de la lista se rechaza', e2.texto);
-  const e3 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { talla: 'M' } }, p_enviar: false });
+  const e3 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { grano: 'Arroz' } }, p_enviar: false });
   ok(!e3.ok && /no corresponde/.test(e3.texto), 'un atributo de otra categoría se rechaza', e3.texto);
   const malos = [
-    [{ condicion: 'roto' }, /condición/], [{ garantiaMeses: '200' }, /garantía/i], [{ iva: 'raro' }, /IVA/], [{ pesoKg: '-1' }, /peso/i],
+    [{ condicion: 'roto' }, /condición/], [{ garantiaMeses: '200' }, /garantía/i], [{ iva: 'raro' }, /impuesto/], [{ pesoKg: '-1' }, /peso/i],
     [{ largoCm: '9999' }, /medidas/i], [{ contenidoCaja: 'x'.repeat(501) }, /contenido de la caja/]
   ];
   for (const [d, re] of malos) {
     const r = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: Object.assign({ sku: SKU_N1 }, d), p_enviar: false });
     ok(!r.ok && re.test(r.texto), 'la ficha valida ' + Object.keys(d)[0], r.texto);
   }
-  const e4 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { medida: '195/65 R15', rin: '15', tipo: 'radial' }, garantiaMeses: '12' }, p_enviar: true });
+  const e4 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: SKU_N1, atributos: { voltaje: '110 v' }, garantiaMeses: '12' }, p_enviar: true });
   ok(!e4.ok && /quién da la garantía/.test(e4.texto), 'una garantía sin quién la da no pasa a revisión', e4.texto);
   const e5 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: {
-    sku: SKU_N1, atributos: { medida: '195/65 R15', rin: '15', tipo: 'radial' }, garantiaMeses: '12', garantiaQuien: 'fabricante', condicion: 'nuevo',
-    origen: 'Brasil', contenidoCaja: 'Un caucho', pesoKg: '9,5', largoCm: '62', anchoCm: '62', altoCm: '20', iva: 'general', stockMinimo: '4' }, p_enviar: true });
+    sku: SKU_N1, atributos: { voltaje: '110 v' }, garantiaMeses: '12', garantiaQuien: 'fabricante', condicion: 'nuevo',
+    origen: 'China', contenidoCaja: 'Un refrigerador y su manual', pesoKg: '45,5', largoCm: '55', anchoCm: '55', altoCm: '140', iva: 'general', stockMinimo: '1' }, p_enviar: true });
   const pN1 = (await carga(s.vend)).productos.find((p) => p.sku === SKU_N1);
-  ok(e5.ok && pN1.estado === 'en_revision' && pN1.atributos.tipo === 'Radial' && Number(pN1.peso_kg) === 9.5 && pN1.garantia_quien === 'fabricante' && pN1.stock_minimo === 4,
+  ok(e5.ok && pN1.estado === 'en_revision' && pN1.atributos.voltaje === '110 V' && Number(pN1.peso_kg) === 45.5 && pN1.garantia_quien === 'fabricante' && pN1.stock_minimo === 1,
     'con la ficha completa pasa a revisión (los valores quedan normalizados)', e5.texto + ' ' + JSON.stringify(pN1 && pN1.atributos));
   const pubMonitor = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: 'SKU-TEC-0301', pesoKg: '4.2', iva: 'exento' }, p_enviar: false });
   const tras1 = (await carga(s.vend)).productos.find((p) => p.sku === 'SKU-TEC-0301');
@@ -334,7 +343,7 @@ function psql(consulta) {
   /* ================= Galería ================= */
   let fotos = [];
   try {
-    for (let i = 0; i < 3; i++) fotos.push(await subir(s.vend, 'producto', 'SKU-TEC-0450', 'image/png', PNG, 'audifonos-' + i + '.png'));
+    for (let i = 0; i < 3; i++) fotos.push(await subir(s.vend, 'producto', 'SKU-TEC-0450', 'image/png', PNG, 'toallas-' + i + '.png'));
   } catch (e) { ok(false, 'el seller sube fotos de su producto', e.message); }
   const g1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: 'SKU-TEC-0450', imagenes: [fotos[0].id, fotos[1].id] }, p_enviar: false });
   const tg1 = (await carga(s.vend)).productos.find((p) => p.sku === 'SKU-TEC-0450');
@@ -356,58 +365,58 @@ function psql(consulta) {
   const g4 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: 'SKU-TEC-0450', imagenes: nueve }, p_enviar: false });
   ok(!g4.ok && /hasta 8 fotos/.test(g4.texto), 'cada producto admite hasta 8 fotos', g4.texto);
   let kycFoto = null;
-  try { kycFoto = await subir(s.vend, 'kyc', 'SEL-014', 'application/pdf', PDF, 'rif.pdf'); } catch (e) { }
+  try { kycFoto = await subir(s.vend, 'kyc', 'SEL-014', 'application/pdf', PDF, 'nit.pdf'); } catch (e) { }
   const g5 = kycFoto ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: 'SKU-TEC-0450', imagenes: [kycFoto.id] }, p_enviar: false }) : { ok: true };
   ok(!g5.ok && /ya no está disponible/.test(g5.texto), 'un documento privado no se puede usar como foto', g5.texto);
   let fotoNueva = null;
   try { fotoNueva = await subir(s.vend, 'producto', 'SEL-014', 'image/png', PNG, 'nuevo.png'); } catch (e) { }
-  const g6 = fotoNueva ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Producto con foto al crearlo', precioUsd: '12', categoria: 'tecnologia', imagenes: [fotoNueva.id] }, p_enviar: false }) : { ok: false };
-  const g7 = fotoNueva && g6.ok ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Otro producto con la misma foto', precioUsd: '12', categoria: 'tecnologia', imagenes: [fotoNueva.id] }, p_enviar: false }) : { ok: true };
+  const g6 = fotoNueva ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Producto con foto al crearlo', precioUsd: '12', categoria: 'hogar', imagenes: [fotoNueva.id] }, p_enviar: false }) : { ok: false };
+  const g7 = fotoNueva && g6.ok ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Otro producto con la misma foto', precioUsd: '12', categoria: 'hogar', imagenes: [fotoNueva.id] }, p_enviar: false }) : { ok: true };
   ok(g6.ok && !g7.ok, 'una foto subida para el comercio sirve al crear un producto, pero no para dos', g6.texto + ' ' + g7.texto);
   const g8 = await rpc('rym_guardar_producto', { p_sesion: s.comp, p_datos: { sku: 'SKU-TEC-0450', imagenes: [] }, p_enviar: false });
   ok(!g8.ok, 'un comprador no toca la galería de un producto', g8.texto);
 
   /* ================= Variantes ================= */
   const v0 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: {
-    nombre: 'Franela Rico y Más algodón', marca: 'Rico y Más', categoria: 'moda-ropa', precioUsd: '15', stockFis: '10',
-    atributos: { talla: 'M', color: 'Negro' }, variantesPor: ['talla', 'color'] }, p_enviar: false });
+    nombre: 'Granos Tinajón a granel', marca: 'Tinajón', categoria: 'despensa-granos', precioUsd: '15', stockFis: '10',
+    atributos: { grano: 'Arroz', presentacion: '5 kg' }, variantesPor: ['grano', 'presentacion'] }, p_enviar: false });
   const PADRE = v0.dato;
   ok(v0.ok, 'un producto principal declara qué distingue a sus variantes', v0.texto);
-  const v1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { talla: 'L', color: 'Negro' }, precioUsd: '16', stockFis: '5' }, p_enviar: false });
+  const v1 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { grano: 'Frijoles', presentacion: '5 kg' }, precioUsd: '16', stockFis: '5' }, p_enviar: false });
   const HIJO = v1.dato;
   const pHijo = (await carga(s.vend)).productos.find((p) => p.sku === HIJO);
-  ok(v1.ok && pHijo && pHijo.padre_sku === PADRE && pHijo.nombre === 'Franela Rico y Más algodón' && pHijo.categoria === 'moda-ropa',
+  ok(v1.ok && pHijo && pHijo.padre_sku === PADRE && pHijo.nombre === 'Granos Tinajón a granel' && pHijo.categoria === 'despensa-granos',
     'una variante es un SKU propio que hereda los datos del principal', v1.texto);
-  const v2 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { talla: 'M', color: 'Negro' } }, p_enviar: true });
+  const v2 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { grano: 'Arroz', presentacion: '5 kg' } }, p_enviar: true });
   ok(!v2.ok && /Ya hay otra variante/.test(v2.texto), 'dos variantes no pueden repetir sus atributos', v2.texto);
-  const v3 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { color: 'Rojo' } }, p_enviar: true });
-  ok(!v3.ok && /Falta «Talla»/.test(v3.texto), 'una variante debe tener los atributos que la distinguen', v3.texto);
-  const v4 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: HIJO, atributos: { talla: 'S', color: 'Rojo' } }, p_enviar: false });
+  const v3 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: PADRE, atributos: { presentacion: '1 kg' } }, p_enviar: true });
+  ok(!v3.ok && /Falta «Tipo»/.test(v3.texto), 'una variante debe tener los atributos que la distinguen', v3.texto);
+  const v4 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: HIJO, atributos: { grano: 'Pastas', presentacion: '1 kg' } }, p_enviar: false });
   ok(!v4.ok && /no puede tener variantes/.test(v4.texto), 'una variante no tiene variantes propias', v4.texto);
   const v5 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: 'SKU-HOG-0110', atributos: {} }, p_enviar: false });
   ok(!v5.ok && /no encontrado/.test(v5.texto), 'no se crean variantes de un producto ajeno', v5.texto);
-  const v6 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: HIJO, categoria: 'moda-calzado' }, p_enviar: false });
+  const v6 = await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: HIJO, categoria: 'despensa-conservas' }, p_enviar: false });
   ok(!v6.ok && /comparten la categoría/.test(v6.texto), 'las variantes comparten la categoría del principal', v6.texto);
   await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: PADRE }, p_enviar: true });
   await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: HIJO }, p_enviar: true });
   const lote = await rpc('rym_moderar_lote', { p_sesion: moderador, p_skus: [PADRE, HIJO, 'SKU-MOT-0832'], p_aprobar: true, p_motivo: null });
   ok(lote.ok && lote.dato.hechos.length === 2 && lote.dato.errores.length === 1 && lote.dato.errores[0].sku === 'SKU-MOT-0832',
     'la moderación en lote decide cada producto y dice cuál no se pudo', lote.texto);
-  const fam = await buscar('franela');
+  const fam = await buscar('tinajon');
   ok(fam.total === 1 && fam.resultados[0].variantes === 2 && Number(fam.resultados[0].precio_min) === 15 && Number(fam.resultados[0].precio_max) === 16,
     'el listado agrupa la familia en una tarjeta con su rango de precio', JSON.stringify(fam.resultados));
-  const famL = await buscar(null, { categoria: 'moda-ropa', atributos: { talla: ['L'] } });
-  ok(famL.total === 1 && famL.resultados[0].sku === HIJO && famL.facetas.atributos.some((a) => a.clave === 'talla'),
-    'los atributos alimentan los filtros (talla L) y sus facetas', JSON.stringify(famL.resultados.map((x) => x.sku)));
+  const famL = await buscar(null, { categoria: 'despensa-granos', atributos: { grano: ['Frijoles'] } });
+  ok(famL.total === 1 && famL.resultados[0].sku === HIJO && famL.facetas.atributos.some((a) => a.clave === 'grano'),
+    'los atributos alimentan los filtros (frijoles) y sus facetas', JSON.stringify(famL.resultados.map((x) => x.sku)));
   ok(!(await rpc('rym_moderar_lote', { p_sesion: s.vend, p_skus: [PADRE], p_aprobar: true, p_motivo: null })).ok, 'solo el superadmin modera en lote');
   const lr = await rpc('rym_moderar_lote', { p_sesion: moderador, p_skus: [PADRE], p_aprobar: false, p_motivo: '' });
   ok(!lr.ok && /motivo/.test(lr.texto), 'rechazar en lote exige el motivo', lr.texto);
   /* la foto del principal solo cuenta si está publicado (la de un borrador no pasó moderación) */
   let fotoP = null;
   try { fotoP = await subir(s.vend, 'producto', 'SEL-014', 'image/png', PNG, 'principal.png'); } catch (e) { }
-  const zp = fotoP ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Franela Zorbaxx edición', marca: 'Zorbaxx', categoria: 'moda-ropa',
-    precioUsd: '20', stockFis: '5', atributos: { talla: 'M', color: 'Azul' }, variantesPor: ['talla'], imagenes: [fotoP.id] }, p_enviar: false }) : { ok: false };
-  const zh = zp.ok ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: zp.dato, atributos: { talla: 'L', color: 'Azul' }, precioUsd: '21', stockFis: '3' }, p_enviar: true }) : { ok: false };
+  const zp = fotoP ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { nombre: 'Arrocera Zorbaxx edición', marca: 'Zorbaxx', categoria: 'hogar-cocina',
+    precioUsd: '20', stockFis: '5', atributos: { voltaje: '110 V', potencia: '500' }, variantesPor: ['voltaje'], imagenes: [fotoP.id] }, p_enviar: false }) : { ok: false };
+  const zh = zp.ok ? await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { padreSku: zp.dato, atributos: { voltaje: '220 V', potencia: '500' }, precioUsd: '21', stockFis: '3' }, p_enviar: true }) : { ok: false };
   if (zh.ok) await rpc('rym_moderar_producto', { p_sesion: moderador, p_sku: zh.dato, p_aprobar: true, p_motivo: null });
   const zb1 = await buscar('zorbaxx');
   ok(zh.ok && zb1.total === 1 && zb1.resultados[0].sku === zh.dato && zb1.resultados[0].imagen === null,
@@ -416,7 +425,7 @@ function psql(consulta) {
     await rpc('rym_guardar_producto', { p_sesion: s.vend, p_datos: { sku: zp.dato }, p_enviar: true });
     await rpc('rym_moderar_producto', { p_sesion: moderador, p_sku: zp.dato, p_aprobar: true, p_motivo: null });
   }
-  const zb2 = await buscar('zorbaxx', { categoria: 'moda-ropa', atributos: { talla: ['L'] } });
+  const zb2 = await buscar('zorbaxx', { categoria: 'hogar-cocina', atributos: { voltaje: ['220 V'] } });
   ok(zb2.total === 1 && zb2.resultados[0].sku === zh.dato && /\/storage\/v1\/object\/public\//.test(zb2.resultados[0].imagen || ''),
     'con el principal publicado, la variante sin fotos usa la del principal', JSON.stringify(zb2.resultados));
 
@@ -516,8 +525,8 @@ function psql(consulta) {
   } else omitida('otro comercio no ve el kardex ajeno');
   await rpc('rym_aceptar_pedido', { p_sesion: s.oper, p_id: 'RM-2026-00434' });
   await rpc('rym_marcar_listo', { p_sesion: s.oper, p_id: 'RM-2026-00434', p_peso: 2 });
-  /* con courier, el despacho lleva la guía (Logística: rym_despachar_guia) */
-  const desp = await rpc('rym_despachar_guia', { p_sesion: s.oper, p_id: 'RM-2026-00434', p_datos: { courier: 'zoom', guia: 'ZM43401' } });
+  /* el despacho con el reparto de Rico y Más lleva su referencia (Logística: rym_despachar_guia) */
+  const desp = await rpc('rym_despachar_guia', { p_sesion: s.oper, p_id: 'RM-2026-00434', p_datos: { courier: 'rym', guia: 'RYM-43401' } });
   const k3 = await kardex(s.vend, 'SKU-MOT-0777');
   ok(desp.ok && k3[0] && k3[0].tipo === 'venta' && k3[0].cantidad === -1 && k3[0].ref === 'RM-2026-00434', 'el despacho deja la venta en el kardex con su pedido', JSON.stringify(k3[0]));
   await elevarReal();
@@ -557,24 +566,24 @@ function psql(consulta) {
   } else omitida('y deja el mensaje en la bandeja de salida');
   const al2 = await rpc('rym_alerta', { p_sesion: s.comp, p_sku: 'SKU-TEC-0301', p_tipo: 'precio', p_activa: true });
   await rpc('rym_ajustar_precio', { p_sesion: s.prec, p_sku: 'SKU-TEC-0301', p_precio: 135, p_confirmar: false });
-  ok(al2.ok && (await carga(s.comp)).notificaciones.some((n) => /bajó de \$154\.00 a \$135\.00/.test(n.texto)), '«avísame si baja de precio» avisa al bajar', al2.texto);
+  ok(al2.ok && (await carga(s.comp)).notificaciones.some((n) => /bajó de \$154,00 a \$135,00/.test(n.texto)), '«avísame si baja de precio» avisa al bajar', al2.texto);
   ok(!(await rpc('rym_alerta', { p_sesion: s.vend, p_sku: 'SKU-TEC-0301', p_tipo: 'precio', p_activa: true })).ok, 'los avisos son del comprador');
 
   /* ================= Carga masiva ================= */
   const antesN = (await carga(s.vend)).productos.filter((p) => p.seller_id === 'SEL-014').length;
   const filas = [
-    { nombre: 'Cargador USB-C 20W', marca: 'Anker', categoria: 'tec-accesorios', precioUsd: '18', stockFis: '25', atributos: { compatibilidad: 'iPhone y Android' } },
+    { nombre: 'Juego de vasos de vidrio (6)', marca: 'Casa Clara', categoria: 'hogar-utensilios', precioUsd: '18', stockFis: '25', atributos: { piezas: '6' } },
     { marca: 'Sin nombre', precioUsd: '10' },
-    { sku: 'SKU-TEC-0450', marca: 'Xiaomi Redmi' }
+    { sku: 'SKU-TEC-0450', marca: 'Algodón Suave Plus' }
   ];
   const ic1 = await rpc('rym_importar_productos', { p_sesion: s.vend, p_filas: filas, p_modo: 'completo', p_enviar: false, p_simular: true, p_confirmar: false });
   const trasSim = (await carga(s.vend)).productos.filter((p) => p.seller_id === 'SEL-014');
   ok(ic1.ok && ic1.dato.simulado && ic1.dato.ok === 2 && ic1.dato.errores === 1 && ic1.dato.filas[1].ok === false && /nombre/.test(ic1.dato.filas[1].error) &&
-     trasSim.length === antesN && trasSim.find((p) => p.sku === 'SKU-TEC-0450').marca === 'Xiaomi',
+     trasSim.length === antesN && trasSim.find((p) => p.sku === 'SKU-TEC-0450').marca === 'Algodón Suave',
     'la validación revisa cada fila y no guarda nada', ic1.texto);
   const ic2 = await rpc('rym_importar_productos', { p_sesion: s.vend, p_filas: filas, p_modo: 'completo', p_enviar: false, p_simular: false, p_confirmar: false });
   const trasImp = (await carga(s.vend)).productos.filter((p) => p.seller_id === 'SEL-014');
-  ok(ic2.ok && ic2.dato.ok === 2 && trasImp.length === antesN + 1 && trasImp.find((p) => p.sku === 'SKU-TEC-0450').marca === 'Xiaomi Redmi' &&
+  ok(ic2.ok && ic2.dato.ok === 2 && trasImp.length === antesN + 1 && trasImp.find((p) => p.sku === 'SKU-TEC-0450').marca === 'Algodón Suave Plus' &&
      ic2.dato.filas[0].accion === 'creado' && ic2.dato.filas[2].accion === 'actualizado',
     'la importación crea y actualiza las filas válidas y reporta las demás', ic2.texto);
   const ps1 = await rpc('rym_importar_productos', { p_sesion: s.prec, p_filas: [{ sku: 'SKU-TEC-0301', precioUsd: '136' }, { sku: 'SKU-TEC-0450', stockFis: '50' }],
@@ -603,12 +612,13 @@ function psql(consulta) {
   ok(!muchas.ok && /200 filas/.test(muchas.texto), 'una carga admite hasta 200 filas', muchas.texto);
 
   /* ================= KYC ================= */
-  const kg1 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'TechElectro, C.A.', rif: 'J-40881234-5', direccionFiscal: 'Av. Principal de Los Ruices, Caracas', ciudadDespacho: 'Caracas', telefono: '0412-5550101' } });
-  ok(!kg1.ok && /RIF no es válido/.test(kg1.texto), 'un RIF con el dígito verificador equivocado se rechaza', kg1.texto);
-  const kg2 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'TechElectro, C.A.', rif: 'J408812347', direccionFiscal: 'Av. Principal de Los Ruices, Caracas', ciudadDespacho: 'Caracas', telefono: '555' } });
-  ok(!kg2.ok && /teléfono venezolano/.test(kg2.texto), 'el teléfono debe ser venezolano', kg2.texto);
-  const kg3 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'TechElectro, C.A.', rif: 'j408812347', direccionFiscal: 'Av. Principal de Los Ruices, Caracas', ciudadDespacho: 'Caracas', telefono: '+58 412 555 0101' } });
-  ok(kg3.ok && kg3.dato.rif === 'J-40881234-7' && kg3.dato.telefono === '0412-5550101', 'los datos del comercio se guardan normalizados', kg3.texto);
+  /* el NIT no tiene dígito verificador: se valida su forma (letras, números y guiones, al menos 4 números) */
+  const kg1 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'Mercado Familiar, S.R.L.', rif: 'NIT-012', direccionFiscal: 'Calle 23 #1055 entre 12 y 14, Vedado, La Habana', ciudadDespacho: 'La Habana', telefono: '+53 5 555 0101' } });
+  ok(!kg1.ok && /NIT\) no es válido/.test(kg1.texto), 'un número fiscal (NIT) con menos de 4 números se rechaza', kg1.texto);
+  const kg2 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'Mercado Familiar, S.R.L.', rif: '01001234567', direccionFiscal: 'Calle 23 #1055 entre 12 y 14, Vedado, La Habana', ciudadDespacho: 'La Habana', telefono: '555' } });
+  ok(!kg2.ok && /teléfono con su código de país/.test(kg2.texto), 'el teléfono debe ser un número completo con su código de país', kg2.texto);
+  const kg3 = await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'Mercado Familiar, S.R.L.', rif: 'nit 0100.123-4567', direccionFiscal: 'Calle 23 #1055 entre 12 y 14, Vedado, La Habana', ciudadDespacho: 'La Habana', telefono: '5 555 0101' } });
+  ok(kg3.ok && kg3.dato.rif === 'NIT0100123-4567' && kg3.dato.telefono === '+5355550101', 'los datos del comercio se guardan normalizados', kg3.texto);
   ok(!(await rpc('rym_kyc_guardar', { p_sesion: s.oper, p_datos: {} })).ok, 'solo el seller principal edita el expediente');
   const ke0 = await rpc('rym_kyc_enviar', { p_sesion: s.vend });
   ok(!ke0.ok && /Falta subir/.test(ke0.texto), 'no se envía el expediente sin los cuatro documentos', ke0.texto);
@@ -645,8 +655,8 @@ function psql(consulta) {
     ok(kr5.ok && kr5.dato.verificado === true && pub2.sellers.find((x) => x.id === 'SEL-014').kyc_verificado === true,
       'con los cuatro documentos aprobados, el comercio es «Verificado por Rico y Más»', kr5.texto);
     ok((await carga(s.vend)).notificaciones.some((n) => /Verificado por Rico y Más/.test(n.texto)), 'y el seller recibe el aviso');
-    await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'TechElectro, C.A.', rif: 'J-00124134-5', direccionFiscal: 'Av. Principal de Los Ruices, Caracas', ciudadDespacho: 'Caracas', telefono: '0412-5550101' } });
-    ok((await carga(null)).sellers.find((x) => x.id === 'SEL-014').kyc_verificado === false, 'cambiar el RIF quita la verificación hasta revisarlo de nuevo');
+    await rpc('rym_kyc_guardar', { p_sesion: s.vend, p_datos: { razonSocial: 'Mercado Familiar, S.R.L.', rif: 'NIT 0100-999-8888', direccionFiscal: 'Calle 23 #1055 entre 12 y 14, Vedado, La Habana', ciudadDespacho: 'La Habana', telefono: '+53 5 555 0101' } });
+    ok((await carga(null)).sellers.find((x) => x.id === 'SEL-014').kyc_verificado === false, 'cambiar el NIT quita la verificación hasta revisarlo de nuevo');
     const kd1 = await rpc('rym_decidir_kyc', { p_sesion: s.real, p_seller: 'SEL-021', p_decision: 'rechazado', p_motivo: 'Documentos ilegibles' });
     const kd2 = await rpc('rym_decidir_kyc', { p_sesion: s.real, p_seller: 'SEL-017', p_decision: 'aprobado', p_motivo: null });
     const ca = await carga(s.superadmin);
@@ -662,8 +672,8 @@ function psql(consulta) {
   /* expedientes de comercios reales: las cuentas de prueba (contraseña pública) no los ven */
   if (s.vreal && s.real) {
     await elevarReal();
-    const kr = await rpc('rym_kyc_guardar', { p_sesion: s.vreal, p_datos: { razonSocial: 'Comercio Real Pruebas, C.A.', rif: 'J-40881234-7',
-      direccionFiscal: 'Calle Real 123, Los Ruices, Caracas', ciudadDespacho: 'Caracas', telefono: '0414-1112233' } });
+    const kr = await rpc('rym_kyc_guardar', { p_sesion: s.vreal, p_datos: { razonSocial: 'Comercio Real Pruebas, S.R.L.', rif: 'NIT 0200-555-1234',
+      direccionFiscal: 'Calle Real 123, reparto La Vigía, Camagüey', ciudadDespacho: 'Camagüey', telefono: '+53 5 111 2233' } });
     const docsR = [];
     try { for (let i = 1; i <= 4; i++) docsR.push(await subir(s.vreal, 'kyc', 'SEL-990', 'application/pdf', PDF, 'real-' + i + '.pdf')); } catch (e) { ok(false, 'el comercio real sube sus documentos', e.message); }
     for (let i = 0; i < docsR.length; i++) await rpc('rym_kyc_documento', { p_sesion: s.vreal, p_orden: i + 1, p_archivo: docsR[i].id });
@@ -671,14 +681,14 @@ function psql(consulta) {
     ok(kr.ok && kre.ok, 'un comercio real envía su expediente', kr.texto + ' ' + kre.texto);
     const cSa = await carga(s.superadmin);
     const cFi = await carga(s.finanzas);
-    ok(!cSa.kyc.some((k) => k.seller_id === 'SEL-990') && !cSa.docs.some((d) => d.seller_id === 'SEL-990') && !JSON.stringify(cSa).includes('0414-1112233') &&
+    ok(!cSa.kyc.some((k) => k.seller_id === 'SEL-990') && !cSa.docs.some((d) => d.seller_id === 'SEL-990') && !JSON.stringify(cSa).includes('+5351112233') &&
        !cFi.kyc.some((k) => k.seller_id === 'SEL-990') && !JSON.stringify(cFi).includes('Calle Real 123'),
       'el superadmin y finanzas de prueba no reciben el expediente (datos fiscales ni documentos) de un comercio real');
     ok(cSa.docs.length > 0 && cSa.docs.every((d) => d.archivo_id === null) && cSa.kyc.some((k) => k.seller_id === 'SEL-014'),
       'ven los de los comercios de prueba, sin el id de ningún archivo');
     const cRe = await carga(s.real);
     const dRe = cRe.docs.filter((d) => d.seller_id === 'SEL-990');
-    ok(cRe.kyc.some((k) => k.seller_id === 'SEL-990' && k.telefono === '0414-1112233') && dRe.length === 4 && dRe.every((d) => d.archivo_listo && d.archivo_id === null),
+    ok(cRe.kyc.some((k) => k.seller_id === 'SEL-990' && k.telefono === '+5351112233') && dRe.length === 4 && dRe.every((d) => d.archivo_listo && d.archivo_id === null),
       'el superadmin real ve el expediente, pero la carga tampoco le da los ids de los archivos');
     if (s.fin) ok((await carga(s.fin)).kyc.some((k) => k.seller_id === 'SEL-990' && !('observacion' in k)), 'finanzas con cuenta real ve los datos fiscales del comercio real');
     ok((await carga(s.vreal)).docs.filter((d) => d.seller_id === 'SEL-990').every((d) => d.archivo_id), 'el seller dueño sí recibe los ids de sus documentos');
@@ -703,7 +713,7 @@ function psql(consulta) {
   /* ================= Tienda pública ================= */
   let logo = null;
   try { logo = await subir(s.vend, 'perfil', 'SEL-014', 'image/png', PNG, 'logo.png'); } catch (e) { ok(false, 'el seller sube su logo', e.message); }
-  const tg = await rpc('rym_tienda_guardar', { p_sesion: s.vend, p_datos: { descripcion: 'Repuestos y tecnología con garantía.', horario: 'Lunes a sábado, 8 a. m. a 6 p. m.', politicas: 'Envíos en 24 horas.', logo: logo && logo.id } });
+  const tg = await rpc('rym_tienda_guardar', { p_sesion: s.vend, p_datos: { descripcion: 'Mercado de barrio con entrega a domicilio en La Habana.', horario: 'Lunes a sábado, 8 a. m. a 6 p. m.', politicas: 'Entregas de 24 a 72 horas.', logo: logo && logo.id } });
   const sp = (await carga(null)).sellers.find((x) => x.id === 'SEL-014');
   ok(tg.ok && sp.horario === 'Lunes a sábado, 8 a. m. a 6 p. m.' && /\/storage\/v1\/object\/public\/rym-publico\/perfil\//.test(sp.logo_url || ''),
     'la tienda pública muestra lo que edita el seller (logo, horario, políticas)', tg.texto);
@@ -741,7 +751,7 @@ function psql(consulta) {
   const c9 = await carga(s.comprador);
   const p9 = await carga(null);
   ok(r9.ok && c9.favoritos.length === 0 && c9.alertas.length === 0 && p9.sellers.every((x) => !x.kyc_verificado && !x.logo_url) &&
-     p9.catalogo.categorias.length > 5 && (await carga(s.seller)).productos.filter((p) => p.seller_id === 'SEL-014').length === 7,
+     p9.catalogo.categorias.length > 13 && (await carga(s.seller)).productos.filter((p) => p.seller_id === 'SEL-014').length === 32,
     'el reinicio deja la demo limpia: sin favoritos, sin verificaciones ni logos y con el árbol de categorías', r9.texto);
   if (s.vreal) {
     ok(psql(`select kyc_verificado || '|' || (select count(*) from rym.seller_documentos where seller_id = 'SEL-990') from rym.sellers where id = 'SEL-990'`) === 'false|0' &&
