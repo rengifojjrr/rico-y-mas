@@ -4606,17 +4606,41 @@ begin
   values ('Semana Rico y Más (demostración)', 'Campaña de ejemplo con productos de los comercios de prueba.',
           v_hoy - interval '1 day', v_hoy + interval '14 days', 'violeta', true, 'Semilla de la demo')
   returning id into v_campana;
+  -- «Los favoritos de la familia» (pantalla 01 del concepto): la primera
+  -- colección del inicio, en el orden del concepto
+  insert into rym.colecciones (slug, titulo, descripcion, skus, desde, hasta, orden, campana_id, demo, por)
+  select 'favoritos-familia', 'Los favoritos de la familia',
+         'Lo que más se lleva a casa: arroz, aceite, huevos, café, frijoles y leche.',
+         array(select u.x from unnest(array['RYM-DES-0001', 'RYM-DES-0002', 'RYM-LAC-0001', 'RYM-CAF-0001', 'RYM-DES-0003', 'RYM-LAC-0002'])
+                 with ordinality as u (x, o)
+               join rym.productos p on p.sku = u.x and p.estado = 'publicado' order by u.o),
+         v_hoy - interval '1 day', v_hoy + interval '60 days', 5, v_campana, true, 'Semilla de la demo'
+  where exists (select 1 from rym.productos p where p.sku = 'RYM-DES-0001' and p.estado = 'publicado');
+  -- «Ofertas» de la barra de la tienda: lo que hoy está por debajo de su
+  -- precio anterior (sin los combos, que tienen su página)
+  insert into rym.colecciones (slug, titulo, descripcion, skus, desde, hasta, orden, campana_id, demo, por)
+  select 'ofertas', 'Ofertas de la semana',
+         'Precios rebajados por tiempo limitado: el precio anterior aparece tachado.',
+         array(select p.sku from rym.productos p
+               where p.estado = 'publicado' and not p.es_combo and p.precio_anterior_usd > p.precio_usd
+               order by (p.precio_anterior_usd - p.precio_usd) / p.precio_anterior_usd desc, p.sku limit 24),
+         v_hoy - interval '1 day', v_hoy + interval '60 days', 7, v_campana, true, 'Semilla de la demo'
+  where exists (select 1 from rym.productos p where p.estado = 'publicado' and not p.es_combo and p.precio_anterior_usd > p.precio_usd);
   insert into rym.colecciones (slug, titulo, descripcion, skus, desde, hasta, orden, campana_id, demo, por)
   select 'para-estrenar', 'Para estrenar en casa',
-         'Una selección de la demo: productos de comercios de prueba.',
+         'Ollas, licuadora y lo de la cocina, de los comercios de la demo.',
          array(select p.sku from rym.productos p where p.sku in ('SKU-TEC-0450', 'SKU-TEC-0301', 'SKU-HOG-0110', 'SKU-HOG-0234')
                and p.estado = 'publicado' order by p.sku),
          v_hoy - interval '1 day', v_hoy + interval '14 days', 10, v_campana, true, 'Semilla de la demo'
   where exists (select 1 from rym.productos p where p.sku in ('SKU-TEC-0450', 'SKU-TEC-0301', 'SKU-HOG-0110', 'SKU-HOG-0234') and p.estado = 'publicado');
-  insert into rym.banners (titulo, texto, enlace, boton, tono, desde, hasta, orden, campana_id, demo, por)
-  values ('Semana Rico y Más · demostración', 'Recorre una colección de ejemplo con productos de los comercios de prueba (no es una oferta real).',
-          'app/tienda/coleccion.html?id=para-estrenar', 'Ver la colección', 'marca',
-          v_hoy - interval '1 day', v_hoy + interval '14 days', 10, v_campana, true, 'Semilla de la demo');
+  -- «Descubre algo rico» (pantalla 12): dos banners de la demo
+  insert into rym.banners (titulo, texto, enlace, boton, tono, desde, hasta, orden, campana_id, demo, por) values
+    ('Combos para compartir', 'Despensa, desayuno y limpieza en una sola compra, más barato que por separado.',
+     'app/tienda/combos.html', 'Ver combos', 'marca',
+     v_hoy - interval '1 day', v_hoy + interval '60 days', 10, v_campana, true, 'Semilla de la demo'),
+    ('Desayuno en familia', 'Café molido, leche y galletas de Mercado Familiar para la mesa de mañana.',
+     'app/tienda/producto.html?sku=RYM-COM-0002', 'Ver el combo', 'calido',
+     v_hoy - interval '1 day', v_hoy + interval '60 days', 20, v_campana, true, 'Semilla de la demo');
   -- un cupón del comercio de la demo (lo financia ese comercio de prueba)
   if exists (select 1 from rym.sellers where id = 'SEL-014') and not exists (select 1 from rym.cupones where codigo = 'FAMILIA5' and activo) then
     insert into rym.cupones (codigo, descripcion, tipo, valor, minimo_usd, usos_max, usos_por_usuario, desde, hasta, financia, seller_id, demo, por)
