@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 75
     env:
       PG_BIN: /usr/lib/postgresql/16/bin
-      TM_STACK: ${{ github.workspace }}/.pila-local
+      RYM_STACK: ${{ github.workspace }}/.pila-local
       BASE: rym_ci
       PUERTO_PGRST: '54350'
       PUERTO_PASARELA: '54351'
@@ -74,7 +74,7 @@ jobs:
       - name: Caché de PostgREST
         uses: actions/cache@v4
         with:
-          path: ${{ env.TM_STACK }}/postgrest
+          path: ${{ env.RYM_STACK }}/postgrest
           key: postgrest-v12.2.3-linux-static-x64
 
       - name: Postgres 16
@@ -90,9 +90,9 @@ jobs:
         # levantar.sh crea el clúster con «su postgres», así que corre como root;
         # PostgREST y la pasarela quedan en segundo plano.
         run: |
-          sudo env "PATH=$PATH" "PG_BIN=$PG_BIN" "TM_STACK=$TM_STACK" "HOME=$HOME" \
+          sudo env "PATH=$PATH" "PG_BIN=$PG_BIN" "RYM_STACK=$RYM_STACK" "HOME=$HOME" \
             tools/supabase-local/levantar.sh "$BASE" "$PUERTO_PGRST" "$PUERTO_PASARELA"
-          sudo chmod -R a+rX "$TM_STACK"
+          sudo chmod -R a+rX "$RYM_STACK"
 
       - name: Sitio
         run: |
@@ -103,7 +103,7 @@ jobs:
       - name: Todas las suites (API, navegador con backend y modo local)
         run: |
           K=$(node tools/supabase-local/pasarela.js --clave)
-          TM_PGDATABASE="$BASE" TM_SUPABASE_URL="http://127.0.0.1:$PUERTO_PASARELA" TM_SUPABASE_KEY="$K" \
+          RYM_PGDATABASE="$BASE" RYM_SUPABASE_URL="http://127.0.0.1:$PUERTO_PASARELA" RYM_SUPABASE_KEY="$K" \
             node tools/verificar-todo.js "$SITIO"
 
       - name: Simulacro de respaldo y restauración
@@ -115,7 +115,7 @@ jobs:
         with:
           name: registros-backend
           path: |
-            ${{ env.TM_STACK }}/*.log
+            ${{ env.RYM_STACK }}/*.log
             ${{ runner.temp }}/sitio.log
           retention-days: 7
           if-no-files-found: ignore

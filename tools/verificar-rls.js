@@ -2,7 +2,7 @@
 /**
  * Verificación de permisos del backend por la API, rol por rol.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/verificar-rls.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/verificar-rls.js
  *
  * Reinicia la demo (como superadmin) y comprueba, con la sesión real de cada
  * cuenta, qué devuelve `rym_cargar` y qué acciones rechaza el servidor. Además
@@ -14,12 +14,12 @@
  * Desde un entorno con proxy: NODE_USE_ENV_PROXY=1 node tools/verificar-rls.js
  */
 const R = require('./reinicio-comun');
-const URL_BASE = process.env.TM_SUPABASE_URL;
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = process.env.RYM_SUPABASE_URL;
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 /* Contra un backend que no es local (el compartido) hay que confirmarlo: la prueba reinicia su demo. */
-if (!/\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE) && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!/\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE) && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
 

@@ -10,14 +10,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
 <link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
-<link rel="stylesheet" href="assets/css/tm.css"/>
+<link rel="stylesheet" href="assets/css/rym.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
 </head>
 <!--
   Rico y Más — sin conexión. El service worker (sw.js) trae aquí una página
   que no tiene guardada cuando no hay señal (?desde=<la página>). Muestra la
   última copia de «Mis pedidos» y del carrito que guardó este dispositivo
-  (tm-mod-plataforma.js), solo si es de la sesión abierta aquí: otra sesión
+  (rym-mod-plataforma.js), solo si es de la sesión abierta aquí: otra sesión
   no la ve y cerrar sesión la borra.
 -->
 <body class="bg-background text-on-background min-h-screen">
@@ -60,7 +60,7 @@
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
-  /* la misma firma de sesión que tm-mod-plataforma.js */
+  /* la misma firma de sesión que rym-mod-plataforma.js */
   function firma() {
     var s = leer('rym.sesion.remota.v1');
     var t = s && s.token ? String(s.token) : '';
@@ -82,7 +82,7 @@
   var html = '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Copia guardada en este dispositivo' + (guardado ? ' el ' + esc(guardado) : '') +
     ': los estados pueden haber cambiado desde entonces.</p>';
   if ((c.pedidos || []).length) {
-    html += '<section class="tm-sin-conexion" data-copia-pedidos><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tus pedidos</h2><ul>' +
+    html += '<section class="rym-sin-conexion" data-copia-pedidos><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tus pedidos</h2><ul>' +
       c.pedidos.map(function (p) {
         return '<li class="py-3 border-b border-outline-variant last:border-0">' +
           '<p class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 font-label-md text-label-md"><span class="font-data-mono whitespace-nowrap">' + esc(p.id) + '</span>' +
@@ -96,7 +96,7 @@
       }).join('') + '</ul></section>';
   }
   if ((c.carrito || []).length) {
-    html += '<section class="tm-sin-conexion" data-copia-carrito><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tu carrito</h2><ul>' +
+    html += '<section class="rym-sin-conexion" data-copia-carrito><h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Tu carrito</h2><ul>' +
       c.carrito.map(function (i) {
         return '<li class="py-2 flex justify-between gap-3 border-b border-outline-variant last:border-0 font-body-sm text-body-sm"><span class="min-w-0 break-words">' +
           esc(i.cant + ' × ' + i.nombre) + '</span><span class="shrink-0 whitespace-nowrap font-semibold">' + esc(i.total) + '</span></li>';

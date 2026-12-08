@@ -6,20 +6,20 @@
  * permisos finos, invitaciones, equipo del seller, administración de
  * usuarios, libreta de direcciones y baja de la cuenta.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-cuentas.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-cuentas.js
  *
- * Reinicia la demo al empezar y al terminar. Con TM_PGDATABASE (solo en
+ * Reinicia la demo al empezar y al terminar. Con RYM_PGDATABASE (solo en
  * local) crea un superadministrador real de pruebas, lee de la bandeja los
  * códigos y enlaces (como lo haría el equipo que los envía a mano), simula el
  * paso del tiempo y revisa por SQL lo que se guarda (hash, cifrado…); sin
  * ella esas pruebas se informan como omitidas. Contra la nube hace falta
- * TM_NUBE=1 y, para lo que pide un superadministrador real,
- * TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL de una cuenta que ya tenga la
+ * RYM_NUBE=1 y, para lo que pide un superadministrador real,
+ * RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL de una cuenta que ya tenga la
  * 2FA activa (sin la clave manual la prueba se detiene: nunca se la activa a
  * la cuenta de la persona).
  *
  * Las contraseñas de las cuentas que crea son aleatorias en cada corrida.
- * Sin TM_PGDATABASE (la nube) no crea comercios y, al terminar (también si
+ * Sin RYM_PGDATABASE (la nube) no crea comercios y, al terminar (también si
  * algo falla a medias), da de baja por la API (rym_admin_baja) todas las
  * cuentas que creó: no queda ninguna cuenta interna activa.
  *
@@ -35,16 +35,16 @@ const http = require('http');
 const { spawnSync } = require('child_process');
 const C = require('./cuentas-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
-/* TM_SUPERADMIN se revisa antes de reiniciar nada (sin la clave manual, se detiene). */
+const BD = process.env.RYM_PGDATABASE || '';
+/* RYM_SUPERADMIN se revisa antes de reiniciar nada (sin la clave manual, se detiene). */
 const REAL_ENTORNO = C.superadminDelEntorno();
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
@@ -133,14 +133,14 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 220)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
-  const SIN_REAL = 'sin un superadministrador real: TM_PGDATABASE o TM_SUPERADMIN';
-  const CREADAS = [];      /* cuentas que crea esta corrida: sin TM_PGDATABASE se dan de baja por la API al terminar */
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
+  const SIN_REAL = 'sin un superadministrador real: RYM_PGDATABASE o RYM_SUPERADMIN';
+  const CREADAS = [];      /* cuentas que crea esta corrida: sin RYM_PGDATABASE se dan de baja por la API al terminar */
   let real = null;
   let B3 = null;
 
   /* Lo que creó esta corrida (las cuentas reales sobreviven al reinicio de
-     la demo): con TM_PGDATABASE se borra por SQL; sin ella (la nube) cada
+     la demo): con RYM_PGDATABASE se borra por SQL; sin ella (la nube) cada
      cuenta se da de baja por la API (anonimizada y sin acceso). Corre
      también si algo falla a medias. */
   async function limpiar() {
@@ -189,8 +189,8 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   ok(typeof VERSION === 'string' && VERSION.length > 3 && /^https?:\/\//.test(pub.sitio_url || ''),
     'los ajustes públicos traen la versión de los términos y la dirección del sitio', JSON.stringify(pub).slice(0, 160));
 
-  /* Superadministrador real: el de TM_SUPERADMIN (con su 2FA ya activa) o,
-     con TM_PGDATABASE, uno de pruebas que se crea sin 2FA. */
+  /* Superadministrador real: el de RYM_SUPERADMIN (con su 2FA ya activa) o,
+     con RYM_PGDATABASE, uno de pruebas que se crea sin 2FA. */
   if (REAL_ENTORNO) {
     real = Object.assign({}, REAL_ENTORNO, { sesion: await C.acceder(rpcAcceso, REAL_ENTORNO.email, REAL_ENTORNO.clave, REAL_ENTORNO.secreto) });
   } else if (BD) {
@@ -603,7 +603,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
 
     SP = { email: correo('seller'), clave: CL('seller1'), comercio: 'Comercial Pruebas ' + SELLO };
     if (!BD) {
-      omitida('comercio nuevo por invitación y equipo del seller', 'sin TM_PGDATABASE: el comercio no se podría borrar al terminar');
+      omitida('comercio nuevo por invitación y equipo del seller', 'sin RYM_PGDATABASE: el comercio no se podría borrar al terminar');
       SP = null;
     }
   }
@@ -994,7 +994,7 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     const audAcceso = await rpc('rym_auditoria', { p_sesion: lectorAud(), p_antes: null, p_texto: 'cuenta ' + B1.id });
     ok(audAcceso.dato.eventos.some((e) => e.accion === 'Inicio de sesión') && !audAcceso.dato.eventos.some((e) => /Beatriz|Bea Prueba/.test(e.actor)),
       'los inicios de sesión y los cambios de contraseña de una cuenta propia nombran la cuenta, no a la persona', audAcceso.dato.eventos.map((e) => e.accion).join(', ').slice(0, 200));
-  } else omitida('la auditoría nombra las cuentas propias por su identificador', 'sin una cuenta real que lea la auditoría: TM_PGDATABASE o TM_SUPERADMIN');
+  } else omitida('la auditoría nombra las cuentas propias por su identificador', 'sin una cuenta real que lea la auditoría: RYM_PGDATABASE o RYM_SUPERADMIN');
 
   const rF = await R.reiniciar(rpc, s.superadmin);
   ok(rF.ok, 'la demo queda reiniciada', rF.texto);

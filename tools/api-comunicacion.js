@@ -9,9 +9,9 @@
  * evidencia con plazo, fallo automático, reembolso parcial, apelación),
  * archivos de este dominio, permisos por rol y el reinicio de la demo.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… [TM_PGDATABASE=…] node tools/api-comunicacion.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… [RYM_PGDATABASE=…] node tools/api-comunicacion.js
  *
- * Reinicia la demo al empezar y al terminar. Con TM_PGDATABASE (solo en
+ * Reinicia la demo al empezar y al terminar. Con RYM_PGDATABASE (solo en
  * local) prueba además lo que depende del tiempo (mueve plazos por SQL y
  * corre rym_privado.tarea_comunicacion()), los contratos internos, la
  * función de envíos de la pasarela (/__sim/envios) y crea cuentas reales de
@@ -22,15 +22,15 @@ const path = require('path');
 const R = require('./reinicio-comun');
 const { spawnSync } = require('child_process');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = LOCAL ? (process.env.TM_PGDATABASE || '') : '';
+const BD = LOCAL ? (process.env.RYM_PGDATABASE || '') : '';
 let C2 = null;
 try { C2 = require(path.join(__dirname, 'cuentas-comun')); } catch (e) { C2 = null; }
 
@@ -102,7 +102,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 260)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
 
   /* (los accesos de las cuentas de prueba que haga esta suite se borran al
      final: el tope es de 60 por cuenta y red cada 15 minutos) */
@@ -556,7 +556,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
     psql(`update rym.salida set estado = 'descartado' where estado = 'pendiente' and usuario_id = ${lit(CR)}`);
     ok(soloDemo === 'f' && sinPlantilla === 'f' && conReal === 't',
       'la tarea de envíos llama a la función solo si hay algo que tomaría (ni cuentas de prueba ni WhatsApp sin plantilla aprobada)', [soloDemo, sinPlantilla, conReal].join());
-  } else omitida('función de envíos (Resend y WhatsApp simulados)', 'sin TM_PGDATABASE o sin la pasarela local');
+  } else omitida('función de envíos (Resend y WhatsApp simulados)', 'sin RYM_PGDATABASE o sin la pasarela local');
 
   /* ================= Documentos legales ================= */
   const lg0 = await rpc('rym_legales', { p_sesion: null });

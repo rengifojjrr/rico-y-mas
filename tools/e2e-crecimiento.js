@@ -6,7 +6,7 @@
  * estadísticas del comercio y su nivel, panel ejecutivo con métricas por
  * período y CSV, ajustes y marketing en modo lectura para las cuentas de
  * prueba, fichas 360 con notas internas, riesgo en la conciliación, marcas
- * de moderación y, con una cuenta real (TM_PGDATABASE, solo en local), el
+ * de moderación y, con una cuenta real (RYM_PGDATABASE, solo en local), el
  * aviso de incidencia en toda la tienda, una categoría en pausa en la ficha
  * y una campaña en el calendario, y que Operaciones ve en el menú lo que su
  * permiso fino le abre (Marketing con «marketing»). Móvil a 390 px sin
@@ -22,7 +22,7 @@ const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 const C2 = require('./cuentas-comun');
 
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const REAL = { email: 'superadmin-e2e-crecimiento@rym-local.test', clave: 'clave-real-crecimiento-1' };
 const OPS_REAL = { email: 'ops-e2e-crecimiento@rym-local.test', clave: 'clave-real-crecimiento-2' };
 /* su verificación en dos pasos: 20 bytes conocidos, en base32 para el TOTP */
@@ -45,7 +45,7 @@ function psql(consulta) {
   const texto = async (sel) => (await p.locator(sel || '#raiz').first().innerText()).replace(/\s+/g, ' ');
   const esperar = (sel, ms) => p.locator(sel).first().waitFor({ timeout: ms || 15000 });
   async function como(rol) {
-    const actual = await p.evaluate(() => { try { const s = TM.sesion(); return s && !s.demo ? 'real' : s && s.rol; } catch (e) { return null; } }).catch(() => null);
+    const actual = await p.evaluate(() => { try { const s = RYM.sesion(); return s && !s.demo ? 'real' : s && s.rol; } catch (e) { return null; } }).catch(() => null);
     if (actual !== rol) await login(rol);
   }
   /* el menú del Backoffice, ya con los permisos finos aplicados (data-crec-permisos) */
@@ -229,10 +229,10 @@ function psql(consulta) {
     await esperar('[data-oferta="precio"]');
     const of = await texto('[data-oferta="precio"]');
     if (!/−20 %/.test(of) || !/\$20\.00 ref\. · antes \$25\.00/.test(of)) throw new Error('oferta en la ficha: ' + of);
-    if (!await p.locator('[data-oferta="precio"] .tm-crec-tachado').count()) throw new Error('el precio anterior no está tachado');
+    if (!await p.locator('[data-oferta="precio"] .rym-crec-tachado').count()) throw new Error('el precio anterior no está tachado');
     await p.locator('[data-agregar]').click();
     await aviso('Agregado al carrito');
-    await p.evaluate(() => TM.carritoAgregar('SKU-TEC-0450', 1));
+    await p.evaluate(() => RYM.carritoAgregar('SKU-TEC-0450', 1));
     await abrir('tienda/carrito');
     await esperar('[data-promo-linea]');
     if (!/Oferta: −/.test(await texto('[data-promo-linea]'))) throw new Error('el carrito no dice el descuento de la línea');
@@ -250,7 +250,7 @@ function psql(consulta) {
     await abrir('seller/promociones');
     await esperar('[data-ofertas] [data-promo-estado="oferta"][data-activo="0"]');
     await p.locator('[data-ofertas] tr', { hasText: 'SKU-TEC-0450' }).locator('[data-promo-estado]').click();
-    await p.locator('.tm-modal [data-ok], .tm-velo [data-ok]').first().click();
+    await p.locator('.rym-modal [data-ok], .rym-velo [data-ok]').first().click();
     await aviso('Desactivado');
   });
 
@@ -277,7 +277,7 @@ function psql(consulta) {
     await p.selectOption('#mt-agrupar', 'semana');
     await p.locator('[data-metricas-filtros] [type=submit]').click();
     await p.waitForFunction(() => /GMV del período\s+trending_up\s+\$[1-9]/i.test((document.querySelector('[data-metricas]') || {}).innerText || ''), null, { timeout: 15000 });
-    await esperar('[data-grafico] .tm-crec-barra');
+    await esperar('[data-grafico] .rym-crec-barra');
     await esperar('[data-embudo]');
     const csv = await descarga('[data-metricas-csv]');
     if (!/^rym-metricas-/.test(csv.nombre) || !/^﻿Rico y Más · métricas de negocio/.test(csv.texto) || !/Take rate \(%\)/.test(csv.texto)) throw new Error('CSV: ' + csv.texto.slice(0, 120));
@@ -333,7 +333,7 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'moderación: un producto que nombra una réplica llega marcado a la cola', async () => {
     await como('seller');
-    const sku = await p.evaluate(() => TM.api('rym_guardar_producto', { p_datos: { nombre: 'Lentes réplica de marca', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '12', stockFis: '4' }, p_enviar: true })
+    const sku = await p.evaluate(() => RYM.api('rym_guardar_producto', { p_datos: { nombre: 'Lentes réplica de marca', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '12', stockFis: '4' }, p_enviar: true })
       .then((r) => (r && r.sku) || r));
     if (!/^SKU-/.test(String(sku))) throw new Error('no se creó el producto: ' + JSON.stringify(sku));
     await como('superadmin');
@@ -405,7 +405,7 @@ function psql(consulta) {
           delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = '${OPS_REAL.email}');
           update rym.usuarios set activo = false where email = '${OPS_REAL.email}';`);
   } else if (remoto) {
-    process.stdout.write(t.amarillo('– ') + 'cuenta real: aviso de incidencia, categoría en pausa y campaña' + t.amarillo('  (sin TM_PGDATABASE)') + '\n');
+    process.stdout.write(t.amarillo('– ') + 'cuenta real: aviso de incidencia, categoría en pausa y campaña' + t.amarillo('  (sin RYM_PGDATABASE)') + '\n');
   }
 
   await t.reset();

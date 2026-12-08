@@ -6,14 +6,14 @@
  *
  * Con el sitio servido en local, por omisión usa el modo local (datos en el
  * navegador, sin backend). Para probarlo contra un backend sin tocar
- * assets/js/tm-config.js:
+ * assets/js/rym-config.js:
  *
- *   TM_SUPABASE_URL=http://127.0.0.1:54321 TM_SUPABASE_KEY=<clave> node tools/verificar-beta.js
+ *   RYM_SUPABASE_URL=http://127.0.0.1:54321 RYM_SUPABASE_KEY=<clave> node tools/verificar-beta.js
  *
  * Contra el sitio publicado (que usa el backend compartido) hay que
  * confirmarlo, porque la prueba reinicia la demo de todos:
  *
- *   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
+ *   RYM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
  *
  * Con backend, la prueba reinicia los datos de la demo (como superadmin).
  *
@@ -191,7 +191,7 @@ const PAGINAS = {
     if (!/en tránsito|En camino/.test(t)) throw new Error('el comprador no ve el tracking');
     /* confirmar la recepción no se deshace: lo pregunta antes */
     await p.locator('[data-recibir]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('¡Gracias!');
     if (!/Entregado/.test(await p.locator('#raiz').innerText())) throw new Error('la entrega no se registró');
   });
@@ -209,10 +209,10 @@ const PAGINAS = {
     await boton.click();
     /* (con backend no se pide el código de la demo: lo comprueba el servidor) */
     if (!esRemoto()) {
-      await p.waitForSelector('.tm-modal [data-codigo]');
-      await p.fill('.tm-modal [data-codigo]', '123456');
+      await p.waitForSelector('.rym-modal [data-codigo]');
+      await p.fill('.rym-modal [data-codigo]', '123456');
     }
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     if (esRemoto()) {
       /* con backend la corrida se prepara, la aprueba otra persona y se
          paga con la referencia de la transferencia */
@@ -220,11 +220,11 @@ const PAGINAS = {
       await login('Superadministrador');
       await abrir('admin/liquidaciones');
       await p.locator('[data-aprobar-liq]').first().click();
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.locator('.rym-modal [data-ok]').click();
       await aviso('aprobada');
       await p.locator('[data-pagar-liq]').first().click();
-      await p.fill('.tm-modal [data-referencia]', 'TRF-0042');
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.fill('.rym-modal [data-referencia]', 'TRF-0042');
+      await p.locator('.rym-modal [data-ok]').click();
     }
     await aviso(esRemoto() ? 'pagada' : 'ejecutada');
     await login('Seller principal');
@@ -246,8 +246,8 @@ const PAGINAS = {
     const t0 = await p.locator('#raiz').innerText();
     if (!/evidencia fotográfica del empaque/.test(t0)) throw new Error('ops no ve la respuesta del seller');
     await p.locator('[data-resolver="reembolso"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('resuelta');
     await login('Comprador');
     await abrir('tienda/pedido?id=TM-2026-00428');
@@ -305,14 +305,14 @@ const PAGINAS = {
     await login('Comprador');
     await abrir('tienda/pedido?id=TM-2026-00431');
     await p.locator('[data-recibir]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('¡Gracias!');
     await abrir('tienda/reclamo?id=TM-2026-00431');
     await p.locator('[name=motivo][value="Producto incorrecto"]').check();
     await p.fill('[data-desc]', 'Llegó un monitor de 22 pulgadas en lugar del de 24 que compré.');
     if (conServidor()) {
       /* con servidor la evidencia sube de verdad (propósito «evidencia» del pedido) */
-      await p.setInputFiles('[data-evidencias] [data-tm-archivo-input]:not([capture])', { name: 'caja.png', mimeType: 'image/png', buffer: PNG });
+      await p.setInputFiles('[data-evidencias] [data-rym-archivo-input]:not([capture])', { name: 'caja.png', mimeType: 'image/png', buffer: PNG });
       await p.locator('[data-adjuntos]', { hasText: 'Adjuntos:' }).waitFor({ timeout: 15000 });
     } else {
       await p.locator('[data-adjuntar]').click();
@@ -335,21 +335,21 @@ const PAGINAS = {
     await abrir('admin/disputas');
     const caso = p.locator('#raiz article', { hasText: 'TM-2026-00431' });
     await caso.locator('[data-resolver="devolucion"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('resuelta');
     if (conServidor()) {   /* con backend, el reembolso va después de la inspección (detalle 360) */
       if (!(await caso.locator('[data-devolucion-360="TM-2026-00431"]').count())) throw new Error('la disputa no lleva a la inspección en el detalle del pedido');
       await abrir('admin/pedido?id=TM-2026-00431');
       await p.locator('[data-360="inspeccionar"]').click();
-      await p.fill('.tm-modal [name=nota]', 'Llegó completo a la oficina del comercio');
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.fill('.rym-modal [name=nota]', 'Llegó completo a la oficina del comercio');
+      await p.locator('.rym-modal [data-ok]').click();
       await aviso('Inspección registrada');
       await abrir('admin/disputas');
     }
     await caso.locator('[data-devolucion="TM-2026-00431"][data-recibida="1"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Devolución cerrada');
     await login('Comprador');
     await abrir('tienda/pedido?id=TM-2026-00431');
@@ -361,12 +361,12 @@ const PAGINAS = {
     await login('Comprador');
     await abrir('tienda/pedido?id=TM-2026-00433');
     await p.locator('[data-cancelar]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.fill('.tm-modal [data-motivo]', 'Me equivoqué de modelo');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.fill('.rym-modal [data-motivo]', 'Me equivoqué de modelo');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Pedido cancelado');
     if (!/Cancelado/.test(await p.locator('#raiz').innerText())) throw new Error('el pedido no quedó cancelado');
-    const disp = await p.evaluate(() => { const x = TM.producto('SKU-HOG-0234'); return x.stockFis - x.stockRes; });
+    const disp = await p.evaluate(() => { const x = RYM.producto('SKU-HOG-0234'); return x.stockFis - x.stockRes; });
     if (disp !== 9) throw new Error('el stock reservado no se liberó (disponible ' + disp + ')');
   });
 
@@ -380,15 +380,15 @@ const PAGINAS = {
     await login('Finanzas');
     const fila = p.locator('#raiz tr', { hasText: id });
     await fila.locator('[data-rechazar-pago]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.fill('.tm-modal [data-motivo]', 'La referencia no aparece en el banco');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.fill('.rym-modal [data-motivo]', 'La referencia no aparece en el banco');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Pago rechazado');
     await login('Comprador');
     await abrir('tienda/pedido?id=' + id);
     const t = await p.locator('#raiz').innerText();
     if (!/Cancelado/.test(t) || !/referencia no aparece/.test(t)) throw new Error('el comprador no ve el rechazo con su motivo');
-    const disp = await p.evaluate(() => { const x = TM.producto('SKU-HOG-0110'); return x.stockFis - x.stockRes; });
+    const disp = await p.evaluate(() => { const x = RYM.producto('SKU-HOG-0110'); return x.stockFis - x.stockRes; });
     if (disp !== 18) throw new Error('la reserva no se liberó (disponible ' + disp + ')');
   });
 
@@ -403,12 +403,12 @@ const PAGINAS = {
     await login('Operaciones');
     await abrir('admin/pedidos?q=00434');
     await p.locator('[data-entregado="TM-2026-00434"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
+    await p.waitForSelector('.rym-modal [data-ok]');
     if (conServidor()) {   /* con backend, la entrega a mano lleva la foto de la prueba */
-      await p.locator('.tm-modal input[data-tm-archivo-input]').first().setInputFiles({ name: 'prueba.png', mimeType: 'image/png', buffer: PNG });
-      await p.locator('.tm-modal [data-tm-archivo-estado]', { hasText: 'Archivo listo' }).waitFor({ timeout: 15000 });
+      await p.locator('.rym-modal input[data-rym-archivo-input]').first().setInputFiles({ name: 'prueba.png', mimeType: 'image/png', buffer: PNG });
+      await p.locator('.rym-modal [data-rym-archivo-estado]', { hasText: 'Archivo listo' }).waitFor({ timeout: 15000 });
     }
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Entrega confirmada');
     await login('Comprador');
     await abrir('tienda/pedido?id=TM-2026-00434');
@@ -436,7 +436,7 @@ const PAGINAS = {
 
   await prueba('registro de comprador nuevo', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
     const correo = 'prueba+' + Date.now() + '@correo-demo.ve';

@@ -16,9 +16,9 @@ const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 const C2 = require('./cuentas-comun');
 
-/* Con TM_PGDATABASE (solo en local) se crea una cuenta real de Finanzas: las
+/* Con RYM_PGDATABASE (solo en local) se crea una cuenta real de Finanzas: las
    cuentas de prueba no importan estados de cuenta del banco real. */
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const REAL_FIN = { email: 'finanzas-e2e-pruebas@rym-local.test', clave: 'clave-real-e2e-1' };
 /* su verificación en dos pasos (Cuentas: finanzas la tiene obligatoria para
    lo que pasa por exigir_elevada): 20 bytes conocidos, en base32 para el TOTP */
@@ -46,7 +46,7 @@ function psql(consulta) {
      suite no gasta el tope de accesos por cuenta y red (60 en 15 minutos)
      que comparte con las demás. */
   async function como(rol) {
-    const actual = await p.evaluate(() => { try { const s = TM.sesion(); return s && s.rol; } catch (e) { return null; } }).catch(() => null);
+    const actual = await p.evaluate(() => { try { const s = RYM.sesion(); return s && s.rol; } catch (e) { return null; } }).catch(() => null);
     if (actual !== rol) await login(rol);
   }
 
@@ -158,13 +158,13 @@ function psql(consulta) {
     await como('comprador');
     await abrir('tienda/pedido?id=TM-2026-00431');
     const antes = await texto('#raiz aside');
-    await p.evaluate(() => { TM.estado.config.tasa = 99; TM._avisar('propio'); });
+    await p.evaluate(() => { RYM.estado.config.tasa = 99; RYM._avisar('propio'); });
     await p.waitForTimeout(200);
     const despues = await texto('#raiz aside');
     if (antes !== despues) throw new Error('el total del pedido cambió con la tasa del día');
     if (!/5\.212,80/.test(despues)) throw new Error('total inesperado: ' + despues.slice(0, 200));
     await abrir('tienda/producto?sku=SKU-TEC-0301');
-    await p.evaluate(() => { TM.estado.config.tasa = 99; TM._avisar('propio'); });
+    await p.evaluate(() => { RYM.estado.config.tasa = 99; RYM._avisar('propio'); });
     await p.waitForTimeout(200);
     if (!/13\.860,00/.test(await texto('#raiz main'))) throw new Error('el precio de la tienda no usa la tasa vigente');
   });
@@ -189,7 +189,7 @@ function psql(consulta) {
     await abrir('tienda/checkout');
     if (!(await p.locator('#chk-ref').count())) throw new Error('el checkout local cambió');
     if (!/tasa de referencia de la demo/.test(await texto('[data-tasa-info]'))) throw new Error('el checkout local no dice la tasa');
-    await p.evaluate(() => TM.carritoQuitar('SKU-MOT-0832'));
+    await p.evaluate(() => RYM.carritoQuitar('SKU-MOT-0832'));
     await como('finanzas');
     for (const ruta of ['admin/finanzas', 'admin/reembolsos']) {
       await abrir(ruta);
@@ -260,7 +260,7 @@ function psql(consulta) {
     if (!(await p.locator('[data-confirmar][disabled]').count())) throw new Error('deja confirmar con un cupón inválido');
     await p.locator('[data-quitar-cupon]').click();
     await esperar('[data-confirmar]:not([disabled])');
-    await p.evaluate(() => TM.carritoQuitar('SKU-MOT-0832'));
+    await p.evaluate(() => RYM.carritoQuitar('SKU-MOT-0832'));
   });
 
   await pruebaSolo('remoto', 'pago guiado: Finanzas pide corregir la referencia, el comprador la corrige y se concilia', async () => {
@@ -274,8 +274,8 @@ function psql(consulta) {
     await fila.first().waitFor({ timeout: 15000 });
     if (!/PM-55500111/.test(await fila.innerText()) || !/Banesco/.test(await fila.innerText())) throw new Error('Finanzas no ve lo reportado');
     await fila.locator('[data-corregir]').click();
-    await p.fill('.tm-modal [data-motivo]', 'La referencia no aparece en Banesco');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-motivo]', 'La referencia no aparece en Banesco');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Corrección pedida');
     await como('comprador');
     await abrir('tienda/pago?id=' + compra.pago);
@@ -296,7 +296,7 @@ function psql(consulta) {
     for (const id of compra.pedidos) {
       await abrir('tienda/pedido?id=' + id);
       await p.locator('[data-cancelar]').click();
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.locator('.rym-modal [data-ok]').click();
       await aviso('Pedido cancelado');
     }
     await abrir('tienda/reembolsos');
@@ -323,8 +323,8 @@ function psql(consulta) {
     await caso.locator('[data-reemb=tomar]').click();
     await aviso('Reembolso en proceso');
     await p.locator('[data-reembolso]', { hasText: 'Pago Móvil' }).first().locator('[data-reemb=enviar]').click();
-    await p.fill('.tm-modal [data-referencia]', 'PMV-889900');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-referencia]', 'PMV-889900');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Reembolso enviado');
     await como('comprador');
     await abrir('tienda/reembolsos');
@@ -339,7 +339,7 @@ function psql(consulta) {
     await esperar('[name=usar-credito]');
     await p.locator('[name=usar-credito]').check();
     await p.waitForFunction(() => /Crédito en Rico y Más/.test(document.querySelector('[data-chk-resumen]').innerText), null, { timeout: 15000 });
-    await p.evaluate(() => TM.carritoQuitar('SKU-MOT-0832'));
+    await p.evaluate(() => RYM.carritoQuitar('SKU-MOT-0832'));
   });
 
   await pruebaSolo('remoto', 'estado de cuenta del banco: el CSV concilia el pago y lo demás va a excepciones', async () => {
@@ -362,7 +362,7 @@ function psql(consulta) {
           select id, rym_privado.cifrar_2fa(decode('${REAL_FIN_HEX}', 'hex')), true, now() from rym.usuarios where email = '${REAL_FIN.email}'`);
     await loginReal(REAL_FIN.email, REAL_FIN.clave, REAL_FIN_TOTP);
     /* la sesión nace elevada (el acceso pidió el código); se le quita para ver
-       que la acción pide el código y se repite sola (TM.api, integración) */
+       que la acción pide el código y se repite sola (RYM.api, integración) */
     psql(`update rym.sesiones set elevada_hasta = null where usuario_id = (select id from rym.usuarios where email = '${REAL_FIN.email}')`);
     await abrir('admin/conciliacion?tab=banco');
     await esperar('#imp-banco');
@@ -380,18 +380,18 @@ function psql(consulta) {
     await p.locator('[data-importar]').click();
     /* sin sesión elevada, el servidor responde TMELV: se pide el código
        (el del intervalo siguiente: el del acceso ya se usó) y se repite */
-    await esperar('.tm-modal [data-codigo]');
-    await p.fill('.tm-modal [data-codigo]', C2.totp(REAL_FIN_TOTP, 1));
-    await p.locator('.tm-modal [data-ok]').click();
+    await esperar('.rym-modal [data-codigo]');
+    await p.fill('.rym-modal [data-codigo]', C2.totp(REAL_FIN_TOTP, 1));
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Estado de cuenta importado');
-    const toast = await texto('.tm-toast');
+    const toast = await texto('.rym-toast');
     if (!/1 conciliados/.test(toast) || !/1 excepciones/.test(toast)) throw new Error('cruce inesperado: ' + toast);
     const exc = p.locator('#raiz tr', { hasText: '77665544' });
     await exc.first().waitFor({ timeout: 15000 });
     if (!/No identificado/.test(await exc.innerText())) throw new Error('la excepción no dice su motivo');
     await exc.locator('[data-mov-ignorar]').click();
-    await p.fill('.tm-modal [data-motivo]', 'Transferencia de otro negocio');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-motivo]', 'Transferencia de otro negocio');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Movimiento ignorado');
     /* el mismo archivo otra vez: nada nuevo */
     await p.setInputFiles('#imp-archivo', { name: 'banesco-octubre.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'latin1') });
@@ -414,9 +414,9 @@ function psql(consulta) {
     await card.waitFor({ timeout: 15000 });
     if (!/10 %/.test(await card.innerText())) throw new Error('falta la comisión guardada');
     await card.locator('[data-liquidar]').click();
-    if (await p.locator('.tm-modal [data-codigo]').count()) throw new Error('con el servidor se pide el código de la demo, que el servidor no comprueba');
-    if (!/sesión elevada/.test(await texto('.tm-modal'))) throw new Error('la confirmación no dice lo que comprueba el servidor');
-    await p.locator('.tm-modal [data-ok]').click();
+    if (await p.locator('.rym-modal [data-codigo]').count()) throw new Error('con el servidor se pide el código de la demo, que el servidor no comprueba');
+    if (!/sesión elevada/.test(await texto('.rym-modal'))) throw new Error('la confirmación no dice lo que comprueba el servidor');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('preparada');
     const curso = p.locator('[data-liquidacion]').first();
     await curso.waitFor({ timeout: 15000 });
@@ -425,7 +425,7 @@ function psql(consulta) {
     await abrir('admin/liquidaciones');
     await esperar('[data-aprobar-liq]');
     await p.locator('[data-aprobar-liq]').first().click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('aprobada');
     /* el lote para el banco */
     await esperar('[data-exportar-lote]');
@@ -433,8 +433,8 @@ function psql(consulta) {
     const contenido = fs.readFileSync(await lote.path(), 'utf8');
     if (!/^\ufeffLiquidación;Comercio/.test(contenido) || !/0134/.test(contenido) || !/CUENTA FICTICIA DE LA DEMO/.test(contenido)) throw new Error('lote inesperado: ' + contenido.slice(0, 160));
     await p.locator('[data-pagar-liq]').first().click();
-    await p.fill('.tm-modal [data-referencia]', 'TRF-777123');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-referencia]', 'TRF-777123');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('pagada');
     await como('seller');
     await abrir('seller/finanzas');
@@ -454,9 +454,9 @@ function psql(consulta) {
     await p.selectOption('#cl-banco', '0105');
     await p.fill('#cl-numero', '01050000000000000123');
     await p.locator('[data-guardar-cuenta]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('No se registró la cuenta');
-    if (!/cuentas de prueba/.test(await texto('.tm-toast'))) throw new Error('mensaje inesperado: ' + await texto('.tm-toast'));
+    if (!/cuentas de prueba/.test(await texto('.rym-toast'))) throw new Error('mensaje inesperado: ' + await texto('.rym-toast'));
     await como('finanzas');
     await abrir('admin/finanzas');
     /* la cuenta de prueba no propone la tasa: el formulario se ve deshabilitado

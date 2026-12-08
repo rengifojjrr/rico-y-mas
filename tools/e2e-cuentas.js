@@ -11,7 +11,7 @@
  *
  * En modo local comprueba que lo nuevo dice que necesita el servidor y que
  * los recorridos de siempre (mosaicos de la cuenta, agregar y borrar
- * direcciones) siguen funcionando. Con backend y TM_PGDATABASE lee los
+ * direcciones) siguen funcionando. Con backend y RYM_PGDATABASE lee los
  * códigos de la bandeja y crea un superadministrador real de pruebas; sin
  * ella esas pruebas se informan como omitidas.
  */
@@ -19,7 +19,7 @@ const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 const C = require('./cuentas-comun');
 
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const SA = { email: 'superadmin-e2e@rym-local.test', clave: 'clave-superadmin-e2e-1' };
 const SELLO = Date.now().toString(36);
 
@@ -33,9 +33,9 @@ const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
 
 /* La API directa (otra «persona» u otro dispositivo, fuera del navegador). */
 async function rpc(fn, args, cab) {
-  const URL_API = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
+  const URL_API = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
   const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args || {}),
-    headers: Object.assign({ apikey: process.env.TM_SUPABASE_KEY, 'content-type': 'application/json' }, cab || {}) });
+    headers: Object.assign({ apikey: process.env.RYM_SUPABASE_KEY, 'content-type': 'application/json' }, cab || {}) });
   const texto = await r.text();
   let dato = null;
   try { dato = JSON.parse(texto); } catch (e) { }
@@ -51,12 +51,12 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   const remoto = t.modo === 'remoto';
   const conBD = remoto && !!BD;
   const soloBD = (n, fn, permitir) => conBD ? prueba(n, fn, permitir)
-    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin TM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
+    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin RYM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
 
   /* Entra con una cuenta propia (no demo); con `codigo`, completa el paso 2FA. */
   async function entrarCon(email, clave, codigo) {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', email);
     await p.fill('#ac-clave', clave);
@@ -103,7 +103,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await login('comprador');
     await abrir('tienda/direcciones');
     await p.locator('[data-nueva]').click();
-    const f = p.locator('.tm-modal [data-form-dir]');
+    const f = p.locator('.rym-modal [data-form-dir]');
     await f.locator('[name=nombre]').fill('Casa de playa');
     await f.locator('[name=destinatario]').fill('María González');
     await f.locator('[name=telefono_destinatario]').fill('0414-555-0202');
@@ -111,17 +111,17 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await f.locator('[name=ciudad]').fill('Chichiriviche');
     await f.locator('[name=municipio]').fill('Monseñor Iturriza');
     await f.locator('[name=linea]').fill('Calle La Playa, casa 12');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección guardada');
     const tarjeta = p.locator('[data-direccion]', { hasText: 'Casa de playa' });
     if (!/Falcón/.test(await tarjeta.innerText())) throw new Error('la dirección no muestra el estado');
     await tarjeta.locator('[data-editar-dir]').click();
-    await p.locator('.tm-modal [data-ok]').click();
-    await p.locator('.tm-modal [data-err]:not(.hidden)').waitFor();
-    if (!/necesita el servidor/.test(await p.locator('.tm-modal [data-err]').innerText())) throw new Error('editar no avisa en local');
-    await p.locator('.tm-modal [data-cerrar]').first().click();
+    await p.locator('.rym-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-err]:not(.hidden)').waitFor();
+    if (!/necesita el servidor/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('editar no avisa en local');
+    await p.locator('.rym-modal [data-cerrar]').first().click();
     await tarjeta.locator('[data-quitar-dir]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección eliminada');
     if (await p.locator('[data-direccion]', { hasText: 'Casa de playa' }).count()) throw new Error('no se borró');
   });
@@ -130,7 +130,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await login('comprador');
     await abrir('tienda/direcciones');
     await p.locator('[data-nueva]').click();
-    const f = p.locator('.tm-modal [data-form-dir]');
+    const f = p.locator('.rym-modal [data-form-dir]');
     await f.locator('[name=nombre]').fill('Depósito');
     await f.locator('[name=destinatario]').fill('María González');
     await f.locator('[name=telefono_destinatario]').fill('0414-555-0303');
@@ -139,7 +139,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await f.locator('[name=municipio]').fill('Iribarren');
     await f.locator('[name=linea]').fill('Zona industrial, galpón 7');
     await f.locator('[name=predeterminada]').check();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección guardada');
     await abrir('tienda/producto?sku=SKU-TEC-0450');
     await p.locator('[data-agregar]').click();
@@ -167,7 +167,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     /* en local todas las suites registran desde 127.0.0.1 (tope de 10 cada 10 minutos por red) */
     if (conBD) psql(`delete from rym.intentos_acceso where tipo = 'registro' and ip = '127.0.0.1'`);
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
     await p.waitForFunction(() => /versión/.test(document.querySelector('[data-terminos-version]').textContent));
@@ -250,14 +250,14 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
 
   await pruebaSolo('remoto', 'el acceso pide el código de la app antes de dar la sesión (o un código de respaldo)', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', B.email);
     await p.fill('#ac-clave', B.clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
     await p.locator('#ac-codigo').waitFor({ state: 'visible', timeout: 15000 });
     if (!/app de autenticación/.test(await p.locator('[data-mfa-texto]').innerText())) throw new Error('el paso no explica la app');
-    if (await p.evaluate(() => !!TM.sesion())) throw new Error('el navegador ya tenía sesión antes del código');
+    if (await p.evaluate(() => !!RYM.sesion())) throw new Error('el navegador ya tenía sesión antes del código');
     await p.fill('#ac-codigo', '000000');
     await p.locator('form[data-paso=mfa] button[type=submit]').click();
     await p.locator('#ac-codigo-err:not(.hidden)').waitFor({ timeout: 15000 });
@@ -274,7 +274,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     const tabla = await p.locator('[data-bloque="sesiones"]').innerText();
     if (!/Esta sesión/.test(tabla) || !/Chrome en Linux/.test(tabla) || !/Firefox en macOS/.test(tabla)) throw new Error('tabla de sesiones: ' + tabla.slice(0, 300));
     await p.locator('[data-accion="cerrar-otras"]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Sesiones cerradas');
     await p.waitForFunction(() => document.querySelectorAll('[data-bloque="sesiones"] tbody tr').length === 1, null, { timeout: 15000 });
   });
@@ -283,7 +283,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await abrir('tienda/direcciones');
     const nueva = async (nombre, estado, extra) => {
       await p.locator('[data-nueva]').click();
-      const f = p.locator('.tm-modal [data-form-dir]');
+      const f = p.locator('.rym-modal [data-form-dir]');
       await f.locator('[name=nombre]').fill(nombre);
       await f.locator('[name=destinatario]').fill('Elena Pruebas');
       await f.locator('[name=cedula_destinatario]').fill('20111222');
@@ -295,7 +295,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
       await f.locator('[name=linea]').fill('Av. 5 de Julio, edificio Lago, piso 3');
       await f.locator('[name=referencia]').fill('Al lado de la farmacia');
       if (extra) await extra(f);
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.locator('.rym-modal [data-ok]').click();
       await aviso('Dirección guardada');
     };
     await nueva('Casa', 'Zulia');
@@ -304,14 +304,14 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     if (!/Predeterminada/.test(txt) || !/V-20111222/.test(txt) || !/\+58 424-555-3344/.test(txt) || !/Zulia/.test(txt)) throw new Error('tarjeta: ' + txt);
     await nueva('Oficina', 'Zulia');
     await p.locator('[data-direccion]', { hasText: 'Oficina' }).locator('[data-editar-dir]').click();
-    const f = p.locator('.tm-modal [data-form-dir]');
+    const f = p.locator('.rym-modal [data-form-dir]');
     await f.locator('[name=nombre]').fill('Oficina centro');
     await f.locator('[name=estado]').selectOption('Lara');
     await f.locator('[name=telefono_destinatario]').fill('123');
-    await p.locator('.tm-modal [data-ok]').click();
-    if (!/teléfono de Venezuela/.test(await p.locator('.tm-modal [data-err]').innerText())) throw new Error('no validó el teléfono');
+    await p.locator('.rym-modal [data-ok]').click();
+    if (!/teléfono de Venezuela/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('no validó el teléfono');
     await f.locator('[name=telefono_destinatario]').fill('+58 251 555 0000');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección actualizada');
     const ofi = p.locator('[data-direccion]', { hasText: 'Oficina centro' });
     if (!/Lara/.test(await ofi.innerText())) throw new Error('no se editó');
@@ -319,7 +319,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await aviso('Dirección predeterminada');
     await p.waitForFunction(() => /Predeterminada/.test([...document.querySelectorAll('[data-direccion]')].find((x) => /Oficina centro/.test(x.innerText)).innerText));
     await p.locator('[data-direccion]', { hasText: 'Oficina centro' }).locator('[data-quitar-dir]').click();
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección eliminada');
     await p.waitForFunction(() => /Predeterminada/.test(([...document.querySelectorAll('[data-direccion]')].find((x) => /Casa/.test(x.innerText)) || {}).innerText || ''));
   });
@@ -332,12 +332,12 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     const t1 = await p.locator('#raiz main').innerText();
     if (!/Casa/.test(t1) || !/\+584245553344/.test(t1)) throw new Error('el checkout no muestra la dirección: ' + t1.slice(0, 300));
     /* una dirección más nueva marcada como predeterminada pasa a ser la propuesta (la libreta lo promete) */
-    const idTaller = await p.evaluate(() => TM.api('rym_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas',
+    const idTaller = await p.evaluate(() => RYM.api('rym_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas',
       telefono_destinatario: '+584245553344', estado: 'Zulia', ciudad: 'Maracaibo', municipio: 'San Francisco', linea: 'Calle 1, galpón 4', predeterminada: true } }, { recargar: true }));
     await abrir('tienda/checkout');
     const marcada = await p.locator('input[name=dir]:checked').getAttribute('value');
     if (marcada !== idTaller) throw new Error('el checkout no propone la predeterminada: ' + marcada + ' en vez de ' + idTaller);
-    const idCasa = await p.evaluate(() => (TM.estado.direcciones[TM.sesion().email] || []).find((d) => d.nombre === 'Casa').id);
+    const idCasa = await p.evaluate(() => (RYM.estado.direcciones[RYM.sesion().email] || []).find((d) => d.nombre === 'Casa').id);
     await abrir('tienda/direcciones');
     await p.locator('[data-direccion]', { hasText: 'Casa' }).locator('[data-predeterminar-dir]').click();
     await aviso('El checkout la propondrá primero');
@@ -347,7 +347,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
 
   await pruebaSolo('remoto', 'tras ver el paso 2FA real y volver, el paso de una cuenta demo vuelve a explicar su código 123456', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', B.email);
     await p.fill('#ac-clave', B.clave);
@@ -416,14 +416,14 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await fila.locator('[data-ver-usuario]').click();
     await p.locator('[data-ficha] [data-f="bloquear"]').waitFor({ timeout: 15000 });
     await p.locator('[data-ficha] [data-f="bloquear"]').click();
-    await p.fill('.tm-modal [data-motivo]', 'Prueba de bloqueo desde el navegador');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-motivo]', 'Prueba de bloqueo desde el navegador');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Cuenta bloqueada');
     await p.locator('[data-ficha] [data-f="desbloquear"]').waitFor({ timeout: 15000 });
     if (!/Prueba de bloqueo desde el navegador/.test(await p.locator('[data-ficha]').innerText())) throw new Error('la ficha no muestra el motivo');
     await p.locator('[data-ficha] [data-f="desbloquear"]').click();
-    await p.fill('.tm-modal [data-motivo]', 'Aclarado con la persona');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-motivo]', 'Aclarado con la persona');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Cuenta desbloqueada');
   });
 
@@ -431,30 +431,30 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     psql(`update rym.sesiones set elevada_hasta = now() - interval '1 minute'
           where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
     await p.locator('[data-ficha] [data-f="recuperacion"]').click();
-    await p.locator('.tm-modal [data-codigo]').waitFor({ timeout: 15000 });
-    if (!/app de autenticación/.test(await p.locator('.tm-modal').last().innerText())) throw new Error('el modal no explica el código real');
-    await p.fill('.tm-modal [data-codigo]', C.totp(saSecreto, 1));
-    await p.locator('.tm-modal [data-ok]').last().click();
+    await p.locator('.rym-modal [data-codigo]').waitFor({ timeout: 15000 });
+    if (!/app de autenticación/.test(await p.locator('.rym-modal').last().innerText())) throw new Error('el modal no explica el código real');
+    await p.fill('.rym-modal [data-codigo]', C.totp(saSecreto, 1));
+    await p.locator('.rym-modal [data-ok]').last().click();
     await p.locator('[data-f-enlace] [data-enlace]').waitFor({ timeout: 15000 });
     const enlace = await p.locator('[data-f-enlace] [data-enlace]').inputValue();
     if (!/acceso\/clave\.html\?token=[0-9a-f]{64}/.test(enlace)) throw new Error('enlace: ' + enlace);
-    await p.locator('.tm-modal [data-cerrar]').last().click();
+    await p.locator('.rym-modal [data-cerrar]').last().click();
   }, /status of 400/);
 
   await soloBD('invitar personal interno: el enlace abre la aceptación y la cuenta entra', async () => {
     correoOps = 'ops-e2e-' + SELLO + '@correo-demo.ve';
     await abrir('admin/usuarios');
     await p.locator('[data-invitar]').click();
-    await p.fill('.tm-modal [data-form-inv] [name=email]', correoOps);
-    await p.locator('.tm-modal [data-form-inv] [name=rol]').selectOption('ops');
-    await p.locator('.tm-modal [data-ok]').click();
-    await p.locator('.tm-modal [data-resultado] [data-enlace]').waitFor({ timeout: 15000 });
-    const enlace = await p.locator('.tm-modal [data-resultado] [data-enlace]').inputValue();
+    await p.fill('.rym-modal [data-form-inv] [name=email]', correoOps);
+    await p.locator('.rym-modal [data-form-inv] [name=rol]').selectOption('ops');
+    await p.locator('.rym-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-resultado] [data-enlace]').waitFor({ timeout: 15000 });
+    const enlace = await p.locator('.rym-modal [data-resultado] [data-enlace]').inputValue();
     const token = (enlace.match(/token=([0-9a-f]{64})/) || [])[1];
-    if (!token || !/bandeja de salida/.test(await p.locator('.tm-modal [data-resultado]').innerText())) throw new Error('sin enlace o sin explicar la bandeja');
-    await p.locator('.tm-modal [data-cerrar]').first().click();
+    if (!token || !/bandeja de salida/.test(await p.locator('.rym-modal [data-resultado]').innerText())) throw new Error('sin enlace o sin explicar la bandeja');
+    await p.locator('.rym-modal [data-cerrar]').first().click();
     await p.waitForFunction((c) => /Pendiente/.test(([...document.querySelectorAll('[data-invitaciones] tr')].find((x) => x.innerText.indexOf(c) >= 0) || {}).innerText || ''), correoOps, { timeout: 15000 });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await abrir('acceso/invitacion?token=' + token);
     await p.locator('[data-form-invitacion]').waitFor({ timeout: 15000 });
     if (!/te invitó a sumarte al equipo de Rico y Más como operaciones/.test(await p.locator('#raiz main').innerText())) throw new Error('la invitación no dice quién y como qué');
@@ -473,7 +473,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   await soloBD('recuperar la contraseña con el enlace de la bandeja', async () => {
     liberarTopeRecuperacion();
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
     await p.fill('#rc-correo', B.email);
@@ -508,12 +508,12 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await fila.locator('[data-ver-usuario]').click();
     await p.locator('[data-ficha] [data-f="baja"]').waitFor({ timeout: 15000 });
     await p.locator('[data-ficha] [data-f="baja"]').click();
-    await p.fill('.tm-modal [data-motivo]', 'Dejó el equipo de operaciones');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-motivo]', 'Dejó el equipo de operaciones');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Cuenta dada de baja');
     await p.waitForFunction(() => /Eliminada/.test(document.querySelector('[data-ficha]').innerText), null, { timeout: 15000 });
     if (psql(`select (not activo and eliminado_el is not null and email like 'eliminada-%')::text from rym.usuarios where id = ${lit(id)}`) !== 'true') throw new Error('la cuenta no quedó anonimizada');
-    await p.locator('.tm-modal [data-cerrar]').last().click();
+    await p.locator('.rym-modal [data-cerrar]').last().click();
   });
 
   await pruebaSolo('remoto', 'todas las páginas nuevas cargan sin errores por rol', async () => {

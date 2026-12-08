@@ -24,27 +24,27 @@
  * tope de códigos de cupón (también en el checkout), el precio tachado de
  * un producto nuevo y el precio mínimo en el descuento por cantidad.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… [TM_PGDATABASE=…] node tools/api-crecimiento.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… [RYM_PGDATABASE=…] node tools/api-crecimiento.js
  *
  * Reinicia la demo al empezar y al terminar. Lo que exige una cuenta real
  * del equipo con la verificación en dos pasos (ajustes, comisiones,
  * sanciones, listas negras, marketing de Rico y Más) usa cuentas de apoyo que
- * crea por SQL con TM_PGDATABASE (solo en local), con su sesión elevada;
+ * crea por SQL con RYM_PGDATABASE (solo en local), con su sesión elevada;
  * sin ella esas pruebas se informan como omitidas. Todo lo que cambia lo
  * deja como estaba (ajustes, comisiones, ofertas, cupones, sanciones…).
  */
 const R = require('./reinicio-comun');
 const { spawnSync, spawn } = require('child_process');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
@@ -150,7 +150,7 @@ const idDe = (email) => psql(`select id from rym.usuarios where email = ${lit(em
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 260)) : '') + '\n'); }
   };
-  const omitida = (texto) => process.stdout.write(amarillo('– ') + texto + amarillo('  (sin TM_PGDATABASE)') + '\n');
+  const omitida = (texto) => process.stdout.write(amarillo('– ') + texto + amarillo('  (sin RYM_PGDATABASE)') + '\n');
 
   const s = {};
   for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);

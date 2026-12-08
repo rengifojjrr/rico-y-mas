@@ -7,10 +7,10 @@ cobra cada comercio. Vive en estas piezas, sin tocar las de otros equipos:
 | Pieza | Archivo |
 | --- | --- |
 | Migración (solo agrega) | `supabase/migrations/20261023130000_rym_pagos.sql` |
-| Núcleo del módulo (ayudantes, ganchos, menús) | `assets/js/tm-mod-pagos.js` |
-| Tienda (carrito, checkout, confirmación, pago, reembolsos, recibo) | `assets/js/tm-mod-pagos-tienda.js` |
-| Backoffice (conciliación, liquidaciones, panel financiero, reembolsos) | `assets/js/tm-mod-pagos-admin.js` |
-| Seller Center (finanzas) | `assets/js/tm-mod-pagos-seller.js` |
+| Núcleo del módulo (ayudantes, ganchos, menús) | `assets/js/rym-mod-pagos.js` |
+| Tienda (carrito, checkout, confirmación, pago, reembolsos, recibo) | `assets/js/rym-mod-pagos-tienda.js` |
+| Backoffice (conciliación, liquidaciones, panel financiero, reembolsos) | `assets/js/rym-mod-pagos-admin.js` |
+| Seller Center (finanzas) | `assets/js/rym-mod-pagos-seller.js` |
 | Páginas nuevas | `tools/paginas/pagos.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-pagos.js` (API) y `tools/e2e-pagos.js` (navegador) |
 | Retiro | bloque «ola 1 (pagos)» y tareas `rym-%` de pg_cron en `tools/retirar-rym.sql` |
@@ -18,10 +18,10 @@ cobra cada comercio. Vive en estas piezas, sin tocar las de otros equipos:
 Las vistas `tienda/carrito`, `tienda/checkout`, `tienda/confirmacion`,
 `admin/conciliacion`, `admin/liquidaciones` y `seller/finanzas` se registran
 ahora desde el módulo; sus versiones anteriores se retiraron de
-`tm-vistas-*.js` (queda una nota en su lugar). Páginas nuevas:
+`rym-vistas-*.js` (queda una nota en su lugar). Páginas nuevas:
 `tienda/pago`, `tienda/recibo`, `tienda/reembolsos`, `admin/finanzas` y
-`admin/reembolsos`. Cambios mínimos en archivos compartidos: `TM.fmtBs(usd,
-tasa)` acepta la tasa del pedido (`tm-store.js`), `tm-remoto.js` lee los
+`admin/reembolsos`. Cambios mínimos en archivos compartidos: `RYM.fmtBs(usd,
+tasa)` acepta la tasa del pedido (`rym-store.js`), `rym-remoto.js` lee los
 campos nuevos de pedidos y liquidaciones, las vistas de pedidos, disputas y
 paneles muestran los Bs. con la tasa congelada de cada pedido, y
 `assets/css/rym-tailwind.css` se recompiló (solo agrega 8 clases).
@@ -56,7 +56,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   hagas ningún pago real»), instrucciones, cuenta regresiva y el formulario de
   reporte según el método (banco, teléfono y cédula en Pago Móvil; cédula o
   RIF en transferencia; correo y titular en Zelle; ID u hash en USDT; fecha;
-  captura opcional con `TM.archivos`, propósito `comprobante`). Si Finanzas
+  captura opcional con `RYM.archivos`, propósito `comprobante`). Si Finanzas
   pide corregir una referencia errada, el comprador ve el motivo y la corrige
   (hasta 2 veces, con al menos 12 h más). `tienda/pago` sin id lista sus pagos.
 - **Vencimiento**: 48 horas para pagar; si vence en domingo, pasa al lunes a
@@ -135,7 +135,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   por preparar por seller con la base, el envío, la comisión **guardada al
   vender**, la tarifa, los ajustes y el neto (≈ Bs. de hoy); la cuenta del
   seller y su retención. Ciclo **preparada → aprobada (otra persona) →
-  pagada** (referencia y comprobante con `TM.archivos`, propósito
+  pagada** (referencia y comprobante con `RYM.archivos`, propósito
   `liquidacion`) **o fallida** (se vuelve a pagar o se anula; anular libera
   sus pedidos y ajustes). **Siempre intervienen dos personas**: la aprueba
   otra que quien la preparó y que quien registró cualquiera de sus ajustes
@@ -247,7 +247,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   enmascarada (la completa sigue en `rym.cuentas_liquidacion`). El recibo
   y el libro de ventas los ocultan a las cuentas de prueba; el seller real
   del pedido sí los ve (los necesita para su factura).
-- **Cliente**: las lecturas nuevas pasan por `TM.pagos.datos(clave, fn)`, una
+- **Cliente**: las lecturas nuevas pasan por `RYM.pagos.datos(clave, fn)`, una
   caché que repinta al llegar sin interrumpir a quien escribe; cada acción
   invalida lo que toca y recarga la caché general.
 
@@ -368,10 +368,10 @@ en la tienda); `rym_cuentas_liquidacion`, `rym_liquidaciones_corridas`, el
 libro de ventas y el recibo no entregan el RIF de un comercio real a una
 cuenta de prueba, y el recibo no lleva el destino de una persona real a una
 cuenta de prueba ni el de un pedido cerrado al comercio; `baja_impedida`
-(Cuentas) cuenta el saldo a favor. En el navegador, `TM.api` pide el código
+(Cuentas) cuenta el saldo a favor. En el navegador, `RYM.api` pide el código
 cuando el servidor responde `TMELV` (las cuentas reales de finanzas tienen
 la 2FA obligatoria) y las vistas de pedidos de Logística usan
-`TM.fmtTotalPedido` y `TM.fmtBs(monto, tasa)`. `tools/api-pagos.js` activa
+`RYM.fmtTotalPedido` y `RYM.fmtBs(monto, tasa)`. `tools/api-pagos.js` activa
 la 2FA de sus cuentas reales y comprueba el contrato de envío (no los 2,5 y
 4 USD de la versión mínima).
 

@@ -3,7 +3,7 @@
  * Pruebas por la API de la plataforma (migración
  * 20261024170000_rym_plataforma.sql).
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… [TM_PGDATABASE=…] node tools/api-plataforma.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… [RYM_PGDATABASE=…] node tools/api-plataforma.js
  *
  * Por la API: rym_salud es pública y mínima; rym_error_cliente acepta un
  * error sin sesión, rechaza lo que no es un error y nunca responde con un
@@ -12,7 +12,7 @@
  * ni los errores de los navegadores, ni el nombre de la cuenta real que
  * corrió una tarea; un comprador o un visitante no la leen); correr y
  * programar tareas lo rechazan las cuentas de prueba (sesión elevada).
- * Con TM_PGDATABASE (solo en local), además:
+ * Con RYM_PGDATABASE (solo en local), además:
  *   · el texto de un error llega sin datos personales (correos, números,
  *     fichas, consulta de la URL) y un error repetido suma «veces»;
  *   · el tope por red (desde otras direcciones de 127.0.0.0/8), el techo
@@ -37,7 +37,7 @@
  *   · las tareas propias (mantenimiento y almacenamiento), el reinicio de la
  *     demo y los permisos (rym_* nuevas y rym_privado) y que
  *     retirar-rym.sql conoce todas las rym_* de la base.
- * Sin TM_PGDATABASE lo informa como omitido. Reinicia la demo al terminar.
+ * Sin RYM_PGDATABASE lo informa como omitido. Reinicia la demo al terminar.
  */
 const fs = require('fs');
 const http = require('http');
@@ -45,15 +45,15 @@ const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const R = require('./reinicio-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = LOCAL ? (process.env.TM_PGDATABASE || '') : '';
+const BD = LOCAL ? (process.env.RYM_PGDATABASE || '') : '';
 const RAIZ = path.join(__dirname, '..');
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
@@ -129,7 +129,7 @@ const CRON_SIMULADO = `
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 300)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
 
   const s = {};
   for (const [rol, email] of Object.entries(DEMO)) s[rol] = await sesion(email);
@@ -142,7 +142,7 @@ const CRON_SIMULADO = `
 
   /* ================= Errores del navegador ================= */
   const marca = 'prueba-' + Date.now().toString(36);
-  const e1 = await rpc('rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'TypeError: ' + marca + ' no es una función', fuente: '/assets/js/tm-x.js',
+  const e1 = await rpc('rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'TypeError: ' + marca + ' no es una función', fuente: '/assets/js/rym-x.js',
     linea: 10, columna: 4, pagina: '/app/tienda/inicio.html', vista: 'tienda/inicio', rol: 'visitante', modo: 'remoto', version: 'abc123' } });
   ok(e1.ok && e1.dato && e1.dato.ok === true, 'rym_error_cliente guarda un error sin sesión', e1.texto);
   const malos = await Promise.all([
@@ -177,7 +177,7 @@ const CRON_SIMULADO = `
   ok(d.detalle === false && Array.isArray(errDemo.recientes) && errDemo.recientes.length === 0 && Number(errDemo.distintos_24h) >= 1 &&
      errDemo.por_tipo && Number(errDemo.por_tipo.error) >= 1 && (errDemo.tareas || []).every((x) => x.error == null) &&
      (d.tareas || []).every((t) => !t.ultima || (t.ultima.resultado == null && t.ultima.error == null)) &&
-     !/correo|TypeError|tm-x\.js/.test(JSON.stringify(d.errores)),
+     !/correo|TypeError|rym-x\.js/.test(JSON.stringify(d.errores)),
   'una cuenta de prueba ve cuántos errores hubo y el estado de las tareas, sin el mensaje de los navegadores ni el resultado o el error de las corridas',
   JSON.stringify(d.errores).slice(0, 300));
 
@@ -196,7 +196,7 @@ const CRON_SIMULADO = `
       'tareas de mantenimiento y almacenamiento', 'el reinicio, los permisos y retirar-rym.sql']) omitida(t);
     console.log('');
     if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
-    console.log(verde('✓ Plataforma: lo que se puede comprobar sin TM_PGDATABASE está en verde.'));
+    console.log(verde('✓ Plataforma: lo que se puede comprobar sin RYM_PGDATABASE está en verde.'));
     return;
   }
 

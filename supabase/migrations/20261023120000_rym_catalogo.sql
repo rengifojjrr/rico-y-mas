@@ -1820,7 +1820,7 @@ begin
   return jsonb_build_object('rif', v_rif, 'telefono', v_tel);
 end $$;
 
--- Asigna un archivo (propósito kyc, ya subido con TM.archivos) a uno de los
+-- Asigna un archivo (propósito kyc, ya subido con RYM.archivos) a uno de los
 -- cuatro documentos. El anterior se da de baja; el documento queda pendiente
 -- de enviar a revisión y, si el comercio estaba verificado, deja de estarlo.
 create function public.rym_kyc_documento(p_sesion text, p_orden integer, p_archivo uuid) returns void
@@ -1938,7 +1938,7 @@ begin
   return jsonb_build_object('verificado', v_ahora);
 end $$;
 
--- El archivo de un documento KYC, para abrirlo con TM.archivos.ver (URL
+-- El archivo de un documento KYC, para abrirlo con RYM.archivos.ver (URL
 -- firmada de 5 minutos): superadministrador con su cuenta real y sesión
 -- elevada, o una cuenta de prueba con un comercio de prueba
 -- (exigir_documento_kyc). rym_cargar ya no entrega el id del archivo a nadie

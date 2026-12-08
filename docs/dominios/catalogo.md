@@ -7,9 +7,9 @@ vende. Vive en estas piezas, sin tocar las de otros equipos:
 | Pieza | Archivo |
 | --- | --- |
 | Migración (solo agrega) | `supabase/migrations/20261023120000_rym_catalogo.sql` |
-| Tienda (inicio, resultados, ficha, favoritos, tienda del seller) | `assets/js/tm-mod-catalogo.js` |
-| Panel del seller (catálogo, producto, precios, inventario, carga, comercio) | `assets/js/tm-mod-catalogo-seller.js` |
-| Backoffice (sellers/KYC, moderación, panel) | `assets/js/tm-mod-catalogo-admin.js` |
+| Tienda (inicio, resultados, ficha, favoritos, tienda del seller) | `assets/js/rym-mod-catalogo.js` |
+| Panel del seller (catálogo, producto, precios, inventario, carga, comercio) | `assets/js/rym-mod-catalogo-seller.js` |
+| Backoffice (sellers/KYC, moderación, panel) | `assets/js/rym-mod-catalogo-admin.js` |
 | Páginas nuevas | `tools/paginas/catalogo.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-catalogo.js` (API) y `tools/e2e-catalogo.js` (navegador) |
 | Retiro | bloque «ola 1 (catálogo)» en `tools/retirar-rym.sql` |
@@ -17,7 +17,7 @@ vende. Vive en estas piezas, sin tocar las de otros equipos:
 Las vistas `tienda/inicio`, `tienda/resultados`, `tienda/producto`,
 `seller/catalogo`, `seller/producto`, `admin/sellers` y `admin/moderacion` se
 registran ahora desde los módulos; sus versiones anteriores se retiraron de
-`tm-vistas-*.js` en un solo bloque (queda una nota en su lugar).
+`rym-vistas-*.js` en un solo bloque (queda una nota en su lugar).
 
 ## Qué puede hacer cada quien
 
@@ -58,7 +58,7 @@ registran ahora desde los módulos; sus versiones anteriores se retiraron de
 **Seller (y su equipo)**
 
 - Formulario de producto por secciones: datos básicos, fotos (hasta 8 con
-  `TM.archivos`, ordenar, principal, quitar; las tarjetas usan la principal),
+  `RYM.archivos`, ordenar, principal, quitar; las tarjetas usan la principal),
   atributos de la categoría (los obligatorios se exigen al enviar a revisión,
   no al guardar borrador), ficha, envío e impuestos, inventario y precio
   (stock mínimo; precio mínimo solo el seller) y variantes (hasta 3 ejes,
@@ -146,7 +146,7 @@ por firma exacta para `anon, authenticated`; el rol se valida dentro):
 | `rym_kyc_documento(sesion, orden, archivo)` | seller | Asocia un archivo `kyc` ya subido a un documento |
 | `rym_kyc_enviar(sesion)` | seller | Envía el expediente completo a revisión |
 | `rym_kyc_revisar(sesion, seller, orden, decision, observacion)` | superadmin (elevada) | Aprueba u observa un documento |
-| `rym_kyc_archivo(sesion, seller, orden)` | superadmin (elevada; de prueba, solo comercios de prueba) | El id del archivo de un documento para `TM.archivos.ver`; queda en la auditoría |
+| `rym_kyc_archivo(sesion, seller, orden)` | superadmin (elevada; de prueba, solo comercios de prueba) | El id del archivo de un documento para `RYM.archivos.ver`; queda en la auditoría |
 | `rym_tienda_guardar(sesion, datos)` | seller | Descripción, horario, políticas, logo y portada |
 
 Redefinidas desde su última definición (conservan firma y permisos):
@@ -217,7 +217,7 @@ Todas las tablas nuevas tienen RLS activo y ningún permiso directo para
 
 Usa los de la ola 0: `exigir_elevada` (decisiones y revisión KYC),
 `encolar` (avisos de stock y precio), `notificar`, `auditar`, `ajuste` y
-`TM.archivos` (propósitos `producto`, `perfil` y `kyc`).
+`RYM.archivos` (propósitos `producto`, `perfil` y `kyc`).
 
 ## Seguridad y topes
 
@@ -250,7 +250,7 @@ galería funcionan con las fotos de la semilla y los flujos de siempre
 (editar producto, catálogo, moderación, decisiones KYC con chips) siguen
 igual. Lo que solo existe en el servidor (gestor de precios, kardex, carga
 CSV, expediente con documentos, tienda pública editable, favoritos y avisos)
-muestra «Esta función necesita el servidor de Rico y Más.» (`TM.requiereServidor()`).
+muestra «Esta función necesita el servidor de Rico y Más.» (`RYM.requiereServidor()`).
 
 ## Demo
 
@@ -275,7 +275,7 @@ real (Cuentas) lo podrá hacer un superadmin real.
 - `tools/api-catalogo.js`: 176 comprobaciones por la API (lectura, búsqueda,
   ficha y atributos, galería, variantes, precios, inventario, favoritos y
   avisos, carga masiva, KYC, tienda pública, seguridad y reinicio). Con
-  `TM_PGDATABASE` usa cuentas propias que no son de la demo (para no gastar
+  `RYM_PGDATABASE` usa cuentas propias que no son de la demo (para no gastar
   la cuota de las demás suites y para probar la sesión elevada), un
   comercio real (`SEL-990`, sin cuentas de prueba) para el expediente frente
   a las cuentas de prueba, un catálogo de 3.000 productos (`SEL-991`, se
@@ -286,7 +286,7 @@ real (Cuentas) lo podrá hacer un superadmin real.
 - `tools/e2e-catalogo.js`: 18 pruebas en modo remoto y 7 en local (búsqueda
   con filtros, ficha con galería y variantes, formulario con fotos y
   atributos, gestor de precios con deshacer, kardex, CSV, expediente KYC y
-  revisión con visor firmado (y, con `TM_PGDATABASE`, que el superadmin de
+  revisión con visor firmado (y, con `RYM_PGDATABASE`, que el superadmin de
   prueba no ve el expediente de un comercio real), moderación en lote,
   favoritos y avisos, tienda del seller, panel, móvil a 390 px y barrido de
   páginas por rol).
@@ -323,7 +323,7 @@ cerrado; a las cuentas de prueba del equipo, los de personas reales sin su
 destino) y su auditoría solo lleva a una cuenta de prueba lo de las cuentas
 de prueba y del sistema. La ficha ya no escribe «Recíbelo el …» (la promesa
 es el gancho de Logística) y las tarjetas dicen «Envía desde <ciudad>». La
-revisión KYC de una cuenta real pide el código desde `TM.api`.
+revisión KYC de una cuenta real pide el código desde `RYM.api`.
 `tools/api-catalogo.js` despacha con `rym_despachar_guia`, inspecciona la
 devolución antes de cerrarla, activa la 2FA de su superadministrador y deja
 inactivas al terminar sus cuentas reales de SEL-014.
@@ -333,9 +333,9 @@ misma migración): una cuenta de prueba no modera los productos de un
 comercio real (`moderar_producto`, uno a uno y en lote; `seller_real`), y
 en `admin/moderacion` y `admin/sellers` esos comercios llegan marcados
 (`bloqueado` en `rym_cargar.sellers`): sin acciones y con el expediente
-«reservado (comercio real)» en vez de «Incompleto». `TM.decidirKyc` (y
+«reservado (comercio real)» en vez de «Incompleto». `RYM.decidirKyc` (y
 todas las acciones del motor remoto) pide el código cuando vence la sesión
-elevada, como `TM.api`. `tools/api-catalogo.js` modera y decide los
+elevada, como `RYM.api`. `tools/api-catalogo.js` modera y decide los
 reclamos de SEL-014 con su superadministrador real mientras SEL-014 tiene
 cuentas reales de pruebas, y al terminar las desvincula del comercio (una
 cuenta real inactiva lo seguiría haciendo real para el dinero).

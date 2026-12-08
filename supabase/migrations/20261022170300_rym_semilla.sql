@@ -1,7 +1,7 @@
 -- =========================================================================
 -- Rico y Más — Semilla de la demo, reinicio y privilegios
 -- -------------------------------------------------------------------------
--- Mismos datos ficticios que assets/js/tm-datos.js. rym_privado.sembrar()
+-- Mismos datos ficticios que assets/js/rym-datos.js. rym_privado.sembrar()
 -- deja el negocio en su punto de partida; public.rym_reiniciar_demo() permite
 -- al superadministrador volver a él desde la aplicación (las cuentas y la
 -- auditoría se conservan).

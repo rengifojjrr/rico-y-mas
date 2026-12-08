@@ -26,14 +26,14 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
   pruebas pueden invocar directamente. `pg_trgm` y `unaccent` sí existen en
   local y en la nube: se crean con `create extension if not exists … with schema extensions`.
 - **El cliente es modular.** Cada dominio tiene su archivo
-  `assets/js/tm-mod-<dominio>.js` con sus llamadas (`TM.api`), sus vistas
+  `assets/js/tm-mod-<dominio>.js` con sus llamadas (`RYM.api`), sus vistas
   (`APP.registrar`), sus entradas de menú (`APP.nav`) y sus ganchos
   (`APP.gancho`). Las páginas nuevas se declaran en `tools/paginas/<dominio>.json`
   y se generan con `python3 tools/generar_paginas.py`. Los archivos comunes
-  (`tm-app.js`, `tm-remoto.js`, `tm-store.js`, `tm-vistas-*.js`) solo se tocan
+  (`rym-app.js`, `rym-remoto.js`, `rym-store.js`, `rym-vistas-*.js`) solo se tocan
   en lo que el dueño de la tabla de abajo indica.
 - **Funciones nuevas = solo con servidor.** En modo local (`localStorage`)
-  `TM.api` responde «Esta función necesita el servidor de Rico y Más» y las vistas
+  `RYM.api` responde «Esta función necesita el servidor de Rico y Más» y las vistas
   nuevas lo muestran con un aviso; el modo local queda como demo sin conexión
   de los flujos originales.
 - **Pruebas por dominio**: `tools/api-<dominio>.js` (permisos y reglas por la
@@ -57,7 +57,7 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
 | Riesgo | `rym_privado.riesgo_pedido(p_usuario uuid, p_datos jsonb) returns jsonb` | Crecimiento |
 | Reembolso | `rym_privado.crear_reembolso(p_pedido text, p_monto_usd numeric, p_motivo text) returns bigint` | Pagos (la ola 0 crea la tabla y la versión básica) |
 | Mensajes salientes | `rym_privado.encolar(p_usuario uuid, p_plantilla text, p_datos jsonb) returns void` | Comunicación (la ola 0 crea la bandeja) |
-| Archivos | `rym_archivo_preparar` / `rym_archivo_confirmar` / función `rym-archivos` (`subir`, `confirmar`, `ver`, `limpiar`); en el cliente `TM.archivos.subir(...)`; las galerías leen solo lo `listo` y dar de baja es marcar `descartado` | Ola 0 |
+| Archivos | `rym_archivo_preparar` / `rym_archivo_confirmar` / función `rym-archivos` (`subir`, `confirmar`, `ver`, `limpiar`); en el cliente `RYM.archivos.subir(...)`; las galerías leen solo lo `listo` y dar de baja es marcar `descartado` | Ola 0 |
 | Ajustes | `rym.ajustes` + `rym_privado.ajuste(clave)` | Ola 0 (la edición desde el backoffice: Crecimiento) |
 
 ## Olas, equipos y migraciones
@@ -80,7 +80,7 @@ Cada equipo levanta su propio entorno local con
 la pasarela) y sirve el sitio con `python3 -m http.server <puerto> --bind 127.0.0.1`.
 
 ### Ola 0 — Fundaciones
-Infraestructura común del cliente (`TM.api`, `APP.nav`, `APP.gancho`, páginas
+Infraestructura común del cliente (`RYM.api`, `APP.nav`, `APP.gancho`, páginas
 por manifiesto, arnés de pruebas), ajustes, columnas de contacto del usuario,
 direcciones completas y destinatario del pedido, archivos (Storage + función
 `rym-archivos` + simulación local), bandeja de mensajes salientes,
@@ -148,7 +148,7 @@ contrato, un pago o una firma:
 
 Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
 
-- **Cliente modular.** `TM.api` / `TM.apiPublica` / `TM.requiereServidor()`
+- **Cliente modular.** `RYM.api` / `RYM.apiPublica` / `RYM.requiereServidor()`
   (en local responden «Esta función necesita el servidor de Rico y Más»);
   `APP.nav` para `seller`, `admin`, `cuenta` y `pie`; `APP.gancho` /
   `APP.ganchos` con los puntos `producto.galeria`, `producto.compra`,
@@ -160,7 +160,7 @@ Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
   (`rym_privado.archivo_permitido`); cuotas; `rym_archivo_preparar` /
   `rym_archivo_confirmar` / `rym_archivo_acceso` / `rym_archivos_limpiar`;
   función `supabase/functions/rym-archivos` (Deno, sin dependencias), que
-  publica lo confirmado y borra lo descartado; `TM.archivos.subir` (siempre
+  publica lo confirmado y borra lo descartado; `RYM.archivos.subir` (siempre
   recodifica las imágenes, sin EXIF: WebP ≤ 1600 px, calidad 0,82,
   orientación aplicada), `ver`, `selector` y `enlazar`. Simulación local de
   Storage y de la función en la pasarela.
@@ -171,7 +171,7 @@ Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
   `encolar`, `rym_salida_listar`, `rym_salida_marcar`), **reembolsos** (tabla,
   `crear_reembolso` en cancelación conciliada, reclamo con reembolso y
   devolución recibida; `rym_reembolsos`), **contratos** mínimos y **QR**
-  (`TM.qr`, qrcode-generator 2.0.4, MIT).
+  (`RYM.qr`, qrcode-generator 2.0.4, MIT).
 - **Pruebas.** Arnés `tools/e2e-comun.js` (verificar-beta.js lo usa con sus
   24 pruebas intactas), `tools/api-fundaciones.js`, `tools/e2e-fundaciones.js`
   y `tools/verificar-todo.js`; entorno por equipo con
@@ -194,7 +194,7 @@ Desviaciones y decisiones respecto de lo pedido:
 - `encolar` admite además `p_usuario = null` con `p_datos.correo`, para
   invitar a quien aún no tiene cuenta (solo por correo).
 - `rym_archivo_confirmar` devuelve `url_publica` relativa al proyecto
-  (`/storage/v1/object/public/…`); `TM.archivos.subir` la completa con
+  (`/storage/v1/object/public/…`); `RYM.archivos.subir` la completa con
   `supabaseUrl`. La confirmación pasa por la función (`{accion:
   'confirmar'}`), que es la que puede mover y borrar en Storage.
 - El reembolso es por el total pagado (productos + envío). Se redefinió
@@ -203,7 +203,7 @@ Desviaciones y decisiones respecto de lo pedido:
   liquidaciones y todos los archivos se descartan (SKU y números se
   reutilizan; siguen contando en las cuotas hasta que la limpieza borra sus
   objetos).
-- `TM.qr` vive en `assets/js/tm-mod-qr.js`; la librería, en
+- `RYM.qr` vive en `assets/js/rym-mod-qr.js`; la librería, en
   `assets/js/vendor/qrcode-generator/` con su LICENSE.
 - Se agregó `tools/e2e-fundaciones.js` (12 pruebas con backend, 9 en local).
 - Las RPC de la función salen desde su red: las hace con la clave de
@@ -232,8 +232,8 @@ Pendiente para la persona dueña del proyecto: aplicar
 proyecto tiene Storage activo (la migración crea los buckets solo si existe);
 crear su cuenta real de superadministrador (SQL en
 [BACKEND.md](BACKEND.md#ajustes)) para cargar los datos de cobro y de
-soporte; después, `tools/api-fundaciones.js` contra la nube con `TM_NUBE=1`
-y `TM_SUPERADMIN` (desde la ola 1, `correo:contraseña:CLAVE_MANUAL`: ver abajo). Hasta
+soporte; después, `tools/api-fundaciones.js` contra la nube con `RYM_NUBE=1`
+y `RYM_SUPERADMIN` (desde la ola 1, `correo:contraseña:CLAVE_MANUAL`: ver abajo). Hasta
 entonces el sitio publicado sigue funcionando igual: nada de lo existente
 llama a lo nuevo.
 
@@ -307,12 +307,12 @@ otra posterior; lo que se unió fue lo que cada equipo le pidió a otro:
   `kyc`; las RPC de Pagos que leen `sellers_kyc` pasan por
   `expediente_visible`; `baja_impedida` suma el saldo a favor y los
   reembolsos sin pedido; el checkout respeta el orden de `cotizar_envio`.
-- Cliente: `TM.api` pide el código de la sesión elevada cuando el servidor
+- Cliente: `RYM.api` pide el código de la sesión elevada cuando el servidor
   responde `TMELV` y repite la acción (todas las acciones de dinero, KYC,
-  envíos y ajustes de las cuentas reales; `TM.cuentas.conElevacion` le da el
+  envíos y ajustes de las cuentas reales; `RYM.cuentas.conElevacion` le da el
   nombre de la acción); el checkout local también propone la dirección
   predeterminada; las vistas de pedidos de Logística muestran lo cobrado
-  (`TM.fmtTotalPedido`, con descuentos e IGTF) y los Bs. a la tasa del
+  (`RYM.fmtTotalPedido`, con descuentos e IGTF) y los Bs. a la tasa del
   pedido; la ficha y las tarjetas ya no prometen una fecha fija; en
   Disputas, la devolución lleva al detalle 360 para la inspección.
 - Pruebas: `api-catalogo.js` despacha con `rym_despachar_guia` e inspecciona
@@ -343,7 +343,7 @@ con las correcciones de la revisión: las 21 suites en verde): por la API,
   (para que la demo funcione en un proyecto con actividad real) pero sin su
   destino ni su contacto; el comercio de la demo sí ve el destino de los
   pedidos activos que recibe.
-- Las vistas retiradas de `tm-vistas-*.js` ya no se registran ahí (el
+- Las vistas retiradas de `rym-vistas-*.js` ya no se registran ahí (el
   registro de cada archivo nombra el módulo que las registra) en vez de
   quedar como declaraciones vacías.
 
@@ -383,7 +383,7 @@ descartó. Lo que se corrigió:
   `tools/reinicio-comun.js` (una cuenta real de pruebas con la 2FA) y, si
   se cortan, retiran sus cuentas reales de los comercios de la semilla.
 
-**`TM_SUPERADMIN`**: desde la ola 1 es `correo:contraseña:CLAVE_MANUAL` (la
+**`RYM_SUPERADMIN`**: desde la ola 1 es `correo:contraseña:CLAVE_MANUAL` (la
 clave manual en base32 que muestra Mi cuenta → Seguridad al activar la 2FA).
 Las pruebas nunca le activan la 2FA a una cuenta que no crearon: con el
 formato anterior (`correo:clave`) se detienen con un mensaje claro.
@@ -411,8 +411,8 @@ Pendiente para la persona dueña del proyecto: crear la primera cuenta real
 con `invitacion_inicial` y activarle la
 2FA; fijar `sitio_url` si el sitio no vive en GitHub Pages; cargar los datos
 reales de cobro (`pagos_beneficiario`), los patrones de rastreo y las
-tarifas de los couriers; y correr las suites contra la nube con `TM_NUBE=1`
-y `TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`.
+tarifas de los couriers; y correr las suites contra la nube con `RYM_NUBE=1`
+y `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`.
 
 ### Ola 2: lo construido
 
@@ -454,7 +454,7 @@ está en [docs/dominios/](dominios/) y el resumen técnico en
   accesibilidad con axe-core en 42 páginas; módulos por superficie con un
   presupuesto de peso que la prueba vigila; CI en cada push; respaldo diario
   cifrado con simulacro de restauración; interruptor de la demo
-  (`demo_activa` y `TM_CONFIG.demo`).
+  (`demo_activa` y `RYM_CONFIG.demo`).
 
 **Fusión.** Los únicos conflictos fueron los archivos generados
 (`app/**/*.html`, `rym-tailwind.css`, `sw.js`, regenerados con
@@ -662,5 +662,5 @@ Pendiente para la persona dueña del proyecto: los secretos de
 trabajos «rym-*» envueltos, sin ninguna tarea sin su función); dar los
 permisos `marketing` y `riesgo` a quien
 corresponda; los secretos del respaldo en GitHub; y correr las suites contra
-la nube con `TM_NUBE=1` y `TM_SUPERADMIN`. Paso a paso en
+la nube con `RYM_NUBE=1` y `RYM_SUPERADMIN`. Paso a paso en
 [PRODUCCION.md](PRODUCCION.md).

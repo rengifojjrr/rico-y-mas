@@ -5,10 +5,10 @@
  * su limpieza), bandeja de salida, reembolsos, contratos y las herramientas
  * locales.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-fundaciones.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-fundaciones.js
  *
  * Reinicia la demo (como superadmin) al empezar y al terminar. Con
- * TM_PGDATABASE (solo en local: psql -h /tmp -p 54322 -U postgres) prueba
+ * RYM_PGDATABASE (solo en local: psql -h /tmp -p 54322 -U postgres) prueba
  * además por SQL los contratos internos (rym_privado.*), llena la bandeja
  * con encolar(), mira lo que queda en storage.objects, prueba los topes por
  * red de la función desde otras direcciones de 127.0.0.0/8 y las
@@ -16,9 +16,9 @@
  * ella esas pruebas se informan como omitidas.
  *
  * Los ajustes solo los cambia un superadministrador real (las cuentas de
- * prueba no tienen sesión elevada): con TM_PGDATABASE la prueba crea uno
+ * prueba no tienen sesión elevada): con RYM_PGDATABASE la prueba crea uno
  * (y le activa la verificación en dos pasos, que exige la sesión elevada
- * desde la ola 1); contra la nube, TM_SUPERADMIN=correo:clave:CLAVE_MANUAL
+ * desde la ola 1); contra la nube, RYM_SUPERADMIN=correo:clave:CLAVE_MANUAL
  * de una cuenta real que ya tenga la 2FA activa (la clave manual es la que
  * muestra Mi cuenta → Seguridad al activarla; sin ella la prueba se detiene:
  * nunca se la activa a la cuenta de la persona). Sin ninguno, lo que
@@ -35,16 +35,16 @@ const os = require('os');
 const path = require('path');
 const C2 = require('./cuentas-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
-/* TM_SUPERADMIN se revisa antes de reiniciar nada (sin la clave manual, se detiene). */
+const BD = process.env.RYM_PGDATABASE || '';
+/* RYM_SUPERADMIN se revisa antes de reiniciar nada (sin la clave manual, se detiene). */
 const REAL_ENTORNO = C2.superadminDelEntorno();
 const RAIZ = path.resolve(__dirname, '..');
 
@@ -141,7 +141,7 @@ async function registrarComprador(rpc, datos) {
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 200)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
 
   const s = {};
   for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);
@@ -159,7 +159,7 @@ async function registrarComprador(rpc, datos) {
     /* la sesión elevada (2FA real, ola 1) que piden los ajustes */
     s.real = (await C2.cuentaElevada(rpc, REAL.email, REAL.clave, null, { activar: true })).sesion;
   }
-  const SIN_REAL = 'sin un superadministrador real: TM_PGDATABASE o TM_SUPERADMIN';
+  const SIN_REAL = 'sin un superadministrador real: RYM_PGDATABASE o RYM_SUPERADMIN';
   const cuotas = (v) => rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'cuotas_archivos', p_valor: Object.assign({}, CUOTAS_SEMILLA, v) });
 
   /* ================= Ajustes ================= */
@@ -448,7 +448,7 @@ async function registrarComprador(rpc, datos) {
       ok(deB.ok && psql(`select red from rym.archivos where id = '${deB.dato.id}'`) === ipB,
         'la función reenvía la red del navegador (no la suya) a los topes', deB.ok && psql(`select red from rym.archivos where id = '${deB.dato.id}'`));
     } else {
-      omitida('los topes por red de las cuentas demo siguen siendo por red a través de la función', 'solo en local con TM_PGDATABASE');
+      omitida('los topes por red de las cuentas demo siguen siendo por red a través de la función', 'solo en local con RYM_PGDATABASE');
     }
     const rest = await cuotas({});
     ok(rest.ok, 'las cuotas vuelven a los valores de la semilla', rest.texto);
@@ -640,7 +640,7 @@ async function registrarComprador(rpc, datos) {
     ok(!tras.ok && new RegExp('máximo de ' + topeSeller + ' archivos por día').test(tras.texto), 'reiniciar la demo no reinicia el tope diario de archivos', tras.texto);
     await cuotas({});
   } else {
-    omitida('reiniciar la demo no reinicia el tope diario de archivos', 'con TM_PGDATABASE y un superadmin real');
+    omitida('reiniciar la demo no reinicia el tope diario de archivos', 'con RYM_PGDATABASE y un superadmin real');
   }
 
   const r9 = await R.reiniciar(rpc, s.superadmin);
@@ -671,7 +671,7 @@ async function registrarComprador(rpc, datos) {
     fs.mkdirSync(path.join(pila, 'pids'));
     const ajeno = spawn('sleep', ['300'], { stdio: 'ignore' });
     fs.writeFileSync(path.join(pila, 'pids', '54398.pid'), String(ajeno.pid) + '\n');
-    spawnSync(path.join(RAIZ, 'tools', 'supabase-local', 'levantar.sh'), ['parar', '54398', '54399'], { env: Object.assign({}, process.env, { TM_STACK: pila }), encoding: 'utf8' });
+    spawnSync(path.join(RAIZ, 'tools', 'supabase-local', 'levantar.sh'), ['parar', '54398', '54399'], { env: Object.assign({}, process.env, { RYM_STACK: pila }), encoding: 'utf8' });
     let vivo = true;
     try { process.kill(ajeno.pid, 0); } catch (e) { vivo = false; }
     ok(vivo && !fs.existsSync(path.join(pila, 'pids', '54398.pid')), 'levantar.sh no detiene un proceso ajeno con el PID de un .pid viejo (y olvida el .pid)');
@@ -702,7 +702,7 @@ async function registrarComprador(rpc, datos) {
     const sin = await arrancar({ PGRST_PORT: '1' });
     ok(sin.codigo === 2 && /PGDATABASE/.test(sin.texto), 'sin PGDATABASE ni PostgREST que la diga, la pasarela no arranca y explica qué falta', sin.texto);
   } else {
-    omitida('retirar-rym.sql con Storage protegido, levantar.sh y la pasarela', 'solo en local con TM_PGDATABASE');
+    omitida('retirar-rym.sql con Storage protegido, levantar.sh y la pasarela', 'solo en local con RYM_PGDATABASE');
   }
 
   console.log('');

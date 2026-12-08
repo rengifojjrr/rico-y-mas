@@ -13,16 +13,16 @@
 #   tools/supabase-local/iniciar.sh parar   # detiene todo
 #
 # Después:
-#   TM_SUPABASE_URL=http://127.0.0.1:54321 \
-#   TM_SUPABASE_KEY=$(node tools/supabase-local/pasarela.js --clave) \
+#   RYM_SUPABASE_URL=http://127.0.0.1:54321 \
+#   RYM_SUPABASE_KEY=$(node tools/supabase-local/pasarela.js --clave) \
 #   node tools/verificar-beta.js http://127.0.0.1:8099
 # =========================================================================
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-CACHE="${TM_STACK:-$HOME/.cache/rym-supabase}"
+CACHE="${RYM_STACK:-$HOME/.cache/rym-supabase}"
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
-DATOS="${TM_PGDATA:-/var/lib/postgresql/rym}"
+DATOS="${RYM_PGDATA:-/var/lib/postgresql/rym}"
 SECRETO="local-only-secret-for-tests-0123456789abcdef"
 V_PGRST="v12.2.3"
 V_AUTH="v2.180.0"
@@ -64,7 +64,7 @@ if [ "$NUEVO" = 1 ]; then
   "${PSQL[@]}" -f "$RAIZ/tools/supabase-local/bootstrap.sql" 2>/dev/null
 fi
 # Storage mínimo y lo demás que un proyecto trae por base (idempotente; los
-# buckets de Rico y Más los crea la migración de fundaciones: TM_REAPLICAR=1)
+# buckets de Rico y Más los crea la migración de fundaciones: RYM_REAPLICAR=1)
 PGOPTIONS="-c client_min_messages=warning" "${PSQL[@]}" -d postgres -f "$RAIZ/tools/supabase-local/base.sql" >/dev/null
 
 # --- Auth (crea el esquema auth con sus propias migraciones) ---------------
@@ -91,7 +91,7 @@ if ! curl -sf http://127.0.0.1:54331/health >/dev/null; then
 fi
 
 # --- Esquema de Rico y Más -------------------------------------------------------
-if [ "$NUEVO" = 1 ] || [ "${TM_REAPLICAR:-0}" = 1 ]; then
+if [ "$NUEVO" = 1 ] || [ "${RYM_REAPLICAR:-0}" = 1 ]; then
   "$RAIZ/tools/supabase-local/reaplicar.sh"
 fi
 

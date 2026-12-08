@@ -118,7 +118,7 @@ revoke all on rym.topes_plataforma from public, anon, authenticated;
 -- El interruptor de la demo en el servidor: con false (al lanzar, ver
 -- docs/PRODUCCION.md) el reinicio de la demo se rechaza para todos, también
 -- para una cuenta real con sesión elevada (borraría los datos reales). En el
--- sitio, su par es TM_CONFIG.demo = false.
+-- sitio, su par es RYM_CONFIG.demo = false.
 insert into rym.ajustes (clave, valor, tipo, vaciable, publico, descripcion) values
   ('funciones_url', 'null', 'string', true, false,
    'URL de las funciones del proyecto (https://<referencia>.supabase.co/functions/v1). Con pg_net, la tarea rym-almacenamiento llama ahí a la limpieza de archivos. null: sin configurar.'),

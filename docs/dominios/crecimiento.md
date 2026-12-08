@@ -9,15 +9,15 @@ sin tocar las de otros equipos:
 | Pieza | Archivo |
 | --- | --- |
 | Migración (solo agrega) | `supabase/migrations/20261024160000_rym_crecimiento.sql` (nació como `20261023160000`) |
-| Núcleo del módulo (`TM.crec`: caché, formatos, CSV, avisos, menús; aviso de incidencia) | `assets/js/tm-mod-crecimiento.js` |
-| Panel ejecutivo y Ajustes | `assets/js/tm-mod-crecimiento-admin.js` |
-| Marketing (calendario, campañas, banners, colecciones, cupones y ofertas de Rico y Más) | `assets/js/tm-mod-crecimiento-marketing.js` |
-| Reglas y denuncias (y las marcas en la cola de Moderación) | `assets/js/tm-mod-crecimiento-moderacion.js` |
-| Riesgo y listas negras (y el puntaje en la Conciliación y en el pedido 360) | `assets/js/tm-mod-crecimiento-riesgo.js` |
-| Fichas 360 de comercios y compradores | `assets/js/tm-mod-crecimiento-fichas.js` |
-| Seller Center: Promociones y Estadísticas (y el nivel en su panel) | `assets/js/tm-mod-crecimiento-seller.js` |
-| Tienda: portada, colección, ofertas en la ficha, carrito y checkout | `assets/js/tm-mod-crecimiento-tienda.js` |
-| Analítica de eventos del navegador | `assets/js/tm-mod-crecimiento-analitica.js` |
+| Núcleo del módulo (`RYM.crec`: caché, formatos, CSV, avisos, menús; aviso de incidencia) | `assets/js/rym-mod-crecimiento.js` |
+| Panel ejecutivo y Ajustes | `assets/js/rym-mod-crecimiento-admin.js` |
+| Marketing (calendario, campañas, banners, colecciones, cupones y ofertas de Rico y Más) | `assets/js/rym-mod-crecimiento-marketing.js` |
+| Reglas y denuncias (y las marcas en la cola de Moderación) | `assets/js/rym-mod-crecimiento-moderacion.js` |
+| Riesgo y listas negras (y el puntaje en la Conciliación y en el pedido 360) | `assets/js/rym-mod-crecimiento-riesgo.js` |
+| Fichas 360 de comercios y compradores | `assets/js/rym-mod-crecimiento-fichas.js` |
+| Seller Center: Promociones y Estadísticas (y el nivel en su panel) | `assets/js/rym-mod-crecimiento-seller.js` |
+| Tienda: portada, colección, ofertas en la ficha, carrito y checkout | `assets/js/rym-mod-crecimiento-tienda.js` |
+| Analítica de eventos del navegador | `assets/js/rym-mod-crecimiento-analitica.js` |
 | Páginas nuevas | `tools/paginas/crecimiento.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-crecimiento.js` (API) y `tools/e2e-crecimiento.js` (navegador) |
 | Retiro | bloque «ola 2 (crecimiento)» y tareas `rym-crecimiento-*` en `tools/retirar-rym.sql` |
@@ -26,7 +26,7 @@ Páginas nuevas: `admin/ajustes`, `admin/marketing`, `admin/seller` (Comercios
 360), `admin/comprador` (Compradores 360), `admin/reglas`, `admin/riesgo`,
 `seller/promociones`, `seller/estadisticas` y `tienda/coleccion`. La vista
 `admin/panel` (panel ejecutivo) la registra ahora el módulo; su versión
-anterior se retiró de `tm-vistas-admin.js` en un solo bloque (queda la
+anterior se retiró de `rym-vistas-admin.js` en un solo bloque (queda la
 declaración para la línea de registro). Cambios mínimos en archivos
 compartidos: ese bloque, `tools/api-fundaciones.js` (el contrato
 `riesgo_pedido` ya no devuelve el texto fijo de la ola 0: se comprueba que
@@ -34,7 +34,7 @@ sin datos no puntúa), `tools/retirar-rym.sql` y los generados
 (`app/**/*.html`, `assets/css/rym-tailwind.css`).
 
 Todo lo nuevo funciona con el servidor. En modo local cada vista nueva lo
-avisa (`TM.requiereServidor()`), la portada, la ficha, el carrito y el
+avisa (`RYM.requiereServidor()`), la portada, la ficha, el carrito y el
 checkout quedan como siempre y la analítica no envía nada.
 
 ## Qué puede hacer cada quien
@@ -438,9 +438,9 @@ En `20261024190000_rym_integracion_ola2.sql` y el cliente (ver
 - **Tareas**: `tarea_niveles` y `tarea_analitica` están en el catálogo de la
   plataforma (`niveles` y `analitica`, diarias, con sus trabajos
   `rym-crecimiento-*`) y corren por su envoltorio.
-- **Módulos por superficie**: el núcleo (`tm-mod-crecimiento.js`) carga en
+- **Módulos por superficie**: el núcleo (`rym-mod-crecimiento.js`) carga en
   todas; `-tienda` y `-analitica`, en la tienda; `-seller`, en el Seller
-  Center y el Backoffice (Marketing usa `TM.crecSeller`); los demás, en el
+  Center y el Backoffice (Marketing usa `RYM.crecSeller`); los demás, en el
   Backoffice.
 - **Suite completa**: `verificar-todo.js`, con la base local, vacía entre
   suite y suite los topes de las cuentas de prueba.
@@ -520,7 +520,7 @@ sesión y `APP.nav` con `{permiso}`), Pagos y Catálogo de abajo.
   misma red a todo. Si la parte remota de `verificar-todo.js` cae entera en
   una ventana, `propietario@demo.ricoymas` o `comprador@demo.ricoymas` llegan al
   tope y `e2e-pagos.js` (remoto) falla por tiempo (visto una vez; sola pasa
-  15 de 15). Conviene que `verificar-todo.js`, con `TM_PGDATABASE`, vacíe
+  15 de 15). Conviene que `verificar-todo.js`, con `RYM_PGDATABASE`, vacíe
   `rym.cuotas_red` de las cuentas demo entre una suite y otra. Además, la
   suite completa se corre sobre una base recién levantada: una segunda
   corrida sobre la misma base falla en `api-catalogo.js` («la cuenta de

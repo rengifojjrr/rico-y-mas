@@ -31,7 +31,7 @@ Eso genera `app/tienda/favoritos.html`, `app/admin/usuarios.html` y
   o `armazon: 'panel'`.
 - Repetir una página que ya existe no hace nada (no se duplica).
 - El cascarón carga todos los `assets/js/tm-mod-*.js` en orden alfabético,
-  después de `tm-vistas-admin.js` y antes de `APP.montar()`: un módulo nuevo
+  después de `rym-vistas-admin.js` y antes de `APP.montar()`: un módulo nuevo
   solo necesita existir y regenerar las páginas.
 - Las entradas de menú no se declaran aquí: el módulo las agrega con
   `APP.nav('seller' | 'admin' | 'cuenta' | 'pie', {...})`.
@@ -48,10 +48,10 @@ Eso genera `app/tienda/favoritos.html`, `app/admin/usuarios.html` y
   solo en esas superficies (`tienda`, `seller`, `admin`) o áreas; uno que no
   está listado carga en todas. Si tu módulo es de una sola superficie,
   agrégalo ahí (y que nada de otra superficie use lo que define).
-- **PWA**: manifest, íconos, la versión del sitio y `tm-plataforma.js`
+- **PWA**: manifest, íconos, la versión del sitio y `rym-plataforma.js`
   (errores y service worker) antes que el resto.
 - Genera también `sw.js` (su versión es la huella de todo lo que puede
-  guardar), `sitemap.xml` y `robots.txt` (con `TM_SITIO_URL` o la dirección
+  guardar), `sitemap.xml` y `robots.txt` (con `RYM_SITIO_URL` o la dirección
   por omisión). **Después de cambiar cualquier archivo del sitio, vuelve a
   generar**: `python3 tools/generar_paginas.py --comprobar` (la CI y
   `tools/e2e-plataforma.js`) falla si algo quedó viejo.

@@ -110,7 +110,7 @@ function reglasFase2() {
     ['archivos tm.css', /\btm\.css\b/g, 'rym.css'],
     ['globales TM_', /\bTM_([A-Z0-9_]+)\b/g, 'RYM_$1'],
     ['objeto TM', /\bTM\b(?=\s*[.([=,;:)}\]]|\s*$)/gm, 'RYM'],
-    ['clases tm-', /(?<![A-Za-z0-9_\/.-])tm-(?=[a-z])/g, 'rym-']
+    ['clases tm-', /(?<![A-Za-z0-9_\/-])tm-(?=[a-z])/g, 'rym-']
   ];
 }
 

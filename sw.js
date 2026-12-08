@@ -10,7 +10,7 @@
      de lo que puede guardar: si un archivo cambia (y se regenera), cambia
      la versión, el navegador instala este service worker de nuevo y borra
      las cachés viejas.
-   · La configuración del backend (RED_PRIMERO: tm-config.js) se pide
+   · La configuración del backend (RED_PRIMERO: rym-config.js) se pide
      primero a la red; la copia guardada solo se usa sin señal (o si la red
      tarda más de ESPERA_RED). Cambiarla no obliga a regenerar y ningún
      navegador se queda con la dirección vieja.
@@ -20,13 +20,13 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-ed4480d96d65b891';
+var VERSION = 'rym-2d10d839fcba6ff9';
 var PRECACHE = [
   "index.html",
   "sin-conexion.html",
   "manifest.webmanifest",
   "assets/css/rym-tailwind.css",
-  "assets/css/tm.css",
+  "assets/css/rym.css",
   "assets/fuentes/fuentes.css",
   "assets/fuentes/inter.woff2",
   "assets/fuentes/jetbrains-500.woff2",
@@ -35,34 +35,34 @@ var PRECACHE = [
   "assets/img/app/icono-180.png",
   "assets/img/app/icono-192.png",
   "assets/img/app/icono-512.png",
-  "assets/js/tm-config.js",
-  "assets/js/tm-plataforma.js",
-  "assets/js/tm-datos.js",
-  "assets/js/tm-store.js",
-  "assets/js/tm-remoto.js",
-  "assets/js/tm-ui.js",
-  "assets/js/tm-app.js",
-  "assets/js/tm-vistas-tienda.js",
+  "assets/js/rym-config.js",
+  "assets/js/rym-plataforma.js",
+  "assets/js/rym-datos.js",
+  "assets/js/rym-store.js",
+  "assets/js/rym-remoto.js",
+  "assets/js/rym-ui.js",
+  "assets/js/rym-app.js",
+  "assets/js/rym-vistas-tienda.js",
   "assets/js/vendor/qrcode-generator/qrcode.js",
-  "assets/js/tm-mod-archivos.js",
-  "assets/js/tm-mod-catalogo.js",
-  "assets/js/tm-mod-comunicacion-chat.js",
-  "assets/js/tm-mod-comunicacion-confianza.js",
-  "assets/js/tm-mod-comunicacion-cuenta.js",
-  "assets/js/tm-mod-comunicacion-disputas.js",
-  "assets/js/tm-mod-comunicacion.js",
-  "assets/js/tm-mod-crecimiento-analitica.js",
-  "assets/js/tm-mod-crecimiento-tienda.js",
-  "assets/js/tm-mod-crecimiento.js",
-  "assets/js/tm-mod-cuentas-direcciones.js",
-  "assets/js/tm-mod-cuentas.js",
-  "assets/js/tm-mod-logistica-base.js",
-  "assets/js/tm-mod-logistica-tienda.js",
-  "assets/js/tm-mod-logistica.js",
-  "assets/js/tm-mod-pagos-tienda.js",
-  "assets/js/tm-mod-pagos.js",
-  "assets/js/tm-mod-plataforma.js",
-  "assets/js/tm-mod-qr.js",
+  "assets/js/rym-mod-archivos.js",
+  "assets/js/rym-mod-catalogo.js",
+  "assets/js/rym-mod-comunicacion-chat.js",
+  "assets/js/rym-mod-comunicacion-confianza.js",
+  "assets/js/rym-mod-comunicacion-cuenta.js",
+  "assets/js/rym-mod-comunicacion-disputas.js",
+  "assets/js/rym-mod-comunicacion.js",
+  "assets/js/rym-mod-crecimiento-analitica.js",
+  "assets/js/rym-mod-crecimiento-tienda.js",
+  "assets/js/rym-mod-crecimiento.js",
+  "assets/js/rym-mod-cuentas-direcciones.js",
+  "assets/js/rym-mod-cuentas.js",
+  "assets/js/rym-mod-logistica-base.js",
+  "assets/js/rym-mod-logistica-tienda.js",
+  "assets/js/rym-mod-logistica.js",
+  "assets/js/rym-mod-pagos-tienda.js",
+  "assets/js/rym-mod-pagos.js",
+  "assets/js/rym-mod-plataforma.js",
+  "assets/js/rym-mod-qr.js",
   "app/tienda/inicio.html",
   "app/tienda/resultados.html",
   "app/tienda/producto.html",
@@ -85,7 +85,7 @@ var PRECACHE = [
   "app/tienda/reembolsos.html"
 ];
 var CACHEABLE = new RegExp("^(app/[a-z0-9-]+/[a-z0-9-]+\\.html|assets/.+\\.(js|css|woff2|png|svg|webp|jpg|ico)|index\\.html|sin-conexion\\.html|manifest\\.webmanifest)$");
-var RED_PRIMERO = ["assets/js/tm-config.js"];
+var RED_PRIMERO = ["assets/js/rym-config.js"];
 var ESPERA_RED = 4000;
 
 function ruta(url) {

@@ -14,22 +14,22 @@ equipos:
 | Migración (solo agrega) | `supabase/migrations/20261024150000_rym_comunicacion.sql` (nació como `20261023150000`) |
 | Función de envíos (Deno, sin dependencias) | `supabase/functions/rym-envios/index.ts` y `nucleo.mjs` |
 | Simulación local de la función (Resend y WhatsApp) | `tools/supabase-local/pasarela.js` (`/functions/v1/rym-envios`, `/__sim/envios`) |
-| Núcleo del módulo (`TM.com`: caché, formatos, adjuntos, menús, aviso legal) | `assets/js/tm-mod-comunicacion.js` |
-| Centro de ayuda y documentos legales (`ayuda/*`) | `assets/js/tm-mod-comunicacion-ayuda.js` |
-| Chat por pedido (ganchos `pedido.comprador`, `pedido.seller`, `pedido.ops`) | `assets/js/tm-mod-comunicacion-chat.js` |
-| Ficha, tienda del comercio y checkout (preguntas, reseñas, reputación, denuncias, Compra Protegida) | `assets/js/tm-mod-comunicacion-confianza.js` |
-| Mi cuenta (avisos, reseñas, soporte) | `assets/js/tm-mod-comunicacion-cuenta.js` |
-| Reclamos v2 (`tienda/reclamo`, `seller/disputas`, `admin/disputas`) | `assets/js/tm-mod-comunicacion-disputas.js` |
-| Seller Center (preguntas, reseñas y reputación) | `assets/js/tm-mod-comunicacion-seller.js` |
-| Backoffice (mensajes salientes, soporte, contenido y denuncias) | `assets/js/tm-mod-comunicacion-admin.js` |
+| Núcleo del módulo (`RYM.com`: caché, formatos, adjuntos, menús, aviso legal) | `assets/js/rym-mod-comunicacion.js` |
+| Centro de ayuda y documentos legales (`ayuda/*`) | `assets/js/rym-mod-comunicacion-ayuda.js` |
+| Chat por pedido (ganchos `pedido.comprador`, `pedido.seller`, `pedido.ops`) | `assets/js/rym-mod-comunicacion-chat.js` |
+| Ficha, tienda del comercio y checkout (preguntas, reseñas, reputación, denuncias, Compra Protegida) | `assets/js/rym-mod-comunicacion-confianza.js` |
+| Mi cuenta (avisos, reseñas, soporte) | `assets/js/rym-mod-comunicacion-cuenta.js` |
+| Reclamos v2 (`tienda/reclamo`, `seller/disputas`, `admin/disputas`) | `assets/js/rym-mod-comunicacion-disputas.js` |
+| Seller Center (preguntas, reseñas y reputación) | `assets/js/rym-mod-comunicacion-seller.js` |
+| Backoffice (mensajes salientes, soporte, contenido y denuncias) | `assets/js/rym-mod-comunicacion-admin.js` |
 | Páginas nuevas | `tools/paginas/comunicacion.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-comunicacion.js` (API) y `tools/e2e-comunicacion.js` (navegador) |
 | Retiro | bloque «ola 2 (comunicación)» en `tools/retirar-rym.sql` |
 
 Las vistas `tienda/reclamo`, `seller/disputas` y `admin/disputas` se
-registran ahora desde `tm-mod-comunicacion-disputas.js`; las anteriores se
-borraron de `tm-vistas-tienda.js`, `tm-vistas-seller.js` y
-`tm-vistas-admin.js` en un solo bloque por archivo (más su línea del
+registran ahora desde `rym-mod-comunicacion-disputas.js`; las anteriores se
+borraron de `rym-vistas-tienda.js`, `rym-vistas-seller.js` y
+`rym-vistas-admin.js` en un solo bloque por archivo (más su línea del
 registro), con una nota en su lugar. Se conservan `misDisputas` (la usa el
 panel del seller) y `botonesDevolucion`/`conectarDevoluciones` (las usan los
 pedidos y la auditoría del Backoffice). Los selectores de siempre
@@ -412,7 +412,7 @@ En `20261024190000_rym_integracion_ola2.sql` y el cliente (ver
   `devolucion_pagador` (`disputa_resolver_interno` redefinida); la frase
   sale de `devolucion_paga_texto`, que también usa `devolucion_crear`.
   `tienda/pedido` muestra el reembolso parcial como parcial, con su monto
-  (`TM.disputaResumen`, expuesto por `tm-mod-comunicacion-disputas.js`).
+  (`RYM.disputaResumen`, expuesto por `rym-mod-comunicacion-disputas.js`).
 - **Cuentas**: la casilla del registro sigue diciendo «Acepto los términos
   y las políticas de privacidad» (el disparador `usuarios_acepto_registro`
   sigue al día) y `anonimizar_cuenta` borra el consentimiento de WhatsApp y
@@ -466,7 +466,7 @@ la plataforma).
   muestra «reembolso total a tu favor» también en un **reembolso parcial**
   (la nota sí dice «Reembolso parcial de $X (no es total…)»). Debería leer
   `rym_disputas_resumen` (decision `reembolso_parcial`, `reembolso_usd`) o que
-  `tm-remoto.js` (`construir`) exponga el monto; el expediente y el gancho de
+  `rym-remoto.js` (`construir`) exponga el monto; el expediente y el gancho de
   este dominio ya lo muestran bien.
 - **Cuentas**: el registro y la invitación dicen «Acepto los términos y
   las políticas de privacidad»; el disparador `usuarios_acepto_registro`
@@ -507,14 +507,14 @@ la plataforma).
   - el reintegro del envío de vuelta se inserta en `rym.reembolsos` (tipo
     `pedido`, después del reembolso de la devolución) con su asiento; usa la
     cuenta nueva **`devoluciones_envio`** (lo paga Rico y Más): falta su nombre en
-    `CUENTAS` de `tm-mod-pagos-admin.js` («Envíos de devoluciones pagados por
+    `CUENTAS` de `rym-mod-pagos-admin.js` («Envíos de devoluciones pagados por
     Rico y Más»). Conviene un contrato `crear_reembolso_extra(pedido, monto,
     motivo, cargo)`;
   - los pedidos con un reclamo resuelto a favor del comercio o con un
     reembolso parcial quedan `congelado` hasta que vence el plazo de
     apelación del comprador (5 días): el panel financiero los cuenta como
     congelados y la tarea de este dominio los pasa a elegibles.
-- `tm-vistas-tienda.js` conserva `tituloSeccion`, que ya no usa nadie.
+- `rym-vistas-tienda.js` conserva `tituloSeccion`, que ya no usa nadie.
 
 ## Dependencias de terceros
 
@@ -574,7 +574,7 @@ apelación).
 
 ## Pruebas
 
-- `node tools/api-comunicacion.js` (con `TM_PGDATABASE` hace además las
+- `node tools/api-comunicacion.js` (con `RYM_PGDATABASE` hace además las
   comprobaciones por SQL, la función de envíos contra la simulación de la
   pasarela y crea cuentas reales de apoyo): 118 comprobaciones contra el
   backend local (sin la base, las que dependen de ella se informan como
@@ -588,7 +588,7 @@ apelación).
   `pedido_despachado` por WhatsApp registra antes el consentimiento de la
   compradora para ese número (y lo borra al terminar).
 - Las dos suites de este dominio dejan como estaban la cuota de escrituras
-  y los accesos de las cuentas de prueba que gastaron (con `TM_PGDATABASE`):
+  y los accesos de las cuentas de prueba que gastaron (con `RYM_PGDATABASE`):
   esos topes (150 escrituras cada 10 minutos y 60 accesos cada 15 por cuenta
   y red) los comparten todas las suites.
 - Suite completa (`tools/verificar-todo.js`, backend local recién migrado):

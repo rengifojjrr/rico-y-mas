@@ -20,14 +20,14 @@ Lo que genera (plataforma, ola 2):
       - título y descripción por página (PAGINAS) y Open Graph genérico en
         las indexables (la vista pone el específico con APP.meta);
       - manifest, íconos y color del tema (PWA) y la versión del sitio;
-      - los módulos de su superficie: un tm-mod-*.js que aparece en
+      - los módulos de su superficie: un rym-mod-*.js que aparece en
         MODULOS_SUPERFICIE solo carga en esas superficies (tienda, seller,
         admin o el nombre del área); los demás, en todas (así el módulo
         nuevo de un dominio funciona sin tocar este archivo).
   · sw.js: el service worker, con la versión (huella de todo lo que puede
     guardar) y la lista que guarda al instalarse (el armazón de la tienda).
   · sitemap.xml y robots.txt con la dirección pública del sitio
-    (TM_SITIO_URL o SITIO_POR_OMISION, la misma que el ajuste sitio_url).
+    (RYM_SITIO_URL o SITIO_POR_OMISION, la misma que el ajuste sitio_url).
 """
 import glob
 import hashlib
@@ -39,7 +39,7 @@ import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO_POR_OMISION = 'https://rengifojjrr.github.io/rico-y-mas'
-SITIO = (os.environ.get('TM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
+SITIO = (os.environ.get('RYM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
 COLOR_TEMA = '#0b2545'
 
 VISTAS = {
@@ -83,46 +83,46 @@ TITULO_AREA = {'seller': 'Seller Center', 'admin': 'Backoffice', 'acceso': 'Acce
 # (tienda, acceso, ayuda…) usan el armazón de la tienda. Un módulo listado
 # aquí carga solo en esas superficies, áreas o vistas («admin/pedido»); los
 # que no están, en todas. Dependencias que lo explican: el detalle 360 de
-# Operaciones (admin/pedido) usa TM.log.inspeccionar de
-# tm-mod-logistica-seller.js; el equipo del comercio (seller/equipo) vive en
-# tm-mod-cuentas-admin.js; Marketing (admin/marketing) usa TM.crecSeller de
-# tm-mod-crecimiento-seller.js; el centro de ayuda (tm-mod-comunicacion-ayuda.js)
+# Operaciones (admin/pedido) usa RYM.log.inspeccionar de
+# rym-mod-logistica-seller.js; el equipo del comercio (seller/equipo) vive en
+# rym-mod-cuentas-admin.js; Marketing (admin/marketing) usa RYM.crecSeller de
+# rym-mod-crecimiento-seller.js; el centro de ayuda (rym-mod-comunicacion-ayuda.js)
 # solo en su área (los plazos que citan los reclamos están en el núcleo de
-# Comunicación: TM.com.plazos). Los núcleos de Comunicación y Crecimiento,
+# Comunicación: RYM.com.plazos). Los núcleos de Comunicación y Crecimiento,
 # el chat, la cuenta (soporte y avisos de las tres superficies) y los
 # reclamos cargan en todas. (Así cada superficie cabe en su presupuesto de
 # peso: tools/e2e-plataforma.js.)
 MODULOS_SUPERFICIE = {
-    'tm-vistas-tienda.js': ['tienda'],
-    'tm-vistas-seller.js': ['seller'],
-    'tm-vistas-admin.js': ['admin'],
-    'tm-mod-catalogo-admin.js': ['admin'],
-    'tm-mod-comunicacion-admin.js': ['admin'],
-    'tm-mod-comunicacion-ayuda.js': ['ayuda'],
-    'tm-mod-comunicacion-confianza.js': ['tienda'],
-    'tm-mod-comunicacion-seller.js': ['seller'],
-    'tm-mod-crecimiento-admin.js': ['admin'],
-    'tm-mod-crecimiento-analitica.js': ['tienda'],
-    'tm-mod-crecimiento-fichas.js': ['admin'],
-    'tm-mod-crecimiento-marketing.js': ['admin'],
-    'tm-mod-crecimiento-moderacion.js': ['admin'],
-    'tm-mod-crecimiento-riesgo.js': ['admin'],
-    'tm-mod-crecimiento-seller.js': ['seller', 'admin/marketing'],
-    'tm-mod-crecimiento-tienda.js': ['tienda'],
-    'tm-mod-catalogo-seller.js': ['seller'],
-    'tm-mod-cuentas-acceso.js': ['acceso'],
-    'tm-mod-cuentas-admin.js': ['admin', 'seller'],
-    'tm-mod-cuentas-direcciones.js': ['tienda'],
-    'tm-mod-logistica-ops.js': ['admin'],
-    'tm-mod-logistica-seller.js': ['seller', 'admin/pedido'],
-    'tm-mod-logistica-tienda.js': ['tienda'],
-    'tm-mod-pagos-admin.js': ['admin'],
-    'tm-mod-pagos-seller.js': ['seller'],
-    'tm-mod-pagos-tienda.js': ['tienda'],
-    'tm-mod-plataforma-admin.js': ['admin'],
+    'rym-vistas-tienda.js': ['tienda'],
+    'rym-vistas-seller.js': ['seller'],
+    'rym-vistas-admin.js': ['admin'],
+    'rym-mod-catalogo-admin.js': ['admin'],
+    'rym-mod-comunicacion-admin.js': ['admin'],
+    'rym-mod-comunicacion-ayuda.js': ['ayuda'],
+    'rym-mod-comunicacion-confianza.js': ['tienda'],
+    'rym-mod-comunicacion-seller.js': ['seller'],
+    'rym-mod-crecimiento-admin.js': ['admin'],
+    'rym-mod-crecimiento-analitica.js': ['tienda'],
+    'rym-mod-crecimiento-fichas.js': ['admin'],
+    'rym-mod-crecimiento-marketing.js': ['admin'],
+    'rym-mod-crecimiento-moderacion.js': ['admin'],
+    'rym-mod-crecimiento-riesgo.js': ['admin'],
+    'rym-mod-crecimiento-seller.js': ['seller', 'admin/marketing'],
+    'rym-mod-crecimiento-tienda.js': ['tienda'],
+    'rym-mod-catalogo-seller.js': ['seller'],
+    'rym-mod-cuentas-acceso.js': ['acceso'],
+    'rym-mod-cuentas-admin.js': ['admin', 'seller'],
+    'rym-mod-cuentas-direcciones.js': ['tienda'],
+    'rym-mod-logistica-ops.js': ['admin'],
+    'rym-mod-logistica-seller.js': ['seller', 'admin/pedido'],
+    'rym-mod-logistica-tienda.js': ['tienda'],
+    'rym-mod-pagos-admin.js': ['admin'],
+    'rym-mod-pagos-seller.js': ['seller'],
+    'rym-mod-pagos-tienda.js': ['tienda'],
+    'rym-mod-plataforma-admin.js': ['admin'],
 }
-NUCLEO = ['tm-datos.js', 'tm-store.js', 'tm-remoto.js', 'tm-ui.js', 'tm-app.js',
-          'tm-vistas-tienda.js', 'tm-vistas-seller.js', 'tm-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']
+NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-ui.js', 'rym-app.js',
+          'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']
 
 PLANTILLA = """<!DOCTYPE html>
 <html lang="es-VE">
@@ -133,7 +133,7 @@ PLANTILLA = """<!DOCTYPE html>
 <title>%(titulo)s</title>
 <meta name="description" content="%(descripcion)s"/>
 <meta name="theme-color" content="%(color)s"/>
-<meta name="tm-version" content="%(version)s"/>
+<meta name="rym-version" content="%(version)s"/>
 %(social)s<link rel="manifest" href="../../manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="32x32" href="../../assets/img/app/icono-32.png"/>
 <link rel="apple-touch-icon" href="../../assets/img/app/icono-180.png"/>
@@ -141,10 +141,10 @@ PLANTILLA = """<!DOCTYPE html>
 <link rel="preload" href="../../assets/fuentes/material-symbols-subset.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="../../assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="../../assets/fuentes/fuentes.css"/>
-<link rel="stylesheet" href="../../assets/css/tm.css"/>
+<link rel="stylesheet" href="../../assets/css/rym.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
-<script src="../../assets/js/tm-config.js"></script>
-<script src="../../assets/js/tm-plataforma.js"></script>
+<script src="../../assets/js/rym-config.js"></script>
+<script src="../../assets/js/rym-plataforma.js"></script>
 </head>
 <body class="bg-background text-on-background" data-vista="%(vista)s">
 <div id="raiz"></div>
@@ -202,7 +202,7 @@ def superficie(area):
 
 
 def modulos():
-    return sorted(os.path.basename(m) for m in glob.glob(os.path.join(RAIZ, 'assets', 'js', 'tm-mod-*.js')))
+    return sorted(os.path.basename(m) for m in glob.glob(os.path.join(RAIZ, 'assets', 'js', 'rym-mod-*.js')))
 
 
 def scripts_de(area, mods, vista=None):
@@ -257,7 +257,7 @@ CACHEABLE = r'^(app/[a-z0-9-]+/[a-z0-9-]+\.html|assets/.+\.(js|css|woff2|png|svg
 # configuración del backend, que se edita a mano al poner el sitio en marcha
 # o al restaurar en un proyecto nuevo. No entra en la versión: cambiarla no
 # obliga a regenerar.
-RED_PRIMERO = ['assets/js/tm-config.js']
+RED_PRIMERO = ['assets/js/rym-config.js']
 
 SW = """/* =========================================================================
    Rico y Más — service worker
@@ -271,7 +271,7 @@ SW = """/* =====================================================================
      de lo que puede guardar: si un archivo cambia (y se regenera), cambia
      la versión, el navegador instala este service worker de nuevo y borra
      las cachés viejas.
-   · La configuración del backend (RED_PRIMERO: tm-config.js) se pide
+   · La configuración del backend (RED_PRIMERO: rym-config.js) se pide
      primero a la red; la copia guardada solo se usa sin señal (o si la red
      tarda más de ESPERA_RED). Cambiarla no obliga a regenerar y ningún
      navegador se queda con la dirección vieja.
@@ -378,10 +378,10 @@ self.addEventListener('fetch', function (ev) {
 
 def precache(paginas, mods):
     lista = ['index.html', 'sin-conexion.html', 'manifest.webmanifest',
-             'assets/css/rym-tailwind.css', 'assets/css/tm.css', 'assets/fuentes/fuentes.css']
+             'assets/css/rym-tailwind.css', 'assets/css/rym.css', 'assets/fuentes/fuentes.css']
     lista += sorted(rel(f) for f in glob.glob(os.path.join(RAIZ, 'assets', 'fuentes', '*.woff2')))
     lista += ['assets/img/app/icono-32.png', 'assets/img/app/icono-180.png', 'assets/img/app/icono-192.png',
-              'assets/img/app/icono-512.png', 'assets/js/tm-config.js', 'assets/js/tm-plataforma.js']
+              'assets/img/app/icono-512.png', 'assets/js/rym-config.js', 'assets/js/rym-plataforma.js']
     lista += ['assets/js/' + s for s in scripts_de('tienda', mods)]
     lista += ['app/tienda/%s.html' % n for n in paginas.get('tienda', [])]
     vistas_lista = []

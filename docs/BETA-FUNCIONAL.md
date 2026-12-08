@@ -6,10 +6,10 @@ Seller Center y Backoffice **interconectados**, sobre un backend Supabase
 
 ## La idea central: un solo almacén de estado
 
-Las vistas leen `TM.estado` y cambian datos solo con las acciones de `TM`, que
+Las vistas leen `RYM.estado` y cambian datos solo con las acciones de `RYM`, que
 devuelven promesas. Detrás hay dos motores con la misma API: el **remoto**
-(`tm-remoto.js`, Supabase: cada acción es una función `rym_*` en Postgres y la
-caché se recarga con lo que el rol puede ver) y el **local** (`tm-store.js`,
+(`rym-remoto.js`, Supabase: cada acción es una función `rym_*` en Postgres y la
+caché se recarga con lo que el rol puede ver) y el **local** (`rym-store.js`,
 `localStorage`, para usar sin conexión). No hay pantallas con datos pintados a
 mano, por eso la información fluye de verdad:
 
@@ -34,26 +34,26 @@ avisos leídos) no se auditan.
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `assets/js/tm-config.js` | URL y clave publicable de Supabase (vacías = modo local) |
-| `assets/js/tm-datos.js` | Datos semilla del modo local (gemelos de la semilla SQL) |
-| `assets/js/tm-store.js` | API común, formato, consultas y motor local |
-| `assets/js/tm-remoto.js` | Motor remoto: sesión de Rico y Más, caché por rol, acciones RPC, consulta periódica |
-| `assets/js/tm-ui.js` | Componentes: insignias de estado, tablas, tarjetas, KPI, modales, avisos, 2FA |
-| `assets/js/tm-app.js` | Armazones (tienda / panel), navegación por rol, RBAC, montaje de vistas |
-| `assets/js/tm-vistas-tienda.js` | 11 vistas del comprador y visitante |
-| `assets/js/tm-vistas-seller.js` | 7 vistas del Seller Center |
-| `assets/js/tm-vistas-admin.js` | 8 vistas del Backoffice |
-| `assets/js/tm-mod-*.js` | Módulos por dominio (menús, ganchos, vistas y llamadas `TM.api`); hoy: archivos (`TM.archivos`) y códigos QR (`TM.qr`) |
+| `assets/js/rym-config.js` | URL y clave publicable de Supabase (vacías = modo local) |
+| `assets/js/rym-datos.js` | Datos semilla del modo local (gemelos de la semilla SQL) |
+| `assets/js/rym-store.js` | API común, formato, consultas y motor local |
+| `assets/js/rym-remoto.js` | Motor remoto: sesión de Rico y Más, caché por rol, acciones RPC, consulta periódica |
+| `assets/js/rym-ui.js` | Componentes: insignias de estado, tablas, tarjetas, KPI, modales, avisos, 2FA |
+| `assets/js/rym-app.js` | Armazones (tienda / panel), navegación por rol, RBAC, montaje de vistas |
+| `assets/js/rym-vistas-tienda.js` | 11 vistas del comprador y visitante |
+| `assets/js/rym-vistas-seller.js` | 7 vistas del Seller Center |
+| `assets/js/rym-vistas-admin.js` | 8 vistas del Backoffice |
+| `assets/js/tm-mod-*.js` | Módulos por dominio (menús, ganchos, vistas y llamadas `RYM.api`); hoy: archivos (`RYM.archivos`) y códigos QR (`RYM.qr`) |
 
 Las páginas de `app/` son cascarones idénticos generados por
 `tools/generar_paginas.py`: declaran qué vista montar y nada más. La
 estructura, el contenido y los permisos viven en los módulos. Cada dominio
 declara sus páginas en `tools/paginas/<dominio>.json` y el cascarón carga
-todos los `tm-mod-*.js` (ver [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos)).
+todos los `rym-mod-*.js` (ver [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos)).
 
 ## Permisos: ocultar, no bloquear
 
-La navegación se construye desde el rol (`NAV_PANEL` en `tm-app.js`): **lo que
+La navegación se construye desde el rol (`NAV_PANEL` en `rym-app.js`): **lo que
 un rol no puede usar no aparece** — ni con candado ni en gris. Entrar por URL
 directa a una vista ajena muestra el 403 con el motivo. Los siete roles:
 

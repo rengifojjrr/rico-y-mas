@@ -172,8 +172,8 @@ Criterios con los que se revisa cada vista (se miden con código a 360×740,
 
 ### La base común
 
-Lo común (assets/css/tm.css, assets/js/tm-ui.js y el armazón de
-assets/js/tm-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
+Lo común (assets/css/rym.css, assets/js/rym-ui.js y el armazón de
+assets/js/rym-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
 
 - **Campos de 16 px** por debajo de 1024 px o con pantalla táctil (iOS no hace
   zoom al enfocarlos); `h-8/h-9/h-10` de campos y botones pasan a 44 px con el
@@ -199,18 +199,18 @@ assets/js/tm-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
 - **IDs e importes** no se parten: el texto que es solo eso queda marcado
   (`data-unido`) y, dentro de un texto mixto («Confirmar la entrega de
   TM-2026-00431», «IGTF (3 %)», «pagó Bs. 349,69»), `UI.unirPartes` lo
-  envuelve en `.tm-id` tras cada pintado y en los diálogos. Una fila flex que
+  envuelve en `.rym-id` tras cada pintado y en los diálogos. Una fila flex que
   no cabe pasa a varias líneas; un hijo de `.grid` puede encogerse.
 - **Filas de 4 chips o más** son una tira que se desplaza a lo ancho en el
   teléfono, con el chip activo centrado y fuera de los bordes desvanecidos
   (`scroll-padding-inline`).
-- **Indicadores (`UI.kpi`)**: dos por fila en el teléfono (`.tm-una-columna`
+- **Indicadores (`UI.kpi`)**: dos por fila en el teléfono (`.rym-una-columna`
   en la cuadrícula lo evita).
 - **Avisos (`UI.toast`)**: en el teléfono van arriba, uno a la vez, con el
   texto en cinco líneas como mucho (un correo se parte tras la arroba o
   antes de un punto); duran 3,2 s (5 s con acción) y un toque los cierra.
 - **Menú de los paneles**: en el teléfono y la tableta, un cajón bajo la
-  cabecera con scroll propio, por secciones (`SECCIONES` en tm-app.js; una
+  cabecera con scroll propio, por secciones (`SECCIONES` en rym-app.js; una
   vista nueva toma la sección de su vecina) y el botón de menú pasa a
   «Cerrar». Desde lg, una columna que se queda a la vista al desplazar la
   página y se desplaza por dentro (36 px por entrada con ratón, 44 con el
@@ -223,12 +223,12 @@ assets/js/tm-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
 
 | Pieza | Uso |
 | --- | --- |
-| `UI.enlace(texto, href, icono)` / `.tm-tocable` | Enlace de acción suelto («Volver», «Ver ficha») con 44 px de blanco táctil; un enlace que no está dentro de una frase va así, en su propia línea |
-| `UI.chip(texto, href, activo)` / `UI.claseChip(activo)` | Chip o pestaña (el activo, azul de acción): el mismo en filtros, pestañas de enlace y pestañas que son botones. La fila: `flex flex-wrap gap-2 tm-tira-movil` |
-| `.tm-tira` | Fila que siempre se desplaza a lo ancho |
-| `.tm-num` / `.tm-id` | Importe o identificador que no se parte |
+| `UI.enlace(texto, href, icono)` / `.rym-tocable` | Enlace de acción suelto («Volver», «Ver ficha») con 44 px de blanco táctil; un enlace que no está dentro de una frase va así, en su propia línea |
+| `UI.chip(texto, href, activo)` / `UI.claseChip(activo)` | Chip o pestaña (el activo, azul de acción): el mismo en filtros, pestañas de enlace y pestañas que son botones. La fila: `flex flex-wrap gap-2 rym-tira-movil` |
+| `.rym-tira` | Fila que siempre se desplaza a lo ancho |
+| `.rym-num` / `.rym-id` | Importe o identificador que no se parte |
 | `UI.correo(email)` | Un correo que se parte tras la arroba o antes de un punto (con `[overflow-wrap:anywhere]`, no `break-all`) |
-| `.tm-acciones` | La fila de botones al pie de un formulario o un diálogo: a la derecha en el escritorio; a lo ancho y apilados en el teléfono |
+| `.rym-acciones` | La fila de botones al pie de un formulario o un diálogo: a la derecha en el escritorio; a lo ancho y apilados en el teléfono |
 | `UI.confirmar(t, texto, {accion, peligro, estilo, cerrar}, fn)` | Diálogo de confirmación. Si la acción es «Cancelar…», el botón de salida dice «Volver» (`UI.textoCerrar`); `cerrar` lo fija («No, mantener el pedido») |
 | `UI.badge(estado, {masculino, retiro})` | Insignia de estado: `masculino` para «el reclamo» («Abierto»); `retiro` cuando se retira en la tienda («Listo para retiro»; si no, «Listo para despacho»). `por_pagar` = «Esperando tu pago» (pedido sin pago reportado) |
 | `UI.tabla(…, {tarjetas, desdeLg})` | Ver arriba |
@@ -259,10 +259,10 @@ assets/js/tm-app.js) ya resuelve en todas las vistas, sin tocar su módulo:
   ajuste se lee como texto.
 - **Textos para personas**: el estado que ve el comprador («Esperando tu
   pago»), la línea de tiempo sin la contabilidad del comercio
-  (`TM.textoEventoComprador`), nombres en vez de claves («Cierre contable
+  (`RYM.textoEventoComprador`), nombres en vez de claves («Cierre contable
   diario», con `cierre_diario` en pequeño), el rol con su nombre («Ana
   (Finanzas)») y el método de pago («Pago Móvil») en los eventos (lo hace
-  tm-remoto.js), y en la auditoría el resumen de una tarea y las claves
+  rym-remoto.js), y en la auditoría el resumen de una tarea y las claves
   del servidor se leen como texto («escalados aceptar 0 · …», «reembolso
   parcial»).
 - **Peso**: cada superficie tiene su presupuesto (tools/e2e-plataforma.js).

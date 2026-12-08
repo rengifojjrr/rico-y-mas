@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Pruebas en navegador de la ola 0 (fundaciones): la infraestructura de los
- * módulos (APP.nav, ganchos, trasPintar, armazón por área), TM.api, TM.qr y
- * TM.archivos (optimización, selector, subida y descarga firmada).
+ * módulos (APP.nav, ganchos, trasPintar, armazón por área), RYM.api, RYM.qr y
+ * RYM.archivos (optimización, selector, subida y descarga firmada).
  *
  *   node tools/e2e-fundaciones.js [urlBase]          # mismas variables que verificar-beta.js
  *
@@ -18,14 +18,14 @@ const { iniciar } = require('./e2e-comun');
   console.log('Modo de datos: ' + t.modo + '\n');
 
   /* Repinta la vista abierta, como tras una acción propia. */
-  const repintar = async () => { await p.evaluate(() => TM._avisar('propio')); await p.waitForTimeout(80); };
+  const repintar = async () => { await p.evaluate(() => RYM._avisar('propio')); await p.waitForTimeout(80); };
 
   await prueba('la infraestructura de los módulos está cargada en cada página', async () => {
     await abrir('tienda/inicio');
     const r = await p.evaluate(() => ({
-      tipos: [typeof APP.nav, typeof APP.gancho, typeof APP.ganchos, typeof APP.trasPintar, typeof TM.api,
-        typeof TM.apiPublica, typeof TM.qr, typeof (TM.archivos && TM.archivos.subir), typeof (TM.archivos && TM.archivos.selector)],
-      requiere: TM.requiereServidor(), modo: TM.modo }));
+      tipos: [typeof APP.nav, typeof APP.gancho, typeof APP.ganchos, typeof APP.trasPintar, typeof RYM.api,
+        typeof RYM.apiPublica, typeof RYM.qr, typeof (RYM.archivos && RYM.archivos.subir), typeof (RYM.archivos && RYM.archivos.selector)],
+      requiere: RYM.requiereServidor(), modo: RYM.modo }));
     if (r.tipos.some((x) => x !== 'function')) throw new Error('falta algo: ' + r.tipos.join(','));
     if (r.requiere !== (r.modo === 'local')) throw new Error('requiereServidor no coincide con el modo ' + r.modo);
   });
@@ -124,15 +124,15 @@ const { iniciar } = require('./e2e-comun');
     if (!/^Centro de ayuda/.test(r.titulo)) throw new Error('título: ' + r.titulo);
   });
 
-  await prueba('TM.qr genera un SVG del tamaño pedido', async () => {
+  await prueba('RYM.qr genera un SVG del tamaño pedido', async () => {
     const r = await p.evaluate(() => {
-      const svg = TM.qr('https://rym.example/pedido/TM-2026-00431?retiro=ñandú', 180);
+      const svg = RYM.qr('https://rym.example/pedido/TM-2026-00431?retiro=ñandú', 180);
       const caja = document.createElement('div');
       caja.innerHTML = svg;
       document.body.appendChild(caja);
       const b = caja.querySelector('svg').getBoundingClientRect();
       const res = { inicio: svg.slice(0, 4), ancho: Math.round(b.width), alto: Math.round(b.height), modulos: (svg.match(/M\d/g) || []).length,
-        otro: TM.qr('x', 64) !== TM.qr('y', 64) };
+        otro: RYM.qr('x', 64) !== RYM.qr('y', 64) };
       caja.remove();
       return res;
     });
@@ -143,14 +143,14 @@ const { iniciar } = require('./e2e-comun');
     await abrir('tienda/inicio');
     const r = await p.evaluate(() => {
       const caja = document.createElement('div');
-      caja.innerHTML = TM.archivos.selector({ proposito: 'comprobante', entidad: 'TM-2026-00434', nombre: 'comprobante' });
+      caja.innerHTML = RYM.archivos.selector({ proposito: 'comprobante', entidad: 'TM-2026-00434', nombre: 'comprobante' });
       document.body.appendChild(caja);
-      TM.archivos.enlazar(caja);
-      const entradas = caja.querySelectorAll('[data-tm-archivo-input]');
-      const camara = caja.querySelector('.tm-solo-tactil');
+      RYM.archivos.enlazar(caja);
+      const entradas = caja.querySelectorAll('[data-rym-archivo-input]');
+      const camara = caja.querySelector('.rym-solo-tactil');
       const res = { entradas: entradas.length, acepta: entradas[0].accept, captura: entradas[1] && entradas[1].getAttribute('capture'),
-        camaraOculta: getComputedStyle(camara).display === 'none', previaOculta: getComputedStyle(caja.querySelector('[data-tm-archivo-previa]')).display === 'none',
-        campo: caja.querySelector('input[type=hidden][name=comprobante]') !== null, enlazado: caja.querySelector('[data-tm-enlazado]') !== null };
+        camaraOculta: getComputedStyle(camara).display === 'none', previaOculta: getComputedStyle(caja.querySelector('[data-rym-archivo-previa]')).display === 'none',
+        campo: caja.querySelector('input[type=hidden][name=comprobante]') !== null, enlazado: caja.querySelector('[data-rym-enlazado]') !== null };
       caja.remove();
       return res;
     });
@@ -206,8 +206,8 @@ const { iniciar } = require('./e2e-comun');
       const conExif = (u8) => { for (let i = 0; i < u8.length - 6; i++) if (cab.every((b, j) => u8[i + j] === b)) return true; return false; };
       const medir = async (b) => { const bmp = await createImageBitmap(b, { imageOrientation: 'from-image' }); return bmp.width + 'x' + bmp.height; };
       const f = new File([bytes], 'casa.jpg', { type: 'image/jpeg' });
-      const a = await TM.archivos.optimizar(f);
-      const b = await TM.archivos.optimizar(f, { comprimir: false });
+      const a = await RYM.archivos.optimizar(f);
+      const b = await RYM.archivos.optimizar(f, { comprimir: false });
       return { entrada: { exif: conExif(bytes), medida: await medir(f), webpPesaMas: webp.size >= bytes.length },
         comprimida: { tipo: a.tipo, nombre: a.nombre, exif: conExif(new Uint8Array(await a.blob.arrayBuffer())), medida: await medir(a.blob) },
         sinComprimir: { tipo: b.tipo, exif: conExif(new Uint8Array(await b.blob.arrayBuffer())), medida: await medir(b.blob) } };
@@ -236,7 +236,7 @@ const { iniciar } = require('./e2e-comun');
         c.getContext('2d').fillStyle = '#f5a524';
         c.getContext('2d').fillRect(800, 800, 400, 400);
         const png = await new Promise((ok) => original.call(c, ok, 'image/png'));
-        const a = await TM.archivos.optimizar(new File([png], 'recorte.png', { type: 'image/png' }));
+        const a = await RYM.archivos.optimizar(new File([png], 'recorte.png', { type: 'image/png' }));
         const bmp = await createImageBitmap(a.blob);
         const l = document.createElement('canvas');
         l.width = bmp.width; l.height = bmp.height;
@@ -252,11 +252,11 @@ const { iniciar } = require('./e2e-comun');
     }
   });
 
-  await pruebaSolo('local', 'sin servidor, TM.api y los archivos dicen que necesitan el servidor', async () => {
+  await pruebaSolo('local', 'sin servidor, RYM.api y los archivos dicen que necesitan el servidor', async () => {
     const r = await p.evaluate(async () => {
-      const intentos = [() => TM.api('rym_salida_listar', {}), () => TM.apiPublica('rym_ajustes_publicos'),
-        () => TM.archivos.subir(new File(['x'], 'a.png', { type: 'image/png' }), { proposito: 'producto', entidad: 'SKU-MOT-0832' }),
-        () => TM.archivos.ver('00000000-0000-0000-0000-000000000000')];
+      const intentos = [() => RYM.api('rym_salida_listar', {}), () => RYM.apiPublica('rym_ajustes_publicos'),
+        () => RYM.archivos.subir(new File(['x'], 'a.png', { type: 'image/png' }), { proposito: 'producto', entidad: 'SKU-MOT-0832' }),
+        () => RYM.archivos.ver('00000000-0000-0000-0000-000000000000')];
       const m = [];
       for (const f of intentos) { try { await f(); m.push('respondió'); } catch (e) { m.push(e.message); } }
       return m;
@@ -264,16 +264,16 @@ const { iniciar } = require('./e2e-comun');
     if (!r.every((x) => x === 'Esta función necesita el servidor de Rico y Más.')) throw new Error(r.join(' | '));
   });
 
-  await pruebaSolo('remoto', 'TM.api llama con la sesión (y recarga si se pide) y TM.apiPublica sin ella', async () => {
+  await pruebaSolo('remoto', 'RYM.api llama con la sesión (y recarga si se pide) y RYM.apiPublica sin ella', async () => {
     await login('comprador');
     await abrir('tienda/inicio');
     const r = await p.evaluate(async () => {
-      const pub = await TM.apiPublica('rym_ajustes_publicos');
+      const pub = await RYM.apiPublica('rym_ajustes_publicos');
       let err = null;
-      try { await TM.api('rym_salida_listar', { p_estado: null, p_antes: null }); } catch (e) { err = e.error; }
-      await TM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 2 }, { recargar: true });
-      const linea = TM.carrito().find((i) => i.sku === 'SKU-TEC-0450');
-      await TM.carritoQuitar('SKU-TEC-0450');
+      try { await RYM.api('rym_salida_listar', { p_estado: null, p_antes: null }); } catch (e) { err = e.error; }
+      await RYM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 2 }, { recargar: true });
+      const linea = RYM.carrito().find((i) => i.sku === 'SKU-TEC-0450');
+      await RYM.carritoQuitar('SKU-TEC-0450');
       return { checkout: pub.checkout_activo, err, cant: linea && linea.cant };
     });
     if (r.checkout !== true || !/Tu rol no permite/.test(r.err || '') || r.cant !== 2) throw new Error(JSON.stringify(r));
@@ -284,10 +284,10 @@ const { iniciar } = require('./e2e-comun');
     await abrir('seller/producto?sku=SKU-MOT-0832');
     await p.evaluate(() => {
       document.querySelector('#raiz main').insertAdjacentHTML('afterbegin', '<div id="prueba-selector">' +
-        TM.archivos.selector({ proposito: 'producto', entidad: 'SKU-MOT-0832', nombre: 'foto', texto: 'Agregar foto' }) + '</div>');
-      TM.archivos.enlazar(document.getElementById('raiz'));
+        RYM.archivos.selector({ proposito: 'producto', entidad: 'SKU-MOT-0832', nombre: 'foto', texto: 'Agregar foto' }) + '</div>');
+      RYM.archivos.enlazar(document.getElementById('raiz'));
       window.__subida = null;
-      document.getElementById('prueba-selector').addEventListener('tm-archivo', (e) => { window.__subida = e.detail; });
+      document.getElementById('prueba-selector').addEventListener('rym-archivo', (e) => { window.__subida = e.detail; });
     });
     /* una foto grande (2400×1800) hecha en el propio navegador */
     const png = await p.evaluate(() => {
@@ -300,7 +300,7 @@ const { iniciar } = require('./e2e-comun');
       g.fillStyle = '#fff'; g.font = '220px sans-serif'; g.fillText('Rico y Más', 400, 900);
       return c.toDataURL('image/png').split(',')[1];
     });
-    await p.setInputFiles('#prueba-selector [data-tm-archivo-input]:not([capture])',
+    await p.setInputFiles('#prueba-selector [data-rym-archivo-input]:not([capture])',
       { name: 'caucho.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     await p.waitForFunction(() => window.__subida, null, { timeout: 20000 });
     const r = await p.evaluate(async () => {
@@ -309,15 +309,15 @@ const { iniciar } = require('./e2e-comun');
       const resp = await fetch(s.url);
       const bmp = await createImageBitmap(await resp.blob());
       return { tipo: resp.headers.get('content-type'), ancho: bmp.width, alto: bmp.height, nombre: s.nombre,
-        campo: caja.querySelector('[data-tm-archivo-id]').value === s.id, previa: !caja.querySelector('[data-tm-archivo-previa]').hidden,
-        barra: caja.querySelector('[data-tm-archivo-barra]').style.width, estado: caja.querySelector('[data-tm-archivo-estado]').textContent };
+        campo: caja.querySelector('[data-rym-archivo-id]').value === s.id, previa: !caja.querySelector('[data-rym-archivo-previa]').hidden,
+        barra: caja.querySelector('[data-rym-archivo-barra]').style.width, estado: caja.querySelector('[data-rym-archivo-estado]').textContent };
     });
     if (r.tipo !== 'image/webp' || r.ancho !== 1600 || r.alto !== 1200 || r.nombre !== 'caucho.webp' || !r.campo || !r.previa ||
         r.barra !== '100%' || !/listo/.test(r.estado)) throw new Error(JSON.stringify(r));
-    await p.locator('#prueba-selector [data-tm-archivo-quitar]').click();
+    await p.locator('#prueba-selector [data-rym-archivo-quitar]').click();
     const q = await p.evaluate(() => {
       const caja = document.getElementById('prueba-selector');
-      return { campo: caja.querySelector('[data-tm-archivo-id]').value, previa: caja.querySelector('[data-tm-archivo-previa]').hidden };
+      return { campo: caja.querySelector('[data-rym-archivo-id]').value, previa: caja.querySelector('[data-rym-archivo-previa]').hidden };
     });
     if (q.campo !== '' || !q.previa) throw new Error('quitar no limpió el selector: ' + JSON.stringify(q));
   });
@@ -325,31 +325,31 @@ const { iniciar } = require('./e2e-comun');
   await pruebaSolo('remoto', 'el selector muestra el motivo cuando el servidor no permite la subida', async () => {
     await p.evaluate(() => {
       document.querySelector('#raiz main').insertAdjacentHTML('afterbegin', '<div id="prueba-ajena">' +
-        TM.archivos.selector({ proposito: 'producto', entidad: 'SKU-HOG-0110' }) + '</div>');
-      TM.archivos.enlazar(document.getElementById('raiz'));
+        RYM.archivos.selector({ proposito: 'producto', entidad: 'SKU-HOG-0110' }) + '</div>');
+      RYM.archivos.enlazar(document.getElementById('raiz'));
     });
-    await p.setInputFiles('#prueba-ajena [data-tm-archivo-input]:not([capture])',
+    await p.setInputFiles('#prueba-ajena [data-rym-archivo-input]:not([capture])',
       { name: 'ajena.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
-    const err = p.locator('#prueba-ajena [data-tm-archivo-error]:not(.hidden)');
+    const err = p.locator('#prueba-ajena [data-rym-archivo-error]:not(.hidden)');
     await err.waitFor({ timeout: 15000 });
     if (!/No puedes adjuntar archivos a «SKU-HOG-0110»/.test(await err.innerText())) throw new Error(await err.innerText());
-    if (await p.evaluate(() => document.querySelector('#prueba-ajena [data-tm-archivo-id]').value)) throw new Error('quedó un id');
+    if (await p.evaluate(() => document.querySelector('#prueba-ajena [data-rym-archivo-id]').value)) throw new Error('quedó un id');
     /* una foto HEIC que este navegador no sabe leer: se dice antes de subir nada */
-    await p.setInputFiles('#prueba-ajena [data-tm-archivo-input]:not([capture])',
+    await p.setInputFiles('#prueba-ajena [data-rym-archivo-input]:not([capture])',
       { name: 'IMG_0001.HEIC', mimeType: 'image/heic', buffer: Buffer.from('no es una imagen de verdad') });
-    await p.locator('#prueba-ajena [data-tm-archivo-error]', { hasText: 'no puede leer esa foto' }).waitFor({ timeout: 15000 });
+    await p.locator('#prueba-ajena [data-rym-archivo-error]', { hasText: 'no puede leer esa foto' }).waitFor({ timeout: 15000 });
   }, /status of 400/);
 
   await pruebaSolo('remoto', 'un documento privado se ve con URL firmada y solo quien puede verlo', async () => {
     const r = await p.evaluate(async () => {
       const f = new File(['%PDF-1.4\n% Rico y Más\n%%EOF\n'], 'rif.pdf', { type: 'application/pdf' });
-      const a = await TM.archivos.subir(f, { proposito: 'kyc', entidad: 'SEL-014' });
-      const url = await TM.archivos.ver(a.id);
+      const a = await RYM.archivos.subir(f, { proposito: 'kyc', entidad: 'SEL-014' });
+      const url = await RYM.archivos.ver(a.id);
       return { a, firmada: /token=/.test(url), texto: (await (await fetch(url)).text()).slice(0, 8) };
     });
     if (r.a.url !== null || r.a.tipo !== 'application/pdf' || !r.firmada || r.texto !== '%PDF-1.4') throw new Error(JSON.stringify(r));
     await login('comprador');
-    const e = await p.evaluate(async (id) => { try { await TM.archivos.ver(id); return 'lo vio'; } catch (x) { return x.message; } }, r.a.id);
+    const e = await p.evaluate(async (id) => { try { await RYM.archivos.ver(id); return 'lo vio'; } catch (x) { return x.message; } }, r.a.id);
     if (!/No encontramos ese archivo/.test(e)) throw new Error('el comprador obtuvo el KYC: ' + e);
   }, /status of 400/);
 

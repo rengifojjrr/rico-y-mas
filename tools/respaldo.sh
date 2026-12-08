@@ -139,10 +139,10 @@ volcar() {
     echo "select pg_export_snapshot();"
     echo "\\o"
     # shellcheck disable=SC2016  # (lo expande el shell que abre psql)
-    echo '\! "$TM_PGDUMP" --dbname="$TM_URL" --snapshot="$(cat "$TM_TMP/foto.txt")" --schema=rym --schema=rym_privado --format=custom --no-owner --compress=9 --file="$TM_TMP/esquemas.dump" && touch "$TM_TMP/volcado.ok"'
+    echo '\! "$RYM_PGDUMP" --dbname="$RYM_URL" --snapshot="$(cat "$RYM_TMP/foto.txt")" --schema=rym --schema=rym_privado --format=custom --no-owner --compress=9 --file="$RYM_TMP/esquemas.dump" && touch "$RYM_TMP/volcado.ok"'
     huellas_sql
     echo "commit;"
-  } | TM_PGDUMP="${BIN}pg_dump" TM_URL="$url" TM_TMP="$tmp" "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/huellas.txt"
+  } | RYM_PGDUMP="${BIN}pg_dump" RYM_URL="$url" RYM_TMP="$tmp" "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/huellas.txt"
   [ -f "$tmp/volcado.ok" ] || falla "pg_dump no terminó bien"
   echo "→ funciones public.rym_* y buckets"
   "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/funciones.sql" <<'SQL'

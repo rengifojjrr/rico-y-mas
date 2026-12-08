@@ -4,7 +4,7 @@ La beta funciona en dos modos con la **misma interfaz y las mismas pantallas**:
 
 | Modo | Cuándo | Dónde viven los datos |
 | --- | --- | --- |
-| **Remoto** | `assets/js/tm-config.js` trae `supabaseUrl` y `supabaseKey` | Postgres de Supabase, compartido por todos los usuarios |
+| **Remoto** | `assets/js/rym-config.js` trae `supabaseUrl` y `supabaseKey` | Postgres de Supabase, compartido por todos los usuarios |
 | **Local** | la configuración está vacía | `localStorage` de cada navegador (demo sin conexión) |
 
 En modo remoto el distintivo del encabezado de los paneles dice **BETA** con
@@ -85,9 +85,9 @@ supabase/migrations/
   20261024190000_rym_integracion_ola2.sql  integración de la ola 2: lo que cada dominio le pidió a otro
 supabase/functions/rym-archivos/     función (Deno) que firma subidas y descargas de Storage, publica lo confirmado y borra lo descartado
 supabase/functions/rym-envios/       función (Deno) que envía la bandeja de salida por Resend y la API de WhatsApp (si tiene los secretos)
-assets/js/tm-config.js                 URL y clave publicable del proyecto
-assets/js/tm-plataforma.js             errores del navegador y service worker (antes que todo lo demás)
-assets/js/tm-remoto.js                 motor remoto: llama a /rest/v1/rpc/rym_* con fetch (sin librerías)
+assets/js/rym-config.js                 URL y clave publicable del proyecto
+assets/js/rym-plataforma.js             errores del navegador y service worker (antes que todo lo demás)
+assets/js/rym-remoto.js                 motor remoto: llama a /rest/v1/rpc/rym_* con fetch (sin librerías)
 assets/js/tm-mod-*.js                  módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística, comunicación, crecimiento, plataforma)
 sw.js · manifest.webmanifest           PWA: el service worker y el manifiesto (los genera tools/generar_paginas.py)
 docs/dominios/*.md                     cada dominio de las olas 1 y 2 por dentro (índice abajo)
@@ -223,7 +223,7 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    minutos), que rechaza siempre a las cuentas de prueba —su contraseña y su
    código `123456` son públicos—: con ellas nadie cambia ajustes, decide un
    KYC, mueve dinero de una persona o un comercio real ni edita la
-   configuración de envíos. En el navegador, `TM.api` pide el código cuando
+   configuración de envíos. En el navegador, `RYM.api` pide el código cuando
    el servidor responde que falta (`TMELV`) y repite la acción.
 8. **Las cuentas de prueba no ven a las personas reales** (regla de todos
    los dominios): ni sus mensajes (bandeja), ni su expediente KYC, ni sus
@@ -326,10 +326,10 @@ equipo le pidió a otro (no agrega funciones `public.rym_*`):
   (lo que entrega en el destino y se paga ahora, después el cobro en destino
   y al final el retiro en la tienda); la opción por omisión nunca es una que
   cuesta 0 por no entregar o por cobrarse al retirar.
-- **En el navegador**: `TM.api` pide el código de la sesión elevada cuando
+- **En el navegador**: `RYM.api` pide el código de la sesión elevada cuando
   el servidor responde `TMELV` y repite la acción (todas las acciones de
   dinero, KYC, envíos y ajustes de una cuenta real); las vistas de pedidos de
-  Logística muestran lo cobrado (`TM.fmtTotalPedido`, con descuentos e IGTF) y
+  Logística muestran lo cobrado (`RYM.fmtTotalPedido`, con descuentos e IGTF) y
   los Bs. con la tasa congelada del pedido; la ficha ya no promete una fecha
   fija (la promesa es de Logística); en Disputas, la devolución lleva al
   detalle 360 para registrar la inspección antes del reembolso.
@@ -365,12 +365,12 @@ Lo que corrigió la revisión de la integración, en la misma migración:
 - **En el navegador**: Administración tiene la bandeja de mensajes
   salientes (`admin/bandeja.html`); el panel del seller muestra sus
   métricas reales de envío; los reclamos adjuntan evidencias reales
-  (`TM.archivos`); Disputas muestra el reembolso total con el envío; el
+  (`RYM.archivos`); Disputas muestra el reembolso total con el envío; el
   expediente y la moderación de un comercio real quedan reservados para
   una cuenta de prueba.
 
-Pruebas: `tools/api-integracion.js` (con `TM_PGDATABASE`) y
-`tools/e2e-integracion.js`. Como las suites con `TM_PGDATABASE` crean datos
+Pruebas: `tools/api-integracion.js` (con `RYM_PGDATABASE`) y
+`tools/e2e-integracion.js`. Como las suites con `RYM_PGDATABASE` crean datos
 reales, reinician la demo con `tools/reinicio-comun.js` (una cuenta real de
 pruebas con la 2FA, que se desactiva al terminar).
 
@@ -411,7 +411,7 @@ a otro (no agrega funciones `public.rym_*`; ver
   (`MODULOS_SUPERFICIE` de `generar_paginas.py`), el recorte de iconos suma
   los nuevos, el panel financiero nombra `devoluciones_envio` y explica lo
   congelado por el plazo de apelación, el pedido del comprador muestra un
-  reembolso parcial como parcial (`TM.disputaResumen`, de Comunicación) y el
+  reembolso parcial como parcial (`RYM.disputaResumen`, de Comunicación) y el
   Backoffice lleva a «Mensajes salientes» (la bandeja sencilla de Cuentas
   sigue en `admin/bandeja` y remite a la nueva).
 
@@ -457,7 +457,7 @@ nuevas):
   Backoffice con Soporte y Contenido por permiso, reclamos y chat bloqueados
   en el Seller Center y «Cancelar el pago completo» en el pedido.
 
-Pruebas: `tools/api-integracion2.js` (con `TM_PGDATABASE`) y
+Pruebas: `tools/api-integracion2.js` (con `RYM_PGDATABASE`) y
 `tools/e2e-integracion2.js`.
 
 ## Arquitectura modular y contratos
@@ -468,10 +468,10 @@ crece en sus propias piezas, sin tocar las de los demás:
 - **Cliente.** Cada dominio tiene `assets/js/tm-mod-<dominio>.js`, que el
   cascarón de todas las páginas carga en orden alfabético después de las
   vistas existentes. Ahí el módulo:
-  - llama al servidor con `TM.api(nombre, params, {recargar})` (con la sesión;
-    `recargar: true` vuelve a pedir la caché después) o `TM.apiPublica(nombre,
+  - llama al servidor con `RYM.api(nombre, params, {recargar})` (con la sesión;
+    `recargar: true` vuelve a pedir la caché después) o `RYM.apiPublica(nombre,
     params)` (sin sesión). En modo local ambas responden «Esta función
-    necesita el servidor de Rico y Más» y `TM.requiereServidor()` es `true`: lo
+    necesita el servidor de Rico y Más» y `RYM.requiereServidor()` es `true`: lo
     nuevo no se simula en el navegador;
   - registra sus vistas (`APP.registrar`) y declara sus páginas en
     `tools/paginas/<dominio>.json` ([formato](../tools/paginas/README.md));
@@ -488,8 +488,8 @@ crece en sus propias piezas, sin tocar las de los demás:
   - antes de pintar un enlace a otra vista, pregunta `APP.puedeAbrir(vista,
     sesión, roles)` (con los roles de la vista si la página no cargó su
     módulo), así nadie recibe enlaces a «No tienes acceso».
-  Utilidades comunes: `TM.qr(texto, tamaño)` → SVG (qrcode-generator, MIT,
-  en `assets/js/vendor/`) y `TM.archivos` (abajo).
+  Utilidades comunes: `RYM.qr(texto, tamaño)` → SVG (qrcode-generator, MIT,
+  en `assets/js/vendor/`) y `RYM.archivos` (abajo).
 - **Servidor.** Una migración por equipo y ola, que solo agrega, termina con
   los permisos por firma exacta de sus `rym_*` nuevas. Los equipos se hablan
   por contratos en `rym_privado` (no invocables desde la API), que la ola 0
@@ -580,7 +580,7 @@ quién lo sube o lo ve:
 El comercio solo alcanza los pedidos que ya ve (con el pago conciliado).
 El recorrido de una subida:
 
-1. el navegador (`TM.archivos.subir`) vuelve a codificar siempre las
+1. el navegador (`RYM.archivos.subir`) vuelve a codificar siempre las
    imágenes, así no sube su EXIF (la ubicación GPS de la foto): WebP —o JPEG
    con fondo blanco donde el navegador no codifica WebP—, lado mayor de
    1600 px como máximo, calidad 0,82 y la orientación de la foto aplicada
@@ -599,7 +599,7 @@ El recorrido de una subida:
    confirmar. Nada sin confirmar se sirve en público.
 
 Para ver un archivo privado, la función llama a `rym_archivo_acceso` y firma
-una URL de descarga de 5 minutos (`TM.archivos.ver(id)`). Cuotas contra el
+una URL de descarga de 5 minutos (`RYM.archivos.ver(id)`). Cuotas contra el
 abuso del almacenamiento compartido (ajuste `cuotas_archivos`): archivos por
 usuario y día —en las cuentas demo, por usuario y red, con un respaldo por
 cuenta de diez veces; lo descartado también cuenta— y MB en total por
@@ -615,7 +615,7 @@ como mucho una vez por minuto, mientras recibe subidas, y con
 `{accion: 'limpiar'}` (para un proyecto sin actividad se puede programar esa
 llamada con pg_cron y pg_net). Para dar de baja un archivo listo basta con
 marcarlo `descartado`; las galerías buscan por entidad solo lo `listo`.
-`TM.archivos.selector(opciones)` pinta un selector listo (elegir archivo y,
+`RYM.archivos.selector(opciones)` pinta un selector listo (elegir archivo y,
 en el móvil, tomar foto; vista previa, progreso y quitar) que se activa solo
 tras cada pintado.
 
@@ -721,27 +721,27 @@ Realtime: en un proyecto compartido delataría la actividad de Rico y Más.
    secretos, ver [dominios/comunicacion.md](dominios/comunicacion.md#dependencias-de-terceros)),
    y cargar los ajustes `funciones_url` y `envios.funcion_url`.
 4. Poner la **Project URL** y la **publishable key** en
-   `assets/js/tm-config.js` y publicar.
+   `assets/js/rym-config.js` y publicar.
 5. Crear la primera cuenta real (`invitacion_inicial`, ver
    [Ajustes](#ajustes)) y activarle la 2FA.
 6. Verificar:
 
    ```bash
-   NODE_USE_ENV_PROXY=1 TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/verificar-rls.js
-   NODE_USE_ENV_PROXY=1 TM_NUBE=1 TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-fundaciones.js
-   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
+   NODE_USE_ENV_PROXY=1 RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/verificar-rls.js
+   NODE_USE_ENV_PROXY=1 RYM_NUBE=1 RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-fundaciones.js
+   RYM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
    ```
 
-   (`TM_SUPERADMIN` es una cuenta real del equipo con rol superadmin y la
+   (`RYM_SUPERADMIN` es una cuenta real del equipo con rol superadmin y la
    verificación en dos pasos activa: `correo:contraseña:CLAVE_MANUAL`, donde
    la clave manual es la que muestra Mi cuenta → Seguridad al activarla. Las
    pruebas nunca le activan la 2FA a una cuenta que no crearon: con el
    formato viejo `correo:clave` se detienen con un mensaje claro. Sin ella,
    lo que pide sesión elevada se informa como omitido.) Las pruebas
    reinician los datos de la demo; por eso, contra el sitio publicado,
-   la prueba en navegador exige `TM_NUBE=1` (o `npm run test:nube`). Desde un
+   la prueba en navegador exige `RYM_NUBE=1` (o `npm run test:nube`). Desde un
    entorno con proxy, el sitio servido en local también se puede probar
-   contra la nube: `NODE_USE_ENV_PROXY=1 TM_SUPABASE_URL=… TM_SUPABASE_KEY=…
+   contra la nube: `NODE_USE_ENV_PROXY=1 RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=…
    node tools/verificar-beta.js http://127.0.0.1:8099` (las llamadas a la API
    salen por el proceso de la prueba). Sin variables y con el sitio en local,
    `npm test` usa el modo local y no toca la nube.
@@ -766,8 +766,8 @@ npm ci                                                     # playwright y axe-co
 tools/supabase-local/levantar.sh rym_integ2 54350 54351  # Postgres + base + migraciones + PostgREST + pasarela
 python3 -m http.server 8099 --bind 127.0.0.1               # el sitio
 K=$(node tools/supabase-local/pasarela.js --clave)
-TM_PGDATABASE=rym_integ2 TM_SUPABASE_URL=http://127.0.0.1:54351 \
-  TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099   # todo: API, navegador con backend y en local
+RYM_PGDATABASE=rym_integ2 RYM_SUPABASE_URL=http://127.0.0.1:54351 \
+  RYM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099   # todo: API, navegador con backend y en local
 tools/supabase-local/levantar.sh parar 54350 54351    # detiene lo que levantó
 PGDATABASE=… tools/supabase-local/reaplicar.sh        # vuelve a aplicar las migraciones desde cero
 ```
@@ -785,13 +785,13 @@ escribe con psql, en la base `PGDATABASE`: si falta, la deduce de la
 configuración del PostgREST de `PGRST_PORT`, y si no puede, no arranca) y de
 la **función `rym-archivos`**, con la misma lógica que la real: sus RPC
 salen con la clave de servicio desde una «red de la función» fija
-(`FUNCION_IP`) y con la del navegador en `x-rym-red`. `TM_PGDATABASE`
+(`FUNCION_IP`) y con la del navegador en `x-rym-red`. `RYM_PGDATABASE`
 habilita en `tools/api-*.js` las comprobaciones por SQL (contratos internos,
 lo que queda en Storage, los topes por red desde otras direcciones de
 127.0.0.0/8 y las herramientas locales) y crea cuentas reales de pruebas
 (superadministrador, finanzas, operaciones, comercios y compradoras) con su
 verificación en dos pasos activa cuando su rol la exige; contra la nube,
-`TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`. Las suites salen todas de
+`RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`. Las suites salen todas de
 la misma red local y reutilizan sus cuentas: corridas una tras otra (como
 en `verificar-todo.js`, cada una reinicia la demo) no se pisan; repetir una
 sola enseguida puede chocar con los topes de escrituras o de accesos de la

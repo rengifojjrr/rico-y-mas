@@ -6,14 +6,14 @@
  * alertas, carga masiva, KYC real con documentos, tienda pública,
  * moderación en lote y reinicio de la demo.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-catalogo.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-catalogo.js
  *
  * Reinicia la demo (como superadmin) al empezar y al terminar. Con
- * TM_PGDATABASE (solo en local) crea cuentas propias de prueba (así sus
+ * RYM_PGDATABASE (solo en local) crea cuentas propias de prueba (así sus
  * topes de escrituras y de archivos no se mezclan con los de las cuentas
  * demo que usan las demás suites), un superadministrador real para lo que
  * pide sesión elevada (revisión KYC) y hace comprobaciones por SQL; contra
- * la nube, TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL de una cuenta real
+ * la nube, RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL de una cuenta real
  * con la verificación en dos pasos activa (la sesión elevada de Cuentas).
  * Sin ninguno, lo que necesita sesión elevada se informa como omitido.
  */
@@ -21,15 +21,15 @@ const { spawnSync } = require('child_process');
 const R = require('./reinicio-comun');
 const C2 = require('./cuentas-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
@@ -39,7 +39,7 @@ const DEMO = {
   operador: 'operador@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas',
   ops: 'operaciones@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas'
 };
-/* Cuentas propias de prueba (con TM_PGDATABASE). */
+/* Cuentas propias de prueba (con RYM_PGDATABASE). */
 const PROPIAS = {
   vend: ['cat-seller@rym-local.test', 'Vendedora Pruebas', 'seller', 'SEL-014'],
   prec: ['cat-precios@rym-local.test', 'Precios Pruebas', 'precios', 'SEL-014'],
@@ -100,7 +100,7 @@ function psql(consulta) {
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 220)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
   const carga = async (ses) => (await rpc('rym_cargar', { p_sesion: ses || null })).dato;
   const buscar = async (texto, filtros, orden, pagina) =>
     (await rpc('rym_buscar', { p_texto: texto, p_filtros: filtros || {}, p_orden: orden || 'relevancia', p_pagina: pagina || 1 })).dato;
@@ -144,8 +144,8 @@ function psql(consulta) {
       secretoReal = REAL.secreto;
     }
   }
-  const SIN_REAL = 'sin un superadministrador real: TM_PGDATABASE o TM_SUPERADMIN';
-  /* con TM_PGDATABASE, SEL-014 tiene cuentas reales de pruebas (vend, prec,
+  const SIN_REAL = 'sin un superadministrador real: RYM_PGDATABASE o RYM_SUPERADMIN';
+  /* con RYM_PGDATABASE, SEL-014 tiene cuentas reales de pruebas (vend, prec,
      oper): para el control y el dinero es un comercio real, así que sus
      productos los modera y sus reclamos los decide una cuenta real del
      equipo (las cuentas de prueba solo actúan sobre los datos de la demo) */
@@ -485,7 +485,7 @@ function psql(consulta) {
     const d3 = await rpc('rym_precios_deshacer', { p_sesion: s.prec, p_lote: ms3.dato.lote });
     ok(!d3.ok && /más de 5 minutos/.test(d3.texto), 'pasados 5 minutos ya no se deshace', d3.texto);
   } else omitida('pasados 5 minutos ya no se deshace');
-  /* con TM_PGDATABASE los hizo una cuenta real: la lee finanzas con su cuenta real */
+  /* con RYM_PGDATABASE los hizo una cuenta real: la lee finanzas con su cuenta real */
   const au1 = await rpc('rym_auditoria', { p_sesion: s.fin || s.finanzas, p_texto: 'Precios actualizados en lote' });
   ok(au1.ok && au1.dato.eventos.length > 0, 'los cambios de precio en lote quedan en la auditoría');
   if (s.fin) {
@@ -698,7 +698,7 @@ function psql(consulta) {
     for (const o of [1, 2, 3, 4]) await rpc('rym_kyc_revisar', { p_sesion: s.real, p_seller: 'SEL-990', p_orden: o, p_decision: 'aprobado', p_observacion: null });
     await rpc('rym_decidir_kyc', { p_sesion: s.real, p_seller: 'SEL-990', p_decision: 'aprobado', p_motivo: null });
     ok((await carga(null)).sellers.some((x) => x.id === 'SEL-990' && x.kyc_verificado), 'el comercio real queda verificado con sus cuatro documentos aprobados');
-  } else omitida('expedientes de comercios reales frente a las cuentas de prueba', 'sin TM_PGDATABASE');
+  } else omitida('expedientes de comercios reales frente a las cuentas de prueba', 'sin RYM_PGDATABASE');
 
   /* ================= Tienda pública ================= */
   let logo = null;

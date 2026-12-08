@@ -96,15 +96,15 @@ app/
   ayuda/              11 vistas — centro de ayuda y textos legales (borrador)
 sw.js · manifest.webmanifest · sin-conexion.html · sitemap.xml · robots.txt   PWA y buscadores (generados)
 assets/js/
-  tm-config.js        Conexión con Supabase (vacía = modo local)
-  tm-plataforma.js    Errores del navegador y service worker (antes que todo)
-  tm-datos.js         Datos semilla del modo local
-  tm-store.js         Almacén de estado: API común y motor local
-  tm-remoto.js        Motor remoto: caché + funciones rym_* de Supabase (fetch, sin librerías)
-  tm-ui.js            Componentes compartidos
-  tm-app.js           Armazones, navegación por rol y RBAC
-  tm-vistas-*.js      Las vistas de cada superficie
-  tm-mod-*.js         Módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística,
+  rym-config.js        Conexión con Supabase (vacía = modo local)
+  rym-plataforma.js    Errores del navegador y service worker (antes que todo)
+  rym-datos.js         Datos semilla del modo local
+  rym-store.js         Almacén de estado: API común y motor local
+  rym-remoto.js        Motor remoto: caché + funciones rym_* de Supabase (fetch, sin librerías)
+  rym-ui.js            Componentes compartidos
+  rym-app.js           Armazones, navegación por rol y RBAC
+  rym-vistas-*.js      Las vistas de cada superficie
+  rym-mod-*.js         Módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística,
                       comunicación, crecimiento, plataforma); cada página carga los de su superficie
 supabase/migrations/  Esquema, RLS, funciones de negocio y semilla
 supabase/functions/   rym-archivos (firma subidas y descargas de Storage) y rym-envios (correo y WhatsApp)
@@ -133,8 +133,8 @@ un archivo del sitio, `npm run build` (o `python3 tools/generar_paginas.py`)
 y, si usaste un icono nuevo, `python3 tools/fuentes.py --recortar`.
 
 Contra la nube, las suites que necesitan una cuenta real del equipo la
-reciben en `TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL` (la clave manual
-de su verificación en dos pasos); en local (`TM_PGDATABASE`) crean las suyas.
+reciben en `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL` (la clave manual
+de su verificación en dos pasos); en local (`RYM_PGDATABASE`) crean las suyas.
 
 Las páginas de `app/` son cascarones generados: **no se editan a mano**. El
 contenido vive en `assets/js/tm-vistas-*.js` y en los módulos

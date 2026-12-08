@@ -25,7 +25,7 @@
  * Variables: PUERTO, PGRST_PORT, GOTRUE_PORT, JWT_SECRET, CF_IP, FUNCION_IP;
  * para Storage, PGDATABASE (la base de PostgREST: si falta, se deduce de la
  * configuración del PostgREST que escucha en PGRST_PORT, y si no se puede,
- * la pasarela no arranca), PGHOST (/tmp), PGPORT (54322) y TM_STORAGE_DIR
+ * la pasarela no arranca), PGHOST (/tmp), PGPORT (54322) y RYM_STORAGE_DIR
  * (por omisión ~/.cache/rym-supabase/storage/<base>).
  */
 const http = require('http');
@@ -82,7 +82,7 @@ if (!BASE_DATOS) {
     '(p. ej. PGDATABASE=rym3) o arranca primero el PostgREST de PGRST_PORT=' + PGRST.port + '.');
   process.exit(2);
 }
-const DIR_STORAGE = path.resolve(process.env.TM_STORAGE_DIR ||
+const DIR_STORAGE = path.resolve(process.env.RYM_STORAGE_DIR ||
   path.join(os.homedir(), '.cache', 'rym-supabase', 'storage', BASE_DATOS));
 
 const CORS = {

@@ -9,12 +9,12 @@
  * control, libro mayor, panel, exportaciones, estado de cuenta, recibo,
  * topes y privacidad de las cuentas de prueba.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… TM_PGDATABASE=… node tools/api-pagos.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… RYM_PGDATABASE=… node tools/api-pagos.js
  *
  * Reinicia la demo (como superadmin) al empezar y al terminar. Las cuentas
  * de prueba (contraseña pública) solo actúan sobre los datos de la demo: el
  * dinero de personas y comercios reales exige una cuenta real con sesión
- * elevada. Por eso, con TM_PGDATABASE (solo en local) la suite crea cuentas
+ * elevada. Por eso, con RYM_PGDATABASE (solo en local) la suite crea cuentas
  * reales de pruebas (finanzas, superadmin y seller), mueve fechas por SQL y
  * prueba las tareas programadas y los contratos internos; sin ella corre
  * las pruebas públicas y del comprador e informa el resto como omitido.
@@ -25,15 +25,15 @@ const { spawnSync } = require('child_process');
 const R = require('./reinicio-comun');
 const C2 = require('./cuentas-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
@@ -43,7 +43,7 @@ const CUENTAS = {
   operador: 'operador@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas',
   ops: 'operaciones@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas'
 };
-/* Cuentas reales de pruebas (solo con TM_PGDATABASE): nunca son cuentas demo. */
+/* Cuentas reales de pruebas (solo con RYM_PGDATABASE): nunca son cuentas demo. */
 const REALES = {
   finA: { email: 'finanzas-a-pruebas@rym-local.test', nombre: 'Finanzas Uno', rol: 'finanzas', seller: null },
   finB: { email: 'finanzas-b-pruebas@rym-local.test', nombre: 'Finanzas Dos', rol: 'finanzas', seller: null },
@@ -90,7 +90,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 240)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
 
   const s = {};
   for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);
@@ -116,11 +116,11 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
       psql(`update rym.sesiones set elevada_hasta = now() + interval '3 hours' where usuario_id = (select id from rym.usuarios where email = '${u.email}')`);
     }
   }
-  const SIN_REAL = 'con TM_PGDATABASE (cuentas reales con sesión elevada)';
+  const SIN_REAL = 'con RYM_PGDATABASE (cuentas reales con sesión elevada)';
   const fin = s.finA, fin2 = s.finB;
 
   /* Compradores nuevos (personas reales, sin los topes por red de la cuenta demo). */
-  /* (con TM_PGDATABASE se crean por SQL con su sesión: el registro y el
+  /* (con RYM_PGDATABASE se crean por SQL con su sesión: el registro y el
      acceso web tienen topes por red que esta suite agotaría) */
   async function compradorNuevo(prefijo) {
     const email = prefijo + '-' + Date.now() + Math.floor(Math.random() * 1000) + '@correo-demo.ve';

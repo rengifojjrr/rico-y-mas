@@ -14,7 +14,7 @@
  *   node tools/e2e-integracion.js [urlBase]      # mismas variables que verificar-beta.js
  *
  * En modo local comprueba el panel del seller y el recibo de la demo. Con
- * backend y TM_PGDATABASE crea por SQL personas y un comercio reales de
+ * backend y RYM_PGDATABASE crea por SQL personas y un comercio reales de
  * pruebas (SEL-993); sin ella esas pruebas se informan como omitidas.
  */
 const { spawnSync } = require('child_process');
@@ -22,7 +22,7 @@ const crypto = require('crypto');
 const { iniciar } = require('./e2e-comun');
 const C = require('./cuentas-comun');
 
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const CLAVE = 'clave-e2e-integracion-1';
 const SA = { email: 'e2e-integ-admin@rym-local.test', nombre: 'Dueña E2E Integración' };
 const COMPRA = { email: 'e2e-integ-compra@rym-local.test', nombre: 'Compradora E2E Integración' };
@@ -37,9 +37,9 @@ function psql(consulta) {
 }
 const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
 async function rpc(fn, args) {
-  const URL_API = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
+  const URL_API = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
   const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args || {}),
-    headers: { apikey: process.env.TM_SUPABASE_KEY, 'content-type': 'application/json' } });
+    headers: { apikey: process.env.RYM_SUPABASE_KEY, 'content-type': 'application/json' } });
   const texto = await r.text();
   let dato = null;
   try { dato = JSON.parse(texto); } catch (e) { }
@@ -65,7 +65,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
   const remoto = t.modo === 'remoto';
   const conBD = remoto && !!BD;
   const soloBD = (n, fn, permitir) => conBD ? prueba(n, fn, permitir)
-    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin TM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
+    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin RYM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
   const texto = async () => p.locator('#raiz').innerText();
 
   /* ================= Seller: salud de la cuenta y recibo ================= */
@@ -98,13 +98,13 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     const tx = await caso.innerText();
     if (!/reembolso total/.test(tx) || !/con el envío/.test(tx)) throw new Error('la tarjeta no muestra el reembolso total: ' + tx.slice(0, 160));
     await caso.locator('[data-resolver="reembolso"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    const modal = await p.locator('.tm-modal').last().innerText();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    const modal = await p.locator('.rym-modal').last().innerText();
     if (remoto && (/demo/.test(modal) || !/Se crea un reembolso de/.test(modal))) throw new Error('confirmación: ' + modal.slice(0, 200));
-    await p.locator('.tm-modal [data-cerrar]').first().click();
+    await p.locator('.rym-modal [data-cerrar]').first().click();
   });
 
-  /* ================= Personas y comercio reales (con TM_PGDATABASE) ================= */
+  /* ================= Personas y comercio reales (con RYM_PGDATABASE) ================= */
   const sa = secretoNuevo();
   let pedReal = null;
   if (conBD) {
@@ -169,7 +169,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
 
   await soloBD('admin/bandeja: el superadministrador real ve el código, lo copia y lo marca enviado', async () => {
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    await p.evaluate(() => TM.cerrarSesion());
+    await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', SA.email);
     await p.fill('#ac-clave', CLAVE);
@@ -194,11 +194,11 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     psql(`update rym.sesiones set elevada_hasta = now() - interval '1 minute' where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
     await abrir('admin/sellers');
     await p.locator('article[data-seller="SEL-993"] [data-kyc="observado"]').click();
-    await p.fill('.tm-modal [data-motivo]', 'Falta el registro mercantil vigente');
-    await p.locator('.tm-modal [data-ok]').click();
-    await p.locator('.tm-modal [data-codigo]').waitFor({ timeout: 15000 });
-    await p.fill('.tm-modal [data-codigo]', C.totp(sa.base32, 1));
-    await p.locator('.tm-modal [data-ok]').last().click();
+    await p.fill('.rym-modal [data-motivo]', 'Falta el registro mercantil vigente');
+    await p.locator('.rym-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-codigo]').waitFor({ timeout: 15000 });
+    await p.fill('.rym-modal [data-codigo]', C.totp(sa.base32, 1));
+    await p.locator('.rym-modal [data-ok]').last().click();
     await aviso('Decisión aplicada');
     if (psql(`select estado from rym.sellers where id = 'SEL-993'`) !== 'observado') throw new Error('la decisión no se aplicó');
   }, /status of 400/);

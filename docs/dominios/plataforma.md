@@ -1,11 +1,11 @@
 # Plataforma (ola 2)
 
 Migración: [`supabase/migrations/20261024170000_rym_plataforma.sql`](../../supabase/migrations/20261024170000_rym_plataforma.sql) (nació como `20261023170000`)
-· Cliente: `assets/js/tm-plataforma.js` (observabilidad y PWA, en todas las
-páginas, antes que el resto), `assets/js/tm-mod-plataforma.js` (SEO,
-compartir y copia sin conexión), `assets/js/tm-mod-plataforma-admin.js`
-(`admin/sistema`, solo en el Backoffice), el cliente común (`tm-app.js`,
-`tm-ui.js`, `rym.css`), `sw.js`, `manifest.webmanifest`, `sin-conexion.html`,
+· Cliente: `assets/js/rym-plataforma.js` (observabilidad y PWA, en todas las
+páginas, antes que el resto), `assets/js/rym-mod-plataforma.js` (SEO,
+compartir y copia sin conexión), `assets/js/rym-mod-plataforma-admin.js`
+(`admin/sistema`, solo en el Backoffice), el cliente común (`rym-app.js`,
+`rym-ui.js`, `rym.css`), `sw.js`, `manifest.webmanifest`, `sin-conexion.html`,
 `sitemap.xml` y `robots.txt` · Generador: `tools/generar_paginas.py` (páginas,
 service worker, sitemap y robots) · Páginas:
 [`tools/paginas/plataforma.json`](../../tools/paginas/plataforma.json) ·
@@ -111,9 +111,9 @@ trabajos «rym-…» sin tarea.
 
 ## Observabilidad
 
-- **Errores del navegador** (`tm-plataforma.js`, primero en cada página):
+- **Errores del navegador** (`rym-plataforma.js`, primero en cada página):
   `window.onerror`, `unhandledrejection` y los scripts u hojas que no cargan.
-  **RPC fallidas**: `tm-remoto.js` avisa a `TM_OBS.rpc` y se registran las
+  **RPC fallidas**: `rym-remoto.js` avisa a `RYM_OBS.rpc` y se registran las
   que no son reglas de negocio (5xx, `PGRST…` —p. ej. una función que no
   existe—, SQL 42… salvo 42501, 22…, 57… de tiempo, 53/54 de recursos y las
   respuestas ilegibles); no se registran los mensajes de negocio (P0001), la
@@ -150,10 +150,10 @@ trabajos «rym-…» sin tarea.
   el armazón de la tienda (sus páginas, el núcleo y sus módulos, fuentes e
   íconos); lo demás, la primera vez que se pide. Todo vive en la caché
   `rym-<versión>`: la versión es la huella de todo lo que puede guardar
-  (menos `tm-config.js`), así que cualquier cambio de un archivo, regenerado,
+  (menos `rym-config.js`), así que cualquier cambio de un archivo, regenerado,
   instala un service worker nuevo (que borra las cachés viejas y avisa «Hay
   una versión nueva de Rico y Más»).
-  - **`tm-config.js` va primero a la red** (`RED_PRIMERO`): la copia guardada
+  - **`rym-config.js` va primero a la red** (`RED_PRIMERO`): la copia guardada
     solo se usa sin señal o si la red tarda más de 4 s. Cambiar la dirección
     del backend (puesta en marcha, restauración en un proyecto nuevo) no
     obliga a regenerar y ningún navegador se queda con la vieja.
@@ -162,13 +162,13 @@ trabajos «rym-…» sin tarea.
     archivo publicado sin regenerar llega en la visita siguiente en vez de
     quedarse viejo para siempre. Una página que no está y no se puede bajar
     lleva a `sin-conexion.html?desde=…`. No se registra desde `file://`.
-- **Copia sin conexión** (`tm-mod-plataforma.js`): al ver la tienda, la
+- **Copia sin conexión** (`rym-mod-plataforma.js`): al ver la tienda, la
   compradora deja en este dispositivo sus últimos 25 pedidos (número,
   estado, comercio, total, productos y último paso) y el carrito (nombre,
   cantidad y total) — **sin direcciones, teléfonos ni nombres de personas** —
   con la firma de su sesión. Solo se muestra con esa misma sesión; otra sesión
   (otra persona en el mismo teléfono) no la ve y la borra; cerrar sesión la
-  borra (evento `rym:salir` de `tm-app.js`).
+  borra (evento `rym:salir` de `rym-app.js`).
 
 ## SEO y compartir
 
@@ -179,7 +179,7 @@ trabajos «rym-…» sin tarea.
   descripción; las indexables, Open Graph y tarjeta de Twitter genéricos con
   la imagen para compartir. La ficha, la tienda y los resultados no llevan
   canónica fija (dependen de su consulta: juntaría todos los productos).
-- En el navegador (`APP.meta`, `tm-app.js`): la ficha pone su título, su
+- En el navegador (`APP.meta`, `rym-app.js`): la ficha pone su título, su
   descripción (con el precio en bolívares y en dólares y el comercio), su
   imagen, su URL canónica con el SKU y sus datos estructurados
   (`schema.org/Product` con el precio en VES, disponibilidad y condición;
@@ -187,7 +187,7 @@ trabajos «rym-…» sin tarea.
   portada; los resultados, «Resultados para «…»» o la categoría.
 - `sitemap.xml` (las páginas estáticas indexables) y `robots.txt` (aparta
   Seller Center, Backoffice, acceso y carpetas del repositorio) con la
-  dirección de `TM_SITIO_URL` o la del ajuste `sitio_url`
+  dirección de `RYM_SITIO_URL` o la del ajuste `sitio_url`
   (`https://rengifojjrr.github.io/rico-y-mas`). Con el sitio en una
   subcarpeta de GitHub Pages los buscadores no leen ese `robots.txt` (solo el
   de la raíz del dominio): manda la etiqueta `robots` de cada página.
@@ -220,8 +220,8 @@ violación seria o crítica. Lo que se corrigió:
   cerrar un aviso, 24 px.
 - **Contraste**: enlace subrayado en el acceso; texto de la cabecera.
 - En el código de otros dominios, solo nombres: los `select` de filtro de
-  Operaciones (`tm-mod-logistica-ops.js`) y el botón de filtrar de la
-  auditoría (`tm-vistas-admin.js`).
+  Operaciones (`rym-mod-logistica-ops.js`) y el botón de filtrar de la
+  auditoría (`rym-vistas-admin.js`).
 
 Quedan como moderadas (no fallan la prueba y se informan):
 `page-has-heading-one` en el checkout (de Pagos).
@@ -241,8 +241,8 @@ archivos, lo comprime GitHub Pages):
   su superficie (`MODULOS_SUPERFICIE` en `generar_paginas.py`; un módulo que
   no está listado carga en todas, así el nuevo de un dominio funciona igual).
   Dependencias que lo explican: el 360 de Operaciones usa
-  `TM.log.inspeccionar` de `tm-mod-logistica-seller.js`; `seller/equipo`
-  vive en `tm-mod-cuentas-admin.js`.
+  `RYM.log.inspeccionar` de `rym-mod-logistica-seller.js`; `seller/equipo`
+  vive en `rym-mod-cuentas-admin.js`.
 - **Iconos**: el «recorte» de Material Symbols traía los 4.000 iconos (el
   cierre de ligaduras los volvía a meter todos): 347 KB con
   `font-display: block`. Ahora trae los ~280 que se usan (en el código y en
@@ -352,7 +352,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   `e2e-plataforma.js` falla si un icono se pinta como texto.
 - **Después de cambiar cualquier archivo** del sitio: `python3
   tools/generar_paginas.py` (la versión del service worker es la huella de
-  todo menos `tm-config.js`; la CI lo comprueba). Si se olvida, el service
+  todo menos `rym-config.js`; la CI lo comprueba). Si se olvida, el service
   worker igual revalida en segundo plano y la visita siguiente trae el nuevo.
 - `APP.accesibilidad(raiz)`, `APP.meta(datos)`, `UI.enfocables(caja)`, el
   evento `rym:salir` (antes de cerrar sesión) y el gancho `sin.conexion`
@@ -360,17 +360,17 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
 
 ## Cambios en archivos compartidos (mínimos)
 
-- `assets/js/tm-remoto.js`: `llamar` avisa a `TM_OBS.rpc` cuando una RPC
+- `assets/js/rym-remoto.js`: `llamar` avisa a `RYM_OBS.rpc` cuando una RPC
   falla (dos líneas).
-- `index.html`: manifest, color e íconos en el `<head>`, `tm-plataforma.js`
-  después de `tm-config.js`, 24 px en tres botones, el enlace del prototipo
+- `index.html`: manifest, color e íconos en el `<head>`, `rym-plataforma.js`
+  después de `rym-config.js`, 24 px en tres botones, el enlace del prototipo
   subrayado y `data-solo-demo` en el aviso de la beta.
 - `tools/e2e-comun.js`: los contextos de las suites bloquean el service
-  worker (`serviceWorkers: 'block'`): cambian `tm-config.js` con
+  worker (`serviceWorkers: 'block'`): cambian `rym-config.js` con
   `ctx.route` y lo que sirve un service worker no pasa por ahí;
   `e2e-plataforma.js` prueba el suyo con un servidor propio.
 - `tools/retirar-rym.sql`: las cinco firmas nuevas.
-- `assets/js/tm-mod-logistica-ops.js` y `assets/js/tm-vistas-admin.js`: solo
+- `assets/js/rym-mod-logistica-ops.js` y `assets/js/rym-vistas-admin.js`: solo
   `aria-label` (ver Accesibilidad).
 - `assets/fuentes/`: Inter en un archivo, iconos recortados de verdad
   (`tools/fuentes.py` lo hace así desde ahora).
@@ -389,7 +389,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   ya es nueva (aviso «Actualizar»). La revalidación en segundo plano solo
   importa si alguien publica sin regenerar: entonces la visita siguiente
   trae lo nuevo (puede mezclar archivos de páginas que no se visitaron, que
-  se ponen al día al abrirlas); `tm-config.js`, en cambio, va primero a la
+  se ponen al día al abrirlas); `rym-config.js`, en cambio, va primero a la
   red.
 - **La vista previa de WhatsApp** (que no ejecuta JavaScript) muestra el Open
   Graph genérico de la página; el de cada producto lo ven Google y quien
@@ -401,7 +401,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
 - El tope de errores por red es estricto en local (todas las pruebas salen de
   127.0.0.1) y holgado en la nube; un error repetido no ocupa filas nuevas.
 - **Interruptor de la demo**, en los dos lados:
-  - en el sitio, `TM_CONFIG.demo = false` (en `tm-config.js`) quita las
+  - en el sitio, `RYM_CONFIG.demo = false` (en `rym-config.js`) quita las
     cuentas de prueba del acceso, los textos y la insignia de «beta» y, con
     servidor, «Reiniciar datos de la demo» del menú de la cuenta (en modo
     local sigue: reinicia la copia de ese navegador);
@@ -418,7 +418,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
 
 ## Pruebas
 
-- `tools/api-plataforma.js` (39 comprobaciones; 9 sin `TM_PGDATABASE`):
+- `tools/api-plataforma.js` (39 comprobaciones; 9 sin `RYM_PGDATABASE`):
   salud mínima; errores sin sesión y con 200 siempre; quién ve el sistema;
   la cuenta de prueba lo ve sin el detalle (ni mensajes de los navegadores,
   ni resultados o errores de las corridas, ni el nombre de la cuenta real que
@@ -448,7 +448,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   sin «beta» y, con servidor, sin «Reiniciar datos de la demo»); y con su
   propio servidor y el service worker: instalable (sin errores de
   instalación de Chromium), la caché con su versión y nada de la API, un
-  cambio en `tm-config.js` llega en la visita siguiente sin regenerar, lo
+  cambio en `rym-config.js` llega en la visita siguiente sin regenerar, lo
   demás se revalida en segundo plano, y sin señal (página sin red y sitio
   apagado) la tienda abre de la caché con la última configuración y lo no
   guardado lleva a `sin-conexion.html`.
@@ -492,7 +492,7 @@ vistas que la persona no abre.
   `SUPABASE_DB_URL` y `RESPALDO_CLAVE` en GitHub; los **archivos de
   Storage** no están en el volcado de la base (ver PRODUCCION.md).
 - **Dominio propio** (para que `robots.txt` cuente, el sitemap con la
-  dirección final y `TM_SITIO_URL` al generar).
+  dirección final y `RYM_SITIO_URL` al generar).
 - Vistas previas por producto en WhatsApp/Facebook: una función que sirva el
   HTML con el Open Graph del producto (no hecha).
 - Un monitor externo apuntando a `rym_salud` (servicio de terceros).

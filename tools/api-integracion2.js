@@ -4,11 +4,11 @@
  * 20261024190000_rym_integracion_ola2.sql): lo que Comunicación,
  * Crecimiento y Plataforma le pidieron a los demás dominios.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… TM_PGDATABASE=… node tools/api-integracion2.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… RYM_PGDATABASE=… node tools/api-integracion2.js
  *
  * Sin base comprueba que cada cuenta del libro mayor que asientan las
  * migraciones tiene su nombre en el panel financiero (CUENTAS de
- * tm-mod-pagos-admin.js). Con TM_PGDATABASE (solo en local) crea personas
+ * rym-mod-pagos-admin.js). Con RYM_PGDATABASE (solo en local) crea personas
  * reales de pruebas por SQL y comprueba además:
  *   · Pagos: completar_reembolso_total (de un parcial al total, con el
  *     asiento de un reembolso completo) y crear_reembolso_extra (a cargo
@@ -45,15 +45,15 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const R = require('./reinicio-comun');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const RAIZ = path.join(__dirname, '..');
 
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
@@ -63,7 +63,7 @@ const DEMO = {
   comprador: 'comprador@demo.ricoymas', seller: 'propietario@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas',
   ops: 'operaciones@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas'
 };
-/* Personas reales de pruebas (con TM_PGDATABASE): nunca son cuentas demo. */
+/* Personas reales de pruebas (con RYM_PGDATABASE): nunca son cuentas demo. */
 const REALES = {
   compra: { email: 'integ2-compradora@rym-local.test', nombre: 'Compradora Integración Dos', rol: 'comprador' },
   fin: { email: 'integ2-finanzas@rym-local.test', nombre: 'Finanzas Integración Dos', rol: 'finanzas' },
@@ -110,7 +110,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 300)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
 
   /* ================= Las cuentas del libro mayor tienen nombre en el panel ================= */
   {
@@ -121,7 +121,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       /* (las líneas de un asiento: 'cuenta' con su 'debe' o su 'haber') */
       for (const m of sql.matchAll(/'cuenta',\s*'([a-z_]+(?::[A-Z]+)?)'[^()]*?'(?:debe|haber)'/g)) cuentas.add(m[1]);
     }
-    const js = fs.readFileSync(path.join(RAIZ, 'assets', 'js', 'tm-mod-pagos-admin.js'), 'utf8');
+    const js = fs.readFileSync(path.join(RAIZ, 'assets', 'js', 'rym-mod-pagos-admin.js'), 'utf8');
     const bloque = (js.match(/var CUENTAS = \{([\s\S]*?)\};/) || [])[1] || '';
     const nombradas = new Set([...bloque.matchAll(/'?([a-z_]+(?::[A-Z]+)?)'?\s*:/g)].map((m) => m[1]));
     const faltan = [...cuentas].filter((c) => !nombradas.has(c));
@@ -143,7 +143,7 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
       'la revisión de la integración (promociones, pago tardío, apelaciones, niveles, cuentas de prueba del comercio, ajustes, listas negras, analítica y ocultar_contacto)']) omitida(t);
     console.log('');
     if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
-    console.log(verde('✓ Integración de la ola 2: nada más que comprobar sin TM_PGDATABASE.'));
+    console.log(verde('✓ Integración de la ola 2: nada más que comprobar sin RYM_PGDATABASE.'));
     return;
   }
 

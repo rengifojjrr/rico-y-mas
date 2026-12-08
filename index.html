@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/img/app/icono-180.png"/>
 <link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
-<link rel="stylesheet" href="assets/css/tm.css"/>
+<link rel="stylesheet" href="assets/css/rym.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
 </head>
 <body class="bg-background text-on-background min-h-screen flex flex-col">
@@ -143,8 +143,8 @@
             <span class="min-w-0 font-body-md text-body-md text-on-surface">
               <span class="block">Acepto los términos y la política de privacidad de la beta<span class="text-on-surface-variant" data-terminos-version></span>.</span>
               <span class="flex flex-wrap gap-x-4 font-body-sm text-body-sm">
-                <a class="tm-tocable text-secondary underline underline-offset-2" href="app/ayuda/terminos.html" target="_blank" rel="noopener">Leer los términos<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
-                <a class="tm-tocable text-secondary underline underline-offset-2" href="app/ayuda/privacidad.html" target="_blank" rel="noopener">Leer la privacidad<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
+                <a class="rym-tocable text-secondary underline underline-offset-2" href="app/ayuda/terminos.html" target="_blank" rel="noopener">Leer los términos<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
+                <a class="rym-tocable text-secondary underline underline-offset-2" href="app/ayuda/privacidad.html" target="_blank" rel="noopener">Leer la privacidad<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
               </span></span></label>
           <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-terminos-err" role="alert">
             <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
@@ -169,15 +169,15 @@
     <!-- (el enlace en su propia línea: antes la segunda línea empezaba con «·») -->
     <div class="text-center mt-5 font-body-sm text-body-sm text-on-surface-variant" data-solo-demo>
       <p>Versión beta · datos de prueba · sin cobros reales</p>
-      <a class="tm-tocable text-secondary underline underline-offset-2" href="prototipo/index.html">Prototipo de referencia</a></div>
+      <a class="rym-tocable text-secondary underline underline-offset-2" href="prototipo/index.html">Prototipo de referencia</a></div>
   </div>
 </main>
 
-<script src="assets/js/tm-config.js"></script>
-<script src="assets/js/tm-plataforma.js"></script>
-<script src="assets/js/tm-datos.js"></script>
-<script src="assets/js/tm-store.js"></script>
-<script src="assets/js/tm-remoto.js"></script>
+<script src="assets/js/rym-config.js"></script>
+<script src="assets/js/rym-plataforma.js"></script>
+<script src="assets/js/rym-datos.js"></script>
+<script src="assets/js/rym-store.js"></script>
+<script src="assets/js/rym-remoto.js"></script>
 <script>
 /* =========================================================================
    Acceso: inicia sesión (Supabase Auth con backend; cuentas demo en modo
@@ -198,7 +198,7 @@
     precios: 'app/seller/catalogo.html', operador: 'app/seller/pedidos.html',
     superadmin: 'app/admin/panel.html', ops: 'app/admin/pedidos.html', finanzas: 'app/admin/conciliacion.html' };
 
-  var usuarios = TM.estado.usuarios;
+  var usuarios = RYM.estado.usuarios;
   var pasos = {};
   document.querySelectorAll('[data-paso]').forEach(function (f) { pasos[f.getAttribute('data-paso')] = f; });
 
@@ -284,11 +284,11 @@
     if (!correo) { error('ac-correo-err', 'Escribe tu correo.'); return; }
     if (!clave) { error('ac-clave-err', 'Escribe tu contraseña.'); return; }
     ocupar(form, true);
-    TM.acceder(correo, clave).then(function (s) {
+    RYM.acceder(correo, clave).then(function (s) {
       ocupar(form, false);
       /* con la 2FA real activa el servidor aún no dio la sesión */
       if (s && s.requiere2fa) { pasoMfa(true); return; }
-      if (TM.mfaPendiente()) { pasoMfa(false); return; }
+      if (RYM.mfaPendiente()) { pasoMfa(false); return; }
       entrar(s);
     }, function (e) {
       ocupar(form, false);
@@ -328,12 +328,12 @@
     var codigo = document.getElementById('ac-codigo').value.trim();
     if (!codigo) { error('ac-codigo-err', 'Escribe el código.'); return; }
     ocupar(form, true);
-    var p = mfaReal ? TM.acceder2fa(codigo) : Promise.resolve(TM.confirmarMfa(codigo));
+    var p = mfaReal ? RYM.acceder2fa(codigo) : Promise.resolve(RYM.confirmarMfa(codigo));
     p.then(function (r) {
       ocupar(form, false);
       if (mfaReal) { entrar(r); return; }
       if (r !== true) { error('ac-codigo-err', 'Código incorrecto. En la demo es 123456.'); return; }
-      entrar(TM.sesion());
+      entrar(RYM.sesion());
     }, function (e) {
       ocupar(form, false);
       error('ac-codigo-err', (e && e.error) || 'Código incorrecto.');
@@ -348,9 +348,9 @@
     ok.classList.add('hidden');
     var correo = document.getElementById('rc-correo').value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(correo)) { error('rc-err', 'Escribe un correo válido.'); return; }
-    if (TM.requiereServidor()) { error('rc-err', 'Esta función necesita el servidor de Rico y Más: en el modo sin conexión las cuentas demo usan demo1234.'); return; }
+    if (RYM.requiereServidor()) { error('rc-err', 'Esta función necesita el servidor de Rico y Más: en el modo sin conexión las cuentas demo usan demo1234.'); return; }
     ocupar(form, true);
-    TM.apiPublica('rym_clave_recuperar', { p_email: correo }).then(function (r) {
+    RYM.apiPublica('rym_clave_recuperar', { p_email: correo }).then(function (r) {
       ocupar(form, false);
       if (r && r.error) { error('rc-err', r.error); return; }
       /* corto y sin la operación interna: en la beta el equipo envía a mano
@@ -364,7 +364,7 @@
       detalle.className = 'mt-1';
       detalle.textContent = 'En la beta estos correos salen a mano desde nuestra bandeja de salida, así que pueden tardar un poco. Revisa también la carpeta de spam.';
       var ayuda = document.createElement('a');
-      ayuda.className = 'tm-tocable mt-1 underline underline-offset-2 font-semibold';
+      ayuda.className = 'rym-tocable mt-1 underline underline-offset-2 font-semibold';
       ayuda.href = 'app/ayuda/contacto.html';
       ayuda.textContent = '¿No te llega? Escríbenos';
       ok.appendChild(linea);
@@ -390,10 +390,10 @@
     if (clave.length < 8) { error('rg-clave-err', 'La contraseña necesita al menos 8 caracteres.'); return; }
     if (telefono && !/^[+\d][\d\s().-]{6,}$/.test(telefono)) { error('rg-telefono-err', 'Escribe un teléfono de Venezuela (por ejemplo +58 412 1234567) o déjalo vacío.'); return; }
     if (!document.getElementById('rg-terminos').checked) { error('rg-terminos-err', 'Debes aceptar los términos para continuar.'); return; }
-    if (TM.modo === 'remoto' && ajustes.registro_activo === false) { error('rg-err', 'El registro de cuentas nuevas está pausado en este momento.'); return; }
+    if (RYM.modo === 'remoto' && ajustes.registro_activo === false) { error('rg-err', 'El registro de cuentas nuevas está pausado en este momento.'); return; }
     ocupar(form, true);
     terminos().then(function (version) {
-      return TM.registrar(nombre, correo, clave, { telefono: telefono, terminos: version });
+      return RYM.registrar(nombre, correo, clave, { telefono: telefono, terminos: version });
     }).then(entrar, function (e) {
       ocupar(form, false);
       error('rg-err', (e && e.error) || 'No se pudo crear la cuenta.');
@@ -404,18 +404,18 @@
     b.addEventListener('click', function () { limpiar(); mostrar(b.getAttribute('data-ir')); });
   });
   document.querySelector('[data-invitado]').addEventListener('click', function () {
-    TM.cerrarSesion().then(function () { location.href = 'app/tienda/inicio.html'; });
+    RYM.cerrarSesion().then(function () { location.href = 'app/tienda/inicio.html'; });
   });
 
   /* Ajustes públicos (versión de los términos, registro abierto o pausado). */
   var ajustes = {};
   var promesaAjustes = null;
   function terminos() {
-    if (TM.modo !== 'remoto') return Promise.resolve(null);
-    if (!promesaAjustes) promesaAjustes = TM.apiPublica('rym_ajustes_publicos', {}).then(function (a) { ajustes = a || {}; return ajustes; });
+    if (RYM.modo !== 'remoto') return Promise.resolve(null);
+    if (!promesaAjustes) promesaAjustes = RYM.apiPublica('rym_ajustes_publicos', {}).then(function (a) { ajustes = a || {}; return ajustes; });
     return promesaAjustes.then(function (a) { return a.terminos_version || null; }, function () { promesaAjustes = null; return null; });
   }
-  if (TM.modo === 'remoto') {
+  if (RYM.modo === 'remoto') {
     terminos().then(function (version) {
       var v = document.querySelector('[data-terminos-version]');
       if (version && v) v.textContent = ' (versión ' + version + ')';
@@ -472,13 +472,13 @@
 
   /* Volver desde una página protegida con el segundo factor pendiente. */
   if (new URLSearchParams(location.search).get('mfa') === '1') {
-    TM.listoSesion().then(function () {
-      if (TM.sesion() && TM.mfaPendiente()) pasoMfa(false);
+    RYM.listoSesion().then(function () {
+      if (RYM.sesion() && RYM.mfaPendiente()) pasoMfa(false);
     });
   }
 
   /* En modo local el registro abre la cuenta demo de comprador. */
-  if (TM.modo !== 'remoto') {
+  if (RYM.modo !== 'remoto') {
     var aviso = document.createElement('p');
     aviso.className = 'font-body-sm text-body-sm text-on-surface-variant mb-3';
     aviso.textContent = 'Modo sin conexión: el registro entra con la cuenta demo de comprador.';

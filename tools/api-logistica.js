@@ -8,29 +8,29 @@
  * autoconfirmación, devoluciones con inspección, notas internas, detalle 360,
  * panel de Operaciones, configuración de la plataforma y permisos por rol.
  *
- *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-logistica.js
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-logistica.js
  *
  * Reinicia la demo (como superadmin) al empezar y al terminar. Con
- * TM_PGDATABASE (solo en local) prueba además lo que depende del tiempo
+ * RYM_PGDATABASE (solo en local) prueba además lo que depende del tiempo
  * (mueve los plazos por SQL y corre rym_privado.tarea_sla()), los
  * contratos internos y crea las cuentas de apoyo (un superadministrador
  * real, otro comprador y un seller de otro comercio); sin ella esas pruebas
- * se informan como omitidas. Contra la nube: TM_NUBE=1 y, para lo que pide
- * sesión elevada, TM_SUPERADMIN=correo:clave[:secreto TOTP].
+ * se informan como omitidas. Contra la nube: RYM_NUBE=1 y, para lo que pide
+ * sesión elevada, RYM_SUPERADMIN=correo:clave[:secreto TOTP].
  */
 const path = require('path');
 const R = require('./reinicio-comun');
 const { spawnSync } = require('child_process');
 
-const URL_BASE = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
-const CLAVE = process.env.TM_SUPABASE_KEY;
-if (!URL_BASE || !CLAVE) { console.error('Faltan TM_SUPABASE_URL y TM_SUPABASE_KEY'); process.exit(2); }
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
 const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
-if (!LOCAL && process.env.TM_NUBE !== '1') {
-  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
   process.exit(2);
 }
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 /* Las cuentas reales con 2FA (ola 1 de cuentas), si ese módulo existe. */
 let C2 = null;
 try { C2 = require(path.join(__dirname, 'cuentas-comun')); } catch (e) { C2 = null; }
@@ -98,8 +98,8 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
     else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 240)) : '') + '\n'); }
   };
-  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin TM_PGDATABASE') + ')') + '\n');
-  const SIN_REAL = 'sin un superadministrador real: TM_PGDATABASE o TM_SUPERADMIN';
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
+  const SIN_REAL = 'sin un superadministrador real: RYM_PGDATABASE o RYM_SUPERADMIN';
 
   const s = {};
   for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);
@@ -128,12 +128,12 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
     }
     s.otro = await sesion(APOYO.otro.email, APOYO.otro.clave);
     s.sel9 = await sesion(APOYO.sel9.email, APOYO.sel9.clave);
-  } else if (process.env.TM_SUPERADMIN && C2) {
-    const [correo, clave, secreto] = process.env.TM_SUPERADMIN.split(':');
+  } else if (process.env.RYM_SUPERADMIN && C2) {
+    const [correo, clave, secreto] = process.env.RYM_SUPERADMIN.split(':');
     s.real = (await C2.cuentaElevada(rpc, correo, clave, secreto)).sesion;
-  } else if (process.env.TM_SUPERADMIN) {
-    const i = process.env.TM_SUPERADMIN.indexOf(':');
-    s.real = await sesion(process.env.TM_SUPERADMIN.slice(0, i), process.env.TM_SUPERADMIN.slice(i + 1));
+  } else if (process.env.RYM_SUPERADMIN) {
+    const i = process.env.RYM_SUPERADMIN.indexOf(':');
+    s.real = await sesion(process.env.RYM_SUPERADMIN.slice(0, i), process.env.RYM_SUPERADMIN.slice(i + 1));
   }
 
   /* Ayudantes de pedidos */

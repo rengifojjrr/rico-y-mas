@@ -1,9 +1,9 @@
 # Cuentas y seguridad (ola 1)
 
 Migración: [`supabase/migrations/20261023110000_rym_cuentas.sql`](../../supabase/migrations/20261023110000_rym_cuentas.sql)
-· Cliente: `assets/js/tm-mod-cuentas.js` (Mi cuenta y utilidades),
-`tm-mod-cuentas-direcciones.js`, `tm-mod-cuentas-admin.js` (usuarios, equipo,
-invitaciones), `tm-mod-cuentas-acceso.js` (contraseña nueva e invitación) y
+· Cliente: `assets/js/rym-mod-cuentas.js` (Mi cuenta y utilidades),
+`rym-mod-cuentas-direcciones.js`, `rym-mod-cuentas-admin.js` (usuarios, equipo,
+invitaciones), `rym-mod-cuentas-acceso.js` (contraseña nueva e invitación) y
 `index.html` (acceso, registro, paso 2FA y recuperación) · Páginas:
 [`tools/paginas/cuentas.json`](../../tools/paginas/cuentas.json) · Pruebas:
 `tools/api-cuentas.js`, `tools/e2e-cuentas.js` y el ayudante
@@ -52,7 +52,7 @@ sesiones: en una cuenta compartida se ve y se cierra solo la propia).
   bytes cifrado con `pgp_sym_encrypt` (AES-256) con una clave de
   `rym_privado.secretos` (generada en la migración, nunca sale de la
   base); devuelve la clave en base32 y el `otpauth://` que el cliente pinta
-  con `TM.qr`. `rym_2fa_confirmar` la activa con un código y entrega 10
+  con `RYM.qr`. `rym_2fa_confirmar` la activa con un código y entrega 10
   códigos de respaldo (bcrypt, una sola vez).
 - Verificación en Postgres: RFC 6238, HMAC-SHA1, 6 dígitos, 30 s, ventana
   ±1 y **sin reutilizar un intervalo** (`ultimo_paso`). Los códigos de
@@ -270,8 +270,8 @@ elevada: pedir el código y repetir) y `42501` (rol, o la 2FA no está activa).
   `exigir`/`exigir_rol`/`usuario`.
 - **`rym_privado.tiene_permiso(p_yo, p_permiso)`**: superadmin, o
   implícito del rol, o asignado (si el rol lo admite). Catálogo arriba.
-- En el cliente: `TM.cuentas.conElevacion(accion, fn)` ejecuta `fn` (que
-  devuelve la promesa de `TM.api`) y, si el servidor responde `TMELV`, pide
+- En el cliente: `RYM.cuentas.conElevacion(accion, fn)` ejecuta `fn` (que
+  devuelve la promesa de `RYM.api`) y, si el servidor responde `TMELV`, pide
   el código con `UI.pedir2fa` y la repite. `UI.pedir2fa(accion, alValidar,
   alCancelar)` verifica en el servidor (`rym_elevar`) con backend.
 - `rym_privado.actor_cuenta(u)`: el actor neutro («cuenta <id> (rol)»)
@@ -281,7 +281,7 @@ elevada: pedir el código y repetir) y `42501` (rol, o la 2FA no está activa).
   2FA), `activar2fa(rpc, sesión, clave)`, `elevar`,
   `cuentaElevada(rpc, correo, clave, secreto)` (una cuenta real con la 2FA
   ya activa y la sesión elevada) y `superadminDelEntorno()` (lee
-  `TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`). **Nunca activa la 2FA de
+  `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`). **Nunca activa la 2FA de
   una cuenta que la prueba no creó**: sin la clave manual se detiene con un
   mensaje claro (activarla dejaría fuera a la persona: el secreto solo
   viviría en la memoria del proceso). Para una cuenta creada por la prueba
@@ -296,25 +296,25 @@ permisos y 2FA se conservan en el reinicio, como las cuentas.
 
 ## Cambios en archivos compartidos (mínimos)
 
-- `assets/js/tm-remoto.js`: los errores llevan `codigo`; el perfil trae
+- `assets/js/rym-remoto.js`: los errores llevan `codigo`; el perfil trae
   `demo`, `totp` y `obliga2fa`; `entrar` entiende el desafío 2FA y hay
-  `TM.acceder2fa`; `confirmarMfa` verifica en el servidor (promesa) y
+  `RYM.acceder2fa`; `confirmarMfa` verifica en el servidor (promesa) y
   `mfaPendiente` no aplica a las cuentas con TOTP real; `registrar` acepta
   `{telefono, terminos}`; las direcciones traen sus campos nuevos.
-- `assets/js/tm-ui.js`: `pedir2fa` (un bloque).
-- `assets/js/tm-vistas-tienda.js`: se quitaron `tienda/cuenta` y
+- `assets/js/rym-ui.js`: `pedir2fa` (un bloque).
+- `assets/js/rym-vistas-tienda.js`: se quitaron `tienda/cuenta` y
   `tienda/direcciones` (ahora en los módulos).
 - `tools/retirar-rym.sql`: las firmas nuevas.
 - `tools/api-fundaciones.js`: su superadmin de pruebas (local) activa la 2FA
-  (`cuentaElevada(…, { activar: true })`); con `TM_SUPERADMIN` exige la
+  (`cuentaElevada(…, { activar: true })`); con `RYM_SUPERADMIN` exige la
   clave manual (`superadminDelEntorno`) y se detiene sin ella; la prueba del
   contrato espera el rechazo sin sesión elevada; sus compradores de prueba
   se registran con la versión de los términos. `tools/verificar-rls.js`:
   ídem para sus dos compradores de prueba. `tools/verificar-beta.js`: espera
   la respuesta del servidor al código MFA incorrecto (una línea).
-- `assets/js/tm-vistas-tienda.js` (checkout, una línea): propone la
+- `assets/js/rym-vistas-tienda.js` (checkout, una línea): propone la
   dirección predeterminada (`dirs.find(predeterminada) || dirs[0]`), como
-  promete la libreta. `assets/js/tm-remoto.js`: las direcciones llegan con
+  promete la libreta. `assets/js/rym-remoto.js`: las direcciones llegan con
   la predeterminada primero.
 
 ## Decisiones y desviaciones
@@ -365,12 +365,12 @@ permisos y 2FA se conservan en el reinicio, como las cuentas.
 - En la nube: aplicar la migración, crear la primera cuenta real con
   `invitacion_inicial`, activarle la 2FA en Mi cuenta → Seguridad (guardar
   la clave manual y los códigos de respaldo) y correr
-  `tools/api-cuentas.js` con `TM_NUBE=1` y
-  `TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`. Sin TM_PGDATABASE la
+  `tools/api-cuentas.js` con `RYM_NUBE=1` y
+  `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`. Sin RYM_PGDATABASE la
   prueba usa contraseñas aleatorias, no crea comercios y al terminar
   (también si falla a medias) da de baja por la API todas las cuentas que
   creó. **El plan (`docs/PLAN-PRODUCCION.md`) documenta todavía
-  `TM_SUPERADMIN=correo:clave` para la ola 0**: con la ola 1 ese formato
+  `RYM_SUPERADMIN=correo:clave` para la ola 0**: con la ola 1 ese formato
   detiene la prueba con el mensaje de arriba; conviene corregirlo en la
   integración (este equipo no edita el plan).
 
@@ -398,13 +398,13 @@ permisos y 2FA se conservan en el reinicio, como las cuentas.
 
 ## Pruebas
 
-- `tools/api-cuentas.js`: 151 comprobaciones con `TM_PGDATABASE` (permisos
+- `tools/api-cuentas.js`: 151 comprobaciones con `RYM_PGDATABASE` (permisos
   por rol, topes, cifrado y hash, contratos, invitaciones y su ámbito,
   revocación al bloquear o cambiar el rol, alcance de operaciones,
   administración y baja administrativa, avisos por dispositivo y por red,
   direcciones, baja con reembolsos pendientes y auditoría sin nombres).
   Borra al terminar las cuentas, el comercio y las invitaciones que creó.
-  Sin `TM_PGDATABASE` y con `TM_SUPERADMIN` (como en la nube) da de baja
+  Sin `RYM_PGDATABASE` y con `RYM_SUPERADMIN` (como en la nube) da de baja
   por la API, al terminar, cada cuenta que creó (comprobado contra el
   backend local: ninguna cuenta interna queda activa).
 - `tools/e2e-cuentas.js`: 20 pruebas con backend (3 en modo local), entre
@@ -435,8 +435,8 @@ equipo interno firma con su nombre); `baja_impedida` suma el saldo a favor
 Pagos ya pasaban por `exigir_elevada` con las personas y los comercios
 reales; `tools/api-pagos.js` registra con `p_telefono` y `p_terminos`; el
 checkout de Pagos propone la predeterminada también en modo local, y
-`docs/PLAN-PRODUCCION.md` documenta `TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`.
-En el navegador, `TM.api` pide el código ante un `TMELV` de cualquier
+`docs/PLAN-PRODUCCION.md` documenta `RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL`.
+En el navegador, `RYM.api` pide el código ante un `TMELV` de cualquier
 dominio y `conElevacion` le da el nombre de la acción.
 Sigue pendiente que los demás dominios consulten `tiene_permiso`.
 
@@ -456,7 +456,7 @@ sus cancelaciones y en el historial de sus reembolsos queda «Comprador»
 las facturas que pidió; el aviso de la baja lo dice); la invitación de un
 comercio nuevo valida el dígito verificador del RIF (`normalizar_rif`
 usa `rif_normalizado` de Catálogo). Nueva vista **`admin/bandeja`**
-(superadmin y operaciones, en `tm-mod-cuentas-admin.js`): la bandeja de
+(superadmin y operaciones, en `rym-mod-cuentas-admin.js`): la bandeja de
 salida sobre `rym_salida_listar` / `rym_salida_marcar`, con copiar, abrir el
 correo o WhatsApp (`wa.me`) y marcar enviado; los códigos y enlaces de
 seguridad solo los ve y los envía el superadministrador real. Los textos

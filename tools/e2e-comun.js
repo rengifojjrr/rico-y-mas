@@ -10,11 +10,11 @@
  *
  * Modo de datos:
  *   · sitio en local sin variables → modo local (datos en el navegador);
- *     TM_LOCAL=1 lo fuerza aunque haya backend;
- *   · TM_SUPABASE_URL y TM_SUPABASE_KEY → ese backend, sin tocar
- *     assets/js/tm-config.js (sin consulta periódica salvo TM_TIEMPO_REAL=1);
+ *     RYM_LOCAL=1 lo fuerza aunque haya backend;
+ *   · RYM_SUPABASE_URL y RYM_SUPABASE_KEY → ese backend, sin tocar
+ *     assets/js/rym-config.js (sin consulta periódica salvo RYM_TIEMPO_REAL=1);
  *   · un sitio publicado o un backend que no es local es el compartido: la
- *     prueba reinicia su demo para todos, así que exige TM_NUBE=1.
+ *     prueba reinicia su demo para todos, así que exige RYM_NUBE=1.
  * Sitio en local y backend en la nube detrás de un proxy: las llamadas a la
  * API salen desde este proceso (NODE_USE_ENV_PROXY=1) y vuelven al navegador.
  */
@@ -38,16 +38,16 @@ async function iniciar(opciones) {
   /* Para un sitio publicado se sale por el proxy del entorno si lo hay. */
   const externo = !LOCALHOST.test(BASE);
   /* Un backend que no es local es el compartido: la prueba reinicia su demo. */
-  const apiNube = process.env.TM_SUPABASE_URL && !LOCALHOST.test(process.env.TM_SUPABASE_URL);
-  if ((externo || apiNube) && process.env.TM_NUBE !== '1') {
-    console.error('Esa prueba usa el backend compartido y reinicia su demo para todos. Confírmalo con TM_NUBE=1.');
+  const apiNube = process.env.RYM_SUPABASE_URL && !LOCALHOST.test(process.env.RYM_SUPABASE_URL);
+  if ((externo || apiNube) && process.env.RYM_NUBE !== '1') {
+    console.error('Esa prueba usa el backend compartido y reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
     process.exit(2);
   }
   const navegador = await chromium.launch(externo && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
-  /* sin service worker (plataforma): las suites cambian tm-config.js con ctx.route, y lo que sirve un
+  /* sin service worker (plataforma): las suites cambian rym-config.js con ctx.route, y lo que sirve un
      service worker no pasa por ahí; tools/e2e-plataforma.js prueba el suyo aparte */
   const ctx = await navegador.newContext({ viewport: { width: 1440, height: 950 }, serviceWorkers: opciones.serviceWorkers || 'block' });
-  const api = process.env.TM_SUPABASE_URL || '';
+  const api = process.env.RYM_SUPABASE_URL || '';
   if (!externo && process.env.HTTPS_PROXY && /^https:/.test(api)) {
     await ctx.route(api + '/**', async (r) => {
       const req = r.request();
@@ -57,15 +57,15 @@ async function iniciar(opciones) {
       await r.fulfill({ status: res.status, headers: cab, body: Buffer.from(await res.arrayBuffer()) });
     });
   }
-  if (process.env.TM_LOCAL === '1' || (!externo && !process.env.TM_SUPABASE_URL)) {
+  if (process.env.RYM_LOCAL === '1' || (!externo && !process.env.RYM_SUPABASE_URL)) {
     /* modo local: datos en el navegador, sin backend */
-    await ctx.route('**/assets/js/tm-config.js', (r) => r.fulfill({ contentType: 'application/javascript',
-      body: "window.TM_CONFIG = { supabaseUrl: '', supabaseKey: '' };" }));
-  } else if (process.env.TM_SUPABASE_URL) {
-    /* sin consulta periódica salvo TM_TIEMPO_REAL=1: las pruebas deciden cuándo repintar */
-    const cfg = 'window.TM_CONFIG = ' + JSON.stringify({ supabaseUrl: process.env.TM_SUPABASE_URL,
-      supabaseKey: process.env.TM_SUPABASE_KEY, tiempoReal: process.env.TM_TIEMPO_REAL === '1' }) + ';';
-    await ctx.route('**/assets/js/tm-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
+    await ctx.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript',
+      body: "window.RYM_CONFIG = { supabaseUrl: '', supabaseKey: '' };" }));
+  } else if (process.env.RYM_SUPABASE_URL) {
+    /* sin consulta periódica salvo RYM_TIEMPO_REAL=1: las pruebas deciden cuándo repintar */
+    const cfg = 'window.RYM_CONFIG = ' + JSON.stringify({ supabaseUrl: process.env.RYM_SUPABASE_URL,
+      supabaseKey: process.env.RYM_SUPABASE_KEY, tiempoReal: process.env.RYM_TIEMPO_REAL === '1' }) + ';';
+    await ctx.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
   }
   const p = await ctx.newPage();
 
@@ -137,7 +137,7 @@ async function iniciar(opciones) {
     /* Espera el aviso que confirma que la acción terminó (en modo remoto la
        acción viaja al servidor: navegar antes la cortaría). */
     async aviso(texto) {
-      await p.locator('.tm-toast', { hasText: texto }).first().waitFor({ timeout: 15000 });
+      await p.locator('.rym-toast', { hasText: texto }).first().waitFor({ timeout: 15000 });
     },
 
     /* Con backend, reinicia los datos de la demo (como superadmin); en
@@ -147,10 +147,10 @@ async function iniciar(opciones) {
        (tools/reinicio-comun.js). */
     async reset() {
       await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-      t.modo = await p.evaluate(() => TM.modo);
+      t.modo = await p.evaluate(() => RYM.modo);
       if (t.modo === 'remoto') {
         await t.login('Superadministrador');
-        const error = await p.evaluate(() => TM.reiniciarDemo().then(() => null, (e) => (e && e.error) || String(e)));
+        const error = await p.evaluate(() => RYM.reiniciarDemo().then(() => null, (e) => (e && e.error) || String(e)));
         if (error && REINICIO.RECHAZO.test(error)) {
           const r = await REINICIO.reiniciarSinSesion();
           if (!r.ok) throw new Error('no se pudo reiniciar la demo: ' + r.texto);

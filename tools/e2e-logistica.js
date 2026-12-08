@@ -18,9 +18,9 @@ const { iniciar } = require('./e2e-comun');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const CASA = 'd0000000-0000-4000-8000-000000000001';
 const SEMILLA = 'TM-2026-00434';
-/* Con TM_PGDATABASE (solo en local) se mueven fechas por SQL para lo que
+/* Con RYM_PGDATABASE (solo en local) se mueven fechas por SQL para lo que
    depende del tiempo; sin ella esas pruebas se informan como omitidas. */
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 function psql(consulta) {
   const r = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
     '-d', BD, '-X', '-At', '-v', 'ON_ERROR_STOP=1'], { input: consulta, encoding: 'utf8' });
@@ -37,8 +37,8 @@ function psql(consulta) {
   const texto = async (sel) => (await p.locator(sel || '#raiz').first().innerText()).replace(/\s+/g, ' ');
   const esperar = (sel, opciones) => p.locator(sel).first().waitFor(Object.assign({ timeout: 15000 }, opciones || {}));
   async function subirFoto(contenedor) {
-    await p.locator(contenedor + ' input[data-tm-archivo-input]').first().setInputFiles({ name: 'recibo.png', mimeType: 'image/png', buffer: PNG });
-    await p.locator(contenedor + ' [data-tm-archivo-estado]', { hasText: 'Archivo listo' }).first().waitFor({ timeout: 15000 });
+    await p.locator(contenedor + ' input[data-rym-archivo-input]').first().setInputFiles({ name: 'recibo.png', mimeType: 'image/png', buffer: PNG });
+    await p.locator(contenedor + ' [data-rym-archivo-estado]', { hasText: 'Archivo listo' }).first().waitFor({ timeout: 15000 });
   }
 
   /* ================= Ambos modos ================= */
@@ -57,7 +57,7 @@ function psql(consulta) {
 
   await prueba('la ficha ya no promete una fecha fija de entrega', async () => {
     await abrir('tienda/producto?sku=SKU-MOT-0832');
-    await esperar('[data-tm-envio-promesa]');
+    await esperar('[data-rym-envio-promesa]');
     const caja = await texto('#raiz main aside');
     if (/Recíbelo el/.test(caja)) throw new Error('sigue la fecha fija: ' + caja.slice(0, 200));
     if (!/Envía desde Caracas/.test(caja)) throw new Error('falta desde dónde envía el comercio');
@@ -66,7 +66,7 @@ function psql(consulta) {
   /* ================= Modo local ================= */
   await pruebaSolo('local', 'en modo local lo nuevo avisa que necesita el servidor (ficha, envíos, Operaciones, 360, etiquetas)', async () => {
     await abrir('tienda/producto?sku=SKU-MOT-0832');
-    if (!/el plazo de entrega lo calcula el servidor/.test(await texto('[data-tm-envio-promesa]'))) throw new Error('la ficha no avisa');
+    if (!/el plazo de entrega lo calcula el servidor/.test(await texto('[data-rym-envio-promesa]'))) throw new Error('la ficha no avisa');
     await login('seller');
     for (const ruta of ['seller/envios', 'seller/imprimir?tipo=etiquetas&ids=' + SEMILLA]) {
       await abrir(ruta);
@@ -99,7 +99,7 @@ function psql(consulta) {
     await esperar('[data-promesa-texto]');
     const t1 = await texto('[data-promesa-texto]');
     if (!/Envía desde Caracas · llega en \d+(–\d+)? días? hábil(es)? a Miranda/.test(t1)) throw new Error('promesa inesperada: ' + t1);
-    if (!/delivery propio/i.test(await texto('[data-tm-envio-promesa]'))) throw new Error('no ofrece el delivery propio del comercio en Chacao');
+    if (!/delivery propio/i.test(await texto('[data-rym-envio-promesa]'))) throw new Error('no ofrece el delivery propio del comercio en Chacao');
     await p.selectOption('[data-promesa-estado]', 'Zulia');
     await p.locator('[data-promesa-texto]', { hasText: 'a Zulia' }).waitFor({ timeout: 15000 });
     await abrir('tienda/producto?sku=SKU-MOT-0832');
@@ -232,11 +232,11 @@ function psql(consulta) {
     await abrir('seller/pedido?id=' + SEMILLA);
     await esperar('[data-incidencia]');
     await p.locator('[data-incidencia]').click();
-    await esperar('.tm-modal [name=tipo]');
-    const tipos = await p.locator('.tm-modal [name=tipo] option').allInnerTexts();
+    await esperar('.rym-modal [name=tipo]');
+    const tipos = await p.locator('.rym-modal [name=tipo] option').allInnerTexts();
     if (tipos.join() !== 'Dirección incorrecta') throw new Error('en camino solo cabe una dirección incorrecta: ' + tipos.join());
-    await p.fill('.tm-modal [name=detalle]', 'El teléfono del destinatario no responde');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [name=detalle]', 'El teléfono del destinatario no responde');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Incidencia reportada');
     await p.locator('[data-incidencias]', { hasText: 'no responde' }).waitFor({ timeout: 15000 });
     await login('ops');
@@ -252,23 +252,23 @@ function psql(consulta) {
   await pruebaSolo('remoto', 'ya aceptado, el comprador pide cancelar y el comercio responde explicando por qué no', async () => {
     await login('comprador');
     nuevo = await p.evaluate(async (casa) => {
-      await TM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 1 });
-      const r = await TM.api('rym_crear_pedido', { p_envio_tipo: 'domicilio', p_direccion_id: casa, p_metodo: 'Pago Móvil',
+      await RYM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 1 });
+      const r = await RYM.api('rym_crear_pedido', { p_envio_tipo: 'domicilio', p_direccion_id: casa, p_metodo: 'Pago Móvil',
         p_ref: 'PM-' + (100000 + Math.floor(Math.random() * 800000)), p_total_usd: null });
       return Array.isArray(r) ? r[0] : r;
     }, CASA);
     if (!/^TM-\d{4}-\d{5}$/.test(String(nuevo))) throw new Error('no se creó el pedido: ' + nuevo);
     await login('finanzas');
-    await p.evaluate((id) => TM.api('rym_conciliar_pago', { p_id: id }), nuevo);
+    await p.evaluate((id) => RYM.api('rym_conciliar_pago', { p_id: id }), nuevo);
     await login('operador');
-    await p.evaluate((id) => TM.api('rym_aceptar_pedido', { p_id: id }), nuevo);
+    await p.evaluate((id) => RYM.api('rym_aceptar_pedido', { p_id: id }), nuevo);
     await login('comprador');
     await abrir('tienda/pedido?id=' + nuevo);
     await esperar('[data-cancelar="solicitud"]');
     await p.locator('[data-cancelar="solicitud"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.fill('.tm-modal [data-motivo]', 'Lo conseguí más cerca de mi casa');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.fill('.rym-modal [data-motivo]', 'Lo conseguí más cerca de mi casa');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Solicitud enviada');
     await esperar('[data-solicitud]');
     await login('seller');
@@ -278,10 +278,10 @@ function psql(consulta) {
     await esperar('[data-solicitud-seller]');
     if (!/más cerca de mi casa/.test(await texto('[data-solicitud-seller]'))) throw new Error('el comercio no ve el motivo');
     await p.locator('[data-solicitud="0"]').click();
-    await p.locator('.tm-modal [data-ok]').click();
-    await p.locator('.tm-modal [data-modal-error]', { hasText: 'por qué' }).waitFor({ timeout: 5000 });
-    await p.fill('.tm-modal [name=nota]', 'Ya está empacado y sale hoy con el courier');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-ok]').click();
+    await p.locator('.rym-modal [data-modal-error]', { hasText: 'por qué' }).waitFor({ timeout: 5000 });
+    await p.fill('.rym-modal [name=nota]', 'Ya está empacado y sale hoy con el courier');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Respuesta enviada');
     await p.locator('[data-solicitud-seller]').waitFor({ state: 'detached', timeout: 15000 });
   });
@@ -299,9 +299,9 @@ function psql(consulta) {
     if (!(await p.locator('[data-lote-despachar]').isDisabled())) throw new Error('el lote se puede despachar sin elegir pedidos');
     await p.locator('[data-sel="' + nuevo + '"]').check();
     await p.locator('[data-lote-despachar]').click();
-    await esperar('.tm-modal [data-lote-fila="' + nuevo + '"]');
-    await p.fill('.tm-modal [data-lote-fila="' + nuevo + '"] [data-lote-guia]', 'ZM-3000001');
-    await p.locator('.tm-modal [data-ok]').click();
+    await esperar('.rym-modal [data-lote-fila="' + nuevo + '"]');
+    await p.fill('.rym-modal [data-lote-fila="' + nuevo + '"] [data-lote-guia]', 'ZM-3000001');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Lote despachado');
     await login('comprador');
     await abrir('tienda/pedido?id=' + nuevo);
@@ -321,7 +321,7 @@ function psql(consulta) {
     await esperar('[data-semaforo] [data-bucket="sin_novedad"].border-secondary');
     await p.waitForTimeout(300);
     await p.locator('[data-sla]').click();
-    await p.locator('.tm-toast', { hasText: /Revisión de SLA hecha|La revisión acaba de correr/ }).first().waitFor({ timeout: 15000 });
+    await p.locator('.rym-toast', { hasText: /Revisión de SLA hecha|La revisión acaba de correr/ }).first().waitFor({ timeout: 15000 });
   });
 
   await pruebaSolo('remoto', 'el detalle 360: destinatario, nota interna en la línea de tiempo, responsable y novedad del courier', async () => {
@@ -343,10 +343,10 @@ function psql(consulta) {
     await p.selectOption('[data-responsable]', mio);
     await aviso('Responsable actualizado');
     await p.locator('[data-360="novedad"]').click();
-    await esperar('.tm-modal [data-tipo-novedad]');
-    await p.fill('.tm-modal [name=detalle]', 'El courier reporta lluvias en la ruta');
-    await p.fill('.tm-modal [name=dias]', '2');
-    await p.locator('.tm-modal [data-ok]').click();
+    await esperar('.rym-modal [data-tipo-novedad]');
+    await p.fill('.rym-modal [name=detalle]', 'El courier reporta lluvias en la ruta');
+    await p.fill('.rym-modal [name=dias]', '2');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Novedad registrada');
     await login('comprador');
     await abrir('tienda/pedido?id=' + SEMILLA);
@@ -386,8 +386,8 @@ function psql(consulta) {
       await abrir('tienda/pedido?id=TM-2026-00431');
       await esperar('[data-no-llego]');
       await p.locator('[data-no-llego]').click();
-      await p.fill('.tm-modal [name=descripcion]', 'El paquete no ha llegado y el rastreo no se mueve.');
-      await p.locator('.tm-modal [data-ok]').click();
+      await p.fill('.rym-modal [name=descripcion]', 'El paquete no ha llegado y el rastreo no se mueve.');
+      await p.locator('.rym-modal [data-ok]').click();
       await aviso('Reclamo DSP-');
       await esperar('[data-reclamo-abierto]');
       if (await p.locator('[data-recibir]').count()) throw new Error('el comprador puede confirmar la recepción con el reclamo abierto');
@@ -399,11 +399,11 @@ function psql(consulta) {
       await esperar('#raiz tbody tr a[href*="TM-2026-00431"]');
       if (await p.locator('[data-entregado="TM-2026-00431"]').count()) throw new Error('la lista ofrece confirmar la entrega con el reclamo abierto');
     });
-  } else process.stdout.write('\x1b[33m– \x1b[0m' + noLlego + '\x1b[33m  (sin TM_PGDATABASE)\x1b[0m\n');
+  } else process.stdout.write('\x1b[33m– \x1b[0m' + noLlego + '\x1b[33m  (sin RYM_PGDATABASE)\x1b[0m\n');
 
   await pruebaSolo('remoto', 'la devolución: el comercio la registra recibida cuando el comprador la envía y el reembolso se habilita tras la inspección', async () => {
     await login('ops');
-    const r = await p.evaluate(() => TM.api('rym_resolver_disputa', { p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null }).then(() => 'ok', (e) => String(e && e.message || e)));
+    const r = await p.evaluate(() => RYM.api('rym_resolver_disputa', { p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null }).then(() => 'ok', (e) => String(e && e.message || e)));
     if (r !== 'ok') throw new Error('no se resolvió la disputa: ' + r);
     await login('seller');
     await abrir('seller/pedido?id=TM-2026-00428');
@@ -420,16 +420,16 @@ function psql(consulta) {
     await abrir('seller/pedido?id=TM-2026-00428');
     await esperar('[data-inspeccionar]');
     await p.locator('[data-inspeccionar]').click();
-    await esperar('.tm-modal [name=resultado]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await esperar('.rym-modal [name=resultado]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Inspección registrada');
     await login('ops');
     await abrir('admin/pedido?id=TM-2026-00428');
     await esperar('[data-360="cerrar-si"]');
     if (await p.locator('[data-360="cerrar-no"]').count()) throw new Error('se puede cerrar como «no llegó» una devolución ya recibida');
     await p.locator('[data-360="cerrar-si"]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Devolución cerrada');
   });
 

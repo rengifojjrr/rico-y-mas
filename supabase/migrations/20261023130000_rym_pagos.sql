@@ -3586,7 +3586,7 @@ begin
 end $$;
 
 -- Pagar: con la referencia de la transferencia (y, si se quiere, el
--- comprobante subido con TM.archivos, propósito «liquidacion»). Se paga en
+-- comprobante subido con RYM.archivos, propósito «liquidacion»). Se paga en
 -- Bs. a la tasa del día (USD de referencia), se guardan la tasa, la cuenta
 -- usada (enmascarada: la completa sigue en rym.cuentas_liquidacion) y el
 -- diferencial cambiario contra la tasa de cada venta.

@@ -8,18 +8,18 @@ y las devoluciones. Vive en estas piezas, sin tocar las de otros equipos:
 | Pieza | Archivo |
 | --- | --- |
 | Migración (solo agrega) | `supabase/migrations/20261023140000_rym_logistica.sql` |
-| Base del módulo (`TM.log`: caché, fechas, etiquetas, impresión) | `assets/js/tm-mod-logistica-base.js` |
-| Menús y ganchos (promesa de la ficha, paneles) | `assets/js/tm-mod-logistica.js` |
-| Comprador (`tienda/pedidos`, `tienda/pedido`) | `assets/js/tm-mod-logistica-tienda.js` |
-| Seller Center (`seller/pedidos`, `seller/pedido`, `seller/envios`) | `assets/js/tm-mod-logistica-seller.js` |
-| Backoffice (`admin/pedidos`, `admin/pedido`, `admin/operaciones`, `admin/envios`) | `assets/js/tm-mod-logistica-ops.js` |
+| Base del módulo (`RYM.log`: caché, fechas, etiquetas, impresión) | `assets/js/rym-mod-logistica-base.js` |
+| Menús y ganchos (promesa de la ficha, paneles) | `assets/js/rym-mod-logistica.js` |
+| Comprador (`tienda/pedidos`, `tienda/pedido`) | `assets/js/rym-mod-logistica-tienda.js` |
+| Seller Center (`seller/pedidos`, `seller/pedido`, `seller/envios`) | `assets/js/rym-mod-logistica-seller.js` |
+| Backoffice (`admin/pedidos`, `admin/pedido`, `admin/operaciones`, `admin/envios`) | `assets/js/rym-mod-logistica-ops.js` |
 | Páginas nuevas | `tools/paginas/logistica.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-logistica.js` (API) y `tools/e2e-logistica.js` (navegador) |
 | Retiro | bloque «ola 1 (logística)» en `tools/retirar-rym.sql` |
 
 Las vistas `tienda/pedidos`, `tienda/pedido`, `seller/pedidos`,
 `seller/pedido` y `admin/pedidos` se registran ahora desde los módulos; sus
-versiones anteriores se retiraron de `tm-vistas-*.js` en un solo bloque por
+versiones anteriores se retiraron de `rym-vistas-*.js` en un solo bloque por
 archivo, que deja una nota y la declaración vacía de esas funciones
 (`var vPedidos, vPedido, despuesPedido;`), así las líneas del registro de
 vistas de cada archivo quedan intactas (el registro del módulo gana) y no
@@ -73,7 +73,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
   referencia `TM-GUIA-n` de Rico y Más, que no se hace pasar por guía del
   courier) → despacho con courier, **número de guía obligatorio** (formato
   validado y sin repetirse en el mismo courier) y foto del recibo
-  (`TM.archivos`, propósito `guia`); en el retiro en tienda, la constancia de
+  (`RYM.archivos`, propósito `guia`); en el retiro en tienda, la constancia de
   entrega (foto de la nota firmada por el comprador) es obligatoria. Ve los
   datos del destinatario (nombre,
   cédula, teléfono, dirección) solo mientras el pedido está activo. Reporta
@@ -132,7 +132,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
 
 En modo local (sin servidor) se conservan los flujos de siempre (aceptar,
 guía demo, despachar, confirmar entrega, cerrar devoluciones, cancelar) y lo
-nuevo muestra el aviso de `TM.requiereServidor()`; la hoja de picking sí
+nuevo muestra el aviso de `RYM.requiereServidor()`; la hoja de picking sí
 funciona porque usa los pedidos del navegador.
 
 ## Cómo funciona
@@ -342,10 +342,10 @@ toca.
   con servidor responde que se registre primero en el detalle del pedido.
   `verificar-beta.js`, `verificar-rls.js` y `api-fundaciones.js` inspeccionan
   antes de cerrar (cambio mínimo).
-- **Pagos (fusión de `tm-vistas-*.js`)**: Pagos pasó a `TM.fmtBs(monto,
+- **Pagos (fusión de `rym-vistas-*.js`)**: Pagos pasó a `RYM.fmtBs(monto,
   p.tasa)` dentro de las funciones que este dominio retiró; al resolver esos
   bloques gana la versión de este dominio (la declaración vacía), y las
-  vistas del módulo ya llaman a `TM.fmtBs(monto, p.tasa)` (con la versión de
+  vistas del módulo ya llaman a `RYM.fmtBs(monto, p.tasa)` (con la versión de
   Pagos muestran los Bs a la tasa del pedido).
 
 ## Dependencias de terceros
@@ -368,13 +368,13 @@ toca.
 
 ## Pruebas
 
-- `node tools/api-logistica.js` (con `TM_PGDATABASE` hace además las
+- `node tools/api-logistica.js` (con `RYM_PGDATABASE` hace además las
   comprobaciones por SQL: cotización, plazos, tarea de SLA, autoconfirmación,
   semilla, reclamos y devoluciones; crea además una cuenta real de
   Operaciones para los plazos): 123 comprobaciones contra el backend local.
 - `node tools/e2e-logistica.js <url>`: 19 pruebas con servidor y 4 en modo
   local (la del reclamo «no llegó» mueve la fecha por SQL con
-  `TM_PGDATABASE`; sin ella se informa como omitida).
+  `RYM_PGDATABASE`; sin ella se informa como omitida).
 - `tools/verificar-beta.js` tuvo ajustes mínimos: con servidor, el despacho
   lleva número de guía, la confirmación de entrega de Operaciones adjunta la
   foto de la prueba y la devolución se inspecciona (en el detalle 360) antes
@@ -393,9 +393,9 @@ checkout de Pagos respeta el orden de `cotizar_envio`; las cuentas de
 prueba de Operaciones y de la superadministración ven el destinatario de
 una persona real enmascarado (`destinatario_visible`, detalle 360,
 etiquetas). La ficha de Catálogo ya no escribe la fecha fija; las vistas
-de pedidos de este módulo muestran lo cobrado (`TM.fmtTotalPedido`, con
+de pedidos de este módulo muestran lo cobrado (`RYM.fmtTotalPedido`, con
 descuentos e IGTF); en Disputas, la devolución enlaza al detalle 360 para
-la inspección; las vistas retiradas de `tm-vistas-*.js` ya no se registran
+la inspección; las vistas retiradas de `rym-vistas-*.js` ya no se registran
 ahí. `tools/api-catalogo.js` despacha con guía e inspecciona antes de
 cerrar; `tools/api-logistica.js` crea con el checkout de Pagos el pedido que
 necesita un courier y deja SEL-009 sin su seller real al terminar.
@@ -432,6 +432,6 @@ misma migración):
   del pago no deja cancelar un solo pedido (`TMPAG`, Pagos).
 - La apelación de un reclamo que pasa a devolución fija quién paga con
   `devolucion_pagador`, así «paga» y la frase de las instrucciones coinciden.
-- `TM.log.fecha` y `TM.log.fechaHora` formatean en hora de Caracas, como la
+- `RYM.log.fecha` y `RYM.log.fechaHora` formatean en hora de Caracas, como la
   línea de tiempo y los plazos de Comunicación y Pagos (un comprador con el
   navegador en otra zona ve las mismas horas en toda la página).

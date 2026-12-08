@@ -9,7 +9,7 @@
  *   node tools/e2e-catalogo.js [urlBase]          # mismas variables que verificar-beta.js
  *
  * En modo local comprueba que lo nuevo dice que necesita el servidor y que
- * la tienda sigue funcionando. Con TM_PGDATABASE (solo en local) sube el
+ * la tienda sigue funcionando. Con RYM_PGDATABASE (solo en local) sube el
  * tope diario de archivos mientras corre (lo devuelve al terminar).
  */
 const { spawnSync } = require('child_process');
@@ -17,7 +17,7 @@ const { iniciar } = require('./e2e-comun');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const PDF = Buffer.from('%PDF-1.4\n% Rico y Más · documento de prueba\n%%EOF\n');
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 function psql(consulta) {
   const r = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
     '-d', BD, '-X', '-At', '-v', 'ON_ERROR_STOP=1'], { input: consulta, encoding: 'utf8' });
@@ -37,7 +37,7 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
   /* Espera a que la búsqueda del servidor reemplace la vista previa local. */
   const servidor = async () => { if (remoto) await p.waitForSelector('[data-busqueda="servidor"]', { timeout: 15000 }); };
   const subirEn = async (selector, nombre, tipo, cuerpo) => {
-    await p.setInputFiles(selector + ' [data-tm-archivo-input]:not([capture])', { name: nombre, mimeType: tipo, buffer: cuerpo });
+    await p.setInputFiles(selector + ' [data-rym-archivo-input]:not([capture])', { name: nombre, mimeType: tipo, buffer: cuerpo });
   };
 
   /* ================= Tienda (ambos modos) ================= */
@@ -135,8 +135,8 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await p.locator('[data-enviar]').click();
     await p.waitForURL('**/catalogo.html', { timeout: 15000 });
     await p.waitForSelector('#raiz > *');
-    nuevo = await p.evaluate(() => (TM.estado.productos.find((x) => x.nombre === 'Corneta Bluetooth portátil') || {}).sku);
-    const prod = await p.evaluate((sku) => TM.producto(sku), nuevo);
+    nuevo = await p.evaluate(() => (RYM.estado.productos.find((x) => x.nombre === 'Corneta Bluetooth portátil') || {}).sku);
+    const prod = await p.evaluate((sku) => RYM.producto(sku), nuevo);
     if (!prod || prod.estado !== 'en_revision' || prod.imagenes.length !== 2 || prod.imagenes[0].id !== ids[1] || prod.atributos.conexion !== 'Bluetooth' || prod.pesoKg !== 0.6) {
       throw new Error('el producto no quedó como se cargó: ' + JSON.stringify(prod && { e: prod.estado, i: prod.imagenes.length, a: prod.atributos, p: prod.pesoKg }));
     }
@@ -149,7 +149,7 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     if (!await tarjeta.locator('[data-fotos-moderacion] img').count()) throw new Error('no muestra la foto');
     if (!/Bluetooth/.test(await tarjeta.locator('[data-atributos-moderacion]').innerText())) throw new Error('no muestra los atributos');
     await tarjeta.locator('[data-fotos-moderacion]').click();
-    await p.waitForSelector('.tm-lupa img');
+    await p.waitForSelector('.rym-lupa img');
     await p.keyboard.press('Escape');
     await tarjeta.locator('[data-sel]').check();
     await p.locator('[data-aprobar-lote]').click();
@@ -166,10 +166,10 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await miniaturas.nth(1).click();
     if (await p.locator('[data-foto-principal]').getAttribute('src') === antes) throw new Error('la miniatura no cambió la foto');
     await p.locator('[data-ampliar]').click();
-    await p.waitForSelector('.tm-lupa img');
-    await p.locator('.tm-lupa [data-lupa-sig]').click();
+    await p.waitForSelector('.rym-lupa img');
+    await p.locator('.rym-lupa [data-lupa-sig]').click();
     await p.keyboard.press('Escape');
-    if (await p.locator('.tm-lupa').count()) throw new Error('el visor no se cerró');
+    if (await p.locator('.rym-lupa').count()) throw new Error('el visor no se cerró');
     const ficha = await p.locator('[data-ficha]').innerText();
     if (!/Conexión\s+Bluetooth/.test(ficha) || !/Peso\s+0,6 kg/.test(ficha)) throw new Error('la ficha técnica no muestra atributos y peso: ' + ficha);
     if (!/Corneta, cable USB-C/.test(await texto())) throw new Error('falta el contenido de la caja');
@@ -229,14 +229,14 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     if (!/\$38\.00/.test(await p.locator('[data-nuevo="SKU-TEC-0450"]').innerText())) throw new Error('la vista previa no calculó $38');
     if (!/pide confirmación/.test(await texto())) throw new Error('no avisa que pide confirmación');
     await p.locator('[data-aplicar]').click();
-    await p.waitForSelector('.tm-modal [data-ok]');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.waitForSelector('.rym-modal [data-ok]');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Precios actualizados');
     await p.waitForSelector('[data-deshacer]');
-    if (await p.evaluate(() => TM.producto('SKU-TEC-0450').precioUsd) !== 38) throw new Error('el precio no cambió');
+    if (await p.evaluate(() => RYM.producto('SKU-TEC-0450').precioUsd) !== 38) throw new Error('el precio no cambió');
     await p.locator('[data-deshacer]').click();
     await aviso('Cambio deshecho');
-    await p.waitForFunction(() => TM.producto('SKU-TEC-0450').precioUsd === 25, null, { timeout: 10000 });
+    await p.waitForFunction(() => RYM.producto('SKU-TEC-0450').precioUsd === 25, null, { timeout: 10000 });
     await p.fill('[data-calc-precio]', '200');
     if (!/\$179\.40/.test(await p.locator('[data-calc-neto]').innerText())) throw new Error('la calculadora de neto no da $179.40');
   });
@@ -246,9 +246,9 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await abrir('seller/inventario?sku=SKU-TEC-0450');
     await p.waitForSelector('[data-kardex-panel] tr[data-movimiento]', { timeout: 15000 });
     await p.locator('[data-entrada="SKU-TEC-0450"]').click();
-    await p.fill('.tm-modal [data-mov-cant]', '5');
-    await p.fill('.tm-modal [data-mov-motivo]', 'Reposición del proveedor');
-    await p.locator('.tm-modal [data-ok]').click();
+    await p.fill('.rym-modal [data-mov-cant]', '5');
+    await p.fill('.rym-modal [data-mov-motivo]', 'Reposición del proveedor');
+    await p.locator('.rym-modal [data-ok]').click();
     await aviso('Entrada registrada');
     await p.waitForFunction(() => /Reposición del proveedor/.test((document.querySelector('[data-kardex-panel]') || {}).innerText || ''), null, { timeout: 15000 });
     if (!/\+5/.test(await p.locator('[data-kardex-panel] tr[data-movimiento="entrada"]').first().innerText())) throw new Error('el kardex no muestra +5');
@@ -272,7 +272,7 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     if (!/1 fila\(s\) válidas/.test(res) || !/1 con error/.test(res) || !/precio/i.test(res)) throw new Error('el reporte por fila no es el esperado: ' + res);
     await p.locator('[data-importar]').click();
     await aviso('Importación terminada');
-    const creado = await p.evaluate(() => TM.estado.productos.find((x) => x.nombre === 'Caucho Rin 16 importado'));
+    const creado = await p.evaluate(() => RYM.estado.productos.find((x) => x.nombre === 'Caucho Rin 16 importado'));
     if (!creado || creado.precioUsd !== 95.5 || creado.atributos.rin !== '16') throw new Error('no se creó el producto del CSV');
     const [exp] = await Promise.all([p.waitForEvent('download'), p.locator('[data-exportar]').click()]);
     if (!/Caucho Rin 16 importado/.test(require('fs').readFileSync(await exp.path(), 'utf8'))) throw new Error('la exportación no trae el catálogo');
@@ -355,14 +355,14 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await login('seller');
     await abrir('seller/catalogo');
     const skus = await p.evaluate(async () => {
-      const padre = await TM.api('rym_guardar_producto', { p_datos: { nombre: 'Franela Rico y Más algodón', marca: 'Rico y Más', categoria: 'moda-ropa', precioUsd: '15', stockFis: '10',
+      const padre = await RYM.api('rym_guardar_producto', { p_datos: { nombre: 'Franela Rico y Más algodón', marca: 'Rico y Más', categoria: 'moda-ropa', precioUsd: '15', stockFis: '10',
         atributos: { talla: 'M', color: 'Negro' }, variantesPor: ['talla'] }, p_enviar: true });
-      const hijo = await TM.api('rym_guardar_producto', { p_datos: { padreSku: padre, atributos: { talla: 'L', color: 'Negro' }, precioUsd: '17', stockFis: '4' }, p_enviar: true });
+      const hijo = await RYM.api('rym_guardar_producto', { p_datos: { padreSku: padre, atributos: { talla: 'L', color: 'Negro' }, precioUsd: '17', stockFis: '4' }, p_enviar: true });
       return [padre, hijo];
     });
     await login('superadmin');
     await abrir('admin/moderacion');
-    await p.evaluate((l) => TM.api('rym_moderar_lote', { p_skus: l, p_aprobar: true, p_motivo: null }, { recargar: true }), skus);
+    await p.evaluate((l) => RYM.api('rym_moderar_lote', { p_skus: l, p_aprobar: true, p_motivo: null }, { recargar: true }), skus);
     await login('comprador');
     await abrir('tienda/producto?sku=' + skus[0]);
     const opciones = await p.locator('[data-variantes] [data-variante]').allInnerTexts();

@@ -5,21 +5,21 @@
  *
  *   node tools/verificar-todo.js [urlBase] [--sin-local] [--sin-remoto]
  *
- * Con TM_SUPABASE_URL y TM_SUPABASE_KEY (el backend):
+ * Con RYM_SUPABASE_URL y RYM_SUPABASE_KEY (el backend):
  *   1. tools/verificar-rls.js y cada tools/api-*.js (permisos y reglas por la API);
  *   2. tools/verificar-beta.js y cada tools/e2e-*.js en el navegador, contra ese backend.
  * Con el sitio servido en local (urlBase localhost), además:
  *   3. verificar-beta.js y los e2e-*.js en modo local (datos en el navegador).
  * Sin backend solo corre el paso 3. Las suites reinician la demo del backend
- * que usan: contra uno que no es local hace falta TM_NUBE=1 (lo exige cada
- * suite). TM_PGDATABASE habilita las comprobaciones por SQL de las api-*.js
+ * que usan: contra uno que no es local hace falta RYM_NUBE=1 (lo exige cada
+ * suite). RYM_PGDATABASE habilita las comprobaciones por SQL de las api-*.js
  * y, con el backend local, vacía entre suite y suite los topes que gastan
  * las cuentas de prueba.
  *
  * Ejemplo (stack local de tools/supabase-local/levantar.sh):
  *   K=$(node tools/supabase-local/pasarela.js --clave)
- *   NODE_PATH=$(npm root -g) TM_PGDATABASE=rym3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
- *     TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
+ *   NODE_PATH=$(npm root -g) RYM_PGDATABASE=rym3 RYM_SUPABASE_URL=http://127.0.0.1:54351 \
+ *     RYM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
  */
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -28,7 +28,7 @@ const path = require('path');
 const DIR = __dirname;
 const args = process.argv.slice(2);
 const BASE = args.find((a) => !a.startsWith('--')) || 'http://localhost:8000';
-const conBackend = !!(process.env.TM_SUPABASE_URL && process.env.TM_SUPABASE_KEY);
+const conBackend = !!(process.env.RYM_SUPABASE_URL && process.env.RYM_SUPABASE_KEY);
 const sitioLocal = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE);
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
@@ -48,25 +48,25 @@ if ((!conBackend || sitioLocal) && !args.includes('--sin-local')) {
     console.error('El modo local necesita el sitio servido en local (http://localhost:…).');
     process.exit(2);
   }
-  /* sin backend: cada suite reemplaza tm-config.js por una configuración vacía */
-  const env = Object.assign({}, process.env, { TM_LOCAL: '1' });
-  delete env.TM_SUPABASE_URL;
-  delete env.TM_SUPABASE_KEY;
+  /* sin backend: cada suite reemplaza rym-config.js por una configuración vacía */
+  const env = Object.assign({}, process.env, { RYM_LOCAL: '1' });
+  delete env.RYM_SUPABASE_URL;
+  delete env.RYM_SUPABASE_KEY;
   e2e.forEach((f) => pasos.push({ archivo: f, modo: 'local', args: [BASE], env }));
 }
 if (!pasos.length) { console.error('No hay nada que correr con esas opciones.'); process.exit(2); }
 
-/* Con la base local (TM_PGDATABASE y el backend en localhost), entre una
+/* Con la base local (RYM_PGDATABASE y el backend en localhost), entre una
    suite y otra se vacían los topes de escrituras (150 cada 10 minutos) y los
    accesos recientes (60 cada 15) de las cuentas de prueba: los gastan todas
    las suites y la pasarela local da la misma red a todo, así que una suite
    no falla por lo que gastaron las anteriores. No cambia lo que se prueba
    (las suites que prueban esos topes los llenan ellas mismas). */
-const BASE_LOCAL = process.env.TM_PGDATABASE && conBackend && /\/\/(localhost|127\.0\.0\.1)[:/]/.test(process.env.TM_SUPABASE_URL);
+const BASE_LOCAL = process.env.RYM_PGDATABASE && conBackend && /\/\/(localhost|127\.0\.0\.1)[:/]/.test(process.env.RYM_SUPABASE_URL);
 function vaciarTopesDemo() {
   if (!BASE_LOCAL) return;
   spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
-    '-d', process.env.TM_PGDATABASE, '-X', '-q', '-v', 'ON_ERROR_STOP=1'], {
+    '-d', process.env.RYM_PGDATABASE, '-X', '-q', '-v', 'ON_ERROR_STOP=1'], {
     input: `delete from rym.cuotas_red where usuario_id in (select id from rym.usuarios where rym_privado.cuenta_demo(email));
             delete from rym.intentos_acceso where exito and fecha > now() - interval '1 hour' and rym_privado.cuenta_demo(email);`,
     encoding: 'utf8'

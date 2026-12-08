@@ -10,7 +10,7 @@
  *   const { sesion } = await C.cuentaElevada(rpc, correo, clave, secreto);   // cuenta con la 2FA ya activa
  *   const { sesion, secreto } = await C.cuentaElevada(rpc, correo, clave, null, { activar: true });  // cuenta de pruebas
  *   const { secreto, respaldo } = await C.activar2fa(rpc, sesion, clave);   // el alta pide la contraseña
- *   const real = C.superadminDelEntorno();   // TM_SUPERADMIN=correo:clave:secreto (o null)
+ *   const real = C.superadminDelEntorno();   // RYM_SUPERADMIN=correo:clave:secreto (o null)
  *
  * Nunca se activa la 2FA de una cuenta que la prueba no creó: el secreto y
  * los códigos de respaldo solo vivirían en la memoria del proceso y la
@@ -131,14 +131,14 @@ async function cuentaElevada(rpc, email, clave, secreto, opciones) {
 }
 
 const COMO_SUPERADMIN = 'Activa la verificación en dos pasos en Mi cuenta → Seguridad (guarda los códigos de respaldo) y pasa su clave manual: ' +
-  'TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL.';
+  'RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL.';
 
-/* El superadministrador real de TM_SUPERADMIN=correo:contraseña:clave manual
+/* El superadministrador real de RYM_SUPERADMIN=correo:contraseña:clave manual
    (la clave en base32 que muestra el alta de la 2FA). La contraseña puede
    llevar «:». Sin la clave manual detiene la prueba con un mensaje claro:
    nunca le activa la 2FA a la cuenta de la persona. null si no hay variable. */
 function superadminDelEntorno() {
-  const v = process.env.TM_SUPERADMIN;
+  const v = process.env.RYM_SUPERADMIN;
   if (!v) return null;
   const partes = v.split(':');
   const email = partes[0];
@@ -146,7 +146,7 @@ function superadminDelEntorno() {
   const secreto = /^[A-Z2-7]{16,}=*$/.test(ultimo) ? ultimo : null;
   const clave = partes.slice(1, secreto ? -1 : undefined).join(':');
   if (!email || !clave || !secreto) {
-    console.error('TM_SUPERADMIN necesita la clave manual de la verificación en dos pasos (correo:contraseña:CLAVE_MANUAL). ' +
+    console.error('RYM_SUPERADMIN necesita la clave manual de la verificación en dos pasos (correo:contraseña:CLAVE_MANUAL). ' +
       'Sin ella la prueba no sigue: activarle la 2FA a esa cuenta la dejaría fuera (nadie más conocería su secreto). ' + COMO_SUPERADMIN);
     process.exit(2);
   }

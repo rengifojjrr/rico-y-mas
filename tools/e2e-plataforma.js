@@ -22,16 +22,16 @@
  *   · con servidor: los errores del navegador, las promesas sin manejar y las
  *     RPC que fallan llegan a admin/sistema sin datos personales (los lee una
  *     cuenta real; la de prueba, solo cuántos); admin/sistema muestra las
- *     tareas y una cuenta real corre una (con TM_PGDATABASE); la última
+ *     tareas y una cuenta real corre una (con RYM_PGDATABASE); la última
  *     vista de «Mis pedidos» se ve sin servidor, solo en su sesión, y cerrar
  *     sesión la borra; en modo local, nada sale del navegador;
- *   · con TM_CONFIG.demo = false: ni cuentas de prueba, ni «beta», ni
+ *   · con RYM_CONFIG.demo = false: ni cuentas de prueba, ni «beta», ni
  *     «Reiniciar datos de la demo» (con servidor).
  * Con su propio servidor estático (la configuración del backend de la prueba
- * va en tm-config.js, nunca la de la nube) y el service worker permitido:
+ * va en rym-config.js, nunca la de la nube) y el service worker permitido:
  *   · la app es instalable (manifest e íconos, sin errores de instalación de
  *     Chromium), el service worker guarda el armazón con su versión y nada de
- *     la API; un cambio en tm-config.js llega en la visita siguiente (sin
+ *     la API; un cambio en rym-config.js llega en la visita siguiente (sin
  *     regenerar) y lo demás se revalida en segundo plano; sin señal la tienda
  *     abre desde la caché (con la última configuración) y lo no guardado
  *     lleva a sin-conexion.html.
@@ -45,7 +45,7 @@ const { iniciar } = require('./e2e-comun');
 
 const RAIZ = path.join(__dirname, '..');
 const AXE = require('axe-core').source;
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const REAL = 'e2e-plataforma@rym-local.test';
 
 function psql(consulta) {
@@ -56,16 +56,16 @@ function psql(consulta) {
 }
 const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
 async function rpc(fn, args) {
-  const URL_API = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
+  const URL_API = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
   const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args || {}),
-    headers: { apikey: process.env.TM_SUPABASE_KEY, 'content-type': 'application/json' } });
+    headers: { apikey: process.env.RYM_SUPABASE_KEY, 'content-type': 'application/json' } });
   const texto = await r.text();
   let dato = null;
   try { dato = JSON.parse(texto); } catch (e) { }
   return { ok: r.ok, status: r.status, texto, dato };
 }
 /* Una cuenta real de superadministración con la 2FA activa y la sesión
-   elevada (solo con TM_PGDATABASE): su ficha de sesión. cerrarReal() la
+   elevada (solo con RYM_PGDATABASE): su ficha de sesión. cerrarReal() la
    desactiva y borra sus sesiones. */
 function sesionReal() {
   return psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
@@ -87,19 +87,19 @@ function hoyCaracas() {
   return d[2] + '/' + d[1] + '/' + d[0];
 }
 
-/* Un servidor estático propio para el service worker: tm-config.js es el de
+/* Un servidor estático propio para el service worker: rym-config.js es el de
    la prueba (el backend local o ninguno), nunca el de la nube. */
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
 function servidor(sitio) {
-  /* sitio.config: lo que sirve como tm-config.js; sitio.extra[ruta]: texto
+  /* sitio.config: lo que sirve como rym-config.js; sitio.extra[ruta]: texto
      que se agrega al final de ese archivo (un archivo «publicado sin regenerar») */
   const srv = http.createServer((req, res) => {
     const ruta = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (ruta === '/assets/js/tm-config.js') {
+    if (ruta === '/assets/js/rym-config.js') {
       res.writeHead(200, { 'content-type': TIPOS['.js'], 'cache-control': 'no-cache' });
-      res.end('window.TM_CONFIG = ' + JSON.stringify(sitio.config) + ';');
+      res.end('window.RYM_CONFIG = ' + JSON.stringify(sitio.config) + ';');
       return;
     }
     if (sitio.extra && sitio.extra[ruta] != null && fs.existsSync(path.join(RAIZ, ruta))) {
@@ -129,8 +129,8 @@ function servidor(sitio) {
   /* un producto publicado de la demo para la ficha */
   await abrir('tienda/inicio');
   const producto = await p.evaluate(() => {
-    const x = TM.catalogoPublico().find((y) => y.sellerId === 'SEL-014') || TM.catalogoPublico()[0];
-    return { sku: x.sku, nombre: x.nombre, precio: TM.fmtBs(x.precioUsd), seller: x.sellerId };
+    const x = RYM.catalogoPublico().find((y) => y.sellerId === 'SEL-014') || RYM.catalogoPublico()[0];
+    return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtBs(x.precioUsd), seller: x.sellerId };
   });
 
   /* ================= Lo generado ================= */
@@ -176,7 +176,7 @@ function servidor(sitio) {
       desc: (document.querySelector('meta[name="description"]') || {}).content,
       url: (document.querySelector('meta[property="og:url"]') || {}).content,
       canon: (document.querySelector('link[rel="canonical"]') || {}).href,
-      ld: (document.querySelector('script[data-tm-ld]') || {}).textContent
+      ld: (document.querySelector('script[data-rym-ld]') || {}).textContent
     }));
     const ld = JSON.parse(m.ld || '{}');
     if (!m.titulo.startsWith(producto.nombre) || m.og !== producto.nombre || !m.desc.includes(producto.precio)) throw new Error(JSON.stringify(m).slice(0, 300));
@@ -186,7 +186,7 @@ function servidor(sitio) {
   });
 
   await prueba('«Compartir por WhatsApp» en la ficha con el precio del día y el enlace al producto', async () => {
-    const a = p.locator('[data-tm-compartir]').first();
+    const a = p.locator('[data-rym-compartir]').first();
     const enlace = await a.getAttribute('href');
     const texto = decodeURIComponent(enlace.replace(/^https:\/\/wa\.me\/\?text=/, ''));
     if (!/^https:\/\/wa\.me\/\?text=/.test(enlace) || !texto.includes(producto.nombre) || !texto.includes(producto.precio) ||
@@ -196,7 +196,7 @@ function servidor(sitio) {
 
   await prueba('«Compartir por WhatsApp» en la tienda del comercio con la tasa del día; su título y su vista previa son los del comercio', async () => {
     await abrir('tienda/seller?id=' + producto.seller);
-    const enlace = await p.locator('[data-tm-compartir]').first().getAttribute('href');
+    const enlace = await p.locator('[data-rym-compartir]').first().getAttribute('href');
     const texto = decodeURIComponent(enlace.replace(/^https:\/\/wa\.me\/\?text=/, ''));
     const nombre = await p.locator('main section h1').innerText();
     const og = await p.evaluate(() => (document.querySelector('meta[property="og:title"]') || {}).content);
@@ -273,17 +273,17 @@ function servidor(sitio) {
       document.querySelector('main').appendChild(b);
       b.focus();
       UI.confirmar('Confirmar algo', 'Texto del diálogo', { accion: 'Hacerlo', peligro: true, motivo: 'Motivo' }, () => { });
-      const caja = document.querySelector('.tm-modal');
+      const caja = document.querySelector('.rym-modal');
       return { dentro: caja.contains(document.activeElement), campo: document.activeElement.tagName,
         nombre: document.getElementById(caja.getAttribute('aria-labelledby')).textContent, inerte: document.getElementById('raiz').inert };
     });
     if (!r.dentro || r.campo !== 'TEXTAREA' || r.nombre !== 'Confirmar algo' || !r.inerte) throw new Error(JSON.stringify(r));
     for (let i = 0; i < 6; i++) await p.keyboard.press('Tab');
-    if (!(await p.evaluate(() => document.querySelector('.tm-modal').contains(document.activeElement)))) throw new Error('el foco salió con Tab');
+    if (!(await p.evaluate(() => document.querySelector('.rym-modal').contains(document.activeElement)))) throw new Error('el foco salió con Tab');
     await p.keyboard.press('Shift+Tab');
-    if (!(await p.evaluate(() => document.querySelector('.tm-modal').contains(document.activeElement)))) throw new Error('el foco salió con Mayús+Tab');
+    if (!(await p.evaluate(() => document.querySelector('.rym-modal').contains(document.activeElement)))) throw new Error('el foco salió con Mayús+Tab');
     await p.keyboard.press('Escape');
-    const fin = await p.evaluate(() => ({ abierto: !!document.querySelector('.tm-velo'), foco: document.activeElement.id, inerte: document.getElementById('raiz').inert }));
+    const fin = await p.evaluate(() => ({ abierto: !!document.querySelector('.rym-velo'), foco: document.activeElement.id, inerte: document.getElementById('raiz').inert }));
     if (fin.abierto || fin.foco !== 'abrir-dialogo' || fin.inerte) throw new Error(JSON.stringify(fin));
   });
 
@@ -299,9 +299,9 @@ function servidor(sitio) {
     if (await btn.getAttribute('aria-expanded') !== 'false') throw new Error('sin aria-expanded');
     await btn.click();
     if (await btn.getAttribute('aria-expanded') !== 'true') throw new Error('no dice que se abrió');
-    await p.locator('#tm-panel-cuenta a, #tm-panel-cuenta button').first().focus();
+    await p.locator('#rym-panel-cuenta a, #rym-panel-cuenta button').first().focus();
     await p.keyboard.press('Escape');
-    if (await btn.getAttribute('aria-expanded') !== 'false' || !(await p.locator('#tm-panel-cuenta').isHidden()) ||
+    if (await btn.getAttribute('aria-expanded') !== 'false' || !(await p.locator('#rym-panel-cuenta').isHidden()) ||
         !(await p.evaluate(() => document.activeElement.hasAttribute('data-cuenta-btn')))) throw new Error('Escape no cerró el menú');
   });
 
@@ -351,8 +351,8 @@ function servidor(sitio) {
       medidas[sup] = { kb: Math.round(crudo / 1024), gzip: Math.round(viaja / 1024), scripts: refs.filter((r) => /\.js$/.test(r)).map((r) => path.basename(r)) };
     }
     const t1 = medidas.tienda.scripts;
-    if (t1.some((x) => /-(admin|seller|ops)\.js$/.test(x) || /^tm-vistas-(admin|seller)\.js$/.test(x))) throw new Error('la tienda carga: ' + t1.join(', '));
-    if (!medidas.admin.scripts.includes('tm-mod-plataforma-admin.js') || medidas.seller.scripts.includes('tm-mod-plataforma-admin.js')) throw new Error('admin/sistema fuera del Backoffice');
+    if (t1.some((x) => /-(admin|seller|ops)\.js$/.test(x) || /^rym-vistas-(admin|seller)\.js$/.test(x))) throw new Error('la tienda carga: ' + t1.join(', '));
+    if (!medidas.admin.scripts.includes('rym-mod-plataforma-admin.js') || medidas.seller.scripts.includes('rym-mod-plataforma-admin.js')) throw new Error('admin/sistema fuera del Backoffice');
     console.log(t.amarillo('    peso de carga: ' + Object.entries(medidas).map(([k, v]) => k + ' ' + v.kb + ' KB (' + v.gzip + ' KB con gzip, ' + v.scripts.length + ' scripts)').join(' · ')));
     for (const k of Object.keys(PRESUPUESTO)) if (medidas[k].gzip > PRESUPUESTO[k]) throw new Error(k + ': ' + medidas[k].gzip + ' KB > ' + PRESUPUESTO[k]);
     /* en el navegador, la tienda de verdad no pide nada del Seller Center ni del Backoffice */
@@ -361,7 +361,7 @@ function servidor(sitio) {
     p.on('request', oir);
     await abrir('tienda/inicio');
     p.off('request', oir);
-    if (pedidos.some((u) => /tm-mod-[a-z-]*-(admin|seller|ops)\.js|tm-vistas-(admin|seller)\.js/.test(u))) throw new Error('pidió: ' + pedidos.join(', '));
+    if (pedidos.some((u) => /rym-mod-[a-z-]*-(admin|seller|ops)\.js|rym-vistas-(admin|seller)\.js/.test(u))) throw new Error('pidió: ' + pedidos.join(', '));
   });
 
   /* ================= Observabilidad ================= */
@@ -377,7 +377,7 @@ function servidor(sitio) {
     await p.evaluate((m) => {
       setTimeout(() => { throw new Error('Fallo ' + m + ' de ana@correo.com con 04141234567'); }, 0);
       Promise.reject(new Error('Promesa ' + m));
-      TM.api('rym_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
+      RYM.api('rym_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
     }, marca);
     await p.waitForTimeout(1500);
     p.off('request', oir);
@@ -393,7 +393,7 @@ function servidor(sitio) {
     if (sisDemo.dato.detalle !== false || (e.recientes || []).length || !(Number((e.por_tipo || {}).rpc) >= 1) || JSON.stringify(e).includes(marca)) {
       throw new Error('la cuenta de prueba ve el detalle: ' + JSON.stringify(e).slice(0, 300));
     }
-    if (!BD) { console.log(t.amarillo('    (sin TM_PGDATABASE: el detalle con una cuenta real se omite)')); return; }
+    if (!BD) { console.log(t.amarillo('    (sin RYM_PGDATABASE: el detalle con una cuenta real se omite)')); return; }
     const real = sesionReal();
     try {
       const sis = await rpc('rym_sistema', { p_sesion: real });
@@ -439,7 +439,7 @@ function servidor(sitio) {
     if (!(await p.locator('[data-errores-sin-detalle]').count())) throw new Error('la cuenta de prueba no dice que los errores son solo para el equipo');
   });
   await pruebaSolo('remoto', 'admin/sistema: una cuenta real con sesión elevada corre una tarea y la ve en su última corrida', async () => {
-    if (!BD) { console.log(t.amarillo('    (sin TM_PGDATABASE: se omite la cuenta real)')); return; }
+    if (!BD) { console.log(t.amarillo('    (sin RYM_PGDATABASE: se omite la cuenta real)')); return; }
     psql(`delete from rym.tareas_ejecuciones where tarea = 'mantenimiento' and origen = 'manual'`);
     const ses = sesionReal();
     try {
@@ -464,14 +464,14 @@ function servidor(sitio) {
   await pruebaSolo('remoto', 'sin servidor, la tienda muestra la última copia de «Mis pedidos» de esta sesión; otra sesión no la ve y cerrar sesión la borra', async () => {
     await login('comprador');
     await abrir('tienda/pedidos');
-    const ids = await p.evaluate(() => TM.estado.pedidos.filter((x) => x.compradorEmail === TM.sesion().email).slice(0, 3).map((x) => x.id));
+    const ids = await p.evaluate(() => RYM.estado.pedidos.filter((x) => x.compradorEmail === RYM.sesion().email).slice(0, 3).map((x) => x.id));
     if (!ids.length) throw new Error('la compradora demo no tiene pedidos');
     const copia = await p.evaluate(() => JSON.parse(localStorage.getItem('rym.sinconexion.v1') || 'null'));
     if (!copia || !copia.pedidos.length || /direcci|telefono|destino/i.test(JSON.stringify(copia).replace(/"texto":"[^"]*"/g, ''))) {
       throw new Error('copia: ' + JSON.stringify(copia).slice(0, 300));
     }
     /* el servidor deja de responder */
-    const api = process.env.TM_SUPABASE_URL.replace(/\/+$/, '');
+    const api = process.env.RYM_SUPABASE_URL.replace(/\/+$/, '');
     await ctx.route(api + '/**', (r) => r.abort('internetdisconnected'));
     try {
       await p.goto(t.BASE + '/app/tienda/pedidos.html', { waitUntil: 'domcontentloaded' });
@@ -499,12 +499,12 @@ function servidor(sitio) {
   }, /internetdisconnected|Failed to load|ERR_/);
 
   /* ================= Apagar la demo ================= */
-  await prueba('con TM_CONFIG.demo = false, el acceso no ofrece las cuentas de prueba y la tienda no dice «beta»', async () => {
-    const cfg = remoto ? { supabaseUrl: process.env.TM_SUPABASE_URL, supabaseKey: process.env.TM_SUPABASE_KEY, tiempoReal: false, demo: false }
+  await prueba('con RYM_CONFIG.demo = false, el acceso no ofrece las cuentas de prueba y la tienda no dice «beta»', async () => {
+    const cfg = remoto ? { supabaseUrl: process.env.RYM_SUPABASE_URL, supabaseKey: process.env.RYM_SUPABASE_KEY, tiempoReal: false, demo: false }
       : { supabaseUrl: '', supabaseKey: '', demo: false };
     const q = await ctx.newPage();
     try {
-      await q.route('**/assets/js/tm-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.TM_CONFIG = ' + JSON.stringify(cfg) + ';' }));
+      await q.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.RYM_CONFIG = ' + JSON.stringify(cfg) + ';' }));
       await q.goto(t.BASE + '/index.html', { waitUntil: 'load' });
       const acceso = await q.evaluate(() => ({ cuentas: getComputedStyle(document.querySelector('[data-cuentas]')).display,
         beta: !!document.querySelector('[data-solo-demo]'), form: !!document.querySelector('form[data-paso=credenciales]') }));
@@ -529,7 +529,7 @@ function servidor(sitio) {
   });
 
   /* ================= PWA con service worker (servidor propio) ================= */
-  const sitio = { config: remoto ? { supabaseUrl: process.env.TM_SUPABASE_URL, supabaseKey: process.env.TM_SUPABASE_KEY, tiempoReal: false }
+  const sitio = { config: remoto ? { supabaseUrl: process.env.RYM_SUPABASE_URL, supabaseKey: process.env.RYM_SUPABASE_KEY, tiempoReal: false }
     : { supabaseUrl: '', supabaseKey: '' }, extra: {} };
   const { srv, url: SITIO } = await servidor(sitio);
   const ctxSw = await t.navegador.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'allow' });
@@ -569,37 +569,37 @@ function servidor(sitio) {
     await q.reload({ waitUntil: 'load' });
     await q.waitForSelector('#raiz > *');
     const r = await q.evaluate(async () => {
-      const version = document.querySelector('meta[name="tm-version"]').content;
+      const version = document.querySelector('meta[name="rym-version"]').content;
       const claves = await caches.keys();
       const c = await caches.open('rym-' + version);
       const urls = (await c.keys()).map((x) => x.url);
       return { controlada: !!navigator.serviceWorker.controller, version, claves, urls };
     });
     if (!r.controlada || r.claves.join() !== 'rym-' + r.version) throw new Error(JSON.stringify(r).slice(0, 300));
-    for (const x of ['app/tienda/inicio.html', 'app/tienda/pedidos.html', 'assets/js/tm-app.js', 'assets/js/tm-config.js', 'sin-conexion.html', 'assets/fuentes/inter.woff2']) {
+    for (const x of ['app/tienda/inicio.html', 'app/tienda/pedidos.html', 'assets/js/rym-app.js', 'assets/js/rym-config.js', 'sin-conexion.html', 'assets/fuentes/inter.woff2']) {
       if (!r.urls.some((u) => u.endsWith('/' + x))) throw new Error('no guardó ' + x);
     }
-    if (r.urls.some((u) => /rest\/v1|functions\/v1|tm-mod-[a-z-]*-(admin|seller|ops)\.js/.test(u) || !u.startsWith(SITIO))) {
+    if (r.urls.some((u) => /rest\/v1|functions\/v1|rym-mod-[a-z-]*-(admin|seller|ops)\.js/.test(u) || !u.startsWith(SITIO))) {
       throw new Error('guardó de más: ' + r.urls.filter((u) => /rest|functions|admin|seller|ops/.test(u)).join(', '));
     }
   });
 
-  await prueba('PWA: un cambio en tm-config.js (sin regenerar) llega en la visita siguiente; sin señal queda la última copia', async () => {
+  await prueba('PWA: un cambio en rym-config.js (sin regenerar) llega en la visita siguiente; sin señal queda la última copia', async () => {
     const marcaConfig = 'cfg-' + Date.now().toString(36);
     sitio.config = Object.assign({}, sitio.config, { marca: marcaConfig });
     await q.reload({ waitUntil: 'load' });
     await q.waitForSelector('#raiz > *');
-    const r = await q.evaluate(() => ({ marca: window.TM_CONFIG.marca, controlada: !!navigator.serviceWorker.controller }));
+    const r = await q.evaluate(() => ({ marca: window.RYM_CONFIG.marca, controlada: !!navigator.serviceWorker.controller }));
     if (!r.controlada || r.marca !== marcaConfig) throw new Error('la visita siguiente usó: ' + JSON.stringify(r));
-    const guardada = await q.evaluate(async () => (await (await caches.match(new URL('assets/js/tm-config.js', document.baseURI.replace(/app\/tienda\/.*$/, '')).href)).text()));
+    const guardada = await q.evaluate(async () => (await (await caches.match(new URL('assets/js/rym-config.js', document.baseURI.replace(/app\/tienda\/.*$/, '')).href)).text()));
     if (!guardada.includes(marcaConfig)) throw new Error('la copia para sin señal no se actualizó: ' + guardada.slice(0, 200));
   });
 
   await prueba('PWA: lo servido desde la caché se revalida en segundo plano (un archivo publicado sin regenerar llega en la visita siguiente)', async () => {
     const marcaCss = '/* revalidada ' + Date.now().toString(36) + ' */';
-    sitio.extra['/assets/css/tm.css'] = '\n' + marcaCss + '\n';
+    sitio.extra['/assets/css/rym.css'] = '\n' + marcaCss + '\n';
     try {
-      const leer = () => q.evaluate(async () => (await (await caches.match(new URL('assets/css/tm.css', document.baseURI.replace(/app\/tienda\/.*$/, '')).href)).text()));
+      const leer = () => q.evaluate(async () => (await (await caches.match(new URL('assets/css/rym.css', document.baseURI.replace(/app\/tienda\/.*$/, '')).href)).text()));
       if ((await leer()).includes(marcaCss)) throw new Error('la caché ya tenía la marca');
       await q.reload({ waitUntil: 'load' });
       await q.waitForSelector('#raiz > *');
@@ -608,12 +608,12 @@ function servidor(sitio) {
         revalidada = (await leer()).includes(marcaCss);
         if (!revalidada) await q.waitForTimeout(250);
       }
-      if (!revalidada) throw new Error('la copia guardada de tm.css no se revalidó');
-      const version = await q.evaluate(() => document.querySelector('meta[name="tm-version"]').content);
+      if (!revalidada) throw new Error('la copia guardada de rym.css no se revalidó');
+      const version = await q.evaluate(() => document.querySelector('meta[name="rym-version"]').content);
       const claves = await q.evaluate(() => caches.keys());
       if (claves.join() !== 'rym-' + version) throw new Error('cachés: ' + claves.join());
     } finally {
-      delete sitio.extra['/assets/css/tm.css'];
+      delete sitio.extra['/assets/css/rym.css'];
     }
   });
 
@@ -632,7 +632,7 @@ function servidor(sitio) {
       if (remoto && (copia ? !/Lo que ves abajo/.test(texto) : (/Lo que ves abajo/.test(texto) || !/no está guardada en este dispositivo/.test(texto)))) {
         throw new Error('sin señal, el texto no coincide con la copia (' + copia + '): ' + texto.slice(0, 200));
       }
-      if (!(await q.evaluate(() => /^cfg-/.test(window.TM_CONFIG.marca || '')))) throw new Error('sin señal no usó la última configuración guardada');
+      if (!(await q.evaluate(() => /^cfg-/.test(window.RYM_CONFIG.marca || '')))) throw new Error('sin señal no usó la última configuración guardada');
       await q.goto(SITIO + '/app/admin/sistema.html', { waitUntil: 'domcontentloaded' });
       await q.waitForURL(/sin-conexion\.html\?desde=app%2Fadmin%2Fsistema\.html|sin-conexion\.html\?desde=app\/admin\/sistema\.html/, { timeout: 10000 });
       if (!/Estás sin conexión/.test(await q.locator('main').innerText())) throw new Error('sin-conexion.html no se pintó');

@@ -9,7 +9,7 @@
  *     del pedido con datos ocultos, preferencias de aviso, caso de soporte
  *     de punta a punta, reclamo con expediente y reembolso parcial,
  *     denuncia y su cierre, la bandeja de mensajes salientes y, con
- *     TM_PGDATABASE, la reseña verificada y el aviso de un documento legal
+ *     RYM_PGDATABASE, la reseña verificada y el aviso de un documento legal
  *     nuevo por aceptar.
  *
  *   node tools/e2e-comunicacion.js [urlBase]      # mismas variables que verificar-beta.js
@@ -17,7 +17,7 @@
 const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 
-const BD = process.env.TM_PGDATABASE || '';
+const BD = process.env.RYM_PGDATABASE || '';
 const SKU = 'SKU-TEC-0450';
 const CASA = 'd0000000-0000-4000-8000-000000000001';
 const COMPRADOR = 'a0000000-0000-4000-8000-000000000001';
@@ -31,9 +31,9 @@ function psql(consulta) {
 }
 const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
 async function rpc(fn, args) {
-  const URL_API = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
+  const URL_API = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
   const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args || {}),
-    headers: { apikey: process.env.TM_SUPABASE_KEY, 'content-type': 'application/json' } });
+    headers: { apikey: process.env.RYM_SUPABASE_KEY, 'content-type': 'application/json' } });
   const texto = await r.text();
   let dato = null;
   try { dato = JSON.parse(texto); } catch (e) { }
@@ -51,18 +51,18 @@ async function sesionApi(email) {
   /* (desde aquí, los accesos de las cuentas de prueba que haga esta suite se
      borran al final: el tope es de 60 por cuenta y red cada 15 minutos y lo
      comparten todas las suites) */
-  const INICIO = BD && process.env.TM_SUPABASE_URL && process.env.TM_LOCAL !== '1' ? psql('select now()') : null;
+  const INICIO = BD && process.env.RYM_SUPABASE_URL && process.env.RYM_LOCAL !== '1' ? psql('select now()') : null;
   await t.reset();
   /* Entra con la cuenta del rol solo si no es la sesión actual. */
   async function login(rol) {
-    const actual = await p.evaluate(() => { try { const s = TM.sesion(); return s && s.rol; } catch (e) { return null; } }).catch(() => null);
+    const actual = await p.evaluate(() => { try { const s = RYM.sesion(); return s && s.rol; } catch (e) { return null; } }).catch(() => null);
     if (actual !== rol) await t.login(rol);
   }
   console.log('Modo de datos: ' + t.modo + '\n');
   const remoto = t.modo === 'remoto';
   const conBD = remoto && !!BD;
   const soloBD = (n, fn, permitir) => conBD ? prueba(n, fn, permitir)
-    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin TM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
+    : process.stdout.write(t.amarillo('– ') + n + t.amarillo(remoto ? '  (sin RYM_PGDATABASE)' : '  (solo en modo remoto)') + '\n');
   const texto = async () => p.locator('#raiz').innerText();
   const esperarTexto = (re, ms) => p.waitForFunction((src) => new RegExp(src).test(document.querySelector('#raiz').innerText), re.source, { timeout: ms || 15000 });
 
@@ -93,9 +93,9 @@ async function sesionApi(email) {
     s.operador = await sesionApi('operador@demo.ricoymas');
     s.ops = await sesionApi('operaciones@demo.ricoymas');
   }
-  /* Sube un archivo con el selector de TM.archivos que está dentro de `dentro`. */
+  /* Sube un archivo con el selector de RYM.archivos que está dentro de `dentro`. */
   const subirEn = async (dentro, nombre) => {
-    await p.setInputFiles(dentro + ' [data-tm-archivo-input]:not([capture])', { name: nombre, mimeType: 'image/png', buffer: PNG });
+    await p.setInputFiles(dentro + ' [data-rym-archivo-input]:not([capture])', { name: nombre, mimeType: 'image/png', buffer: PNG });
   };
 
   /* ================= Centro de ayuda (los dos modos) ================= */
@@ -254,11 +254,11 @@ async function sesionApi(email) {
     await abrir('admin/disputas?id=' + D1);
     await p.waitForSelector('[data-resolver-completo="' + D1 + '"]');
     await p.locator('[data-resolver-completo="' + D1 + '"]').click();
-    await p.waitForSelector('.tm-velo [name=decision]');
-    await p.selectOption('.tm-velo [name=decision]', 'reembolso_parcial');
-    await p.fill('.tm-velo [name=monto]', '5');
-    await p.fill('.tm-velo [name=nota]', 'Se reconoce el cable faltante.');
-    await p.locator('.tm-velo [data-ok]').click();
+    await p.waitForSelector('.rym-velo [name=decision]');
+    await p.selectOption('.rym-velo [name=decision]', 'reembolso_parcial');
+    await p.fill('.rym-velo [name=monto]', '5');
+    await p.fill('.rym-velo [name=nota]', 'Se reconoce el cable faltante.');
+    await p.locator('.rym-velo [data-ok]').click();
     await aviso('resuelta');
     await login('comprador');
     await abrir('tienda/reclamo?id=' + PD);
@@ -270,11 +270,11 @@ async function sesionApi(email) {
 
   await pruebaSolo('remoto', 'el comprador apela el reembolso parcial con evidencia nueva y el comercio todavía puede apelar el suyo', async () => {
     await p.locator('[data-apelar]').click();
-    await p.waitForSelector('.tm-velo [name=motivo]');
-    await p.fill('.tm-velo [name=motivo]', 'El cable original cuesta más de 5 dólares: adjunto la factura.');
-    await subirEn('.tm-velo', 'factura.png');
-    await p.waitForSelector('.tm-velo [data-adjuntos-lista]', { timeout: 20000 });
-    await p.locator('.tm-velo [data-ok]').click();
+    await p.waitForSelector('.rym-velo [name=motivo]');
+    await p.fill('.rym-velo [name=motivo]', 'El cable original cuesta más de 5 dólares: adjunto la factura.');
+    await subirEn('.rym-velo', 'factura.png');
+    await p.waitForSelector('.rym-velo [data-adjuntos-lista]', { timeout: 20000 });
+    await p.locator('.rym-velo [data-ok]').click();
     await aviso('Apelación enviada');
     await p.waitForSelector('[data-apelacion] [data-apelacion-espera]');
     if (await p.locator('[data-apelar]').count()) throw new Error('el comprador puede apelar dos veces');
@@ -290,9 +290,9 @@ async function sesionApi(email) {
     await abrir('tienda/producto?sku=' + SKU);
     await p.waitForSelector('[data-denunciar="producto"]');
     await p.locator('[data-denunciar="producto"]').click();
-    await p.waitForSelector('.tm-velo [name=motivo]');
-    await p.selectOption('.tm-velo [name=motivo]', 'precio');
-    await p.locator('.tm-velo [data-ok]').click();
+    await p.waitForSelector('.rym-velo [name=motivo]');
+    await p.selectOption('.rym-velo [name=motivo]', 'precio');
+    await p.locator('.rym-velo [data-ok]').click();
     await aviso('Reporte enviado');
     await login('ops');
     await abrir('admin/contenido');
@@ -300,9 +300,9 @@ async function sesionApi(email) {
     await p.locator('[data-pestana-contenido="denuncias"]').click();
     await p.waitForSelector('[data-denuncia] [data-cerrar-denuncia="no_procede"]');
     await p.locator('[data-denuncia] [data-cerrar-denuncia="no_procede"]').first().click();
-    await p.waitForSelector('.tm-velo textarea, .tm-velo input[type=text]');
-    await p.locator('.tm-velo textarea, .tm-velo input[type=text]').first().fill('El precio está dentro del mercado.');
-    await p.locator('.tm-velo button', { hasText: 'Cerrar' }).last().click();
+    await p.waitForSelector('.rym-velo textarea, .rym-velo input[type=text]');
+    await p.locator('.rym-velo textarea, .rym-velo input[type=text]').first().fill('El precio está dentro del mercado.');
+    await p.locator('.rym-velo button', { hasText: 'Cerrar' }).last().click();
     await aviso('Denuncia cerrada');
   });
 
@@ -316,22 +316,22 @@ async function sesionApi(email) {
     await abrir('tienda/reclamo?id=' + PV);
     await p.waitForSelector('[data-envio-vuelta] [data-reportar-vuelta]');
     await p.locator('[data-reportar-vuelta]').click();
-    await p.waitForSelector('.tm-velo [name=monto]');
-    await p.fill('.tm-velo [name=monto]', '350');
-    await subirEn('.tm-velo', 'recibo.png');
-    await p.waitForSelector('.tm-velo [data-adjuntos-lista]', { timeout: 20000 });
-    await p.locator('.tm-velo [data-ok]').click();
+    await p.waitForSelector('.rym-velo [name=monto]');
+    await p.fill('.rym-velo [name=monto]', '350');
+    await subirEn('.rym-velo', 'recibo.png');
+    await p.waitForSelector('.rym-velo [data-adjuntos-lista]', { timeout: 20000 });
+    await p.locator('.rym-velo [data-ok]').click();
     await aviso('Envío de vuelta reportado');
     await p.waitForFunction(() => /Reportado/.test((document.querySelector('[data-envio-vuelta]') || {}).innerText || ''), null, { timeout: 15000 });
     await login('ops');
     await abrir('admin/disputas?id=' + ab.dato);
     await p.waitForSelector('[data-resolver-vuelta="' + ab.dato + '"]');
     await p.locator('[data-resolver-vuelta="' + ab.dato + '"]').click();
-    await p.waitForSelector('.tm-velo [name=aprobar]');
-    await p.locator('.tm-velo [data-ok]').click();
+    await p.waitForSelector('.rym-velo [name=aprobar]');
+    await p.locator('.rym-velo [data-ok]').click();
     /* la devolución no se cerró todavía: el reintegro espera su reembolso */
-    await p.waitForFunction(() => /cierra la devolución/.test((document.querySelector('.tm-velo [data-error-form]') || {}).innerText || ''), null, { timeout: 15000 });
-    await p.locator('.tm-velo [data-cerrar]').click();
+    await p.waitForFunction(() => /cierra la devolución/.test((document.querySelector('.rym-velo [data-error-form]') || {}).innerText || ''), null, { timeout: 15000 });
+    await p.locator('.rym-velo [data-cerrar]').click();
   }, /status of 400/);
 
   /* ================= Mensajes salientes ================= */
@@ -343,7 +343,7 @@ async function sesionApi(email) {
     await p.waitForSelector('[data-lista-mensajes] [data-mensaje]');
     const n = await p.locator('[data-lista-mensajes] [data-mensaje]').count();
     await p.locator('[data-lista-mensajes] [data-mensaje] [data-marcar="descartado"]').first().click();
-    await p.locator('.tm-velo button', { hasText: 'Descartar' }).last().click();
+    await p.locator('.rym-velo button', { hasText: 'Descartar' }).last().click();
     await aviso('Mensaje descartado');
     await p.waitForFunction((k) => document.querySelectorAll('[data-lista-mensajes] [data-mensaje]').length < k, n, { timeout: 15000 });
   });

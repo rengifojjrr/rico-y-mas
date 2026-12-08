@@ -46,7 +46,7 @@ cada dominio en [docs/dominios/](dominios/).
    WhatsApp aprobadas por Meta se marcan en `admin/mensajes`; hasta entonces
    esos mensajes quedan para enviarlos a mano.
 3. **Sitio**: la *Project URL* y la *publishable key* en
-   `assets/js/tm-config.js`. Ese archivo no necesita regenerar: el service
+   `assets/js/rym-config.js`. Ese archivo no necesita regenerar: el service
    worker lo pide primero a la red, así que quien ya visitó el sitio recibe
    la configuración nueva en su visita siguiente. **Cualquier otro archivo
    del sitio** que cambies: `python3 tools/generar_paginas.py` y publica
@@ -54,7 +54,7 @@ cada dominio en [docs/dominios/](dominios/).
    worker revalida en segundo plano y lo trae en la visita siguiente, pero
    la CI lo marca. Con dominio propio: `CNAME` en la raíz del repositorio
    (GitHub Pages → Custom domain, con HTTPS), regenerar con
-   `TM_SITIO_URL=https://tu-dominio python3 tools/generar_paginas.py` (sitemap,
+   `RYM_SITIO_URL=https://tu-dominio python3 tools/generar_paginas.py` (sitemap,
    robots y Open Graph) y fijar el ajuste `sitio_url` (abajo).
 4. **Primera cuenta real de superadministración** (la documentó Cuentas,
    [cuentas.md](dominios/cuentas.md#primera-cuenta-real-de-superadministrador-puesta-en-marcha)),
@@ -111,8 +111,8 @@ cada dominio en [docs/dominios/](dominios/).
 8. **Verificar** contra la nube (reinician la demo: solo antes de lanzar):
 
    ```bash
-   NODE_USE_ENV_PROXY=1 TM_NUBE=1 TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL \
-     TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/verificar-todo.js https://tu-dominio --sin-local
+   NODE_USE_ENV_PROXY=1 RYM_NUBE=1 RYM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL \
+     RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/verificar-todo.js https://tu-dominio --sin-local
    ```
 
 9. **Respaldos** y **monitor** (abajo) antes de recibir el primer pedido real.
@@ -155,16 +155,16 @@ de la demo». Al lanzar:
    update rym.ajustes set valor = 'false', actualizado = now(), por = 'lanzamiento' where clave = 'demo_activa';
    ```
 
-4. **En el sitio**: `demo: false` en `assets/js/tm-config.js`
+4. **En el sitio**: `demo: false` en `assets/js/rym-config.js`
 
    ```js
-   window.TM_CONFIG = { supabaseUrl: '…', supabaseKey: '…', demo: false };
+   window.RYM_CONFIG = { supabaseUrl: '…', supabaseKey: '…', demo: false };
    ```
 
    El acceso deja de ofrecer las cuentas de prueba, la tienda deja de decir
    «beta» (pie y avisos) y el menú de la cuenta ya no ofrece «Reiniciar datos
    de la demo». No hace falta regenerar: el service worker pide
-   `tm-config.js` primero a la red.
+   `rym-config.js` primero a la red.
 5. Quitar `noindex` no hace falta (la tienda pública ya es indexable); sí
    enviar el `sitemap.xml` a Google Search Console con el dominio propio.
 
@@ -217,7 +217,7 @@ PGBIN=/usr/lib/postgresql/17/bin tools/respaldo.sh restaurar respaldo.tar "postg
 
 Después: desplegar la función `rym-archivos`, recargar el esquema de la API
 (`notify pgrst, 'reload schema'`, lo hace el script), copiar los archivos de
-Storage y apuntar `tm-config.js` al proyecto nuevo si cambió (sin regenerar:
+Storage y apuntar `rym-config.js` al proyecto nuevo si cambió (sin regenerar:
 el service worker lo pide primero a la red y cada navegador usa el proyecto
 nuevo en su visita siguiente; si tocas otro archivo del sitio, sí:
 `python3 tools/generar_paginas.py` y publica `sw.js` con lo demás).

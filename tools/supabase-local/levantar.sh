@@ -17,8 +17,8 @@
 #   tools/supabase-local/levantar.sh rym3 54350 54351
 #   python3 -m http.server 8099 --bind 127.0.0.1
 #   K=$(node tools/supabase-local/pasarela.js --clave)
-#   NODE_PATH=$(npm root -g) TM_PGDATABASE=rym3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
-#     TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
+#   NODE_PATH=$(npm root -g) RYM_PGDATABASE=rym3 RYM_SUPABASE_URL=http://127.0.0.1:54351 \
+#     RYM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
 #
 # Solo detiene lo que él mismo arrancó: guarda el PID y la hora de arranque
 # del proceso, y antes de detenerlo comprueba que sigue siendo ese PostgREST
@@ -28,9 +28,9 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-CACHE="${TM_STACK:-$HOME/.cache/rym-supabase}"
+CACHE="${RYM_STACK:-$HOME/.cache/rym-supabase}"
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
-DATOS="${TM_PGDATA:-/var/lib/postgresql/rym}"
+DATOS="${RYM_PGDATA:-/var/lib/postgresql/rym}"
 PGPUERTO="${PGPORT:-54322}"
 SECRETO="local-only-secret-for-tests-0123456789abcdef"
 V_PGRST="v12.2.3"

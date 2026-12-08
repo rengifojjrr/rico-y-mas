@@ -23,9 +23,9 @@
 const { iniciar } = require('./e2e-comun');
 
 async function rpc(fn, args) {
-  const URL_API = (process.env.TM_SUPABASE_URL || '').replace(/\/+$/, '');
+  const URL_API = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
   const r = await fetch(`${URL_API}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args || {}),
-    headers: { apikey: process.env.TM_SUPABASE_KEY, 'content-type': 'application/json' } });
+    headers: { apikey: process.env.RYM_SUPABASE_KEY, 'content-type': 'application/json' } });
   const texto = await r.text();
   let dato = null;
   try { dato = JSON.parse(texto); } catch (e) { }
@@ -98,7 +98,7 @@ async function rpc(fn, args) {
     await p.waitForURL(/\/app\/ayuda\/contacto\.html\?categoria=vender$/, { timeout: 15000 });
     if (remoto) {
       /* el visitante: el enlace «inicia sesión» de Contacto conserva la categoría */
-      await p.evaluate(() => TM.cerrarSesion && TM.cerrarSesion());
+      await p.evaluate(() => RYM.cerrarSesion && RYM.cerrarSesion());
       await abrir('ayuda/contacto?categoria=vender');
       const a = p.locator('#raiz a', { hasText: 'inicia sesión' }).first();
       await a.waitFor({ timeout: 15000 });
@@ -147,13 +147,13 @@ async function rpc(fn, args) {
     const ctx2 = await t.navegador.newContext({ timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
     try {
       /* (solo el formato: el sitio en modo local, sin backend) */
-      await ctx2.route('**/assets/js/tm-config.js', (r) => r.fulfill({ contentType: 'application/javascript',
-        body: "window.TM_CONFIG = { supabaseUrl: '', supabaseKey: '' };" }));
+      await ctx2.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript',
+        body: "window.RYM_CONFIG = { supabaseUrl: '', supabaseKey: '' };" }));
       const q = await ctx2.newPage();
       /* (una página pública que carga la base de Logística: sin sesión, pedidos llevaría al acceso) */
       await q.goto(t.BASE + '/app/tienda/carrito.html', { waitUntil: 'domcontentloaded' });
-      await q.waitForFunction(() => window.TM && TM.log && TM.log.fechaHora, null, { timeout: 15000 });
-      const r = await q.evaluate(() => [TM.log.fechaHora('2026-11-05T04:00:00Z'), TM.log.fecha('2026-11-05'), new Date('2026-11-05T04:00:00Z').getHours()]);
+      await q.waitForFunction(() => window.RYM && RYM.log && RYM.log.fechaHora, null, { timeout: 15000 });
+      const r = await q.evaluate(() => [RYM.log.fechaHora('2026-11-05T04:00:00Z'), RYM.log.fecha('2026-11-05'), new Date('2026-11-05T04:00:00Z').getHours()]);
       if (r[0] !== 'jue 05/11 12:00 am' || r[1] !== 'jue 05/11' || r[2] !== 5) throw new Error(JSON.stringify(r));
     } finally {
       await ctx2.close();
