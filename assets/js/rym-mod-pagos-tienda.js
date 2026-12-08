@@ -1084,7 +1084,7 @@
     var html = '<div class="grid sm:grid-cols-2 gap-3">' +
       (tiene('banco') ? '<div><label class="' + ETIQUETA + '" for="pg-banco">Banco desde el que pagaste</label>' +
         '<select id="pg-banco" name="banco" class="' + CAMPO + '">' + P().opcionesBancos(p.banco) + '</select></div>' : '') +
-      (tiene('telefono') ? campo('pg-telefono', 'Teléfono del Pago Móvil', 'name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(p.telefono || '') + '"') : '') +
+      (tiene('telefono') ? campo('pg-telefono', 'Teléfono desde el que pagaste', 'name="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(p.telefono || '') + '"') : '') +
       (tiene('cedula') ? campo('pg-cedula', 'Documento de identidad del titular', 'name="cedula" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 85010112345" value="' + esc(p.cedula || '') + '"') : '') +
       (tiene('correo') ? campo('pg-correo', 'Correo de la cuenta Zelle', 'name="correo" type="email" maxlength="120" value="' + esc(p.correo || '') + '"') : '') +
       (tiene('titular') ? campo('pg-titular', 'Titular de la cuenta Zelle', 'name="titular" maxlength="80" value="' + esc(p.titular || '') + '"') : '') +
