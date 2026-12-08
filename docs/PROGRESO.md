@@ -8,12 +8,12 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 | --- | --- |
 | H1. Base copiada | ✅ hecho |
 | H2. Renombrado y canario | ✅ hecho |
-| H3. Marca y limpieza de Venezuela | ✅ hecho en lo que ve el comprador; quedan restos en la liquidación al comercio (ver «Pendiente») |
+| H3. Marca y limpieza de Venezuela | ✅ hecho (la liquidación al comercio ya no pide datos de Venezuela) |
 | H4. Lógica de Cuba | ✅ hecho |
 | H5. Combos, compra rápida y pagos | ✅ hecho |
-| H6. Pantallas del concepto y celular | ✅ hecho (13 pantallas); quedan editores de Backoffice (ver «Pendiente») |
-| H7. Demo y E2E del recorrido completo | ✅ recorrido en verde; ⏳ suites de navegador heredadas en adaptación |
-| H8. Nube | pendiente |
+| H6. Pantallas del concepto y celular | ✅ hecho (13 pantallas y los editores de Backoffice) |
+| H7. Demo y E2E del recorrido completo | ✅ recorrido y suites de navegador en verde en los dos modos |
+| H8. Nube | ⏳ método probado en local (ver «H8»); falta aplicar |
 | H9. Publicación y entrega | pendiente |
 
 ## H1. Base copiada (8/12/2026)
@@ -105,7 +105,40 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   Y la entrega fallida que a los 5 días sin reprogramar se cancela con reembolso (reloj simulado en la base local).
 - La semilla del modo local (`assets/js/rym-datos.js`) es la de Cuba, copiada de la del backend con los mismos SKU.
 - Suites de API: las 11 en verde contra la base local (1.277 comprobaciones).
-- Suites de navegador heredadas de Tumbo: en adaptación a Cuba (flujo de compra en dos pasos, Zelle, reparto propio).
+- Suites de navegador heredadas de Tumbo: adaptadas a Cuba (flujo de compra en dos pasos, Zelle, reparto propio) y
+  en verde en los dos modos. Nueva `tools/e2e-editores.js` (detalles del producto, combos y zonas de entrega).
+- Errores reales que encontraron al adaptarlas (todos corregidos):
+  - «Más vendidos» contaba pedidos sin cobrar.
+  - El chat no ocultaba los móviles de Cuba (`5xxxxxxx`, `+53…`) ni los de EE. UU.
+  - El recibo hablaba del SENIAT; ahora es «documento no fiscal» y la factura, si corresponde, la emite el comercio.
+  - El reporte de transferencia ofrecía bancos de Venezuela.
+  - La tarjeta de una colección perdía el origen al abrir el producto (analítica).
+  - El enlace «Cómo funciona» no pasaba el contraste de axe.
+  - Las páginas pasaban el presupuesto de peso: los módulos se cargan solo donde se usan.
+  - Mientras llegaban las referencias de envío, el vendedor veía los couriers de Tumbo (MRW, Zoom) y provincias
+    vacías: el lote se despachaba con `mrw` y el servidor lo rechazaba.
+  - La línea de tiempo decía «delivery del comercio» cuando lo lleva el reparto de Rico y Más.
+  - Un repintado que llegaba con un diálogo abierto se quedaba pendiente al cerrarlo («Calculando la entrega…»).
+  - La ficha del combo no decía qué trae: ahora lo lista.
+  - Al crear un destinatario en el checkout, un repintado antes de que llegara la libreta recargada volvía a la
+    dirección predeterminada y se perdía la elección.
+  - El reinicio de la demo no olvidaba el municipio que había elegido el visitante anterior (cuentas compartidas).
+
+## H8. Nube (método)
+
+- Las 25 migraciones pesan ~2,5 MB: no se pueden copiar a mano en `apply_migration`. Se aplican sin copiar su texto:
+  `tools/nube/preparar.py <commit>` genera (1) `descarga.sql`, que solo encola con `pg_net` un GET por archivo al
+  commit fijado del repo público, y (2) un bloque por archivo que busca en `net._http_response` la respuesta con el
+  **sha256** de ese archivo en ese commit y la ejecuta; si no está o no coincide, falla sin tocar nada. Cada bloque
+  va en su propio `apply_migration` con el nombre del archivo y después se compara la huella de Tumbo.
+- Probado en local con sustitutos de `pg_cron` y `pg_net` (la base local no los trae, así que el código que programa
+  trabajos nunca se había ejecutado) y con trabajos ajenos de señuelo (`tumbo-*`, `iamigo-*`, `cem_*`, uno sin
+  nombre y uno ajeno cuyo comando menciona `rym_privado`): las 25 se aplican, quedan 12 trabajos `rym-*`, las 12
+  tareas corren sin error, reprogramar es idempotente, ningún señuelo cambia y la limpieza de
+  `cron.job_run_details` solo borra el historial de los `rym-*`. Fuera de `rym` y `rym_privado` el catálogo solo
+  cambia en `pg_trgm` y `unaccent`, que en la nube ya existen en `extensions` (`if not exists` no hace nada).
+- El proyecto tiene pg-safeupdate en las conexiones de la API (rechaza `UPDATE`/`DELETE` sin `WHERE`) y la base
+  local no: se revisaron las 25 migraciones y no hay ninguna sentencia así.
 
 ## Decisiones
 
@@ -125,12 +158,8 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 
 ## Pendiente
 
-- Liquidación al comercio: las cuentas de liquidación siguen con campos de Venezuela (Pago Móvil, RIF) en
-  `rym-mod-pagos-seller.js` y `rym-mod-pagos-admin.js`. Hay que definir con Juan cómo se le paga al comercio en
-  Cuba antes de rehacerlo.
-- Backoffice: editor de combos y de detalles del producto para el vendedor, y «Ajustes de logística» (zonas) con
-  pantalla; hoy existen solo por la API (`rym_combo_guardar`, `rym_zona_entrega_guardar`).
-- CI: añadir `generar_cuba.py --comprobar` y `generar_imagenes.py --comprobar`.
+- Liquidación al comercio: la pantalla ya no pide datos de Venezuela, pero falta que Juan defina cómo se le paga
+  al comercio en Cuba (la cuenta en EE. UU. por ACH es un supuesto).
 
 ## Siguiente
 
