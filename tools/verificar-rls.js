@@ -46,16 +46,21 @@ async function sesion(email) {
   return r.dato.sesion;
 }
 
-/* Filas visibles esperadas sobre la semilla recién reiniciada ('4+' = al menos 4). */
+/* Filas visibles esperadas sobre la semilla recién reiniciada ('4+' = al menos 4).
+   La semilla de Cuba: 13 categorías raíz (10 visibles y 3 ocultas; rym_cargar
+   las manda todas y la interfaz filtra), 5 comercios (3 aprobados: SEL-009,
+   SEL-014 y SEL-022), 45 productos (42 publicados de comercios aprobados; los
+   otros 3 son de SEL-014: borrador, en revisión y pausado) y 4 documentos del
+   expediente por comercio. */
 const ESPERADO = {
-  anon:       { categorias: 5, sellers: 2, productos: 6, pedidos: 0, eventos: 0, direcciones: 0 },
-  comprador:  { sellers: 2, productos: 6, pedidos: 6, direcciones: 2, carrito: 0, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  seller:     { sellers: 2, productos: 9, pedidos: 4, disputas: 1, liquidaciones: 0, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
-  precios:    { productos: 9, pedidos: 0, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 0, eventos: 0 },
-  operador:   { productos: 9, pedidos: 4, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  superadmin: { sellers: 4, productos: 9, pedidos: 6, disputas: 1, liquidaciones: 1, kyc: 4, docs: 16, notificaciones: 1, eventos: '4+', direcciones: 0 },
-  ops:        { sellers: 4, productos: 6, pedidos: 6, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  finanzas:   { sellers: 4, productos: 6, pedidos: 6, disputas: 0, liquidaciones: 1, kyc: 4, docs: 0, notificaciones: 1, eventos: '4+' }
+  anon:       { categorias: 13, sellers: 3, productos: 42, pedidos: 0, eventos: 0, direcciones: 0 },
+  comprador:  { sellers: 3, productos: 42, pedidos: 6, direcciones: 2, carrito: 0, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  seller:     { sellers: 3, productos: 45, pedidos: 4, disputas: 1, liquidaciones: 0, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
+  precios:    { productos: 45, pedidos: 0, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 0, eventos: 0 },
+  operador:   { productos: 45, pedidos: 4, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  superadmin: { sellers: 5, productos: 45, pedidos: 6, disputas: 1, liquidaciones: 1, kyc: 5, docs: 20, notificaciones: 1, eventos: '4+', direcciones: 0 },
+  ops:        { sellers: 5, productos: 42, pedidos: 6, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  finanzas:   { sellers: 5, productos: 42, pedidos: 6, disputas: 0, liquidaciones: 1, kyc: 5, docs: 0, notificaciones: 1, eventos: '4+' }
 };
 
 /* Registro de un comprador de prueba: desde la ola 1 de cuentas el
@@ -65,6 +70,10 @@ async function registrarComprador(rpc, datos) {
   const version = ((await rpc('rym_ajustes_publicos', {})).dato || {}).terminos_version;
   return rpc('rym_registrar', version ? Object.assign({ p_telefono: null, p_terminos: version }, datos) : datos);
 }
+
+/* Rico y Más entrega a domicilio: sin una dirección en Cuba no hay pedido. */
+const DIRECCION = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', telefono_destinatario: '+5351234567', provincia_id: 'HAB',
+  municipio_id: 'HAB-plaza-de-la-revolucion', linea: 'Calle 23 #456', entre_calles: 'L y M', reparto: 'Vedado' };
 
 (async () => {
   let fallos = 0;
@@ -79,7 +88,7 @@ async function registrarComprador(rpc, datos) {
   const r0 = await R.reiniciar(rpc, s.superadmin);
   ok(r0.ok, 'superadmin reinicia la demo', r0.texto);
   s.ops2 = await sesion(CUENTAS.ops);
-  const stockCaucho = (await rpc('rym_cargar', { p_sesion: s.superadmin })).dato.productos.find((p) => p.sku === 'SKU-MOT-0832').stock_fis;
+  const stock0832 = (await rpc('rym_cargar', { p_sesion: s.superadmin })).dato.productos.find((p) => p.sku === 'SKU-MOT-0832').stock_fis;
 
   /* ---------- Lectura por rol ---------- */
   for (const [rol, claves] of Object.entries(ESPERADO)) {
@@ -114,7 +123,7 @@ async function registrarComprador(rpc, datos) {
   ok(r3.ok && r3.dato.sesion_invalida === true && !r3.dato.pedidos, 'una sesión inventada no ve nada privado');
   const r4 = await rpc('rym_conciliar_pago', { p_sesion: falsa, p_id: 'RM-2026-00433' });
   ok(!r4.ok && /sesión expiró/.test(r4.texto), 'una sesión inventada no puede actuar', r4.texto.slice(0, 120));
-  const desechable = 'nadie-' + Date.now() + '@correo-demo.ve';
+  const desechable = 'nadie-' + Date.now() + '@correo-demo.test';
   /* (hasta 20 intentos: la salida a internet de algunos entornos alterna
      entre varias IP, y el freno cuenta por conexión) */
   let bloqueado = false;
@@ -126,7 +135,7 @@ async function registrarComprador(rpc, datos) {
 
   /* ---------- Acciones fuera del rol o sobre recursos ajenos ---------- */
   const rechazadas = [
-    [null, 'rym_crear_pedido', { p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-00000' }],
+    [null, 'rym_crear_pedido', { p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-00000' }],
     ['comprador', 'rym_conciliar_pago', { p_id: 'RM-2026-00433' }],
     ['comprador', 'rym_reiniciar_demo', {}],
     ['seller', 'rym_ejecutar_liquidacion', { p_seller: 'SEL-014', p_pedidos: ['RM-2026-00415'] }],
@@ -152,7 +161,7 @@ async function registrarComprador(rpc, datos) {
   }
 
   /* Falsear la IP con cabeceras que escribe el navegador no evade el freno. */
-  const otra = 'nadie2-' + Date.now() + '@correo-demo.ve';
+  const otra = 'nadie2-' + Date.now() + '@correo-demo.test';
   let frenado = false;
   for (let i = 0; i < 20 && !frenado; i++) {
     const r = await rpc('rym_acceder', { p_email: otra, p_clave: 'mala' }, { 'x-forwarded-for': '10.0.0.' + i, 'x-real-ip': '10.1.0.' + i });
@@ -161,20 +170,21 @@ async function registrarComprador(rpc, datos) {
   ok(frenado, 'x-forwarded-for / x-real-ip falsos no evaden el freno de acceso');
 
   /* Contenido en revisión: no se cambia hasta que Moderación decida. */
-  const e1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { sku: 'SKU-ELE-1045', nombre: 'Alternador cambiado durante la revisión' }, p_enviar: false });
+  const e1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { sku: 'SKU-ELE-1045', nombre: 'Nombre cambiado durante la revisión' }, p_enviar: false });
   ok(!e1.ok && /en revisión/.test(e1.texto), 'no se cambia el contenido de un producto en revisión', e1.texto.slice(0, 100));
 
   /* Concurrencia: carrito y pedido a la vez desde la misma cuenta no
      descuadran las reservas. */
-  const comp = await registrarComprador(rpc, { p_email: 'carrera-' + Date.now() + '@correo-demo.ve', p_clave: 'clave-carrera-1', p_nombre: 'Prueba Carrera' });
+  const comp = await registrarComprador(rpc, { p_email: 'carrera-' + Date.now() + '@correo-demo.test', p_clave: 'clave-carrera-1', p_nombre: 'Prueba Carrera' });
   const sc = comp.dato && comp.dato.sesion;
-  ok(!!sc, 'comprador de prueba creado', comp.texto.slice(0, 100));
+  const dc = sc && await rpc('rym_direccion_agregar', { p_sesion: sc, p_datos: DIRECCION });
+  ok(!!sc && dc.ok, 'comprador de prueba creado, con su dirección de entrega', (dc || comp).texto.slice(0, 100));
   if (sc) {
     await rpc('rym_carrito_poner', { p_sesion: sc, p_sku: 'SKU-TEC-0450', p_cant: 1 });
     const lote = [];
     for (let i = 0; i < 6; i++) {
       lote.push(rpc('rym_carrito_poner', { p_sesion: sc, p_sku: 'SKU-TEC-0450', p_cant: 2 + i }));
-      lote.push(rpc('rym_crear_pedido', { p_sesion: sc, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-77770' + i }));
+      lote.push(rpc('rym_crear_pedido', { p_sesion: sc, p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-77770' + i }));
     }
     await Promise.all(lote);
   }
@@ -223,20 +233,28 @@ async function registrarComprador(rpc, datos) {
   ok(!evOp.some((t) => DINERO.test(t)), 'el operador no ve eventos de dinero ni de reclamos', evOp.filter((t) => DINERO.test(t)).join(' | '));
 
   /* Pedido: referencia única y precio que vio el comprador. */
-  const comp2 = await registrarComprador(rpc, { p_email: 'precio-' + Date.now() + '@correo-demo.ve', p_clave: 'clave-precio-1', p_nombre: 'Prueba Precio' });
+  const comp2 = await registrarComprador(rpc, { p_email: 'precio-' + Date.now() + '@correo-demo.test', p_clave: 'clave-precio-1', p_nombre: 'Prueba Precio' });
   const sp = comp2.dato && comp2.dato.sesion;
-  ok(!!sp, 'segundo comprador de prueba creado', comp2.texto.slice(0, 100));
+  const dp = sp && await rpc('rym_direccion_agregar', { p_sesion: sp, p_datos: DIRECCION });
+  ok(!!sp && dp.ok, 'segundo comprador de prueba creado, con su dirección de entrega', (dp || comp2).texto.slice(0, 100));
   if (sp) {
+    const precio0110 = Number(pub.dato.productos.find((p) => p.sku === 'SKU-HOG-0110').precio_usd);
+    const pedir = (metodo, ref, total) => rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'domicilio', p_direccion_id: null,
+      p_metodo: metodo, p_ref: ref, p_total_usd: total === undefined ? null : total });
     await rpc('rym_carrito_poner', { p_sesion: sp, p_sku: 'SKU-HOG-0110', p_cant: 1 });
-    const d1 = await rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Transferencia', p_ref: 'trf 091108' });
+    /* (la semilla trae la transferencia TRF-91108 reportada) */
+    const d1 = await pedir('Transferencia bancaria', 'trf 91108');
     ok(!d1.ok && /ya está registrada/.test(d1.texto), 'una referencia de pago ya usada se rechaza (aunque cambie el formato)', d1.texto.slice(0, 120));
-    const d1b = await rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM 91108' });
-    ok(!d1b.ok && /ya está registrada/.test(d1b.texto), 'tampoco con otro método de pago', d1b.texto.slice(0, 120));
-    const d1c = await rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'Nº 4455667' });
+    /* El mismo código con otro método es otro pago (cada método numera los
+       suyos): no choca con la transferencia y llega a validar el precio. */
+    const d1b = await pedir('Zelle', 'TRF 91108', 1);
+    ok(!d1b.ok && !/ya está registrada/.test(d1b.texto) && /precios de tu carrito cambiaron/.test(d1b.texto),
+      'con otro método de pago, el mismo código no choca (es otro pago)', d1b.texto.slice(0, 120));
+    const d1c = await pedir('Zelle', 'Nº 4455667');
     ok(!d1c.ok && /solo admite letras sin tilde/.test(d1c.texto), 'una referencia con caracteres no admitidos dice cuáles se admiten', d1c.texto.slice(0, 120));
-    const d2 = await rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-555001', p_total_usd: 1 });
+    const d2 = await pedir('Zelle', 'ZL-555001', 1);
     ok(!d2.ok && /precios de tu carrito cambiaron/.test(d2.texto), 'si el precio cambió, el pedido no se crea', d2.texto.slice(0, 120));
-    const d3 = await rpc('rym_crear_pedido', { p_sesion: sp, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-555002', p_total_usd: 55 });
+    const d3 = await pedir('Zelle', 'ZL-555002', precio0110);
     ok(d3.ok, 'con el precio que vio, el pedido se crea', d3.texto.slice(0, 120));
   }
 
@@ -251,10 +269,10 @@ async function registrarComprador(rpc, datos) {
   const dv2 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops2, p_id: 'RM-2026-00428', p_recibida: true });
   const dv3 = await rpc('rym_cargar', { p_sesion: s.superadmin });
   const p428 = dv3.dato.pedidos.find((p) => p.id === 'RM-2026-00428');
-  const caucho = dv3.dato.productos.find((p) => p.sku === 'SKU-MOT-0832');
+  const p0832 = dv3.dato.productos.find((p) => p.sku === 'SKU-MOT-0832');
   ok(dv1.ok && dv2.ok && p428 && p428.estado === 'reembolsado' && p428.liquidacion === 'reembolsado',
     'la devolución recibida termina en reembolso', [dv1.texto, dv2.texto].join(' ').slice(0, 160));
-  ok(caucho && caucho.stock_fis === stockCaucho + 2, 'el producto devuelto vuelve al inventario', caucho && `${stockCaucho} → ${caucho.stock_fis}`);
+  ok(p0832 && p0832.stock_fis === stock0832 + 2, 'el producto devuelto vuelve al inventario', p0832 && `${stock0832} → ${p0832.stock_fis}`);
   const vop2 = await rpc('rym_cargar', { p_sesion: s.operador });
   const evOp2 = vop2.dato.pedidos.flatMap((p) => p.pedido_eventos.map((e) => e.texto));
   ok(!evOp2.some((t) => DINERO.test(t)), 'tampoco tras resolver un reclamo con devolución', evOp2.filter((t) => DINERO.test(t)).join(' | '));
