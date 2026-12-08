@@ -346,9 +346,7 @@ const DIR = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', tele
     'rechazar el pago cancela sus pedidos, libera el stock y el comprador ve el motivo (no con una cuenta de prueba)', rj.texto);
 
   /* las cuentas de prueba practican con los datos de la demo */
-  /* (la cuenta de prueba del comprador recibe en Cuba: su dirección predeterminada, con provincia y municipio) */
-  const dirDemo = await rpc('rym_direccion_agregar', { p_sesion: s.comprador, p_datos: Object.assign({}, DIR, { predeterminada: true }) });
-  if (!dirDemo.ok) process.stdout.write(rojo('  (no se pudo agregar la dirección de Cuba a la cuenta de prueba: ' + dirDemo.texto.slice(0, 160) + ')') + '\n');
+  /* (la cuenta de prueba del comprador recibe en su dirección predeterminada de la semilla, en La Habana) */
   await carrito(s.comprador, [['SKU-TEC-0450', 1]]);
   const chd = await checkout(s.comprador, { metodo: 'zelle' });
   const rpd = chd.ok ? await reportar(s.comprador, chd.dato.pago, refNueva()) : { ok: false, texto: chd.texto };
