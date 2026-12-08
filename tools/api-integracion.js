@@ -10,8 +10,8 @@
  * compradora, finanzas, operaciones, un superadministrador y un comercio
  * real, SEL-992) por SQL y comprueba:
  *   · el checkout (Pagos) elige por omisión la primera opción del contrato
- *     cotizar_envio (Logística), nunca el cobro en destino ni el retiro en la
- *     tienda;
+ *     cotizar_envio (Logística): el reparto a domicilio de Rico y Más, sin
+ *     cobro en destino ni retiro en la tienda;
  *   · rym_cargar entrega al comercio sus pedidos cerrados sin el destino
  *     (pedido_comercio_json) y a las cuentas de prueba del equipo los de una
  *     persona real sin su destino; lo mismo el detalle 360, las etiquetas y
@@ -20,7 +20,7 @@
  *     las cuentas de prueba solo leen lo suyo y lo del sistema;
  *   · archivo_permitido consulta kyc_archivo_visible (Catálogo);
  *   · baja_impedida cuenta el saldo a favor (Pagos);
- *   · las RPC de Pagos no entregan el RIF de un comercio real a una cuenta de
+ *   · las RPC de Pagos no entregan el NIT de un comercio real a una cuenta de
  *     prueba (expediente_visible).
  * Y lo que corrigió la revisión de la integración: las cuentas de prueba del
  * equipo no cambian pedidos, reclamos, ventanas, productos ni archivos de
@@ -33,7 +33,7 @@
  * deuda con el comercio; la baja la impide un pago abierto y borra los datos
  * de sus compras; un comercio que tuvo una cuenta real sigue siéndolo; el
  * reinicio no lo pide una cuenta de prueba con datos reales (ni borra
- * direcciones reales); el RIF de una invitación lleva su dígito verificador.
+ * direcciones reales); el NIT de una invitación se valida y se normaliza.
  * Sin RYM_PGDATABASE informa todo como omitido. Reinicia la demo al empezar
  * y al terminar (con datos reales, con la cuenta real de las pruebas:
  * tools/reinicio-comun.js).
@@ -68,7 +68,7 @@ const REALES = {
   vende: { email: 'integ-comercio@rym-local.test', nombre: 'Comercio Real Integración', rol: 'seller', seller: 'SEL-992' }
 };
 const CLAVE_REAL = 'clave-integracion-pruebas-1';
-const RIF_REAL = 'J-40000001-2';
+const RIF_REAL = 'NIT0300992-0001';
 const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
 
 async function rpc(fn, args) {
@@ -111,7 +111,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
     for (const t of ['el checkout elige por omisión la primera opción del contrato de Logística',
       'rym_cargar, el 360, las etiquetas y el recibo recortan el destino según quién mira',
       'la auditoría por cuenta y la lectura de las cuentas de prueba', 'archivo_permitido consulta kyc_archivo_visible',
-      'baja_impedida cuenta el saldo a favor', 'el RIF de un comercio real no llega a las cuentas de prueba']) omitida(t);
+      'baja_impedida cuenta el saldo a favor', 'el NIT de un comercio real no llega a las cuentas de prueba']) omitida(t);
     console.log('');
     if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
     console.log(verde('✓ Integración de la ola 1: nada más que comprobar sin RYM_PGDATABASE.'));
@@ -120,7 +120,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
 
   /* ================= Personas y comercio reales ================= */
   psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion)
-        values ('SEL-992', 'Comercio Real Integración, C.A.', 'Valencia', 'aprobado', current_date, '')
+        values ('SEL-992', 'Comercio Real Integración, S.R.L.', 'Camagüey', 'aprobado', current_date, '')
         on conflict (id) do update set estado = 'aprobado';
         insert into rym.sellers_kyc (seller_id, rif) values ('SEL-992', ${lit(RIF_REAL)}) on conflict (seller_id) do update set rif = excluded.rif;`);
   for (const u of Object.values(REALES)) {
@@ -143,30 +143,33 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   const idDe = (k) => psql(`select id from rym.usuarios where email = ${lit(REALES[k].email)}`);
 
   /* ================= Checkout (Pagos) sobre cotizar_envio (Logística) ================= */
-  psql(`update rym.envio_config set retiro_tienda = true, retiro_direccion = 'Local de pruebas, nivel PB, local 4', cobro_destino = true
+  /* quien recibe en Cuba (Mayabeque, donde reparte SEL-014), con su carnet de identidad */
+  const DIR_REAL = { nombre: 'Casa', destinatario: 'Compradora Integración', telefono_destinatario: '+53 5 555 7788', provincia_id: 'MAY',
+    municipio_id: 'MAY-san-jose-de-las-lajas', linea: 'Calle 34 #1205, Edificio Integración, apto 3', entre_calles: 'entre 33 y 35',
+    reparto: 'Pueblo Nuevo', referencia: 'Frente al parque', carnet: '850101-12345', predeterminada: true };
+  const dir = await rpc('rym_direccion_agregar', { p_sesion: s.compra, p_datos: DIR_REAL });
+  const dir2 = await rpc('rym_direccion_agregar', { p_sesion: s.compra2, p_datos: Object.assign({}, DIR_REAL, { destinatario: 'Saldo Integración', carnet: '' }) });
+  if (!dir.ok || !dir2.ok) throw new Error('direcciones: ' + dir.texto + ' | ' + dir2.texto);
+  /* aunque el comercio guarde el retiro en la tienda y el cobro en destino, Rico y Más solo reparte a domicilio */
+  psql(`update rym.envio_config set retiro_tienda = true, retiro_direccion = 'Local de pruebas, Calle 23 #1055', cobro_destino = true
         where seller_id = 'SEL-014'`);
   await rpc('rym_carrito_poner', { p_sesion: s.compra, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-  const cotA = await rpc('rym_checkout_cotizar', { p_sesion: s.compra, p_datos: { entrega: 'agencia', metodo: 'pago_movil',
-    agencia: { ciudad: 'Valencia', estado: 'Carabobo' } } });
+  const cotA = await rpc('rym_checkout_cotizar', { p_sesion: s.compra, p_datos: { entrega: 'domicilio', metodo: 'zelle' } });
   const sA = cotA.dato && cotA.dato.sellers && cotA.dato.sellers[0];
   const opA = (sA && sA.opciones) || [];
-  ok(cotA.ok && opA.some((o) => o.cobro_destino) && opA.some((o) => o.en_destino === false) &&
-     sA.envio.clave === opA[0].clave && !sA.envio.cobro_destino && sA.envio.en_destino !== false &&
-     opA[opA.length - 1].en_destino === false,
-    'el checkout respeta el orden de cotizar_envio: por omisión la primera que entrega en el destino y se paga ahora (no el cobro en destino ni el retiro en la tienda, que cuestan 0)',
-    JSON.stringify(opA.map((o) => [o.clave, o.costo_usd])).slice(0, 220));
+  ok(cotA.ok && opA.length >= 1 && opA.every((o) => o.tipo === 'domicilio' && !o.cobro_destino && o.en_destino !== false && !o.retiro) &&
+     sA.envio.clave === opA[0].clave && !sA.envio.cobro_destino && sA.envio.en_destino !== false,
+    'el checkout respeta el orden de cotizar_envio: por omisión la primera opción, que entrega a domicilio y se paga ahora (sin cobro en destino ni retiro en la tienda, aunque el comercio los tenga guardados)',
+    JSON.stringify(opA.map((o) => [o.clave, o.costo_usd, o.cobro_destino, o.en_destino])).slice(0, 220));
 
   /* ================= Pedido de una persona real ================= */
-  const dir = await rpc('rym_direccion_agregar', { p_sesion: s.compra, p_datos: { nombre: 'Casa', destinatario: 'Compradora Integración',
-    cedula_destinatario: 'V-20111222', telefono_destinatario: '0412-555-7788', estado: 'Carabobo', ciudad: 'Valencia', municipio: 'Naguanagua',
-    parroquia: 'Naguanagua', linea: 'Av. Universidad, Res. Integración, Torre 1, Apto 3-A', referencia: 'Frente al parque', codigo: '2005', predeterminada: true } });
-  const datos = { entrega: 'domicilio', direccion_id: dir.dato, metodo: 'pago_movil' };
+  const datos = { entrega: 'domicilio', direccion_id: dir.dato, metodo: 'zelle' };
   const cot = await rpc('rym_checkout_cotizar', { p_sesion: s.compra, p_datos: datos });
-  const ch = await rpc('rym_checkout_crear', { p_sesion: s.compra, p_datos: Object.assign({}, datos,
-    { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
+  const ch = await rpc('rym_checkout_crear', { p_sesion: s.compra, p_datos: Object.assign({ acepta_terminos: true }, datos,
+    { esperado: { total_usd: cot.dato && cot.dato.total_usd } }) });
   const ped = ch.dato && ch.dato.pedidos && ch.dato.pedidos[0];
-  const rep = await rpc('rym_pago_reportar', { p_sesion: s.compra, p_id: ch.dato && ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567',
-    cedula: 'V-20111222', referencia: 'PM-' + (80000000 + (Date.now() % 9000000)), fecha: hoy() } });
+  const rep = await rpc('rym_pago_reportar', { p_sesion: s.compra, p_id: ch.dato && ch.dato.pago, p_datos: { correo: 'compradora.integracion@correo.test',
+    titular: 'Compradora Integración', banco: 'Bank of America', referencia: 'ZL-' + (80000000 + (Date.now() % 9000000)), fecha: hoy() } });
   const con = await rpc('rym_conciliar_pago', { p_sesion: s.fin, p_id: ch.dato && ch.dato.pago });
   ok(dir.ok && ch.ok && rep.ok && con.ok && ped, 'una persona real compra y una cuenta real de finanzas (con sesión elevada) concilia su pago',
     [dir.texto, ch.texto, rep.texto, con.texto].join(' | ').slice(0, 240));
@@ -174,33 +177,34 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   /* ================= Destino según quién mira ================= */
   const pDemo = ((await cargar(s.ops)).pedidos || []).find((x) => x.id === ped);
   const pReal = ((await cargar(s.opsReal)).pedidos || []).find((x) => x.id === ped);
-  ok(pDemo && !('destino' in pDemo) && pDemo.envio_dir === 'Valencia, Carabobo' && pReal && pReal.destino && /Res\. Integración/.test(pReal.envio_dir),
-    'rym_cargar: la cuenta de prueba de Operaciones recibe el pedido de una persona real sin su destino (solo ciudad y estado); la real, completo',
+  ok(pDemo && !('destino' in pDemo) && pDemo.envio_dir === 'San José de las Lajas, Mayabeque' && pReal && pReal.destino && /Edificio Integración/.test(pReal.envio_dir),
+    'rym_cargar: la cuenta de prueba de Operaciones recibe el pedido de una persona real sin su destino (solo municipio y provincia); la real, completo',
     JSON.stringify(pDemo).slice(0, 200));
   const pSeller = ((await cargar(s.seller)).pedidos || []).find((x) => x.id === ped);
-  ok(pSeller && pSeller.destino && /Res\. Integración/.test(pSeller.envio_dir), 'el comercio ve el destino de su pedido activo', JSON.stringify(pSeller).slice(0, 160));
+  ok(pSeller && pSeller.destino && /Edificio Integración/.test(pSeller.envio_dir), 'el comercio ve el destino de su pedido activo', JSON.stringify(pSeller).slice(0, 160));
   const cerrados = ((await cargar(s.seller)).pedidos || []).filter((x) => ACTIVOS.indexOf(x.estado) < 0 && x.estado !== 'pago_por_verificar');
   const crudo = JSON.parse(psql(`select coalesce(json_object_agg(id, envio_dir), '{}') from rym.pedidos where seller_id = 'SEL-014'`));
   ok(cerrados.length > 0 && cerrados.every((x) => !('destino' in x) && x.envio_dir !== crudo[x.id]),
-    'rym_cargar pasa los pedidos del comercio por pedido_comercio_json: cerrado, sin destino y con solo ciudad y estado (Logística)',
+    'rym_cargar pasa los pedidos del comercio por pedido_comercio_json: cerrado, sin destino y con solo municipio y provincia (Logística)',
     JSON.stringify(cerrados.map((x) => [x.id, x.estado, x.envio_dir])).slice(0, 220));
   const v360d = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: ped });
   const v360r = await rpc('rym_pedido_360', { p_sesion: s.opsReal, p_id: ped });
-  ok(v360d.ok && v360d.dato.destinatario.oculto === true && !v360d.dato.destinatario.cedula && /•/.test(v360d.dato.comprador.email) &&
-     v360d.dato.pedido.envio_dir === 'Valencia, Carabobo' &&
-     v360r.ok && v360r.dato.destinatario.oculto === false && v360r.dato.destinatario.cedula === 'V-20111222' && v360r.dato.comprador.email === REALES.compra.email,
+  ok(v360d.ok && v360d.dato.destinatario.oculto === true && !v360d.dato.destinatario.carnet && !/Edificio Integración/.test(JSON.stringify(v360d.dato.destinatario)) &&
+     /•/.test(v360d.dato.comprador.email) && v360d.dato.pedido.envio_dir === 'San José de las Lajas, Mayabeque' &&
+     v360r.ok && v360r.dato.destinatario.oculto === false && v360r.dato.destinatario.carnet === '•••••••2345' && v360r.dato.comprador.email === REALES.compra.email,
     'el detalle 360 enmascara a la persona real ante la cuenta de prueba de Operaciones; la cuenta real la ve mientras el pedido está activo',
     JSON.stringify(v360d.dato && v360d.dato.destinatario).slice(0, 200));
   await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: ped });
   const etD = await rpc('rym_envio_etiquetas', { p_sesion: s.ops, p_ids: [ped] });
   const etR = await rpc('rym_envio_etiquetas', { p_sesion: s.opsReal, p_ids: [ped] });
-  ok(etD.ok && etD.dato[0].destinatario.oculto === true &&
-     etR.ok && etR.dato[0].destinatario.cedula === 'V-20111222',
+  ok(etD.ok && etD.dato[0].destinatario.oculto === true && !/Edificio Integración/.test(JSON.stringify(etD.dato[0].destinatario)) &&
+     etR.ok && etR.dato[0].destinatario.nombre === 'Compradora Integración' && /Edificio Integración/.test(etR.dato[0].destinatario.direccion) &&
+     etR.dato[0].destinatario.tiene_carnet === true,
     'las etiquetas de un pedido de una persona real no llevan su destinatario a la cuenta de prueba de Operaciones',
     JSON.stringify(etD.dato && etD.dato[0] && etD.dato[0].destinatario).slice(0, 200));
   const recD = await rpc('rym_pedido_recibo', { p_sesion: s.finanzas, p_id: ped });
   const recR = await rpc('rym_pedido_recibo', { p_sesion: s.fin, p_id: ped });
-  ok(recD.ok && !('destino' in recD.dato.pedido) && recD.dato.pedido.envio_dir === 'Valencia, Carabobo' && recD.dato.comprador.oculto === true &&
+  ok(recD.ok && !('destino' in recD.dato.pedido) && recD.dato.pedido.envio_dir === 'San José de las Lajas, Mayabeque' && recD.dato.comprador.oculto === true &&
      recR.ok && recR.dato.pedido.destino && recR.dato.comercio.rif !== undefined,
     'el recibo no lleva el destino de una persona real a la cuenta de prueba de finanzas', JSON.stringify(recD.dato && recD.dato.pedido).slice(0, 200));
 
@@ -234,9 +238,9 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   psql(`insert into rym.creditos (usuario_id, monto_usd, motivo) values (${lit(idDe('compra2'))}, -5, 'Saldo devuelto (integración)')`);
   ok(psql(`select coalesce(rym_privado.baja_impedida(${lit(idDe('compra2'))}), 'libre')`) === 'libre', 'con el saldo en cero, la baja ya no lo impide');
 
-  /* ================= RIF de un comercio real (Pagos ← Catálogo) ================= */
+  /* ================= NIT de un comercio real (Pagos ← Catálogo) ================= */
   psql(`insert into rym.cuentas_liquidacion (seller_id, tipo, banco, titular, rif, numero, tipo_cuenta, estado, creado_por)
-        values ('SEL-992', 'cuenta', '0134', 'Comercio Real Integración, C.A.', ${lit(RIF_REAL)}, '01340000000000009920', 'corriente', 'pendiente', 'Prueba de integración')`);
+        values ('SEL-992', 'cuenta', '0101', 'Comercio Real Integración, S.R.L.', ${lit(RIF_REAL)}, 'ACH0000000000992', 'corriente', 'pendiente', 'Prueba de integración')`);
   const clD = await rpc('rym_cuentas_liquidacion', { p_sesion: s.finanzas });
   const clR = await rpc('rym_cuentas_liquidacion', { p_sesion: s.fin });
   const lcD = await rpc('rym_liquidaciones_corridas', { p_sesion: s.finanzas });
@@ -245,7 +249,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   const vD = (lcD.dato.cuentas_por_verificar || []).find((c) => c.seller_id === 'SEL-992');
   const cDemo = (clD.dato.cuentas || []).find((c) => c.seller_id === 'SEL-014');
   ok(cD && cD.rif_comercio == null && vD && vD.rif_comercio == null && cR && cR.rif_comercio === RIF_REAL && (!cDemo || cDemo.rif_comercio),
-    'las cuentas de liquidación no entregan el RIF de un comercio real a la cuenta de prueba de finanzas (expediente_visible)',
+    'las cuentas de liquidación no entregan el NIT de un comercio real a la cuenta de prueba de finanzas (expediente_visible)',
     JSON.stringify([cD && cD.rif_comercio, vD && vD.rif_comercio, cR && cR.rif_comercio]));
 
   /* =====================================================================
@@ -260,32 +264,33 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   /* el error de una llamada por SQL (dentro de una transacción que se deshace) */
   const errorSql = (sql) => { try { psql('begin; ' + sql + '; rollback;'); return ''; } catch (e) { return e.message; } };
   let refN = 70000000 + (Date.now() % 900000) * 10;
-  /* una compra de la persona real `quien` (agencia en Valencia): reporta el
+  /* una compra de la persona real `quien` (a domicilio, con Zelle): reporta el
      pago (salvo reportar: false) y lo concilia finanzas real (conciliar) */
   async function compraReal(skus, opc) {
     opc = opc || {};
     const ses = s[opc.quien || 'compra'];
     for (const sku of [].concat(skus)) await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku, p_cant: 1 });
-    const datos = { entrega: 'agencia', metodo: 'pago_movil', agencia: { ciudad: 'Valencia', estado: 'Carabobo' } };
+    const datos = { entrega: 'domicilio', metodo: 'zelle' };
     const cot = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: datos });
-    const ch = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({}, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
+    const ch = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({ acepta_terminos: true }, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd } }) });
     if (!ch.ok) throw new Error('checkout: ' + ch.texto);
     const ref = String(refN++);
     if (opc.reportar !== false) {
-      const r = await rpc('rym_pago_reportar', { p_sesion: ses, p_id: ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567', cedula: 'V-20111222', referencia: ref, fecha: hoy() } });
+      const r = await rpc('rym_pago_reportar', { p_sesion: ses, p_id: ch.dato.pago, p_datos: { correo: 'compradora.integracion@correo.test',
+        titular: 'Compradora Integración', banco: 'Bank of America', referencia: ref, fecha: hoy() } });
       if (!r.ok) throw new Error('reporte: ' + r.texto);
     }
     if (opc.conciliar) {
       const c = await rpc('rym_conciliar_pago', { p_sesion: s.fin, p_id: ch.dato.pago });
       if (!c.ok) throw new Error('conciliación: ' + c.texto);
     }
-    return { pago: ch.dato.pago, pedidos: ch.dato.pedidos, ped: ch.dato.pedidos[0], ref, total_bs: Number(cot.dato.total_bs), total_usd: Number(cot.dato.total_usd) };
+    return { pago: ch.dato.pago, pedidos: ch.dato.pedidos, ped: ch.dato.pedidos[0], ref, total_usd: Number(cot.dato.total_usd) };
   }
   /* del pedido aceptado al entregado (comercio de la demo, compradora real) */
   async function entregar(ped) {
     await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: ped });
     await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: ped, p_peso: null });
-    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: ped, p_datos: { courier: 'zoom', guia: 'ZM-' + ped.slice(-5) + '-' + (refN % 1000) } });
+    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: ped, p_datos: { courier: 'rym', guia: 'RM-' + ped.slice(-5) + '-' + (refN % 1000) } });
     const c = await rpc('rym_confirmar_entrega', { p_sesion: s.compra, p_id: ped });
     if (!d.ok || !c.ok) throw new Error('entrega: ' + d.texto + ' | ' + c.texto);
   }
@@ -299,9 +304,9 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   ok(!cvD.ok && /cuentas de prueba/.test(cvD.texto) && !cvR.ok && /sigue abierta/.test(cvR.texto),
     'la ventana de reclamo de un pedido real: la cuenta de prueba de finanzas no la cierra y la real no la cierra antes de que venza',
     cvD.texto.slice(0, 120) + ' | ' + cvR.texto.slice(0, 120));
-  const dsp = await rpc('rym_abrir_disputa', { p_sesion: s.compra, p_pedido: E.ped, p_motivo: 'Producto dañado', p_descripcion: 'Los audífonos llegaron con el estuche roto, mi cédula es V-20111222.', p_evidencia: [] });
+  const dsp = await rpc('rym_abrir_disputa', { p_sesion: s.compra, p_pedido: E.ped, p_motivo: 'Producto dañado', p_descripcion: 'Las toallas llegaron rotas, mi carnet es 85010112345.', p_evidencia: [] });
   const dispD = ((await cargar(s.ops)).disputas || []).find((x) => x.id === dsp.dato);
-  ok(dsp.ok && dispD && dispD.bloqueado === true && !/V-20111222/.test(JSON.stringify(dispD)),
+  ok(dsp.ok && dispD && dispD.bloqueado === true && !/85010112345/.test(JSON.stringify(dispD)),
     'rym_cargar: a la cuenta de prueba de Operaciones el reclamo de una persona real le llega sin su descripción ni evidencia, y bloqueado', JSON.stringify(dispD).slice(0, 200));
   const rsD = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: dsp.dato, p_decision: 'liberar', p_nota: 'la demo decide' });
   const notaD = await rpc('rym_nota_interna', { p_sesion: s.ops, p_id: E.ped, p_texto: 'nota de la cuenta de prueba' });
@@ -369,14 +374,14 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
     'cancelar por «sin stock» saca la unidad del inventario (ajuste en el kardex con el pedido) y no avisa que volvió', JSON.stringify(st));
 
   /* --- Pago vencido: el dinero tardío sale una sola vez --- */
-  const importar = (ref, monto) => rpc('rym_conciliacion_importar', { p_sesion: s.fin, p_banco: 'banesco',
-    p_filas: [{ fecha: hoy(), referencia: ref, monto: monto, descripcion: 'PM recibido' }], p_archivo: 'ec-integracion.csv' });
+  const importar = (ref, monto) => rpc('rym_conciliacion_importar', { p_sesion: s.fin, p_banco: 'zelle',
+    p_filas: [{ fecha: hoy(), referencia: ref, monto: monto, descripcion: 'ZELLE RECIBIDO' }], p_archivo: 'ec-integracion.csv' });
   const vencer = (pago) => psql(`update rym.pagos set vence = now() - interval '1 minute' where id = ${lit(pago)}; select rym_privado.vencer_pagos();`);
   const H = await compraReal('SKU-TEC-0450');
   vencer(H.pago);
-  const imH = await importar(H.ref, H.total_bs);
+  const imH = await importar(H.ref, H.total_usd);
   const movH = psql(`select id from rym.movimientos_banco where pago_id = ${lit(H.pago)} order by id desc limit 1`);
-  const tdH = await rpc('rym_pago_tardio', { p_sesion: s.fin, p_id: H.pago, p_accion: 'reembolsar', p_nota: 'Lo vi en Banesco hoy' });
+  const tdH = await rpc('rym_pago_tardio', { p_sesion: s.fin, p_id: H.pago, p_accion: 'reembolsar', p_nota: 'Lo vi hoy en el estado de cuenta de Zelle' });
   const rvH = await rpc('rym_conciliacion_resolver', { p_sesion: s.adminReal, p_id: Number(movH), p_accion: 'reembolsar', p_pago: H.pago, p_nota: 'Pago vencido, devolver el dinero' });
   const nH = psql(`select count(*) || '/' || coalesce(sum(monto_usd), 0) from rym.reembolsos where pago_id = ${lit(H.pago)}`);
   ok(imH.ok && tdH.ok && !rvH.ok && nH === '1/' + H.total_usd.toFixed(2) &&
@@ -384,7 +389,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
     'pago vencido: «pago recibido tarde» devuelve el dinero y cierra el movimiento de la cola de excepciones (no sale un segundo reembolso)', [tdH.texto, rvH.texto, nH].join(' | ').slice(0, 220));
   const J = await compraReal('SKU-TEC-0450');
   vencer(J.pago);
-  await importar(J.ref, J.total_bs);
+  await importar(J.ref, J.total_usd);
   const movJ = psql(`select id from rym.movimientos_banco where pago_id = ${lit(J.pago)} order by id desc limit 1`);
   const rvJ = await rpc('rym_conciliacion_resolver', { p_sesion: s.adminReal, p_id: Number(movJ), p_accion: 'reembolsar', p_pago: J.pago, p_nota: 'Pago vencido, devolver el dinero' });
   const tdJ = await rpc('rym_pago_tardio', { p_sesion: s.fin, p_id: J.pago, p_accion: 'verificar', p_nota: 'Llegó el dinero' });
@@ -410,7 +415,7 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
 
   /* --- Reembolsos: el comprador figura como «Comprador» --- */
   const rK = psql(`select id from rym.reembolsos where pedido_id = ${lit(pedA)}`);
-  await rpc('rym_reembolso_destino', { p_sesion: s.compra, p_id: Number(rK), p_destino: { tipo: 'pago_movil', banco: '0134', telefono: '0414-1234567', cedula: 'V-20111222' } });
+  await rpc('rym_reembolso_destino', { p_sesion: s.compra, p_id: Number(rK), p_destino: { tipo: 'zelle', correo: 'compradora.integracion@correo.test', titular: 'Compradora Integración' } });
   const rgD = await rpc('rym_reembolsos_gestion', { p_sesion: s.finanzas, p_estado: 'todos' });
   const rgT = JSON.stringify(((rgD.dato || {}).reembolsos || []).find((r) => String(r.id) === rK) || {});
   ok(rgD.ok && rgT.includes('Comprador') && !rgT.includes(REALES.compra.nombre),
@@ -432,13 +437,14 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
       select jsonb_build_object(
         'destino', (select count(*) from rym.pedidos where comprador_id = ${uC}
                     and (destino ? 'destinatario' or destino ? 'cedula' or destino ? 'telefono_destinatario' or destino ? 'linea')),
-        'pagador', (select count(*) from rym.pagos where comprador_id = ${uC} and (pagador ? 'cedula' or pagador ? 'telefono')),
+        'pagador', (select count(*) from rym.pagos where comprador_id = ${uC}
+                    and (pagador ? 'cedula' or pagador ? 'telefono' or pagador ? 'correo' or pagador ? 'titular')),
         'nombre', (select count(*) from rym.pedido_eventos e join rym.pedidos x on x.id = e.pedido_id
                    where x.comprador_id = ${uC} and e.actor like ${lit('%' + REALES.compra.nombre + '%')})
                 + (select count(*) from rym.reembolso_eventos e where e.usuario_id = ${uC} and e.actor <> 'Comprador'),
-        'direccion', (select count(*) from rym.pedidos where comprador_id = ${uC} and envio_dir like '%Res. Integración%'),
+        'direccion', (select count(*) from rym.pedidos where comprador_id = ${uC} and envio_dir like '%Edificio Integración%'),
         'destino_reembolso', (select count(*) from rym.reembolso_destinos d join rym.reembolsos r on r.id = d.reembolso_id
-                              where r.comprador_id = ${uC} and (d.datos ? 'cedula' or d.datos ? 'telefono')),
+                              where r.comprador_id = ${uC} and (d.datos ? 'cedula' or d.datos ? 'telefono' or d.datos ? 'correo' or d.datos ? 'titular')),
         'pedidos', (select count(*) from rym.pedidos where comprador_id = ${uC}))::text;`).find((l) => l.startsWith('{')) || 'null');
   ok(anon && anon.pedidos > 0 && anon.destino === 0 && anon.pagador === 0 && anon.nombre === 0 && anon.direccion === 0 && anon.destino_reembolso === 0,
     'la baja (anonimizar_cuenta) también borra el destino de sus pedidos, los datos del pagador y del destino de sus reembolsos, y su nombre en los historiales',
@@ -461,14 +467,14 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
   /* --- Operaciones tiene la verificación en dos pasos obligatoria --- */
   const opsSin = errorSql(`insert into rym.usuarios (email, clave_hash, nombre, rol) values ('integ-ops-sin2fa@rym-local.test', 'x', 'Ops Sin 2FA', 'ops');
       select public.rym_courier_guardar(rym_privado.abrir_sesion((select id from rym.usuarios where email = 'integ-ops-sin2fa@rym-local.test')),
-        '{"codigo": "mrw", "nombre": "MRW", "url_rastreo": "https://evil.example/r?g={guia}"}'::jsonb)`);
+        '{"codigo": "rym", "nombre": "Reparto Rico y Más", "url_rastreo": "https://evil.example/r?g={guia}"}'::jsonb)`);
   ok(psql(`select rym_privado.rol_obliga_2fa('ops')::text`) === 'true' && /verificación en dos pasos/.test(opsSin),
     'una cuenta real de Operaciones sin la verificación en dos pasos no cambia la configuración de envíos (enlace de rastreo)', opsSin.slice(0, 160));
 
-  /* --- El RIF de la invitación de un comercio nuevo --- */
-  ok(/dígito verificador/.test(errorSql(`select rym_privado.normalizar_rif('J-41234567-0')`)) &&
-     psql(`select rym_privado.normalizar_rif('j 41234567 2')`) === 'J-41234567-2' && psql(`select rym_privado.normalizar_rif('')`) === '',
-    'normalizar_rif (la invitación de un comercio) valida el dígito verificador con la regla de Catálogo');
+  /* --- El NIT de la invitación de un comercio nuevo (el NIT de Cuba no lleva dígito verificador) --- */
+  ok(/NIT\) no es válido/.test(errorSql(`select rym_privado.normalizar_rif('NIT-12')`)) &&
+     psql(`select rym_privado.normalizar_rif('nit 0100.123-4567')`) === 'NIT01001234567' && psql(`select rym_privado.normalizar_rif('')`) === '',
+    'normalizar_rif (la invitación de un comercio) valida el NIT (letras, números y guiones, con al menos 4 números) y lo normaliza');
 
   /* --- Liquidación con el envío que retiene Rico y Más (envio_al_seller false) --- */
   const L1 = await compraReal('SKU-TEC-0450', { conciliar: true });
@@ -516,5 +522,5 @@ const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
 
   console.log('');
   if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
-  console.log(verde('✓ Integración de la ola 1 verificada por la API: checkout y envíos, destino por rol, auditoría, KYC, baja, RIF y lo corregido en la revisión.'));
+  console.log(verde('✓ Integración de la ola 1 verificada por la API: checkout y envíos, destino por rol, auditoría, KYC, baja, NIT y lo corregido en la revisión.'));
 })().catch((e) => { console.error(rojo(e.stack || e.message)); process.exit(1); });
