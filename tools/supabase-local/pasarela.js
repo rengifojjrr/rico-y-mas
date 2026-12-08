@@ -68,7 +68,10 @@ function baseDePostgrest() {
     try {
       const args = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').split('\0');
       if (!/(^|\/)postgrest$/.test(args[0] || '') || !args[1]) continue;
-      const conf = fs.readFileSync(path.resolve(fs.readlinkSync('/proc/' + pid + '/cwd'), args[1]), 'utf8');
+      /* (la ruta absoluta no necesita el cwd, que no se puede leer si PostgREST
+         corre con otro usuario, como en la CI con sudo) */
+      const ruta = path.isAbsolute(args[1]) ? args[1] : path.resolve(fs.readlinkSync('/proc/' + pid + '/cwd'), args[1]);
+      const conf = fs.readFileSync(ruta, 'utf8');
       if (!new RegExp('^\\s*server-port\\s*=\\s*"?' + PGRST.port + '"?\\s*$', 'm').test(conf)) continue;
       const m = conf.match(/^\s*db-uri\s*=\s*"[^"]*\/([A-Za-z0-9_]+)(\?[^"]*)?"\s*$/m);
       if (m) return m[1];
