@@ -142,5 +142,13 @@ if ! responde "$PGRST" || ! responde "$PASARELA"; then
   echo "PostgREST o la pasarela no arrancaron: revisa $CACHE/postgrest-$PGRST.log y $CACHE/pasarela-$PASARELA.log" >&2
   exit 1
 fi
+# PostgREST responde 503 (PGRST002) mientras carga la caché del esquema, que
+# con ~700 funciones tarda unos segundos: las suites empiezan cuando da 200.
+listo() { [ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://127.0.0.1:$PGRST/" || true)" = "200" ]; }
+for _ in $(seq 1 120); do listo && break; sleep 0.5; done
+if ! listo; then
+  echo "PostgREST no terminó de cargar el esquema en 60 s: revisa $CACHE/postgrest-$PGRST.log" >&2
+  exit 1
+fi
 echo "✓ Rico y Más local: base $BASE · PostgREST :$PGRST · pasarela http://127.0.0.1:$PASARELA"
 echo "  clave anon: $(JWT_SECRET="$SECRETO" node tools/supabase-local/pasarela.js --clave)"
