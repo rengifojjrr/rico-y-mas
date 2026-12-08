@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): fichas 360
+   Rico y Más — Backoffice y crecimiento (ola 2): fichas 360
    -------------------------------------------------------------------------
    · admin/seller?id=: la ficha 360 de un comercio (catálogo, pedidos,
      métricas de cumplimiento, liquidaciones, equipo, expediente e historial
@@ -22,7 +22,7 @@
 
   function notas(lista, entidad, id) {
     return C().caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-2">Notas internas</h3>' +
-      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Solo las ve el equipo de Tumbo (nunca el comercio ni el comprador).</p>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Solo las ve el equipo de Rico y Más (nunca el comercio ni el comprador).</p>' +
       '<form data-nota-form="' + esc(entidad) + '" data-id="' + esc(id) + '" class="flex flex-wrap items-end gap-2 mb-3">' +
         '<label class="sr-only" for="nota-' + esc(entidad) + '">Nota interna</label>' +
         '<textarea id="nota-' + esc(entidad) + '" aria-label="Nota interna" name="texto" rows="2" maxlength="1000" placeholder="Escribe una nota…" class="' + C().AREA + ' flex-1 min-w-0 basis-full sm:basis-auto sm:min-w-[220px]"></textarea>' +
@@ -38,7 +38,7 @@
         ev.preventDefault();
         var t = f.querySelector('[name=texto]');
         UI.accion(f.querySelector('[type=submit]'), function () {
-          return C().accion('tm_ficha_nota', { p_entidad: f.getAttribute('data-nota-form'), p_id: f.getAttribute('data-id'), p_texto: t.value.trim() }, ['ficha']);
+          return C().accion('rym_ficha_nota', { p_entidad: f.getAttribute('data-nota-form'), p_id: f.getAttribute('data-id'), p_texto: t.value.trim() }, ['ficha']);
         }, function () { t.value = ''; t.defaultValue = ''; UI.toast('Nota agregada', '', 'note_add'); }, 'No se agregó la nota');
       });
     });
@@ -82,7 +82,7 @@
       var x = TM.seller(id);
       return C().titulo(x ? x.nombre : 'Comercio') + C().avisoServidor('La ficha 360 (métricas, liquidaciones, notas, sanciones y nivel) se arma en el servidor.');
     }
-    var r = C().datos('ficha:seller:' + id, function () { return TM.api('tm_seller_360', { p_seller: id }); }, 20000);
+    var r = C().datos('ficha:seller:' + id, function () { return TM.api('rym_seller_360', { p_seller: id }); }, 20000);
     return C().seccion(r, 'ficha:seller:' + id, function (d) {
       var sel = d.seller;
       if (d.bloqueado) {
@@ -91,13 +91,13 @@
       var m = d.metricas || {};
       var niv = d.nivel_ahora || {};
       var puede = !!d.puede_sancionar;
-      /* «Homologado» (puede vender) y la insignia «Verificado por Tumbo» (los
+      /* «Homologado» (puede vender) y la insignia «Verificado por Rico y Más» (los
          cuatro documentos aprobados) son cosas distintas: se dicen así */
       return '<nav class="mb-1" aria-label="Ruta">' + UI.enlace('Comercios 360', href('app/admin/seller.html'), 'arrow_back') + '</nav>' +
         C().titulo(sel.nombre, '<div class="flex flex-wrap items-center gap-2">' + UI.badge(sel.estado) +
-          (sel.kyc_verificado ? C().chip('Verificado por Tumbo', 'verde', 'verified') : C().chip('Documentos por verificar', 'gris', 'pending')) +
+          (sel.kyc_verificado ? C().chip('Verificado por Rico y Más', 'verde', 'verified') : C().chip('Documentos por verificar', 'gris', 'pending')) +
           (niv.nivel ? C().insigniaNivel(niv.nombre) : '') + (sel.real ? C().chip('Comercio real', 'azul') : C().chip('Comercio de prueba', 'gris')) + '</div>') +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant -mt-3"><span class="tm-id font-data-mono text-data-mono">' + esc(sel.id) + '</span> · ' + esc(sel.ciudad) + ' · en Tumbo desde ' + esc(C().dia(sel.desde)) + '</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant -mt-3"><span class="tm-id font-data-mono text-data-mono">' + esc(sel.id) + '</span> · ' + esc(sel.ciudad) + ' · en Rico y Más desde ' + esc(C().dia(sel.desde)) + '</p>' +
         '<p class="flex flex-wrap gap-x-4 mb-3">' + UI.enlace('Tienda pública', href('app/tienda/seller.html?id=' + encodeURIComponent(sel.id)), 'storefront') +
           /* el expediente (Sellers y KYC) es del superadministrador */
           (APP.puedeAbrir('admin/sellers', s, ['superadmin']) ? UI.enlace('Expediente KYC', href('app/admin/sellers.html'), 'folder_open') : '') + '</p>' +
@@ -187,7 +187,7 @@
     if (rec) rec.addEventListener('click', function () {
       UI.confirmar('Recalcular los niveles', 'Se evalúan ahora todos los comercios (la tarea diaria lo hace sola); los cambios de nivel ajustan su comisión y les avisan.',
         { accion: 'Recalcular' }, function () {
-          UI.accion(rec, function () { return C().accion('tm_niveles_recalcular', {}, ['ficha'], { accion: 'Recalcular los niveles' }); }, function (r) {
+          UI.accion(rec, function () { return C().accion('rym_niveles_recalcular', {}, ['ficha'], { accion: 'Recalcular los niveles' }); }, function (r) {
             UI.toast('Niveles recalculados', ((r && r.revisados) || 0) + ' comercios · ' + ((r && r.cambios) || []).length + ' cambios', 'workspace_premium');
           }, 'No se recalcularon');
         });
@@ -201,7 +201,7 @@
         { k: 'dias', t: 'Días de vigencia (vacío: hasta levantarla)', tipo: 'number', attr: 'min="1" max="365"' }
       ], 'Sancionar', function (v) {
         UI.accion(b, function () {
-          return C().accion('tm_sancion_aplicar', { p_seller: b.getAttribute('data-sancionar'), p_tipo: v.tipo, p_motivo: v.motivo,
+          return C().accion('rym_sancion_aplicar', { p_seller: b.getAttribute('data-sancionar'), p_tipo: v.tipo, p_motivo: v.motivo,
             p_datos: { limite: v.limite === '' ? null : Number(v.limite), dias: v.dias === '' ? null : Number(v.dias) } }, ['ficha'], { accion: 'Sancionar al comercio' });
         }, function () { UI.toast('Sanción aplicada', SANCIONES[v.tipo], 'gpp_maybe'); }, 'No se aplicó la sanción');
       }, true);
@@ -210,7 +210,7 @@
       x.addEventListener('click', function () {
         UI.confirmar('Levantar la sanción', 'Deja de aplicarse al momento.', { accion: 'Levantar', motivo: 'Por qué se levanta' }, function (nota) {
           UI.accion(x, function () {
-            return C().accion('tm_sancion_levantar', { p_id: Number(x.getAttribute('data-levantar')), p_nota: nota }, ['ficha'], { accion: 'Levantar la sanción' });
+            return C().accion('rym_sancion_levantar', { p_id: Number(x.getAttribute('data-levantar')), p_nota: nota }, ['ficha'], { accion: 'Levantar la sanción' });
           }, function () { UI.toast('Sanción levantada', '', 'lock_open'); }, 'No se levantó');
         });
       });
@@ -222,7 +222,7 @@
      ===================================================================== */
   var busqueda = '';
   function listaCompradores() {
-    var r = C().datos('compradores:' + busqueda, function () { return TM.api('tm_admin_usuarios', { p_texto: busqueda || null, p_rol: 'comprador' }); }, 20000);
+    var r = C().datos('compradores:' + busqueda, function () { return TM.api('rym_admin_usuarios', { p_texto: busqueda || null, p_rol: 'comprador' }); }, 20000);
     return C().titulo('Compradores 360') +
       '<form data-buscar-comprador role="search" class="mb-4 max-w-xl"><label class="' + C().ETIQUETA + '" for="buscar-comprador">Buscar un comprador</label>' +
         '<div class="grid grid-cols-1 sm:flex gap-2"><input id="buscar-comprador" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(busqueda) +
@@ -242,7 +242,7 @@
     var id = q.get('id');
     if (!C().remoto()) return C().titulo('Compradores 360') + C().avisoServidor('La ficha 360 del comprador (pagos, riesgo, reembolsos y notas) se arma en el servidor.');
     if (!id) return listaCompradores();
-    var r = C().datos('ficha:comprador:' + id, function () { return TM.api('tm_comprador_360', { p_usuario: id }); }, 20000);
+    var r = C().datos('ficha:comprador:' + id, function () { return TM.api('rym_comprador_360', { p_usuario: id }); }, 20000);
     return C().seccion(r, 'ficha:comprador:' + id, function (d) {
       var u = d.usuario;
       var rg = d.riesgo || {};
@@ -256,7 +256,7 @@
           '<div><dt class="inline text-on-surface-variant">Cédula: </dt><dd class="inline">' + esc(u.cedula || '—') + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Cuenta desde: </dt><dd class="inline">' + esc(C().fecha(u.creado)) + '</dd></div>' +
           '<div><dt class="inline text-on-surface-variant">Último acceso: </dt><dd class="inline">' + esc(C().fecha(u.ultimo_acceso)) + '</dd></div>' +
-          '<div><dt class="inline text-on-surface-variant">Crédito en Tumbo: </dt><dd class="inline">' + esc(C().usd(d.credito_usd)) + '</dd></div>' +
+          '<div><dt class="inline text-on-surface-variant">Crédito en Rico y Más: </dt><dd class="inline">' + esc(C().usd(d.credito_usd)) + '</dd></div>' +
           (u.bloqueado ? '<div class="sm:col-span-3 text-error">Bloqueada: ' + esc(u.bloqueo_motivo || '') + '</div>' : '') + '</dl>' +
           '<div class="grid sm:flex sm:flex-wrap gap-2 mt-3">' +
             (d.puede_bloquear ? '<a class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-btn border border-outline-variant font-label-md text-label-md hover:border-secondary" href="' +
@@ -315,7 +315,7 @@
         marcar ? 'Sus pagos suman 40 puntos de riesgo mientras siga marcado. Queda en la auditoría.' : 'Sus pagos dejan de sumar esos puntos.',
         { accion: 'Confirmar', peligro: marcar, motivo: 'Motivo (obligatorio)' }, function (m) {
           UI.accion(b, function () {
-            return C().accion('tm_comprador_marcar', { p_usuario: b.getAttribute('data-id'), p_riesgoso: marcar, p_motivo: m }, ['ficha', 'riesgo'], { accion: 'Marcar al comprador' });
+            return C().accion('rym_comprador_marcar', { p_usuario: b.getAttribute('data-id'), p_riesgoso: marcar, p_motivo: m }, ['ficha', 'riesgo'], { accion: 'Marcar al comprador' });
           }, function () { UI.toast(marcar ? 'Comprador marcado' : 'Marca quitada', '', 'gpp_maybe'); }, 'No se aplicó');
         });
     });

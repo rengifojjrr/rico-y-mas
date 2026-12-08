@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): tienda
+   Rico y Más — Backoffice y crecimiento (ola 2): tienda
    -------------------------------------------------------------------------
    · Portada (gancho inicio.secciones): banners programados y colecciones
      destacadas del equipo de marketing.
@@ -43,7 +43,7 @@
   function ofertasDe(skus) {
     var lista = (skus || []).slice().sort();
     if (!lista.length) return {};
-    var r = C().datos('promos:' + lista.join(','), function () { return TM.apiPublica('tm_promos_skus', { p_skus: lista }); }, 60000);
+    var r = C().datos('promos:' + lista.join(','), function () { return TM.apiPublica('rym_promos_skus', { p_skus: lista }); }, 60000);
     return (r.listo && r.dato) || {};
   }
   function conOrigen(enlace, origen) {
@@ -83,7 +83,7 @@
   }
   APP.gancho('inicio.secciones', function () {
     if (!C().remoto()) return '';
-    var r = C().datos('portada', function () { return TM.apiPublica('tm_marketing_portada', {}); }, 60000);
+    var r = C().datos('portada', function () { return TM.apiPublica('rym_marketing_portada', {}); }, 60000);
     if (!r.listo || !r.dato) return '';
     var d = r.dato;
     return ((d.banners || []).length ? '<section data-portada-banners class="grid gap-3 mb-6 ' + (d.banners.length > 1 ? 'md:grid-cols-2' : '') + '">' +
@@ -97,7 +97,7 @@
   function vColeccion(q) {
     var slug = (q.get('id') || '').toLowerCase();
     if (!C().remoto()) return C().titulo('Colección') + C().avisoServidor('Las colecciones las publica el equipo de marketing en el servidor.');
-    var r = C().datos('coleccion:' + slug, function () { return TM.apiPublica('tm_coleccion', { p_slug: slug }); }, 60000);
+    var r = C().datos('coleccion:' + slug, function () { return TM.apiPublica('rym_coleccion', { p_slug: slug }); }, 60000);
     return C().seccion(r, 'coleccion:' + slug, function (k) {
       if (!k) {
         return UI.vacio('collections', 'Colección no disponible', 'Esta colección ya terminó o no existe. Debajo tienes otros productos del catálogo.',
@@ -149,7 +149,7 @@
       html += '<p data-categoria-pausa class="flex items-start gap-1.5 rounded-btn bg-warning-container text-on-warning-container px-3 py-2 mt-2 font-body-sm text-body-sm">' +
         ic('pause_circle', 'text-[18px] mt-0.5') + 'Las compras de esta categoría están en pausa por ahora: puedes guardarlo y comprarlo más tarde.</p>';
     }
-    var r = C().datos('promo:' + p.sku, function () { return TM.apiPublica('tm_promos_producto', { p_sku: p.sku }); }, 30000);
+    var r = C().datos('promo:' + p.sku, function () { return TM.apiPublica('rym_promos_producto', { p_sku: p.sku }); }, 30000);
     if (!r.listo || !r.dato) return html;
     (r.dato.ofertas || []).forEach(function (o) { html += bloqueOferta(o); });
     if (r.dato.nivel && r.dato.nivel.nombre) {
@@ -164,7 +164,7 @@
   function cotizar(items, cupon) {
     var clave = 'cot:' + items.map(function (i) { return i.sku + 'x' + i.cant; }).sort().join(',') + ':' + (cupon || '');
     return C().datos(clave, function () {
-      return TM.apiPublica('tm_promociones_cotizar', { p_sesion: TM._sesionToken() || null, p_items: items, p_cupon: cupon || null });
+      return TM.apiPublica('rym_promociones_cotizar', { p_sesion: TM._sesionToken() || null, p_items: items, p_cupon: cupon || null });
     }, 20000);
   }
   function lineaPromo(l) {

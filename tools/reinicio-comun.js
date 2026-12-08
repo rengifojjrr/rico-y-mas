@@ -1,5 +1,5 @@
 /**
- * Reinicio de la demo para las pruebas (tm_reiniciar_demo).
+ * Reinicio de la demo para las pruebas (rym_reiniciar_demo).
  *
  * Desde la revisión de la integración de la ola 1, si hay datos de personas
  * o comercios reales (pedidos, pagos, saldo a favor, productos, expedientes,
@@ -9,7 +9,7 @@
  * reiniciar() lo intenta con la sesión de prueba y, si el servidor lo
  * rechaza por eso, con:
  *   · TM_PGDATABASE (solo en local): una cuenta real de pruebas
- *     (reinicio-pruebas@tumbo-local.ve) que crea por SQL con la 2FA activa
+ *     (reinicio-pruebas@rym-local.test) que crea por SQL con la 2FA activa
  *     y la sesión elevada, y que vuelve a desactivar al terminar;
  *   · TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL: esa cuenta (con su 2FA).
  * Sin ninguna de las dos devuelve el rechazo tal cual.
@@ -22,7 +22,7 @@
  */
 const { spawnSync } = require('child_process');
 
-const CORREO = 'reinicio-pruebas@tumbo-local.ve';
+const CORREO = 'reinicio-pruebas@rym-local.test';
 const RECHAZO = /datos de personas o comercios reales/;
 
 function psql(consulta) {
@@ -35,30 +35,30 @@ function psql(consulta) {
 /* La cuenta real de pruebas, activa, con la 2FA y una sesión elevada. */
 function sesionRealLocal() {
   const lit = "'" + CORREO + "'";
-  return psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+  return psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
                  values (${lit}, extensions.crypt(encode(extensions.gen_random_bytes(18), 'hex'), extensions.gen_salt('bf', 4)),
                          'Reinicio de las Pruebas', 'superadmin')
                  on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, bloqueado = false;
-               insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-                 select id, tumbo_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from tumbo.usuarios where email = ${lit}
+               insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+                 select id, rym_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from rym.usuarios where email = ${lit}
                  on conflict (usuario_id) do update set activo = true;
-               select tumbo_privado.abrir_sesion(id) from tumbo.usuarios where email = ${lit};
-               update tumbo.sesiones set elevada_hasta = now() + interval '10 minutes'
-                 where usuario_id = (select id from tumbo.usuarios where email = ${lit});`)
+               select rym_privado.abrir_sesion(id) from rym.usuarios where email = ${lit};
+               update rym.sesiones set elevada_hasta = now() + interval '10 minutes'
+                 where usuario_id = (select id from rym.usuarios where email = ${lit});`)
     .split('\n').map((l) => l.trim()).find((l) => /^[0-9a-f]{64}$/.test(l));
 }
 function retirarRealLocal() {
-  psql(`delete from tumbo.sesiones where usuario_id = (select id from tumbo.usuarios where email = '${CORREO}');
-        update tumbo.usuarios set activo = false where email = '${CORREO}';`);
+  psql(`delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = '${CORREO}');
+        update rym.usuarios set activo = false where email = '${CORREO}';`);
 }
 
 async function reiniciar(rpc, sesionDemo) {
-  const r = await rpc('tm_reiniciar_demo', { p_sesion: sesionDemo });
+  const r = await rpc('rym_reiniciar_demo', { p_sesion: sesionDemo });
   if (r.ok || !RECHAZO.test(r.texto || '')) return Object.assign({ real: false }, r);
   if (process.env.TM_PGDATABASE) {
     const ses = sesionRealLocal();
     try {
-      const r2 = await rpc('tm_reiniciar_demo', { p_sesion: ses });
+      const r2 = await rpc('rym_reiniciar_demo', { p_sesion: ses });
       return Object.assign({ real: true }, r2);
     } finally {
       retirarRealLocal();
@@ -68,7 +68,7 @@ async function reiniciar(rpc, sesionDemo) {
     const C = require('./cuentas-comun');
     const real = C.superadminDelEntorno();
     const { sesion } = await C.cuentaElevada(rpc, real.email, real.clave, real.secreto);
-    const r2 = await rpc('tm_reiniciar_demo', { p_sesion: sesion });
+    const r2 = await rpc('rym_reiniciar_demo', { p_sesion: sesion });
     return Object.assign({ real: true }, r2);
   }
   return Object.assign({ real: false }, r);
@@ -89,7 +89,7 @@ function rpcDelEntorno() {
 }
 async function reiniciarSinSesion() {
   const rpc = rpcDelEntorno();
-  const a = await rpc('tm_acceder', { p_email: 'superadmin@tumbomarket.demo', p_clave: 'demo1234' });
+  const a = await rpc('rym_acceder', { p_email: 'superadmin@demo.ricoymas', p_clave: 'demo1234' });
   if (!a.ok || !a.dato || !a.dato.sesion) return Object.assign({ real: false }, a);
   return reiniciar(rpc, a.dato.sesion);
 }

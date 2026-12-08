@@ -9,10 +9,10 @@
  *
  * Reinicia la demo (como superadmin) al empezar y al terminar. Con
  * TM_PGDATABASE (solo en local: psql -h /tmp -p 54322 -U postgres) prueba
- * además por SQL los contratos internos (tumbo_privado.*), llena la bandeja
+ * además por SQL los contratos internos (rym_privado.*), llena la bandeja
  * con encolar(), mira lo que queda en storage.objects, prueba los topes por
  * red de la función desde otras direcciones de 127.0.0.0/8 y las
- * herramientas locales (retirar-tumbo.sql, levantar.sh, pasarela.js); sin
+ * herramientas locales (retirar-rym.sql, levantar.sh, pasarela.js); sin
  * ella esas pruebas se informan como omitidas.
  *
  * Los ajustes solo los cambia un superadministrador real (las cuentas de
@@ -52,11 +52,11 @@ const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
 const amarillo = (s) => `\x1b[33m${s}\x1b[0m`;
 const CUENTAS = {
-  comprador: 'comprador@demo.ve', seller: 'propietario@sel-014.demo', precios: 'precios@sel-014.demo',
-  operador: 'operador@sel-014.demo', superadmin: 'superadmin@tumbomarket.demo',
-  ops: 'operaciones@tumbomarket.demo', finanzas: 'finanzas@tumbomarket.demo'
+  comprador: 'comprador@demo.ricoymas', seller: 'propietario@demo.ricoymas', precios: 'precios@demo.ricoymas',
+  operador: 'operador@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas',
+  ops: 'operaciones@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas'
 };
-const REAL = { email: 'superadmin-pruebas@tumbo-local.ve', clave: 'clave-superadmin-pruebas-1' };
+const REAL = { email: 'superadmin-pruebas@rym-local.test', clave: 'clave-superadmin-pruebas-1' };
 const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
 const CUOTAS_SEMILLA = { archivos_por_dia: 100, mb_por_seller: 300, mb_por_usuario: 300 };
 const MB = 1048576;
@@ -71,8 +71,8 @@ async function rpc(fn, args, extra) {
 
 /* La función de archivos (en local, la gemela de la pasarela). */
 async function funcion(sesion, cuerpo) {
-  const r = await fetch(`${URL_BASE}/functions/v1/tumbo-archivos`, {
-    method: 'POST', headers: { apikey: CLAVE, 'content-type': 'application/json', 'x-tumbo-sesion': sesion || '' },
+  const r = await fetch(`${URL_BASE}/functions/v1/rym-archivos`, {
+    method: 'POST', headers: { apikey: CLAVE, 'content-type': 'application/json', 'x-rym-sesion': sesion || '' },
     body: JSON.stringify(cuerpo)
   });
   const texto = await r.text();
@@ -84,11 +84,11 @@ async function funcion(sesion, cuerpo) {
 /* La misma llamada, saliendo desde otra dirección de 127.0.0.0/8 (otra
    «red» para la pasarela local). */
 function funcionDesde(ip, sesion, cuerpo) {
-  const u = new URL(`${URL_BASE}/functions/v1/tumbo-archivos`);
+  const u = new URL(`${URL_BASE}/functions/v1/rym-archivos`);
   const datos = JSON.stringify(cuerpo);
   return new Promise((ok) => {
     const r = http.request({ host: u.hostname, port: u.port, path: u.pathname, method: 'POST', localAddress: ip,
-      headers: { apikey: CLAVE, 'content-type': 'application/json', 'x-tumbo-sesion': sesion || '', 'content-length': Buffer.byteLength(datos) } },
+      headers: { apikey: CLAVE, 'content-type': 'application/json', 'x-rym-sesion': sesion || '', 'content-length': Buffer.byteLength(datos) } },
     (res) => {
       let texto = '';
       res.setEncoding('utf8');
@@ -106,7 +106,7 @@ function funcionDesde(ip, sesion, cuerpo) {
 const ipAzar = () => '127.' + [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 250)).join('.');
 
 async function sesion(email, clave) {
-  const r = await rpc('tm_acceder', { p_email: email, p_clave: clave || 'demo1234' });
+  const r = await rpc('rym_acceder', { p_email: email, p_clave: clave || 'demo1234' });
   if (!r.ok || !r.dato || !r.dato.sesion) throw new Error('acceso falló para ' + email + ': ' + r.texto);
   return r.dato.sesion;
 }
@@ -117,22 +117,22 @@ function psql(consulta) {
   if (r.status !== 0) throw new Error((r.stderr || '').trim());
   return r.stdout.trim();
 }
-/* ¿Sigue en Storage (en cualquier bucket de Tumbo) el objeto de esa ruta? */
+/* ¿Sigue en Storage (en cualquier bucket de Rico y Más) el objeto de esa ruta? */
 const enStorage = (ruta) => Number(psql(`select count(*) from storage.objects where name = '${String(ruta).replace(/'/g, "''")}'`)) > 0;
-const fila = (id) => psql(`select estado || '|' || coalesce(motivo, '') || '|' || bucket from tumbo.archivos where id = '${id}'`);
+const fila = (id) => psql(`select estado || '|' || coalesce(motivo, '') || '|' || bucket from rym.archivos where id = '${id}'`);
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /* Un PNG mínimo válido de 1×1 y bytes de relleno para los demás tipos. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-const PDF = Buffer.from('%PDF-1.4\n% Tumbo · prueba de archivos\n%%EOF\n');
+const PDF = Buffer.from('%PDF-1.4\n% Rico y Más · prueba de archivos\n%%EOF\n');
 const pdfDe = (bytes) => Buffer.concat([PDF, Buffer.alloc(Math.max(0, bytes - PDF.length), 32)]);
 
 /* Registro de un comprador de prueba: desde la ola 1 de cuentas el
    registro exige aceptar la versión vigente de los términos (si el backend
    aún no la tiene, la firma de tres parámetros). */
 async function registrarComprador(rpc, datos) {
-  const version = ((await rpc('tm_ajustes_publicos', {})).dato || {}).terminos_version;
-  return rpc('tm_registrar', version ? Object.assign({ p_telefono: null, p_terminos: version }, datos) : datos);
+  const version = ((await rpc('rym_ajustes_publicos', {})).dato || {}).terminos_version;
+  return rpc('rym_registrar', version ? Object.assign({ p_telefono: null, p_terminos: version }, datos) : datos);
 }
 
 (async () => {
@@ -152,18 +152,18 @@ async function registrarComprador(rpc, datos) {
   if (REAL_ENTORNO) {
     s.real = (await C2.cuentaElevada(rpc, REAL_ENTORNO.email, REAL_ENTORNO.clave, REAL_ENTORNO.secreto)).sesion;
   } else if (BD) {
-    psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+    psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
           values ('${REAL.email}', extensions.crypt('${REAL.clave}', extensions.gen_salt('bf', 4)), 'Dueña de Pruebas', 'superadmin')
           on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
-          delete from tumbo.usuarios_2fa where usuario_id = (select id from tumbo.usuarios where email = '${REAL.email}')`);
+          delete from rym.usuarios_2fa where usuario_id = (select id from rym.usuarios where email = '${REAL.email}')`);
     /* la sesión elevada (2FA real, ola 1) que piden los ajustes */
     s.real = (await C2.cuentaElevada(rpc, REAL.email, REAL.clave, null, { activar: true })).sesion;
   }
   const SIN_REAL = 'sin un superadministrador real: TM_PGDATABASE o TM_SUPERADMIN';
-  const cuotas = (v) => rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'cuotas_archivos', p_valor: Object.assign({}, CUOTAS_SEMILLA, v) });
+  const cuotas = (v) => rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'cuotas_archivos', p_valor: Object.assign({}, CUOTAS_SEMILLA, v) });
 
   /* ================= Ajustes ================= */
-  const pub = await rpc('tm_ajustes_publicos', {});
+  const pub = await rpc('rym_ajustes_publicos', {});
   const aj = pub.dato || {};
   ok(pub.ok && aj.checkout_activo === true && aj.registro_activo === true && aj.aviso_incidencia === null,
     'los interruptores y el aviso de incidencia son públicos', pub.texto);
@@ -172,7 +172,7 @@ async function registrarComprador(rpc, datos) {
     'los datos de cobro y de soporte dicen que están pendientes de configurar', JSON.stringify(aj).slice(0, 200));
   ok(!('cuotas_archivos' in aj), 'un ajuste privado no sale en los públicos');
   for (const rol of ['comprador', 'ops', 'finanzas', 'seller']) {
-    const r = await rpc('tm_ajuste_guardar', { p_sesion: s[rol], p_clave: 'aviso_incidencia', p_valor: 'hackeado' });
+    const r = await rpc('rym_ajuste_guardar', { p_sesion: s[rol], p_clave: 'aviso_incidencia', p_valor: 'hackeado' });
     ok(!r.ok, `${rol} no puede cambiar ajustes`, r.texto);
   }
   /* El superadmin de prueba tiene la contraseña pública: no cambia nada. */
@@ -184,34 +184,34 @@ async function registrarComprador(rpc, datos) {
   };
   const demoCambia = [];
   for (const [clave, valor] of Object.entries(intentos)) {
-    const r = await rpc('tm_ajuste_guardar', { p_sesion: s.superadmin, p_clave: clave, p_valor: valor });
+    const r = await rpc('rym_ajuste_guardar', { p_sesion: s.superadmin, p_clave: clave, p_valor: valor });
     if (r.ok || !/cuentas de prueba no pueden/.test(r.texto)) demoCambia.push(clave + ': ' + r.texto.slice(0, 80));
   }
-  const pubDemo = (await rpc('tm_ajustes_publicos', {})).dato || {};
+  const pubDemo = (await rpc('rym_ajustes_publicos', {})).dato || {};
   ok(!demoCambia.length && JSON.stringify(pubDemo) === JSON.stringify(aj),
     'el superadmin de prueba no cambia ningún ajuste (cobro, soporte, aviso, interruptores ni cuotas)', demoCambia.join(' | '));
   if (s.real) {
-    const g1 = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: 'Pagos con demora por mantenimiento del banco' });
-    const pub2 = await rpc('tm_ajustes_publicos', {});
+    const g1 = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: 'Pagos con demora por mantenimiento del banco' });
+    const pub2 = await rpc('rym_ajustes_publicos', {});
     ok(g1.ok && pub2.dato.aviso_incidencia === 'Pagos con demora por mantenimiento del banco', 'un superadmin real publica un aviso de incidencia', g1.texto);
-    const g2 = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: null });
-    ok(g2.ok && (await rpc('tm_ajustes_publicos', {})).dato.aviso_incidencia === null, 'y lo retira con null', g2.texto);
-    const g2b = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: 5 });
+    const g2 = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: null });
+    ok(g2.ok && (await rpc('rym_ajustes_publicos', {})).dato.aviso_incidencia === null, 'y lo retira con null', g2.texto);
+    const g2b = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'aviso_incidencia', p_valor: 5 });
     ok(!g2b.ok && /espera un texto/.test(g2b.texto), 'vacío o no, el aviso solo acepta un texto', g2b.texto);
-    const g3 = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: 'no' });
+    const g3 = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: 'no' });
     ok(!g3.ok && /sí o no/.test(g3.texto), 'un interruptor solo acepta sí o no', g3.texto);
-    const g3b = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: null });
-    const g3c = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: 'apagado' });
-    ok(!g3b.ok && /no se puede dejar vacío/.test(g3b.texto) && !g3c.ok && (await rpc('tm_ajustes_publicos', {})).dato.checkout_activo === true,
+    const g3b = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: null });
+    const g3c = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'checkout_activo', p_valor: 'apagado' });
+    ok(!g3b.ok && /no se puede dejar vacío/.test(g3b.texto) && !g3c.ok && (await rpc('rym_ajustes_publicos', {})).dato.checkout_activo === true,
       'un interruptor no se vacía con null (y después sigue sin aceptar un texto)', g3b.texto + ' ' + g3c.texto);
-    const g4 = await rpc('tm_ajuste_guardar', { p_sesion: s.real, p_clave: 'no_existe', p_valor: 1 });
+    const g4 = await rpc('rym_ajuste_guardar', { p_sesion: s.real, p_clave: 'no_existe', p_valor: 1 });
     ok(!g4.ok && /no existe/.test(g4.texto), 'un ajuste que no existe no se crea desde la API', g4.texto);
     /* el cambio lo hizo una cuenta real: lo lee una cuenta real (las de prueba
        solo leen lo de las cuentas de prueba y del sistema) */
-    const au = await rpc('tm_auditoria', { p_sesion: s.real, p_texto: 'Ajuste cambiado' });
+    const au = await rpc('rym_auditoria', { p_sesion: s.real, p_texto: 'Ajuste cambiado' });
     ok(au.ok && au.dato.eventos.some((e) => /aviso_incidencia/.test(e.detalle) && /superadmin/.test(e.actor)),
       'cada cambio de ajuste queda en la auditoría con el valor anterior y el nuevo', au.texto);
-    const auDemo = await rpc('tm_auditoria', { p_sesion: s.finanzas, p_texto: 'Ajuste cambiado' });
+    const auDemo = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_texto: 'Ajuste cambiado' });
     ok(auDemo.ok && !auDemo.dato.eventos.some((e) => /aviso_incidencia/.test(e.detalle)),
       'la cuenta de prueba de finanzas no lee los asientos de una cuenta real', auDemo.texto.slice(0, 160));
   } else {
@@ -219,17 +219,17 @@ async function registrarComprador(rpc, datos) {
   }
   if (BD) {
     let rechazo = '';
-    try { psql(`update tumbo.ajustes set valor = '"apagado"' where clave = 'checkout_activo'`); } catch (e) { rechazo = e.message; }
+    try { psql(`update rym.ajustes set valor = '"apagado"' where clave = 'checkout_activo'`); } catch (e) { rechazo = e.message; }
     ok(/check constraint/.test(rechazo), 'la tabla tampoco admite un ajuste con otro tipo', rechazo || 'lo admitió');
   } else {
     omitida('la tabla de ajustes exige el tipo de cada ajuste');
   }
 
   /* ================= Perfil, direcciones y pedidos ================= */
-  const yo = await rpc('tm_sesion', { p_sesion: s.comprador });
+  const yo = await rpc('rym_sesion', { p_sesion: s.comprador });
   ok(yo.ok && 'telefono' in yo.dato && yo.dato.correoVerificado === false && yo.dato.telefonoVerificado === false && !('cedula' in yo.dato),
     'el perfil trae teléfono y verificaciones, pero no la cédula', yo.texto);
-  const carga = await rpc('tm_cargar', { p_sesion: s.comprador });
+  const carga = await rpc('rym_cargar', { p_sesion: s.comprador });
   ok(carga.ok && carga.dato.pedidos.every((p) => 'destino' in p) &&
      carga.dato.direcciones.every((d) => ['estado', 'parroquia', 'referencia', 'destinatario', 'cedula_destinatario', 'telefono_destinatario']
        .every((k) => k in d) && 'linea' in d && 'municipio' in d),
@@ -240,7 +240,7 @@ async function registrarComprador(rpc, datos) {
   s.otro = nuevo.dato && nuevo.dato.sesion;
   const idOtroUsuario = nuevo.dato && nuevo.dato.usuario && nuevo.dato.usuario.id;
   ok(!!s.otro, 'comprador de prueba creado', nuevo.texto);
-  const preparar = (rol, proposito, entidad, tipo, bytes) => rpc('tm_archivo_preparar', {
+  const preparar = (rol, proposito, entidad, tipo, bytes) => rpc('rym_archivo_preparar', {
     p_sesion: s[rol], p_proposito: proposito, p_entidad: entidad, p_tipo: tipo || 'image/webp', p_bytes: bytes == null ? 1000 : bytes, p_nombre: 'prueba' });
   const permisos = [
     ['comprador', 'comprobante', 'TM-2026-00434', true], ['otro', 'comprobante', 'TM-2026-00434', false],
@@ -269,7 +269,7 @@ async function registrarComprador(rpc, datos) {
     if (r.ok !== permitido || (r.ok && !(ruta && ruta.startsWith(proposito + '/')))) malPermisos.push(`${rol}/${proposito}/${entidad}: ${r.texto.slice(0, 90)}`);
   }
   ok(!malPermisos.length, `cada propósito admite solo a quien corresponde (${permisos.length} casos)`, malPermisos.join(' | '));
-  const sinSesion = await rpc('tm_archivo_preparar', { p_sesion: null, p_proposito: 'comprobante', p_entidad: 'TM-2026-00434', p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' });
+  const sinSesion = await rpc('rym_archivo_preparar', { p_sesion: null, p_proposito: 'comprobante', p_entidad: 'TM-2026-00434', p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' });
   ok(!sinSesion.ok && /sesión expiró/.test(sinSesion.texto), 'sin sesión no se prepara ninguna subida', sinSesion.texto);
   const t1 = await preparar('comprador', 'comprobante', 'TM-2026-00434', 'video/mp4');
   ok(!t1.ok && /no se admite aquí: sube imágenes \(JPG, PNG o WebP\) o PDF/.test(t1.texto), 'un tipo no admitido se rechaza diciendo cuáles se admiten', t1.texto);
@@ -282,9 +282,9 @@ async function registrarComprador(rpc, datos) {
 
   /* ================= Archivos: recorrido con Storage ================= */
   const fsub = await funcion(null, { accion: 'subir', proposito: 'producto', entidad: 'SKU-MOT-0832', tipo: 'image/png', bytes: PNG.length });
-  ok(!fsub.ok && /sesión expiró/.test(fsub.texto), 'la función de archivos exige la sesión de Tumbo', fsub.texto);
+  ok(!fsub.ok && /sesión expiró/.test(fsub.texto), 'la función de archivos exige la sesión de Rico y Más', fsub.texto);
   const f1 = await funcion(s.seller, { accion: 'subir', proposito: 'producto', entidad: 'SKU-MOT-0832', tipo: 'image/png', bytes: PNG.length, nombre: 'caucho.png' });
-  ok(f1.ok && f1.dato.bucket === 'tumbo-espera' && /^producto\/SEL-014\/[0-9a-f-]{36}\.png$/.test(f1.dato.ruta) && /^https?:\/\//.test(f1.dato.url_subida),
+  ok(f1.ok && f1.dato.bucket === 'rym-espera' && /^producto\/SEL-014\/[0-9a-f-]{36}\.png$/.test(f1.dato.ruta) && /^https?:\/\//.test(f1.dato.url_subida),
     'la función firma la subida de una foto de producto en la ruta que decide el servidor (esperando en un bucket privado)', f1.texto);
   const c0 = await funcion(s.seller, { accion: 'confirmar', id: f1.dato && f1.dato.id });
   ok(!c0.ok && /no terminó de subir/.test(c0.texto), 'confirmar antes de subir se rechaza', c0.texto);
@@ -292,17 +292,17 @@ async function registrarComprador(rpc, datos) {
   ok(put1.ok, 'el navegador sube el archivo a la URL firmada', put1.status);
   const put1b = f1.ok ? await fetch(f1.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: PNG }) : { ok: true };
   ok(!put1b.ok, 'la URL firmada no sobrescribe un archivo ya subido', put1b.status);
-  const antes = f1.ok ? [await fetch(`${URL_BASE}/storage/v1/object/public/tumbo-publico/${f1.dato.ruta}`),
-    await fetch(`${URL_BASE}/storage/v1/object/public/tumbo-espera/${f1.dato.ruta}`)] : [{ ok: true }];
+  const antes = f1.ok ? [await fetch(`${URL_BASE}/storage/v1/object/public/rym-publico/${f1.dato.ruta}`),
+    await fetch(`${URL_BASE}/storage/v1/object/public/rym-espera/${f1.dato.ruta}`)] : [{ ok: true }];
   ok(antes.every((r) => !r.ok), 'una foto sin confirmar no se sirve en público', antes.map((r) => r.status).join(','));
   const cAjeno = await funcion(s.operador, { accion: 'confirmar', id: f1.dato && f1.dato.id });
   ok(!cAjeno.ok && /No encontramos/.test(cAjeno.texto), 'nadie más confirma una subida ajena', cAjeno.texto);
-  const cRpc = await rpc('tm_archivo_confirmar', { p_sesion: s.seller, p_id: f1.dato && f1.dato.id });
-  const accRpc = await rpc('tm_archivo_acceso', { p_sesion: null, p_id: f1.dato && f1.dato.id });
-  ok(cRpc.ok && cRpc.dato.estado === 'mover' && cRpc.dato.a.bucket === 'tumbo-publico' && !accRpc.ok,
+  const cRpc = await rpc('rym_archivo_confirmar', { p_sesion: s.seller, p_id: f1.dato && f1.dato.id });
+  const accRpc = await rpc('rym_archivo_acceso', { p_sesion: null, p_id: f1.dato && f1.dato.id });
+  ok(cRpc.ok && cRpc.dato.estado === 'mover' && cRpc.dato.a.bucket === 'rym-publico' && !accRpc.ok,
     'sin la función, la confirmación solo dice que hay que moverla: la foto aún no se publica', cRpc.texto);
   const c1 = await funcion(s.seller, { accion: 'confirmar', id: f1.dato && f1.dato.id });
-  ok(c1.ok && /^\/storage\/v1\/object\/public\/tumbo-publico\/producto\//.test(c1.dato.url_publica || ''), 'al confirmarla, la foto pasa al bucket público con su URL', c1.texto);
+  ok(c1.ok && /^\/storage\/v1\/object\/public\/rym-publico\/producto\//.test(c1.dato.url_publica || ''), 'al confirmarla, la foto pasa al bucket público con su URL', c1.texto);
   const c1b = await funcion(s.seller, { accion: 'confirmar', id: f1.dato && f1.dato.id });
   ok(c1b.ok && c1b.dato.url_publica === (c1.dato && c1.dato.url_publica), 'confirmar dos veces no cambia nada');
   const img = c1.ok ? await fetch(URL_BASE + c1.dato.url_publica) : null;
@@ -311,7 +311,7 @@ async function registrarComprador(rpc, datos) {
   ok(vPub.ok && vPub.dato.publico === true, 'cualquiera obtiene la URL de un archivo público', vPub.texto);
 
   const f2 = await funcion(s.seller, { accion: 'subir', proposito: 'kyc', entidad: 'SEL-014', tipo: 'application/pdf', bytes: PDF.length, nombre: 'rif.pdf' });
-  ok(f2.ok && f2.dato.bucket === 'tumbo-privado', 'un documento KYC va al bucket privado', f2.texto);
+  ok(f2.ok && f2.dato.bucket === 'rym-privado', 'un documento KYC va al bucket privado', f2.texto);
   if (f2.ok) await fetch(f2.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: PDF });
   const c2 = await funcion(s.seller, { accion: 'confirmar', id: f2.dato && f2.dato.id });
   ok(c2.ok && c2.dato.url_publica === null, 'un archivo privado no tiene URL pública', c2.texto);
@@ -324,9 +324,9 @@ async function registrarComprador(rpc, datos) {
     const r = await funcion(rol && s[rol], { accion: 'ver', id: f2.dato && f2.dato.id });
     ok(!r.ok && /No encontramos ese archivo/.test(r.texto), `${rol || 'un visitante'} no ve el KYC ajeno`, r.texto);
   }
-  const acc = await rpc('tm_archivo_acceso', { p_sesion: s.comprador, p_id: f2.dato && f2.dato.id });
-  ok(!acc.ok, 'tampoco llamando a tm_archivo_acceso directamente', acc.texto);
-  const priv = f2.ok ? await fetch(`${URL_BASE}/storage/v1/object/public/tumbo-privado/${f2.dato.ruta}`) : { ok: true };
+  const acc = await rpc('rym_archivo_acceso', { p_sesion: s.comprador, p_id: f2.dato && f2.dato.id });
+  ok(!acc.ok, 'tampoco llamando a rym_archivo_acceso directamente', acc.texto);
+  const priv = f2.ok ? await fetch(`${URL_BASE}/storage/v1/object/public/rym-privado/${f2.dato.ruta}`) : { ok: true };
   ok(!priv.ok, 'un archivo privado no se descarga por la URL pública', priv.status);
 
   /* El servidor verifica lo que llegó a Storage, no lo que se declaró, y
@@ -356,8 +356,8 @@ async function registrarComprador(rpc, datos) {
     const dia = [];
     for (let i = 0; i < 4; i++) dia.push(await preparar('otro', 'evidencia', 'TM-2026-00999', 'image/webp'));
     /* («otro» no tiene pedidos: con su propio pedido sí podría; se prueba la cuota con una cuenta nueva) */
-    const pedidoOtro = await rpc('tm_carrito_poner', { p_sesion: s.otro, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-    const crear = await rpc('tm_crear_pedido', { p_sesion: s.otro, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now()).slice(-7) });
+    const pedidoOtro = await rpc('rym_carrito_poner', { p_sesion: s.otro, p_sku: 'SKU-TEC-0450', p_cant: 1 });
+    const crear = await rpc('rym_crear_pedido', { p_sesion: s.otro, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now()).slice(-7) });
     const idOtro = crear.dato && crear.dato[0];
     ok(pedidoOtro.ok && crear.ok && !!idOtro, 'el comprador de prueba crea su pedido', crear.texto);
     const subidas = [];
@@ -368,8 +368,8 @@ async function registrarComprador(rpc, datos) {
     /* MB por cuenta, con una cuenta sin archivos: cuenta lo que de verdad sube */
     const nueva = await registrarComprador(rpc, { p_email: 'cuota-' + Date.now() + '@correo-demo.ve', p_clave: 'clave-cuota-1', p_nombre: 'Prueba Cuota' });
     s.cuota = nueva.dato && nueva.dato.sesion;
-    await rpc('tm_carrito_poner', { p_sesion: s.cuota, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-    const crear2 = await rpc('tm_crear_pedido', { p_sesion: s.cuota, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now() + 7).slice(-7) });
+    await rpc('rym_carrito_poner', { p_sesion: s.cuota, p_sku: 'SKU-TEC-0450', p_cant: 1 });
+    const crear2 = await rpc('rym_crear_pedido', { p_sesion: s.cuota, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now() + 7).slice(-7) });
     const idCuota = crear2.dato && crear2.dato[0];
     ok(!!s.cuota && !!idCuota, 'una cuenta nueva con su pedido para medir las cuotas de MB', nueva.texto + crear2.texto);
     const subirCuota = (bytes) => funcion(s.cuota, { accion: 'subir', proposito: 'comprobante', entidad: idCuota, tipo: 'application/pdf', bytes, nombre: 'pago.pdf' });
@@ -407,21 +407,21 @@ async function registrarComprador(rpc, datos) {
       const v1 = await funcion(s.cuota, { accion: 'subir', proposito: 'comprobante', entidad: idCuota, tipo: 'application/pdf', bytes: 1, nombre: 'v.pdf' });
       if (v1.ok) await ponerPdf(v1, 2 * MB);
       /* (como si hubieran pasado tres horas: sus URL ya vencieron) */
-      psql(`update tumbo.archivos set creado = now() - interval '3 hours' where id in ('${v1.dato && v1.dato.id}', '${p1.dato && p1.dato.id}', '${p2.dato && p2.dato.id}')`);
+      psql(`update rym.archivos set creado = now() - interval '3 hours' where id in ('${v1.dato && v1.dato.id}', '${p1.dato && p1.dato.id}', '${p2.dato && p2.dato.id}')`);
       await cuotas({ mb_por_usuario: 4 });
       const antesL = await preparar('cuota', 'comprobante', idCuota, 'application/pdf', 1);
-      /* un objeto de Tumbo sin fila (como los que dejaba un reinicio de la demo) */
+      /* un objeto de Rico y Más sin fila (como los que dejaba un reinicio de la demo) */
       const huerfano = f1.dato && f1.dato.ruta;
-      psql(`delete from tumbo.archivos where id = '${f1.dato && f1.dato.id}';
+      psql(`delete from rym.archivos where id = '${f1.dato && f1.dato.id}';
             update storage.objects set created_at = now() - interval '1 hour' where name = '${huerfano}'`);
       let l = await funcion(null, { accion: 'limpiar' });
       if (l.ok && l.dato.espera) { await esperar(5200); l = await funcion(null, { accion: 'limpiar' }); }
       ok(l.ok && v1.ok && !enStorage(v1.dato.ruta) && /^descartado\|no se confirmó a tiempo/.test(fila(v1.dato.id)) &&
          /^descartado/.test(fila(p1.dato.id)),
         'la limpieza descarta las subidas que no se confirmaron a tiempo y borra su objeto de Storage', l.texto + ' ' + (v1.ok && fila(v1.dato.id)));
-      ok(!enStorage(huerfano), 'y borra los objetos de Tumbo que quedaron sin fila', huerfano);
-      psql(`select tumbo_privado.tarea_archivos(100)`);
-      ok(psql(`select count(*) from tumbo.archivos where id in ('${v1.dato && v1.dato.id}', '${p1.dato.id}', '${p2.dato.id}') and eliminado is not null`) === '3',
+      ok(!enStorage(huerfano), 'y borra los objetos de Rico y Más que quedaron sin fila', huerfano);
+      psql(`select rym_privado.tarea_archivos(100)`);
+      ok(psql(`select count(*) from rym.archivos where id in ('${v1.dato && v1.dato.id}', '${p1.dato.id}', '${p2.dato.id}') and eliminado is not null`) === '3',
         'lo descartado cuyo objeto ya no está queda anotado como eliminado');
       const despuesL = await preparar('cuota', 'comprobante', idCuota, 'application/pdf', 1);
       ok(!antesL.ok && /límite de 4 MB/.test(antesL.texto) && despuesL.ok,
@@ -429,13 +429,13 @@ async function registrarComprador(rpc, datos) {
     } else {
       omitida('la limpieza descarta lo no confirmado y borra de Storage lo descartado y lo huérfano');
     }
-    const lAnon = await rpc('tm_archivos_limpiar', {});
+    const lAnon = await rpc('rym_archivos_limpiar', {});
     ok(!lAnon.ok, 'la tarea de limpieza no se invoca con la clave publicable', lAnon.texto);
 
     /* Topes por red de las cuentas demo a través de la función */
     if (BD && LOCAL) {
-      const T = Number(psql(`select count(*) from tumbo.archivos a join tumbo.usuarios u on u.id = a.propietario
-                             where u.email = 'comprador@demo.ve' and a.creado > now() - interval '1 day'`));
+      const T = Number(psql(`select count(*) from rym.archivos a join rym.usuarios u on u.id = a.propietario
+                             where u.email = 'comprador@demo.ricoymas' and a.creado > now() - interval '1 day'`));
       const k = Math.max(2, Math.ceil((T + 3) / 8));
       await cuotas({ archivos_por_dia: k, mb_por_usuario: 100000 });
       const ipA = ipAzar(), ipB = ipAzar();
@@ -445,18 +445,18 @@ async function registrarComprador(rpc, datos) {
       const deB = await subirDesde(ipB);
       ok(deA.slice(0, k).every((r) => r.ok) && !deA[k].ok && new RegExp('máximo de ' + k + ' archivos por día').test(deA[k].texto) && deB.ok,
         `en una cuenta demo, quien agota el tope diario por la función (${k}) no deja sin subidas a otra red`, deA[k].texto + ' ' + deB.texto);
-      ok(deB.ok && psql(`select red from tumbo.archivos where id = '${deB.dato.id}'`) === ipB,
-        'la función reenvía la red del navegador (no la suya) a los topes', deB.ok && psql(`select red from tumbo.archivos where id = '${deB.dato.id}'`));
+      ok(deB.ok && psql(`select red from rym.archivos where id = '${deB.dato.id}'`) === ipB,
+        'la función reenvía la red del navegador (no la suya) a los topes', deB.ok && psql(`select red from rym.archivos where id = '${deB.dato.id}'`));
     } else {
       omitida('los topes por red de las cuentas demo siguen siendo por red a través de la función', 'solo en local con TM_PGDATABASE');
     }
     const rest = await cuotas({});
     ok(rest.ok, 'las cuotas vuelven a los valores de la semilla', rest.texto);
     if (BD && LOCAL) {
-      const falsa = await rpc('tm_archivo_preparar', { p_sesion: s.otro, p_proposito: 'comprobante', p_entidad: idOtro, p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' },
-        { 'x-tumbo-red': '203.0.113.9' });
-      ok(falsa.ok && psql(`select red from tumbo.archivos where id = '${falsa.dato.id}'`) === '127.0.0.1',
-        'con la clave publicable, una red inventada en x-tumbo-red se ignora', falsa.texto);
+      const falsa = await rpc('rym_archivo_preparar', { p_sesion: s.otro, p_proposito: 'comprobante', p_entidad: idOtro, p_tipo: 'image/webp', p_bytes: 10, p_nombre: 'x' },
+        { 'x-rym-red': '203.0.113.9' });
+      ok(falsa.ok && psql(`select red from rym.archivos where id = '${falsa.dato.id}'`) === '127.0.0.1',
+        'con la clave publicable, una red inventada en x-rym-red se ignora', falsa.texto);
     }
   } else {
     omitida('cuotas de archivos por día y de MB (con la confirmación y la limpieza)', SIN_REAL);
@@ -464,34 +464,34 @@ async function registrarComprador(rpc, datos) {
 
   /* ================= Bandeja de salida ================= */
   for (const rol of ['comprador', 'seller', 'finanzas', 'precios']) {
-    const r = await rpc('tm_salida_listar', { p_sesion: s[rol], p_estado: null, p_antes: null });
+    const r = await rpc('rym_salida_listar', { p_sesion: s[rol], p_estado: null, p_antes: null });
     ok(!r.ok, `${rol} no ve la bandeja de salida`, r.texto);
   }
-  const bl = await rpc('tm_salida_listar', { p_sesion: s.ops, p_estado: null, p_antes: null });
+  const bl = await rpc('rym_salida_listar', { p_sesion: s.ops, p_estado: null, p_antes: null });
   ok(bl.ok && Array.isArray(bl.dato.mensajes) && 'siguiente' in bl.dato, 'operaciones lista la bandeja (paginada)', bl.texto);
-  const be = await rpc('tm_salida_listar', { p_sesion: s.ops, p_estado: 'inventado', p_antes: null });
+  const be = await rpc('rym_salida_listar', { p_sesion: s.ops, p_estado: 'inventado', p_antes: null });
   ok(!be.ok && /no existe/.test(be.texto), 'un estado de mensaje inventado se rechaza', be.texto);
-  const bm = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: 999999999, p_estado: 'enviado', p_nota: null });
+  const bm = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: 999999999, p_estado: 'enviado', p_nota: null });
   ok(!bm.ok && /No encontramos ese mensaje/.test(bm.texto), 'marcar un mensaje que no existe responde que no está', bm.texto);
-  const bc = await rpc('tm_salida_marcar', { p_sesion: s.comprador, p_id: 1, p_estado: 'enviado', p_nota: null });
+  const bc = await rpc('rym_salida_marcar', { p_sesion: s.comprador, p_id: 1, p_estado: 'enviado', p_nota: null });
   ok(!bc.ok, 'un comprador no marca mensajes', bc.texto);
   if (BD) {
-    const desde = Number(psql('select coalesce(max(id), 0) from tumbo.salida'));
-    psql(`select tumbo_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pago_confirmado',
-            '{"pedido": "TM-2026-00434", "monto": "$99.00 <b>", "enlace": "https://tumbo.example/p"}');
-          select tumbo_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_correo', '{"codigo": "482913", "minutos": 15}');
-          select tumbo_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "111111", "minutos": 15}');
-          select tumbo_privado.encolar('${idOtroUsuario}', 'recuperar_clave', '{"enlace": "https://tumbo.example/clave?token=SECRETO-OTRO", "minutos": 30}');
-          select tumbo_privado.encolar('${idOtroUsuario}', 'pago_confirmado', '{"pedido": "TM-2026-00999", "monto": "$10.00"}');`);
+    const desde = Number(psql('select coalesce(max(id), 0) from rym.salida'));
+    psql(`select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pago_confirmado',
+            '{"pedido": "TM-2026-00434", "monto": "$99.00 <b>", "enlace": "https://rym.example/p"}');
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_correo', '{"codigo": "482913", "minutos": 15}');
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "111111", "minutos": 15}');
+          select rym_privado.encolar('${idOtroUsuario}', 'recuperar_clave', '{"enlace": "https://rym.example/clave?token=SECRETO-OTRO", "minutos": 30}');
+          select rym_privado.encolar('${idOtroUsuario}', 'pago_confirmado', '{"pedido": "TM-2026-00999", "monto": "$10.00"}');`);
     const listar = async (ses) => {
-      const r = await rpc('tm_salida_listar', { p_sesion: ses, p_estado: 'pendiente', p_antes: null });
+      const r = await rpc('rym_salida_listar', { p_sesion: ses, p_estado: 'pendiente', p_antes: null });
       return (r.dato && r.dato.mensajes || []).filter((m) => m.id > desde);
     };
     const lo = await listar(s.ops), lsup = await listar(s.superadmin);
-    const pago = lo.find((m) => m.plantilla === 'pago_confirmado' && m.canal === 'correo' && m.destino === 'comprador@demo.ve');
+    const pago = lo.find((m) => m.plantilla === 'pago_confirmado' && m.canal === 'correo' && m.destino === 'comprador@demo.ricoymas');
     const cod = lo.find((m) => m.plantilla === 'verificar_correo');
     const codSup = lsup.find((m) => m.plantilla === 'verificar_correo');
-    ok(pago && /Hola, María/.test(pago.cuerpo) && /\$99\.00 &lt;b&gt;/.test(pago.cuerpo) && pago.enlace === 'https://tumbo.example/p',
+    ok(pago && /Hola, María/.test(pago.cuerpo) && /\$99\.00 &lt;b&gt;/.test(pago.cuerpo) && pago.enlace === 'https://rym.example/p',
       'encolar rellena la plantilla del correo (con los datos escapados) y la deja pendiente', pago && pago.cuerpo);
     ok(!lo.some((m) => m.canal !== 'correo'), 'sin teléfono, solo sale por correo');
     const deOtro = (l) => l.filter((m) => /SECRETO-OTRO|TM-2026-00999|archivos-/.test(JSON.stringify(m)));
@@ -499,8 +499,8 @@ async function registrarComprador(rpc, datos) {
       'las cuentas de prueba (operaciones y superadmin) no ven los mensajes ni los datos de las personas reales', JSON.stringify(deOtro(lsup)).slice(0, 160));
     ok(cod && !/482913/.test(cod.cuerpo) && codSup && !/482913/.test(codSup.cuerpo),
       'ni operaciones ni el superadmin de prueba leen los códigos de seguridad');
-    const ajeno = psql(`select id from tumbo.salida where id > ${desde} and usuario_id = '${idOtroUsuario}' and plantilla = 'pago_confirmado'`);
-    const mkAjeno = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: Number(ajeno), p_estado: 'descartado', p_nota: null });
+    const ajeno = psql(`select id from rym.salida where id > ${desde} and usuario_id = '${idOtroUsuario}' and plantilla = 'pago_confirmado'`);
+    const mkAjeno = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: Number(ajeno), p_estado: 'descartado', p_nota: null });
     ok(!mkAjeno.ok && /No encontramos ese mensaje/.test(mkAjeno.texto), 'una cuenta de prueba no puede marcar el mensaje de una persona real', mkAjeno.texto);
     if (s.real) {
       const lreal = await listar(s.real);
@@ -508,74 +508,74 @@ async function registrarComprador(rpc, datos) {
       const rec = lreal.find((m) => m.plantilla === 'recuperar_clave');
       ok(codReal && /482913/.test(codReal.cuerpo) && rec && /SECRETO-OTRO/.test(rec.enlace || ''),
         'el superadmin real sí lee los códigos y enlaces de seguridad', JSON.stringify(rec || {}).slice(0, 160));
-      const mkr = await rpc('tm_salida_marcar', { p_sesion: s.real, p_id: rec && rec.id, p_estado: 'enviado', p_nota: 'Enviado a mano' });
-      const tras = (await rpc('tm_salida_listar', { p_sesion: s.real, p_estado: 'enviado', p_antes: null })).dato.mensajes.find((m) => m.id === (rec && rec.id));
+      const mkr = await rpc('rym_salida_marcar', { p_sesion: s.real, p_id: rec && rec.id, p_estado: 'enviado', p_nota: 'Enviado a mano' });
+      const tras = (await rpc('rym_salida_listar', { p_sesion: s.real, p_estado: 'enviado', p_antes: null })).dato.mensajes.find((m) => m.id === (rec && rec.id));
       ok(mkr.ok && tras && !/SECRETO/.test(tras.cuerpo) && tras.enlace === null &&
-         psql(`select count(*) from tumbo.salida where id = ${rec && rec.id} and (cuerpo like '%SECRETO%' or enlace like '%SECRETO%')`) === '0',
+         psql(`select count(*) from rym.salida where id = ${rec && rec.id} and (cuerpo like '%SECRETO%' or enlace like '%SECRETO%')`) === '0',
         'al cerrar un mensaje de seguridad se borra su enlace o código: no queda guardado en claro', mkr.texto + JSON.stringify(tras || {}).slice(0, 120));
     } else {
       omitida('el superadmin real lee los mensajes de seguridad y al cerrarlos se borra su contenido', SIN_REAL);
     }
-    const mk1 = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: pago.id, p_estado: 'enviado', p_nota: 'Enviado a mano por WhatsApp' });
-    const mk2 = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: pago.id, p_estado: 'descartado', p_nota: null });
+    const mk1 = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: pago.id, p_estado: 'enviado', p_nota: 'Enviado a mano por WhatsApp' });
+    const mk2 = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: pago.id, p_estado: 'descartado', p_nota: null });
     ok(mk1.ok && !mk2.ok && /ya está cerrado/.test(mk2.texto), 'operaciones marca un mensaje como enviado y ya no se reabre', mk1.texto + mk2.texto);
-    const mk3 = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: cod.id, p_estado: 'enviado', p_nota: null });
-    const mk3b = await rpc('tm_salida_marcar', { p_sesion: s.superadmin, p_id: cod.id, p_estado: 'enviado', p_nota: null });
-    const mk4 = await rpc('tm_salida_marcar', { p_sesion: s.ops, p_id: cod.id, p_estado: 'descartado', p_nota: 'duplicado' });
+    const mk3 = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: cod.id, p_estado: 'enviado', p_nota: null });
+    const mk3b = await rpc('rym_salida_marcar', { p_sesion: s.superadmin, p_id: cod.id, p_estado: 'enviado', p_nota: null });
+    const mk4 = await rpc('rym_salida_marcar', { p_sesion: s.ops, p_id: cod.id, p_estado: 'descartado', p_nota: 'duplicado' });
     ok(!mk3.ok && !mk3b.ok && mk4.ok, 'un mensaje de seguridad solo lo puede descartar operaciones (ni el superadmin de prueba lo da por enviado)', mk3.texto + mk3b.texto);
-    const aud = await rpc('tm_auditoria', { p_sesion: s.finanzas, p_texto: 'Mensaje saliente marcado' });
+    const aud = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_texto: 'Mensaje saliente marcado' });
     ok(aud.ok && aud.dato.eventos.length >= 2, 'las marcas de la bandeja quedan en la auditoría', aud.texto);
     /* (ola 2, comunicación: WhatsApp solo con el consentimiento de la persona para ese número) */
-    psql(`update tumbo.usuarios set telefono = '04125550101' where id = 'a0000000-0000-4000-8000-000000000001';
-          insert into tumbo.consentimientos_whatsapp (usuario_id, accion, telefono, version)
+    psql(`update rym.usuarios set telefono = '04125550101' where id = 'a0000000-0000-4000-8000-000000000001';
+          insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version)
           values ('a0000000-0000-4000-8000-000000000001', 'otorgar', '04125550101', 'prueba');
-          insert into tumbo.preferencias_aviso (usuario_id, tipo, canal, activo)
+          insert into rym.preferencias_aviso (usuario_id, tipo, canal, activo)
           values ('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', 'correo', false) on conflict do nothing;
-          select tumbo_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "TM-2026-00431", "courier": "Zoom", "guia": "G-1"}');
-          select tumbo_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "222222", "minutos": 15}');`);
-    const canales = psql(`select string_agg(plantilla || ':' || canal, ',' order by id) from tumbo.salida
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "TM-2026-00431", "courier": "Zoom", "guia": "G-1"}');
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "222222", "minutos": 15}');`);
+    const canales = psql(`select string_agg(plantilla || ':' || canal, ',' order by id) from rym.salida
                           where id > ${desde} and plantilla in ('pedido_despachado', 'verificar_telefono')`);
     ok(/pedido_despachado:whatsapp/.test(canales) && !/pedido_despachado:correo/.test(canales) &&
        /verificar_telefono:sms,verificar_telefono:whatsapp$/.test(canales),
       'con teléfono sale también por WhatsApp/SMS y se respeta la preferencia de no recibir por correo', canales);
-    psql(`update tumbo.usuarios set telefono = null where id = 'a0000000-0000-4000-8000-000000000001';
-          delete from tumbo.preferencias_aviso where usuario_id = 'a0000000-0000-4000-8000-000000000001';
-          delete from tumbo.consentimientos_whatsapp where usuario_id = 'a0000000-0000-4000-8000-000000000001' and version = 'prueba';`);
+    psql(`update rym.usuarios set telefono = null where id = 'a0000000-0000-4000-8000-000000000001';
+          delete from rym.preferencias_aviso where usuario_id = 'a0000000-0000-4000-8000-000000000001';
+          delete from rym.consentimientos_whatsapp where usuario_id = 'a0000000-0000-4000-8000-000000000001' and version = 'prueba';`);
   } else {
     omitida('encolar rellena plantillas, respeta preferencias y la bandeja se marca y audita (y protege a las personas reales)');
   }
 
   /* ================= Reembolsos ================= */
-  const cx1 = await rpc('tm_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'Ya no lo necesito' });
-  const cx2 = await rpc('tm_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00433', p_motivo: null });
-  const rc = await rpc('tm_reembolsos', { p_sesion: s.comprador });
+  const cx1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00434', p_motivo: 'Ya no lo necesito' });
+  const cx2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'TM-2026-00433', p_motivo: null });
+  const rc = await rpc('rym_reembolsos', { p_sesion: s.comprador });
   const r434 = (rc.dato || []).filter((r) => r.pedido_id === 'TM-2026-00434');
   ok(cx1.ok && cx2.ok && r434.length === 1 && Number(r434[0].monto_usd) === 99 && Number(r434[0].monto_bs) === 3583.8 &&
      r434[0].estado === 'pendiente' && !('por' in r434[0]),
     'cancelar un pedido ya conciliado crea su reembolso (productos + envío, en Bs. con la tasa del pedido)', rc.texto);
   ok(!(rc.dato || []).some((r) => r.pedido_id === 'TM-2026-00433'), 'cancelar un pedido sin conciliar no crea reembolso');
-  const rd = await rpc('tm_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'reembolso', p_nota: null });
-  const rf = await rpc('tm_reembolsos', { p_sesion: s.finanzas });
+  const rd = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'reembolso', p_nota: null });
+  const rf = await rpc('rym_reembolsos', { p_sesion: s.finanzas });
   const r428 = (rf.dato || []).find((r) => r.pedido_id === 'TM-2026-00428');
   ok(rd.ok && r428 && Number(r428.monto_usd) === 145 && r428.por === 'Sistema', 'un reclamo resuelto con reembolso lo crea', rf.texto);
-  const nf = await rpc('tm_cargar', { p_sesion: s.finanzas });
+  const nf = await rpc('rym_cargar', { p_sesion: s.finanzas });
   ok(nf.dato.notificaciones.some((n) => /Reembolso de \$99\.00 por enviar \(TM-2026-00434\)/.test(n.texto)), 'finanzas recibe el aviso del reembolso por enviar');
   /* devolución recibida: entrega → reclamo → devolución → cierre */
-  await rpc('tm_confirmar_entrega', { p_sesion: s.comprador, p_id: 'TM-2026-00431' });
-  const ad = await rpc('tm_abrir_disputa', { p_sesion: s.comprador, p_pedido: 'TM-2026-00431', p_motivo: 'Producto incorrecto',
+  await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: 'TM-2026-00431' });
+  const ad = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: 'TM-2026-00431', p_motivo: 'Producto incorrecto',
     p_descripcion: 'Llegó otro modelo de monitor distinto al comprado.', p_evidencia: [] });
-  await rpc('tm_resolver_disputa', { p_sesion: s.ops, p_id: ad.dato, p_decision: 'devolucion', p_nota: null });
+  await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: ad.dato, p_decision: 'devolucion', p_nota: null });
   /* (logística: el reembolso de una devolución va después de su inspección) */
-  await rpc('tm_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_resultado: 'apto', p_nota: 'Llegó completo a la oficina del comercio', p_foto: null });
-  const dv = await rpc('tm_cerrar_devolucion', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_recibida: true });
-  const rf2 = await rpc('tm_reembolsos', { p_sesion: s.superadmin });
+  await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_resultado: 'apto', p_nota: 'Llegó completo a la oficina del comercio', p_foto: null });
+  const dv = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'TM-2026-00431', p_recibida: true });
+  const rf2 = await rpc('rym_reembolsos', { p_sesion: s.superadmin });
   const r431 = (rf2.dato || []).find((r) => r.pedido_id === 'TM-2026-00431');
   ok(ad.ok && dv.ok && r431 && Number(r431.monto_usd) === 144, 'una devolución recibida crea el reembolso', rf2.texto);
   for (const rol of ['seller', 'ops', 'operador']) {
-    const r = await rpc('tm_reembolsos', { p_sesion: s[rol] });
+    const r = await rpc('rym_reembolsos', { p_sesion: s[rol] });
     ok(!r.ok, `${rol} no lista reembolsos`, r.texto);
   }
-  const ro = await rpc('tm_reembolsos', { p_sesion: s.otro });
+  const ro = await rpc('rym_reembolsos', { p_sesion: s.otro });
   ok(ro.ok && ro.dato.length === 0, 'un comprador solo ve los reembolsos de sus pedidos', ro.texto);
 
   /* ================= Contratos ================= */
@@ -585,25 +585,25 @@ async function registrarComprador(rpc, datos) {
     ok(!r.ok, `el contrato interno ${fn} no se invoca desde la API`, `${r.status}`);
   }
   if (BD) {
-    const cot = JSON.parse(psql(`select tumbo_privado.cotizar_envio('SEL-014', '{}', '[]')`));
+    const cot = JSON.parse(psql(`select rym_privado.cotizar_envio('SEL-014', '{}', '[]')`));
     /* La logística (ola 1) cotiza de verdad; aquí solo se comprueba el contrato. */
     ok(cot.length >= 2 && cot.some((o) => o.tipo === 'agencia') && cot.some((o) => o.tipo === 'domicilio') &&
        cot.every((o) => typeof o.costo_usd === 'number' && o.dias_min > 0 && o.dias_max >= o.dias_min),
       'cotizar_envio devuelve opciones de agencia y domicilio con su costo y días estimados');
-    const pro = JSON.parse(psql(`select tumbo_privado.aplicar_promociones(null, '[{"sku": "SKU-MOT-0832", "cant": 2}]', 'CUPON')`));
-    const vigente = Number((await rpc('tm_cargar', {})).dato.productos.find((x) => x.sku === 'SKU-MOT-0832').precio_usd);
+    const pro = JSON.parse(psql(`select rym_privado.aplicar_promociones(null, '[{"sku": "SKU-MOT-0832", "cant": 2}]', 'CUPON')`));
+    const vigente = Number((await rpc('rym_cargar', {})).dato.productos.find((x) => x.sku === 'SKU-MOT-0832').precio_usd);
     ok(pro.descuento_usd === 0 && pro.lineas.length === 1 && pro.lineas[0].precio_usd === vigente && pro.total_usd === vigente * 2,
       'aplicar_promociones devuelve las líneas con su precio vigente y sin descuento', JSON.stringify(pro));
     /* Crecimiento (ola 2) puntúa con reglas reales: sin datos, el contrato da 0 y ningún motivo */
-    const rie = JSON.parse(psql(`select tumbo_privado.riesgo_pedido(null, '{}')`));
+    const rie = JSON.parse(psql(`select rym_privado.riesgo_pedido(null, '{}')`));
     ok(rie.puntaje === 0 && Array.isArray(rie.motivos) && rie.motivos.length === 0, 'riesgo_pedido sin datos no puntúa', JSON.stringify(rie));
-    ok(psql(`select string_agg(rol || '=' || tumbo_privado.tiene_permiso(u, 'ajustes.editar'), ',' order by rol) from tumbo.usuarios u
-             where email in ('superadmin@tumbomarket.demo', 'finanzas@tumbomarket.demo')`) === 'finanzas=false,superadmin=true',
+    ok(psql(`select string_agg(rol || '=' || rym_privado.tiene_permiso(u, 'ajustes.editar'), ',' order by rol) from rym.usuarios u
+             where email in ('superadmin@demo.ricoymas', 'finanzas@demo.ricoymas')`) === 'finanzas=false,superadmin=true',
        'tiene_permiso: por ahora solo el superadmin');
     let elevada = '';
     let sinSesion = '';
-    try { psql(`select tumbo_privado.exigir_elevada(u) from tumbo.usuarios u where email = 'superadmin@tumbomarket.demo'`); } catch (e) { elevada = e.message; }
-    try { psql(`select tumbo_privado.exigir_elevada(u) from tumbo.usuarios u where email = '${REAL.email}'`); } catch (e) { sinSesion = e.message; }
+    try { psql(`select rym_privado.exigir_elevada(u) from rym.usuarios u where email = 'superadmin@demo.ricoymas'`); } catch (e) { elevada = e.message; }
+    try { psql(`select rym_privado.exigir_elevada(u) from rym.usuarios u where email = '${REAL.email}'`); } catch (e) { sinSesion = e.message; }
     ok(/cuentas de prueba no pueden/.test(elevada) && /Confirma tu código/.test(sinSesion),
       'exigir_elevada rechaza las cuentas de prueba y, sin una sesión elevada (2FA de la ola 1), también a las reales', elevada + ' | ' + sinSesion);
   } else {
@@ -613,13 +613,13 @@ async function registrarComprador(rpc, datos) {
   /* ================= Reinicio de la demo ================= */
   /* Los SKU y los números de pedido se reutilizan: sus archivos no deben
      reaparecer en la entidad nueva, y reiniciar no abre espacio en las cuotas. */
-  const np1 = await rpc('tm_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Audífonos de prueba', precioUsd: '20', categoria: 'tecnologia' }, p_enviar: false });
+  const np1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Audífonos de prueba', precioUsd: '20', categoria: 'tecnologia' }, p_enviar: false });
   const foto = np1.ok ? await funcion(s.seller, { accion: 'subir', proposito: 'producto', entidad: np1.dato, tipo: 'image/png', bytes: PNG.length, nombre: 'vieja.png' }) : { ok: false };
   if (foto.ok) await fetch(foto.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: PNG });
   const cfoto = await funcion(s.seller, { accion: 'confirmar', id: foto.dato && foto.dato.id });
   let topeSeller = null;
   if (BD && s.real) {
-    const n = Number(psql(`select count(*) from tumbo.archivos where propietario = 'a0000000-0000-4000-8000-000000000002'
+    const n = Number(psql(`select count(*) from rym.archivos where propietario = 'a0000000-0000-4000-8000-000000000002'
                            and creado > now() - interval '1 day' and red = '127.0.0.1'`));
     topeSeller = n + 1;
     await cuotas({ archivos_por_dia: topeSeller });
@@ -627,12 +627,12 @@ async function registrarComprador(rpc, datos) {
     ok(ultima.ok, `el seller llega a su tope diario (${topeSeller})`, ultima.texto);
   }
   const r8 = await R.reiniciar(rpc, s.superadmin);
-  const np2 = await rpc('tm_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Otro producto de prueba', precioUsd: '30', categoria: 'tecnologia' }, p_enviar: false });
+  const np2 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Otro producto de prueba', precioUsd: '30', categoria: 'tecnologia' }, p_enviar: false });
   const vieja = await funcion(null, { accion: 'ver', id: foto.dato && foto.dato.id });
   ok(cfoto.ok && r8.ok && np2.ok && np2.dato === np1.dato && !vieja.ok && /No encontramos/.test(vieja.texto),
     `tras reiniciar, el SKU ${np1.dato} se reutiliza y la foto del producto anterior ya no aparece`, vieja.texto);
   if (BD) {
-    ok(psql(`select count(*) from tumbo.archivos where entidad = '${np2.dato}' and estado = 'listo'`) === '0',
+    ok(psql(`select count(*) from rym.archivos where entidad = '${np2.dato}' and estado = 'listo'`) === '0',
       'ningún archivo «listo» cuelga del SKU reutilizado');
   }
   if (topeSeller) {
@@ -644,30 +644,30 @@ async function registrarComprador(rpc, datos) {
   }
 
   const r9 = await R.reiniciar(rpc, s.superadmin);
-  const tras = await rpc('tm_reembolsos', { p_sesion: s.superadmin });
+  const tras = await rpc('rym_reembolsos', { p_sesion: s.superadmin });
   ok(r9.ok && tras.ok && tras.dato.length === 0, 'el reinicio de la demo se lleva los reembolsos con sus pedidos', r9.texto);
 
   /* ================= Herramientas locales ================= */
   if (BD && LOCAL) {
-    /* retirar-tumbo.sql con Storage protegido como en Supabase y los buckets
+    /* retirar-rym.sql con Storage protegido como en Supabase y los buckets
        vacíos (lo normal antes de que algo suba), todo con vuelta atrás */
     let salida = '';
     try {
       salida = psql(`begin;
-        delete from storage.objects where bucket_id = any (array['tumbo-publico', 'tumbo-espera', 'tumbo-privado']);
+        delete from storage.objects where bucket_id = any (array['rym-publico', 'rym-espera', 'rym-privado']);
         create or replace function storage.protect_delete() returns trigger language plpgsql as $f$
         begin raise exception 'Direct deletion from storage tables is not allowed. Use the Storage API instead.'; end $f$;
         create trigger protect_objects_delete before delete on storage.objects for each statement execute function storage.protect_delete();
         create trigger protect_buckets_delete before delete on storage.buckets for each statement execute function storage.protect_delete();
-        \\i ${path.join(RAIZ, 'tools', 'retirar-tumbo.sql')}
-        select 'retirado=' || (to_regnamespace('tumbo') is null and to_regnamespace('tumbo_privado') is null)
-               || ' buckets=' || (select count(*) from storage.buckets where id like 'tumbo-%');
+        \\i ${path.join(RAIZ, 'tools', 'retirar-rym.sql')}
+        select 'retirado=' || (to_regnamespace('rym') is null and to_regnamespace('rym_privado') is null)
+               || ' buckets=' || (select count(*) from storage.buckets where id like 'rym-%');
         rollback;`);
     } catch (e) { salida = e.message; }
-    ok(/retirado=true buckets=3/.test(salida), 'retirar-tumbo.sql retira Tumbo aunque Storage no deje borrar sus tablas por SQL (avisa y sigue)', salida.slice(-200));
+    ok(/retirado=true buckets=3/.test(salida), 'retirar-rym.sql retira Rico y Más aunque Storage no deje borrar sus tablas por SQL (avisa y sigue)', salida.slice(-200));
 
     /* levantar.sh no detiene un proceso ajeno que herede el PID de un .pid viejo */
-    const pila = fs.mkdtempSync(path.join(os.tmpdir(), 'tumbo-pila-'));
+    const pila = fs.mkdtempSync(path.join(os.tmpdir(), 'rym-pila-'));
     fs.mkdirSync(path.join(pila, 'pids'));
     const ajeno = spawn('sleep', ['300'], { stdio: 'ignore' });
     fs.writeFileSync(path.join(pila, 'pids', '54398.pid'), String(ajeno.pid) + '\n');
@@ -702,7 +702,7 @@ async function registrarComprador(rpc, datos) {
     const sin = await arrancar({ PGRST_PORT: '1' });
     ok(sin.codigo === 2 && /PGDATABASE/.test(sin.texto), 'sin PGDATABASE ni PostgREST que la diga, la pasarela no arranca y explica qué falta', sin.texto);
   } else {
-    omitida('retirar-tumbo.sql con Storage protegido, levantar.sh y la pasarela', 'solo en local con TM_PGDATABASE');
+    omitida('retirar-rym.sql con Storage protegido, levantar.sh y la pasarela', 'solo en local con TM_PGDATABASE');
   }
 
   console.log('');

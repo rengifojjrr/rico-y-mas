@@ -3,13 +3,13 @@
  * Pasarela local que imita la URL de un proyecto Supabase:
  *   /rest/v1/*     → PostgREST   (por omisión 127.0.0.1:54330)
  *   /auth/v1/*     → GoTrue      (por omisión 127.0.0.1:54331)
- *   /functions/v1/tumbo-archivos → la función de archivos, con la misma
- *                    lógica que supabase/functions/tumbo-archivos/index.ts:
+ *   /functions/v1/rym-archivos → la función de archivos, con la misma
+ *                    lógica que supabase/functions/rym-archivos/index.ts:
  *                    llama a las RPC por PostgREST con la clave de servicio,
  *                    desde la «red de la función» (FUNCION_IP) y con la del
- *                    navegador en x-tumbo-red, como la real
- *   /functions/v1/tumbo-envios → la función de envíos de la bandeja, con su
- *                    mismo núcleo (supabase/functions/tumbo-envios/nucleo.mjs)
+ *                    navegador en x-rym-red, como la real
+ *   /functions/v1/rym-envios → la función de envíos de la bandeja, con su
+ *                    mismo núcleo (supabase/functions/rym-envios/nucleo.mjs)
  *                    y los proveedores (Resend, WhatsApp) simulados: las
  *                    pruebas los configuran y leen lo «enviado» en /__sim/envios
  *   /storage/v1/*  → un Storage mínimo: URL firmadas de subida y de
@@ -26,7 +26,7 @@
  * para Storage, PGDATABASE (la base de PostgREST: si falta, se deduce de la
  * configuración del PostgREST que escucha en PGRST_PORT, y si no se puede,
  * la pasarela no arranca), PGHOST (/tmp), PGPORT (54322) y TM_STORAGE_DIR
- * (por omisión ~/.cache/tumbo-supabase/storage/<base>).
+ * (por omisión ~/.cache/rym-supabase/storage/<base>).
  */
 const http = require('http');
 const crypto = require('crypto');
@@ -79,17 +79,17 @@ function baseDePostgrest() {
 const BASE_DATOS = process.env.PGDATABASE || baseDePostgrest();
 if (!BASE_DATOS) {
   console.error('La pasarela no sabe en qué base guardar Storage: pon PGDATABASE con la base de PostgREST ' +
-    '(p. ej. PGDATABASE=tumbo3) o arranca primero el PostgREST de PGRST_PORT=' + PGRST.port + '.');
+    '(p. ej. PGDATABASE=rym3) o arranca primero el PostgREST de PGRST_PORT=' + PGRST.port + '.');
   process.exit(2);
 }
 const DIR_STORAGE = path.resolve(process.env.TM_STORAGE_DIR ||
-  path.join(os.homedir(), '.cache', 'tumbo-supabase', 'storage', BASE_DATOS));
+  path.join(os.homedir(), '.cache', 'rym-supabase', 'storage', BASE_DATOS));
 
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
   'access-control-allow-headers': 'authorization,apikey,content-type,prefer,range,x-client-info,accept-profile,content-profile,' +
-    'x-supabase-api-version,x-tumbo-sesion,x-tumbo-envios,x-upsert,cache-control',
+    'x-supabase-api-version,x-rym-sesion,x-rym-envios,x-upsert,cache-control',
   'access-control-expose-headers': 'content-range,x-supabase-api-version',
   'access-control-max-age': '86400'
 };
@@ -126,13 +126,13 @@ function objeto(b, nombre) {
 }
 
 /* Como la función real: clave de servicio, la red de la función en
-   cf-connecting-ip (la pone el borde) y la del navegador en x-tumbo-red. */
+   cf-connecting-ip (la pone el borde) y la del navegador en x-rym-red. */
 function rpc(nombre, params, red) {
   return new Promise((ok) => {
     const cuerpo = JSON.stringify(params || {});
     const cab = { 'content-type': 'application/json', authorization: 'Bearer ' + CLAVE_SERVICIO, 'cf-connecting-ip': FUNCION_IP,
       'content-length': Buffer.byteLength(cuerpo) };
-    if (red) cab['x-tumbo-red'] = red;
+    if (red) cab['x-rym-red'] = red;
     const r = http.request({ host: PGRST.host, port: PGRST.port, method: 'POST', path: '/rpc/' + nombre,
       headers: cab }, (resp) => {
       let texto = '';
@@ -309,7 +309,7 @@ async function storage(req, res, url) {
 }
 
 /* ---------------------------------------------------------------------
-   Función tumbo-archivos (gemela de supabase/functions/tumbo-archivos)
+   Función rym-archivos (gemela de supabase/functions/rym-archivos)
    ------------------------------------------------------------------- */
 function errorRpc(r) {
   const d = r.dato || {};
@@ -320,7 +320,7 @@ function errorRpc(r) {
 /* La limpieza: Postgres decide qué sobra y aquí se borra (como la real,
    como mucho una vez por minuto mientras hay subidas, y con accion 'limpiar'). */
 async function limpiar() {
-  const r = await rpc('tm_archivos_limpiar', {}, '');
+  const r = await rpc('rym_archivos_limpiar', {}, '');
   if (!r.ok) throw new Error((r.dato && r.dato.message) || 'la limpieza falló');
   return (r.dato.borrar || []).filter((o) => o && o.bucket && o.ruta && borrarObjeto(o.bucket, o.ruta)).length;
 }
@@ -328,7 +328,7 @@ let ultimaLimpieza = 0, ultimaPedida = 0;
 function limpiarDeVezEnCuando() {
   if (Date.now() - ultimaLimpieza < 60000) return;
   ultimaLimpieza = Date.now();
-  limpiar().catch((e) => console.error('tumbo-archivos: limpieza', e.message));
+  limpiar().catch((e) => console.error('rym-archivos: limpieza', e.message));
 }
 
 async function funcionArchivos(req, res) {
@@ -337,13 +337,13 @@ async function funcionArchivos(req, res) {
   try { datos = JSON.parse((await leerCuerpo(req, 20000)).toString('utf8') || '{}'); } catch (e) {
     return responder(res, 400, { error: 'Solicitud inválida.' });
   }
-  const sesion = String(req.headers['x-tumbo-sesion'] || '') || null;
+  const sesion = String(req.headers['x-rym-sesion'] || '') || null;
   const red = ipDe(req);
   const origen = 'http://' + (req.headers.host || '127.0.0.1:' + PUERTO) + '/storage/v1';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   try {
     if (datos.accion === 'subir') {
-      const r = await rpc('tm_archivo_preparar', { p_sesion: sesion, p_proposito: datos.proposito || null,
+      const r = await rpc('rym_archivo_preparar', { p_sesion: sesion, p_proposito: datos.proposito || null,
         p_entidad: datos.entidad || null, p_tipo: datos.tipo || null, p_bytes: datos.bytes || null, p_nombre: datos.nombre || null }, red);
       if (!r.ok) { const e = errorRpc(r); return responder(res, e.status, { error: e.error, code: e.code }); }
       limpiarDeVezEnCuando();
@@ -352,17 +352,17 @@ async function funcionArchivos(req, res) {
     }
     if (datos.accion === 'confirmar') {
       if (!UUID.test(String(datos.id || ''))) return responder(res, 404, { error: 'No encontramos ese archivo.' });
-      const confirmar = () => rpc('tm_archivo_confirmar', { p_sesion: sesion, p_id: datos.id }, red);
+      const confirmar = () => rpc('rym_archivo_confirmar', { p_sesion: sesion, p_id: datos.id }, red);
       let r = await confirmar();
       if (r.ok && r.dato.estado === 'mover') {
         try { mover({ b: r.dato.de.bucket, ruta: r.dato.de.ruta }, { b: r.dato.a.bucket, ruta: r.dato.a.ruta }); } catch (e) {
-          console.error('tumbo-archivos: mover', e.message);
+          console.error('rym-archivos: mover', e.message);
         }
         r = await confirmar();
       }
       if (!r.ok) { const e = errorRpc(r); return responder(res, e.status, { error: e.error, code: e.code }); }
       if (r.dato.estado === 'descartado') {
-        try { borrarObjeto(r.dato.borrar.bucket, r.dato.borrar.ruta); } catch (e) { console.error('tumbo-archivos: borrar', e.message); }
+        try { borrarObjeto(r.dato.borrar.bucket, r.dato.borrar.ruta); } catch (e) { console.error('rym-archivos: borrar', e.message); }
         return responder(res, 400, { error: String(r.dato.error) });
       }
       if (r.dato.estado !== 'listo') return responder(res, 502, { error: 'No pudimos publicar el archivo. Inténtalo de nuevo en unos segundos.' });
@@ -371,7 +371,7 @@ async function funcionArchivos(req, res) {
     }
     if (datos.accion === 'ver') {
       if (!UUID.test(String(datos.id || ''))) return responder(res, 404, { error: 'No encontramos ese archivo.' });
-      const r = await rpc('tm_archivo_acceso', { p_sesion: sesion, p_id: datos.id }, red);
+      const r = await rpc('rym_archivo_acceso', { p_sesion: sesion, p_id: datos.id }, red);
       if (!r.ok) { const e = errorRpc(r); return responder(res, e.status, { error: e.error, code: e.code }); }
       const a = r.dato;
       if (a.publico) {
@@ -393,7 +393,7 @@ async function funcionArchivos(req, res) {
 }
 
 /* ---------------------------------------------------------------------
-   Función tumbo-envios (gemela de supabase/functions/tumbo-envios: usa su
+   Función rym-envios (gemela de supabase/functions/rym-envios: usa su
    mismo núcleo, nucleo.mjs). Los proveedores se simulan aquí y nada sale a
    internet: sin configuración no hay «secretos» (como la función recién
    desplegada) y no se envía nada. Las pruebas los configuran con
@@ -406,7 +406,7 @@ const SIM_ENVIOS = { config: {}, fallar: {}, registro: [], ids: {} };
 let nucleoEnvios = null;
 function cargarNucleoEnvios() {
   if (!nucleoEnvios) {
-    nucleoEnvios = import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'supabase', 'functions', 'tumbo-envios', 'nucleo.mjs')).href);
+    nucleoEnvios = import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'supabase', 'functions', 'rym-envios', 'nucleo.mjs')).href);
   }
   return nucleoEnvios;
 }
@@ -463,10 +463,10 @@ async function funcionEnvios(req, res) {
     if (esServicio(req)) {
       por = 'Clave de servicio';
     } else {
-      const secreto = String(req.headers['x-tumbo-envios'] || '') || null;
-      const sesion = String(req.headers['x-tumbo-sesion'] || '') || null;
+      const secreto = String(req.headers['x-rym-envios'] || '') || null;
+      const sesion = String(req.headers['x-rym-sesion'] || '') || null;
       if (!secreto && !sesion) return responder(res, 401, { error: 'No autorizado.' });
-      const a = await rpcNucleo('tm_envios_autorizar', { p_secreto: secreto, p_sesion: sesion });
+      const a = await rpcNucleo('rym_envios_autorizar', { p_secreto: secreto, p_sesion: sesion });
       const r = a.dato || {};
       if (!a.ok || !r.ok) return responder(res, 403, { error: r.error || a.error || 'No autorizado.' });
       por = String(r.por || '');
@@ -506,8 +506,8 @@ async function simEnvios(req, res) {
 http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, CORS); res.end(); return; }
   const url = new URL(req.url, 'http://local');
-  if (url.pathname === '/functions/v1/tumbo-archivos') { funcionArchivos(req, res); return; }
-  if (url.pathname === '/functions/v1/tumbo-envios') { funcionEnvios(req, res); return; }
+  if (url.pathname === '/functions/v1/rym-archivos') { funcionArchivos(req, res); return; }
+  if (url.pathname === '/functions/v1/rym-envios') { funcionEnvios(req, res); return; }
   if (url.pathname === '/__sim/envios') { simEnvios(req, res).catch((e) => responder(res, 500, { error: e.message })); return; }
   if (url.pathname.startsWith('/storage/v1/')) {
     storage(req, res, url).catch((e) => responder(res, 500, { message: e.message }));

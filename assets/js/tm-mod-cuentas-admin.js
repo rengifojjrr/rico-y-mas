@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Administración de cuentas e invitaciones (cuentas)
+   Rico y Más — Administración de cuentas e invitaciones (cuentas)
    -------------------------------------------------------------------------
    admin/usuarios (superadministrador; operaciones consulta compradores y,
      con el permiso «usuarios», los gestiona): buscar por correo, nombre,
@@ -93,7 +93,7 @@
   }
 
   function buscarUsuarios(raiz) {
-    return TM.api('tm_admin_usuarios', { p_texto: estadoUsuarios.texto || null, p_rol: estadoUsuarios.rol || null }).then(function (l) {
+    return TM.api('rym_admin_usuarios', { p_texto: estadoUsuarios.texto || null, p_rol: estadoUsuarios.rol || null }).then(function (l) {
       estadoUsuarios.lista = l || [];
       var r = raiz.querySelector('[data-resultados]');
       if (r) r.innerHTML = tablaUsuarios(estadoUsuarios.lista);
@@ -101,7 +101,7 @@
     });
   }
   function cargarInvitaciones(raiz) {
-    return TM.api('tm_invitaciones').then(function (l) {
+    return TM.api('rym_invitaciones').then(function (l) {
       estadoUsuarios.invitaciones = l || [];
       var r = raiz.querySelector('[data-invitaciones]');
       if (r) r.innerHTML = tablaInvitaciones(estadoUsuarios.invitaciones, !K().yo().demo);
@@ -118,7 +118,7 @@
       b.addEventListener('click', function () {
         UI.confirmar('Revocar la invitación', 'El enlace dejará de servir. Puedes volver a invitar a esa persona cuando quieras.', { accion: 'Revocar', peligro: true }, function () {
           UI.accion(b, function () {
-            return K().conElevacion('Revocar una invitación', function () { return TM.api('tm_invitacion_revocar', { p_id: b.getAttribute('data-revocar') }); });
+            return K().conElevacion('Revocar una invitación', function () { return TM.api('rym_invitacion_revocar', { p_id: b.getAttribute('data-revocar') }); });
           }, function () { UI.toast('Invitación revocada', '', 'block'); tras(); }, 'No se revocó');
         });
       });
@@ -200,7 +200,7 @@
       enlazarFicha(velo, u);
     }
     function recargar(velo) {
-      return Promise.all([TM.api('tm_admin_usuario', { p_id: id }), permisos ? Promise.resolve(permisos) : TM.api('tm_permisos')])
+      return Promise.all([TM.api('rym_admin_usuario', { p_id: id }), permisos ? Promise.resolve(permisos) : TM.api('rym_permisos')])
         .then(function (r) { permisos = r[1] || []; if (velo.isConnected) pintar(velo, r[0]); });
     }
     function hacer(boton, accion, fn, exito, velo) {
@@ -214,26 +214,26 @@
       var f = function (n) { return velo.querySelector('[data-f="' + n + '"]'); };
       if (f('bloquear')) f('bloquear').addEventListener('click', function () {
         conMotivo('Bloquear la cuenta', 'Se cierran sus sesiones y no podrá entrar hasta que la desbloqueen.', 'Bloquear', true, function (motivo) {
-          hacer(null, 'Bloquear la cuenta', function () { return TM.api('tm_admin_bloquear', { p_usuario: u.id, p_bloquear: true, p_motivo: motivo }); },
+          hacer(null, 'Bloquear la cuenta', function () { return TM.api('rym_admin_bloquear', { p_usuario: u.id, p_bloquear: true, p_motivo: motivo }); },
             function () { UI.toast('Cuenta bloqueada', u.email, 'lock'); }, velo);
         });
       });
       if (f('desbloquear')) f('desbloquear').addEventListener('click', function () {
         conMotivo('Desbloquear la cuenta', 'La persona podrá volver a entrar. Explica por qué (p. ej. cómo se resolvió lo que motivó el bloqueo).', 'Desbloquear', false, function (motivo) {
-          hacer(null, 'Desbloquear la cuenta', function () { return TM.api('tm_admin_bloquear', { p_usuario: u.id, p_bloquear: false, p_motivo: motivo }); },
+          hacer(null, 'Desbloquear la cuenta', function () { return TM.api('rym_admin_bloquear', { p_usuario: u.id, p_bloquear: false, p_motivo: motivo }); },
             function () { UI.toast('Cuenta desbloqueada', u.email, 'lock_open'); }, velo);
         });
       });
       if (f('baja')) f('baja').addEventListener('click', function () {
         conMotivo('Dar de baja la cuenta', 'Se desactiva y se anonimizan su nombre, correo, teléfono y cédula; se cierran sus sesiones y se revocan sus invitaciones. ' +
           'Los pedidos y la auditoría se conservan. No se puede deshacer.', 'Dar de baja', true, function (motivo) {
-          hacer(null, 'Dar de baja la cuenta', function () { return TM.api('tm_admin_baja', { p_usuario: u.id, p_motivo: motivo }); },
+          hacer(null, 'Dar de baja la cuenta', function () { return TM.api('rym_admin_baja', { p_usuario: u.id, p_motivo: motivo }); },
             function () { UI.toast('Cuenta dada de baja', u.email, 'person_remove'); }, velo);
         });
       });
       if (f('recuperacion')) f('recuperacion').addEventListener('click', function () {
         UI.accion(f('recuperacion'), function () {
-          return C.conElevacion('Generar un enlace de recuperación', function () { return TM.api('tm_admin_recuperacion', { p_usuario: u.id }); });
+          return C.conElevacion('Generar un enlace de recuperación', function () { return TM.api('rym_admin_recuperacion', { p_usuario: u.id }); });
         }, function (r) {
           var caja = velo.querySelector('[data-f-enlace]');
           if (r && r.enlace) {
@@ -248,17 +248,17 @@
       if (f('quitar2fa')) f('quitar2fa').addEventListener('click', function () {
         conMotivo('Quitar la verificación en dos pasos', 'Hazlo solo después de comprobar por otro canal que es la persona (perdió el teléfono y sus códigos de respaldo). ' +
           'Se cierran sus sesiones y podrá entrar con su contraseña para activarla de nuevo.', 'Quitar la 2FA', true, function (motivo) {
-          hacer(null, 'Quitar la verificación en dos pasos', function () { return TM.api('tm_admin_2fa_quitar', { p_usuario: u.id, p_motivo: motivo }); },
+          hacer(null, 'Quitar la verificación en dos pasos', function () { return TM.api('rym_admin_2fa_quitar', { p_usuario: u.id, p_motivo: motivo }); },
             function () { UI.toast('Verificación en dos pasos quitada', u.email, 'phonelink_erase'); }, velo);
         });
       });
       if (f('sesiones')) f('sesiones').addEventListener('click', function () {
-        hacer(f('sesiones'), 'Cerrar sus sesiones', function () { return TM.api('tm_admin_sesiones_cerrar', { p_usuario: u.id, p_id: null }); },
+        hacer(f('sesiones'), 'Cerrar sus sesiones', function () { return TM.api('rym_admin_sesiones_cerrar', { p_usuario: u.id, p_id: null }); },
           function (r) { UI.toast('Sesiones cerradas', (r.cerradas || 0) + ' cerradas', 'logout'); }, velo);
       });
       velo.querySelectorAll('[data-f-sesion]').forEach(function (b) {
         b.addEventListener('click', function () {
-          hacer(b, 'Cerrar una sesión', function () { return TM.api('tm_admin_sesiones_cerrar', { p_usuario: u.id, p_id: b.getAttribute('data-f-sesion') }); },
+          hacer(b, 'Cerrar una sesión', function () { return TM.api('rym_admin_sesiones_cerrar', { p_usuario: u.id, p_id: b.getAttribute('data-f-sesion') }); },
             function () { UI.toast('Sesión cerrada', '', 'logout'); }, velo);
         });
       });
@@ -266,7 +266,7 @@
         var nuevo = velo.querySelector('[data-f-rol]').value;
         if (nuevo === u.rol) return;
         UI.confirmar('Cambiar el rol', u.nombre + ' pasará a ' + C.nombreRol(nuevo) + '. Se cierran sus sesiones.', { accion: 'Cambiar rol' }, function () {
-          hacer(null, 'Cambiar el rol', function () { return TM.api('tm_admin_rol', { p_usuario: u.id, p_rol: nuevo }); },
+          hacer(null, 'Cambiar el rol', function () { return TM.api('rym_admin_rol', { p_usuario: u.id, p_rol: nuevo }); },
             function () { UI.toast('Rol cambiado', u.email + ' → ' + C.nombreRol(nuevo), 'badge'); }, velo);
         });
       });
@@ -276,7 +276,7 @@
           var otorgar = c.checked;
           UI.accion(null, function () {
             return C.conElevacion(otorgar ? 'Otorgar un permiso' : 'Retirar un permiso', function () {
-              return TM.api('tm_permiso_asignar', { p_usuario: u.id, p_permiso: p, p_otorgar: otorgar });
+              return TM.api('rym_permiso_asignar', { p_usuario: u.id, p_permiso: p, p_otorgar: otorgar });
             });
           }, function () { UI.toast(otorgar ? 'Permiso otorgado' : 'Permiso retirado', p, 'key'); recargar(velo).catch(function () { }); },
           'No se cambió el permiso', function () { c.checked = !otorgar; });
@@ -308,7 +308,7 @@
         C.entrada({ nombre: 'comercio', etiqueta: 'Nombre del comercio', placeholder: 'Comercial Ejemplo, C.A.' }) +
         C.entrada({ nombre: 'ciudad', etiqueta: 'Ciudad', placeholder: 'Valencia' }) +
         C.entrada({ nombre: 'rif', etiqueta: 'RIF', placeholder: 'J-12345678-9', opcional: true }) + '</div>';
-    UI.modal('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">Invitar a ' + (quien === 'seller' ? 'tu equipo' : 'Tumbo') + '</h3>' +
+    UI.modal('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">Invitar a ' + (quien === 'seller' ? 'tu equipo' : 'Rico y Más') + '</h3>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La persona recibe un enlace para fijar su nombre y su contraseña. Vence en 7 días.' +
       (quien === 'seller' ? '' : ' Un comercio nuevo entra en revisión: después se homologa en «Sellers y KYC».') + '</p>' +
       '<form data-form-inv novalidate class="grid sm:grid-cols-2 gap-3">' +
@@ -336,7 +336,7 @@
           var rol = comercio ? 'seller' : v('rol');
           var datos = comercio ? { comercio: v('comercio'), ciudad: v('ciudad'), rif: v('rif') } : {};
           UI.accion(velo.querySelector('[data-ok]'), function () {
-            return C.conElevacion('Enviar una invitación', function () { return TM.api('tm_invitar', { p_email: email, p_rol: rol, p_datos: datos }); })
+            return C.conElevacion('Enviar una invitación', function () { return TM.api('rym_invitar', { p_email: email, p_rol: rol, p_datos: datos }); })
               .then(function (r) {
                 if (!r || r.error || !r.enlace) throw { error: (r && r.error) || 'No se envió la invitación.' };
                 return r;
@@ -345,7 +345,7 @@
             form.reset();
             var caja = velo.querySelector('[data-resultado]');
             caja.innerHTML = C.aviso('verde', 'mark_email_read', '<strong>Invitación creada para ' + esc(r.email) + '</strong> como ' + esc(C.nombreRol(r.rol)) + '.') +
-              C.enlaceCopiable(r.enlace, 'El correo quedó en la bandeja de salida de Tumbo (todavía no hay un proveedor de correo conectado: el equipo lo envía a mano). ' +
+              C.enlaceCopiable(r.enlace, 'El correo quedó en la bandeja de salida de Rico y Más (todavía no hay un proveedor de correo conectado: el equipo lo envía a mano). ' +
                 'Puedes copiar el enlace y enviárselo tú por un canal en el que confíes.');
             C.enlazarCopiar(caja);
             if (tras) tras();
@@ -389,7 +389,7 @@
     var C = K();
     if (!C.remoto()) return;
     function cargar() {
-      return TM.api('tm_equipo').then(function (d) {
+      return TM.api('rym_equipo').then(function (d) {
         estadoEquipo.datos = d;
         var yo = C.yo();
         var e = raiz.querySelector('[data-equipo]');
@@ -405,7 +405,7 @@
         b.addEventListener('click', function () {
           UI.confirmar('Quitar el acceso', 'Esa persona ya no podrá entrar al Seller Center de tu comercio. Puedes volver a invitarla.', { accion: 'Quitar acceso', peligro: true }, function () {
             UI.accion(b, function () {
-              return C.conElevacion('Quitar el acceso a tu equipo', function () { return TM.api('tm_equipo_quitar', { p_usuario: b.getAttribute('data-quitar-miembro') }); });
+              return C.conElevacion('Quitar el acceso a tu equipo', function () { return TM.api('rym_equipo_quitar', { p_usuario: b.getAttribute('data-quitar-miembro') }); });
             }, function () { UI.toast('Acceso retirado', '', 'person_remove'); cargar(); }, 'No se quitó el acceso');
           });
         });
@@ -415,7 +415,7 @@
           var otorgar = c.checked;
           UI.accion(null, function () {
             return C.conElevacion(otorgar ? 'Dejar que el operador cambie precios' : 'Quitar el permiso de precios', function () {
-              return TM.api('tm_permiso_asignar', { p_usuario: c.getAttribute('data-precios-operador'), p_permiso: 'precios_operador', p_otorgar: otorgar });
+              return TM.api('rym_permiso_asignar', { p_usuario: c.getAttribute('data-precios-operador'), p_permiso: 'precios_operador', p_otorgar: otorgar });
             });
           }, function () { UI.toast(otorgar ? 'Permiso otorgado' : 'Permiso retirado', 'precios_operador', 'key'); cargar(); },
           'No se cambió el permiso', function () { c.checked = !otorgar; });
@@ -430,7 +430,7 @@
 
   /* =====================================================================
      admin/bandeja (superadministrador y operaciones): la bandeja de salida.
-     Tumbo todavía no tiene proveedor de correo ni de WhatsApp (ola 2): los
+     Rico y Más todavía no tiene proveedor de correo ni de WhatsApp (ola 2): los
      códigos de verificación, los enlaces de recuperación y los avisos
      esperan aquí para que el equipo los envíe a mano (copiar, abrir el
      correo o wa.me) y los marque como enviados. Los de seguridad solo los
@@ -459,7 +459,7 @@
       return tel ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texto) : '';
     }
     if (m.canal === 'correo' && /@/.test(m.destino || '')) {
-      return 'mailto:' + encodeURIComponent(m.destino) + '?subject=' + encodeURIComponent(m.asunto || 'Tumbo Market') + '&body=' + encodeURIComponent(texto);
+      return 'mailto:' + encodeURIComponent(m.destino) + '?subject=' + encodeURIComponent(m.asunto || 'Rico y Más') + '&body=' + encodeURIComponent(texto);
     }
     return '';
   }
@@ -495,7 +495,7 @@
   function listaBandeja() {
     var l = estadoBandeja.mensajes;
     if (!l) return '<p class="font-body-sm text-body-sm text-on-surface-variant">Cargando la bandeja…</p>';
-    if (!l.length) return UI.vacio('outbox', 'Nada por aquí', 'Cuando Tumbo deje un código, un enlace o un aviso para enviar, aparecerá en esta lista.');
+    if (!l.length) return UI.vacio('outbox', 'Nada por aquí', 'Cuando Rico y Más deje un código, un enlace o un aviso para enviar, aparecerá en esta lista.');
     return l.map(tarjetaMensaje).join('') +
       (estadoBandeja.siguiente ? '<div class="text-center mt-2">' + btn('Ver más', { icono: 'expand_more', attr: 'data-mas-bandeja' }) + '</div>' : '');
   }
@@ -531,7 +531,7 @@
     function cargar(mas) {
       if (estadoBandeja.cargando) return Promise.resolve();
       estadoBandeja.cargando = true;
-      return TM.api('tm_salida_listar', { p_estado: estadoBandeja.filtro || null, p_antes: mas ? estadoBandeja.siguiente : null })
+      return TM.api('rym_salida_listar', { p_estado: estadoBandeja.filtro || null, p_antes: mas ? estadoBandeja.siguiente : null })
         .then(function (r) {
           estadoBandeja.mensajes = (mas ? estadoBandeja.mensajes || [] : []).concat((r && r.mensajes) || []);
           estadoBandeja.siguiente = r ? r.siguiente : null;
@@ -546,7 +546,7 @@
           var estado = b.getAttribute('data-marcar');
           var id = b.closest('[data-mensaje]').getAttribute('data-mensaje');
           function hacer(nota) {
-            UI.accion(b, function () { return TM.api('tm_salida_marcar', { p_id: Number(id), p_estado: estado, p_nota: nota || null }); },
+            UI.accion(b, function () { return TM.api('rym_salida_marcar', { p_id: Number(id), p_estado: estado, p_nota: nota || null }); },
               function () {
                 UI.toast(estado === 'enviado' ? 'Mensaje marcado como enviado' : estado === 'descartado' ? 'Mensaje descartado' : 'Queda para enviarlo a mano', '', 'outbox');
                 cargar(false);

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): riesgo
+   Rico y Más — Backoffice y crecimiento (ola 2): riesgo
    -------------------------------------------------------------------------
    · admin/riesgo: los pagos retenidos por riesgo (sus pedidos no se
      liquidan hasta que una persona los libera) y los recientes de riesgo
@@ -35,7 +35,7 @@
     return C().chip({ reportado: 'Reportado', por_verificar: 'Por verificar', verificado: 'Verificado', rechazado: 'Rechazado', vencido: 'Vencido' }[e] || e, 'gris');
   }
 
-  function leerPanel() { return C().datos('riesgo', function () { return TM.api('tm_riesgo_panel', {}); }, 20000); }
+  function leerPanel() { return C().datos('riesgo', function () { return TM.api('rym_riesgo_panel', {}); }, 20000); }
   function accion(nombre, params, ok, boton) {
     UI.accion(boton || null, function () { return C().accion(nombre, params, ['riesgo', 'riesgo-pagos'], { accion: ok }); },
       function () { UI.toast(ok, '', 'task_alt'); }, 'No se aplicó');
@@ -118,14 +118,14 @@
       b.addEventListener('click', function () {
         UI.confirmar('Liberar el pago ' + b.getAttribute('data-liberar'), 'Sus pedidos vuelven a ser liquidables. Explica qué revisaste: queda en la auditoría.',
           { accion: 'Liberar', motivo: 'Qué revisaste (al menos 10 caracteres)' }, function (nota) {
-            accion('tm_riesgo_liberar', { p_pago: b.getAttribute('data-liberar'), p_nota: nota }, 'Pago liberado', b);
+            accion('rym_riesgo_liberar', { p_pago: b.getAttribute('data-liberar'), p_nota: nota }, 'Pago liberado', b);
           });
       });
     });
     raiz.querySelectorAll('[data-quitar-lista]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.confirmar('Quitar de la lista negra', 'El dato deja de sumar al riesgo.', { accion: 'Quitar', peligro: true, motivo: 'Por qué se quita' }, function (nota) {
-          accion('tm_lista_negra_quitar', { p_id: Number(b.getAttribute('data-quitar-lista')), p_nota: nota }, 'Dato quitado', b);
+          accion('rym_lista_negra_quitar', { p_id: Number(b.getAttribute('data-quitar-lista')), p_nota: nota }, 'Dato quitado', b);
         });
       });
     });
@@ -133,7 +133,7 @@
     if (f) f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var g = function (n) { return f.querySelector('[name=' + n + ']').value.trim(); };
-      accion('tm_lista_negra_guardar', { p_tipo: g('tipo'), p_valor: g('valor'), p_motivo: g('motivo') }, 'Dato agregado a la lista negra', f.querySelector('[type=submit]'));
+      accion('rym_lista_negra_guardar', { p_tipo: g('tipo'), p_valor: g('valor'), p_motivo: g('motivo') }, 'Dato agregado a la lista negra', f.querySelector('[type=submit]'));
     });
   }
 
@@ -141,7 +141,7 @@
   function riesgoDe(pagos) {
     var lista = pagos.filter(Boolean).sort();
     if (!lista.length) return {};
-    var r = C().datos('riesgo-pagos:' + lista.join(','), function () { return TM.api('tm_riesgo_pagos', { p_pagos: lista }); }, 30000);
+    var r = C().datos('riesgo-pagos:' + lista.join(','), function () { return TM.api('rym_riesgo_pagos', { p_pagos: lista }); }, 30000);
     return (r.listo && r.dato) || null;
   }
 

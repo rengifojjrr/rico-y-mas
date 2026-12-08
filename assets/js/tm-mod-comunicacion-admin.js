@@ -1,24 +1,24 @@
 /* =========================================================================
-   Tumbo Market — Backoffice: mensajes, soporte y contenido (comunicación, ola 2)
+   Rico y Más — Backoffice: mensajes, soporte y contenido (comunicación, ola 2)
    -------------------------------------------------------------------------
    · admin/mensajes (superadmin y Operaciones): la bandeja de salida con
      filtros (estado, canal, texto), el estado del envío automático
-     (proveedores conectados en la función tumbo-envios, colas, tarea
+     (proveedores conectados en la función rym-envios, colas, tarea
      programada), «Enviar ahora» (la función, con la sesión de una cuenta
      real), envío a mano (wa.me, correo, copiar), marcar enviado o
-     descartado (tm_salida_marcar), volver a la cola (tm_mensaje_reintentar)
+     descartado (rym_salida_marcar), volver a la cola (rym_mensaje_reintentar)
      y las plantillas de WhatsApp aprobadas por Meta (superadmin real, con
      sesión elevada). Los mensajes de seguridad (códigos, enlaces) solo los
      ve y gestiona el superadministrador con su cuenta real.
    · admin/soporte (permiso «soporte»): la bandeja de casos con SLA de
      primera respuesta, asignación, respuesta, nota interna, cierre y
-     macros (tm_tickets, tm_ticket, tm_ticket_responder,
-     tm_ticket_gestionar, tm_soporte_macro_guardar).
+     macros (rym_tickets, rym_ticket, rym_ticket_responder,
+     rym_ticket_gestionar, rym_soporte_macro_guardar).
    · admin/contenido (permiso «contenido»): preguntas, respuestas y reseñas
-     apartadas por la moderación automática, y las denuncias (tm_contenido_*,
-     tm_denuncia_cerrar). La sanción de un producto o comercio la decide
+     apartadas por la moderación automática, y las denuncias (rym_contenido_*,
+     rym_denuncia_cerrar). La sanción de un producto o comercio la decide
      Crecimiento en su backoffice. El superadministrador publica aquí las
-     versiones nuevas de los documentos legales (tm_legal_publicar).
+     versiones nuevas de los documentos legales (rym_legal_publicar).
    · Gancho panel.admin: casos vencidos, contenido por revisar y mensajes
      que fallaron.
    ========================================================================= */
@@ -67,9 +67,9 @@
   function claveMsg() { return 'mensajes:' + JSON.stringify(filtroMsg); }
   function leerMensajes() {
     var f = { estado: filtroMsg.estado || null, canal: filtroMsg.canal || null, texto: filtroMsg.texto || null };
-    return C().datos(claveMsg(), function () { return TM.api('tm_mensajes', { p_filtros: f }); }, 20000);
+    return C().datos(claveMsg(), function () { return TM.api('rym_mensajes', { p_filtros: f }); }, 20000);
   }
-  function leerEstadoEnvios() { return C().datos('envios:estado', function () { return TM.api('tm_envios_estado', {}); }, 30000); }
+  function leerEstadoEnvios() { return C().datos('envios:estado', function () { return TM.api('rym_envios_estado', {}); }, 30000); }
 
   /* El cuerpo del correo viene en HTML (con los datos escapados): se
      muestra y se copia como texto, sin ejecutar nada. */
@@ -90,7 +90,7 @@
     var texto = textoMensaje(m);
     var est = ESTADOS_MSG[m.estado] || [m.estado, 'gris'];
     var wa = !seguro && abierto && m.canal !== 'correo' && m.telefono ? C().enlaceWa(m.telefono, texto) : '';
-    var correo = !seguro && abierto && m.canal === 'correo' && /@/.test(m.destino || '') ? C().enlaceCorreo(m.destino, m.asunto || 'Tumbo Market', texto) : '';
+    var correo = !seguro && abierto && m.canal === 'correo' && /@/.test(m.destino || '') ? C().enlaceCorreo(m.destino, m.asunto || 'Rico y Más', texto) : '';
     return '<article data-mensaje="' + esc(m.id) + '" class="rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<div class="flex flex-wrap items-start justify-between gap-2 mb-2"><div class="min-w-0">' +
         '<p class="flex flex-wrap items-center gap-1 font-label-md text-label-md text-on-surface">' + ic(canal[1], 'text-[18px]') + esc(canal[0]) + ' · ' +
@@ -195,7 +195,7 @@
       C().seccion(r, claveMsg(), function (d) {
         var lista = (d.mensajes || []).concat(masMsg.mensajes);
         var siguiente = masMsg.mensajes.length ? masMsg.siguiente : d.siguiente;
-        if (!lista.length) return UI.vacio('outbox', 'Nada por aquí', 'Cuando Tumbo deje un aviso, un código o un enlace para enviar, aparecerá en esta lista.');
+        if (!lista.length) return UI.vacio('outbox', 'Nada por aquí', 'Cuando Rico y Más deje un aviso, un código o un enlace para enviar, aparecerá en esta lista.');
         return '<div class="space-y-3" data-lista-mensajes>' + lista.map(tarjetaMensaje).join('') + '</div>' +
           (siguiente ? '<div class="text-center mt-3">' + btn('Ver más', { icono: 'expand_more', attr: 'data-mas-mensajes="' + esc(siguiente) + '"' }) + '</div>' : '');
       }, 'Cargando la bandeja…');
@@ -210,9 +210,9 @@
   /* La función de envíos con la sesión de esta cuenta (real). */
   function llamarFuncion(accion) {
     var base = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
-    return fetch(base + '/functions/v1/tumbo-envios', {
+    return fetch(base + '/functions/v1/rym-envios', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: CFG.supabaseKey || '', 'x-tumbo-sesion': (TM._sesionToken && TM._sesionToken()) || '' },
+      headers: { 'content-type': 'application/json', apikey: CFG.supabaseKey || '', 'x-rym-sesion': (TM._sesionToken && TM._sesionToken()) || '' },
       body: JSON.stringify({ accion: accion })
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (d) {
@@ -220,7 +220,7 @@
         return d;
       });
     }, function () {
-      throw { error: 'No se pudo llegar a la función de envíos (tumbo-envios). ¿Está desplegada?' };
+      throw { error: 'No se pudo llegar a la función de envíos (rym-envios). ¿Está desplegada?' };
     });
   }
 
@@ -237,7 +237,7 @@
     if (mas) mas.addEventListener('click', function () {
       var antes = mas.getAttribute('data-mas-mensajes');
       UI.accion(mas, function () {
-        return TM.api('tm_mensajes', { p_filtros: { estado: filtroMsg.estado || null, canal: filtroMsg.canal || null, texto: filtroMsg.texto || null, antes: antes } });
+        return TM.api('rym_mensajes', { p_filtros: { estado: filtroMsg.estado || null, canal: filtroMsg.canal || null, texto: filtroMsg.texto || null, antes: antes } });
       }, function (d) {
         masMsg.mensajes = masMsg.mensajes.concat((d && d.mensajes) || []);
         masMsg.siguiente = d ? d.siguiente : null;
@@ -257,7 +257,7 @@
         var estado = b.getAttribute('data-marcar');
         var id = Number(b.closest('[data-mensaje]').getAttribute('data-mensaje'));
         function hacer(nota) {
-          UI.accion(b, function () { return TM.api('tm_salida_marcar', { p_id: id, p_estado: estado, p_nota: nota || null }); }, function () {
+          UI.accion(b, function () { return TM.api('rym_salida_marcar', { p_id: id, p_estado: estado, p_nota: nota || null }); }, function () {
             UI.toast(estado === 'enviado' ? 'Mensaje marcado como enviado' : estado === 'descartado' ? 'Mensaje descartado' : 'Queda para enviarlo a mano', '', 'outbox');
             recargarMensajes();
           }, 'No se pudo marcar el mensaje');
@@ -272,7 +272,7 @@
     raiz.querySelectorAll('[data-reintentar]').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = Number(b.closest('[data-mensaje]').getAttribute('data-mensaje'));
-        UI.accion(b, function () { return TM.api('tm_mensaje_reintentar', { p_id: id }); }, function () {
+        UI.accion(b, function () { return TM.api('rym_mensaje_reintentar', { p_id: id }); }, function () {
           UI.toast('Mensaje en cola de nuevo', 'Sale en la próxima corrida de la función de envíos.', 'replay');
           recargarMensajes();
         }, 'No se pudo volver a poner en cola');
@@ -302,10 +302,10 @@
           '<label class="block"><span class="block font-label-md text-label-md mb-1">Nombre en Meta</span><input name="nombre" required pattern="[a-z0-9_]+" maxlength="512" class="' + C().CLASE_INPUT + '" value="' + esc(w.nombre_meta) + '"/></label>' +
           '<label class="block"><span class="block font-label-md text-label-md mb-1">Idioma</span><input name="idioma" required pattern="[a-z]{2}(_[A-Z]{2})?" class="' + C().CLASE_INPUT + '" value="' + esc(w.idioma) + '"/></label>' +
           '<label class="block"><span class="block font-label-md text-label-md mb-1">Variables, en orden (separadas por coma)</span><input name="parametros" class="' + C().CLASE_INPUT + '" value="' + esc((w.parametros || []).join(', ')) + '"/></label>' +
-          (w.cuerpo ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Texto de Tumbo: «' + esc(w.cuerpo) + '»</p>' : '') +
+          (w.cuerpo ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Texto de Rico y Más: «' + esc(w.cuerpo) + '»</p>' : '') +
           '<label class="flex items-center gap-2 font-body-sm text-body-sm"><input type="checkbox" name="aprobada" class="w-4 h-4 rounded border-outline text-secondary"' + (w.aprobada ? ' checked' : '') + '/>Meta ya la aprobó</label>',
           'Guardar', function (f) {
-            return TM.api('tm_whatsapp_plantilla_guardar', { p_clave: clave, p_datos: { nombre_meta: f.nombre.value.trim(), idioma: f.idioma.value.trim(),
+            return TM.api('rym_whatsapp_plantilla_guardar', { p_clave: clave, p_datos: { nombre_meta: f.nombre.value.trim(), idioma: f.idioma.value.trim(),
               parametros: f.parametros.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean), aprobada: f.aprobada.checked } },
               { accion: 'Cambiar una plantilla de WhatsApp' });
           }, { alExito: function () { C().invalidar('envios'); UI.toast('Plantilla guardada', '', 'chat'); TM._avisar('propio'); } });
@@ -320,7 +320,7 @@
   function claveSop() { return 'tickets:equipo:' + filtroSop.vista + ':' + filtroSop.estado; }
   function leerTickets() {
     var f = { vista: filtroSop.vista, estado: filtroSop.estado || null };
-    return C().datos(claveSop(), function () { return TM.api('tm_tickets', { p_filtros: f }); }, 20000);
+    return C().datos(claveSop(), function () { return TM.api('rym_tickets', { p_filtros: f }); }, 20000);
   }
   var PRIORIDAD = { alta: ['Alta', 'rojo'], normal: ['Normal', 'azul'], baja: ['Baja', 'gris'] };
   function S() { return TM.soporteCom; }
@@ -342,7 +342,7 @@
     if (!C().remoto()) return titulo + C().avisoServidor('Los casos de soporte viven en el servidor.');
     var id = q.get('id');
     if (id) {
-      var r1 = C().datos('tickets:uno:' + id, function () { return TM.api('tm_ticket', { p_id: id }); }, 15000);
+      var r1 = C().datos('tickets:uno:' + id, function () { return TM.api('rym_ticket', { p_id: id }); }, 15000);
       var l = leerTickets();
       if (r1.listo && r1.dato && r1.dato.error) return titulo + UI.vacio('search_off', 'Caso no encontrado', r1.dato.error);
       return '<p class="mb-2">' + UI.enlace('Bandeja de soporte', href('app/admin/soporte.html'), 'arrow_back') + '</p>' +
@@ -449,7 +449,7 @@
     if (g) {
       var id = g.getAttribute('data-gestion-ticket');
       var guardar = function (datos, boton) {
-        UI.accion(boton, function () { return TM.api('tm_ticket_gestionar', { p_id: id, p_datos: datos }); }, function () {
+        UI.accion(boton, function () { return TM.api('rym_ticket_gestionar', { p_id: id, p_datos: datos }); }, function () {
           C().invalidar('tickets');
           g.querySelectorAll('select').forEach(function (x) { x.dataset.inicial = x.value; });
           UI.toast('Caso actualizado', id, 'support_agent');
@@ -469,7 +469,7 @@
           S().CATEGORIAS.map(function (c) { return '<option value="' + c[0] + '"' + (m && m.categoria === c[0] ? ' selected' : '') + '>' + esc(c[1]) + '</option>'; }).join('') + '</select></label>' +
         '<label class="block"><span class="block font-label-md text-label-md mb-1">Texto</span><textarea name="texto" required minlength="10" maxlength="2000" rows="5" class="' + C().CLASE_AREA + '">' + esc(m ? m.texto : '') + '</textarea></label>',
         'Guardar', function (f) {
-          return TM.api('tm_soporte_macro_guardar', { p_id: m ? m.id : null, p_datos: { titulo: f.titulo.value, texto: f.texto.value, categoria: f.categoria.value || null } });
+          return TM.api('rym_soporte_macro_guardar', { p_id: m ? m.id : null, p_datos: { titulo: f.titulo.value, texto: f.texto.value, categoria: f.categoria.value || null } });
         }, { alExito: function () { C().invalidar('tickets'); UI.toast('Macro guardada', '', 'bolt'); TM._avisar('propio'); } });
     }
     var nueva = raiz.querySelector('[data-macro-nueva]');
@@ -480,7 +480,7 @@
     raiz.querySelectorAll('[data-macro-quitar]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.confirmar('Desactivar la macro', 'Deja de aparecer al responder.', { accion: 'Desactivar', peligro: true }, function () {
-          UI.accion(b, function () { return TM.api('tm_soporte_macro_guardar', { p_id: Number(b.getAttribute('data-macro-quitar')), p_datos: { activa: false } }); }, function () {
+          UI.accion(b, function () { return TM.api('rym_soporte_macro_guardar', { p_id: Number(b.getAttribute('data-macro-quitar')), p_datos: { activa: false } }); }, function () {
             C().invalidar('tickets'); TM._avisar('propio');
           }, 'No se desactivó');
         });
@@ -499,7 +499,7 @@
   var TIPOS_DEN = { producto: 'Publicación', seller: 'Comercio', pregunta: 'Pregunta', resena: 'Reseña' };
   function leerCola() {
     var f = filtroDen;
-    return C().datos('contenido:' + f, function () { return TM.api('tm_contenido_cola', { p_filtro: f }); }, 20000);
+    return C().datos('contenido:' + f, function () { return TM.api('rym_contenido_cola', { p_filtro: f }); }, 20000);
   }
 
   function enlaceObjeto(d) {
@@ -608,7 +608,7 @@
         var tipo = b.getAttribute('data-tipo');
         var id = Number(b.getAttribute('data-id'));
         var hacer = function (motivo) {
-          UI.accion(b, function () { return TM.api('tm_contenido_moderar', { p_tipo: tipo, p_id: id, p_accion: accion, p_motivo: motivo || null }); }, function () {
+          UI.accion(b, function () { return TM.api('rym_contenido_moderar', { p_tipo: tipo, p_id: id, p_accion: accion, p_motivo: motivo || null }); }, function () {
             UI.toast(accion === 'publicar' ? 'Publicado' : 'Ocultado', TIPOS_CONT[tipo] || tipo, accion === 'publicar' ? 'check' : 'visibility_off');
             recargar();
           }, 'No se moderó');
@@ -627,7 +627,7 @@
         UI.confirmar('Cerrar la denuncia #' + id, res === 'procede' ? 'Indica qué medida se tomó (o qué decidió Crecimiento).' : 'Indica por qué.',
           { accion: 'Cerrar', motivo: 'Nota (obligatoria)' }, function (nota) {
             if (!nota || nota.trim().length < 5) { UI.toast('Falta la nota', 'Deja una nota de al menos 5 caracteres.', 'error'); return; }
-            UI.accion(b, function () { return TM.api('tm_denuncia_cerrar', { p_id: id, p_resolucion: res, p_nota: nota }); }, function () {
+            UI.accion(b, function () { return TM.api('rym_denuncia_cerrar', { p_id: id, p_resolucion: res, p_nota: nota }); }, function () {
               UI.toast('Denuncia cerrada', '#' + id, 'flag');
               recargar();
             }, 'No se cerró la denuncia');
@@ -648,7 +648,7 @@
         '<label class="flex items-start gap-2 font-body-sm text-body-sm"><input type="checkbox" name="texto" class="mt-0.5 w-4 h-4 rounded border-outline text-secondary"/>' +
           '<span>Su texto ya está desplegado en el centro de ayuda (si no, la versión queda guardada y rige cuando lo marques).</span></label>',
         'Publicar', function (f) {
-          return TM.api('tm_legal_publicar', { p_datos: { clave: f.clave.value, version: f.version.value.trim(), resumen: f.resumen.value.trim(),
+          return TM.api('rym_legal_publicar', { p_datos: { clave: f.clave.value, version: f.version.value.trim(), resumen: f.resumen.value.trim(),
             vigente_desde: f.desde.value ? new Date(f.desde.value).toISOString() : null, borrador: f.borrador.checked,
             texto_publicado: f.texto.checked } }, { accion: 'Publicar un documento legal' });
         }, { alExito: function (r) {
@@ -663,7 +663,7 @@
         var clave = b.getAttribute('data-texto-legal'), version = b.getAttribute('data-version');
         UI.confirmar('El texto de ' + version + ' ya está publicado', 'Confírmalo solo si el centro de ayuda ya muestra el texto de esta versión: desde ahora rige y se pide aceptarla.',
           { accion: 'Ya está publicado' }, function () {
-            UI.accion(b, function () { return TM.api('tm_legal_texto_publicado', { p_clave: clave, p_version: version }, { accion: 'Publicar un documento legal' }); },
+            UI.accion(b, function () { return TM.api('rym_legal_texto_publicado', { p_clave: clave, p_version: version }, { accion: 'Publicar un documento legal' }); },
               function (r) { C().olvidarLegales(); UI.toast('Versión vigente', (r && r.avisados) + ' cuentas avisadas.', 'task_alt'); TM._avisar('propio'); },
               'No se marcó el texto');
           });
@@ -678,8 +678,8 @@
     var s = ctx && ctx.sesion;
     if (!C() || !C().remoto() || !s) return '';
     var staff = ['superadmin', 'ops'].indexOf(s.rol) >= 0;
-    var t = C().datos('tickets:equipo:panel', function () { return TM.api('tm_tickets', { p_filtros: { estado: 'activos' } }); }, 60000);
-    var c = staff ? C().datos('contenido:abiertas', function () { return TM.api('tm_contenido_cola', { p_filtro: 'abiertas' }); }, 60000) : { listo: false };
+    var t = C().datos('tickets:equipo:panel', function () { return TM.api('rym_tickets', { p_filtros: { estado: 'activos' } }); }, 60000);
+    var c = staff ? C().datos('contenido:abiertas', function () { return TM.api('rym_contenido_cola', { p_filtro: 'abiertas' }); }, 60000) : { listo: false };
     var e = staff ? leerEstadoEnvios() : { listo: false };
     var tarjetas = [];
     if (t.listo && t.dato && t.dato.soporte) {

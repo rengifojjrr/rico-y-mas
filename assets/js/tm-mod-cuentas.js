@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Cuentas y seguridad (módulo base)
+   Rico y Más — Cuentas y seguridad (módulo base)
    -------------------------------------------------------------------------
    «Mi cuenta» de cada rol (tienda/cuenta para el comprador; seller/cuenta y
    admin/cuenta en los paneles): perfil (nombre, cédula y teléfono +58),
@@ -15,7 +15,7 @@
    conElevacion repite la acción tras pedir el código cuando el servidor
    responde que falta la sesión elevada (código TMELV de exigir_elevada).
 
-   En modo local todo lo nuevo dice que necesita el servidor de Tumbo; los
+   En modo local todo lo nuevo dice que necesita el servidor de Rico y Más; los
    mosaicos de la cuenta siguen funcionando como antes.
    ========================================================================= */
 (function () {
@@ -73,7 +73,7 @@
       ic(icono || 'info', 'text-[20px] shrink-0') + '<div class="font-body-sm text-body-sm">' + html + '</div></div>';
   };
   K.avisoServidor = function (que) {
-    return K.aviso('gris', 'cloud_off', '<strong>Esta función necesita el servidor de Tumbo.</strong> ' + esc(que || '') +
+    return K.aviso('gris', 'cloud_off', '<strong>Esta función necesita el servidor de Rico y Más.</strong> ' + esc(que || '') +
       ' En el modo sin conexión (datos en este navegador) solo funcionan los recorridos de la demo.');
   };
   /* En una línea con el detalle plegado («Más»): no empuja el perfil
@@ -156,10 +156,10 @@
   var verificacion = {};     /* uid → { tipo, destino, minutos } */
 
   function cargarPerfil(uid) {
-    return TM.api('tm_perfil').then(function (p) { cache.perfil[uid] = p; return p; });
+    return TM.api('rym_perfil').then(function (p) { cache.perfil[uid] = p; return p; });
   }
   function cargarSesiones(uid) {
-    return TM.api('tm_sesiones').then(function (l) { cache.sesiones[uid] = l || []; return cache.sesiones[uid]; });
+    return TM.api('rym_sesiones').then(function (l) { cache.sesiones[uid] = l || []; return cache.sesiones[uid]; });
   }
 
   /* ---------------------------------------------------------------------
@@ -207,7 +207,7 @@
     return '<form data-form="codigo" novalidate class="mt-4 rounded-btn border border-outline-variant bg-surface-container-low p-4">' +
       '<p class="font-body-sm text-body-sm text-on-surface mb-2"><strong>Tu código de 6 dígitos para ' + (correo ? 'el correo ' : 'el teléfono ') +
       esc(v.destino || '') + ' quedó listo para enviarse.</strong> Vence en ' + esc(v.minutos || 15) + ' minutos y sirve una sola vez.</p>' +
-      K.aviso('gris', 'outgoing_mail', 'Tumbo todavía no tiene conectado el envío automático por ' + (correo ? 'correo' : 'WhatsApp ni SMS') +
+      K.aviso('gris', 'outgoing_mail', 'Rico y Más todavía no tiene conectado el envío automático por ' + (correo ? 'correo' : 'WhatsApp ni SMS') +
         ': el código queda en su bandeja de salida y el equipo te lo envía a mano, así que puede tardar. Si vence antes de que te llegue, pide otro.') +
       '<div class="flex flex-wrap items-end gap-2">' +
       '<div><label class="block font-label-md text-label-md text-on-surface mb-1" for="cta-codigo-verif">Código</label>' +
@@ -384,7 +384,7 @@
       if (tipo === 'perfil') {
         if (val('nombre').length < 2) { errorEn(form, 'Escribe tu nombre (al menos 2 caracteres).'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_perfil_guardar', { p_datos: { nombre: val('nombre'), cedula: val('cedula'), telefono: val('telefono') } }).then(function (p) {
+          return TM.api('rym_perfil_guardar', { p_datos: { nombre: val('nombre'), cedula: val('cedula'), telefono: val('telefono') } }).then(function (p) {
             /* la caché antes de recargar: el repintado ya trae el perfil nuevo */
             cache.perfil[uid] = p;
             form.reset();
@@ -400,7 +400,7 @@
         var v = verificacion[uid];
         if (!/^\d{6}$/.test(val('codigo'))) { errorEn(form, 'El código tiene 6 dígitos.'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_verificacion_confirmar', { p_tipo: v.tipo, p_codigo: val('codigo') }).then(function (r) {
+          return TM.api('rym_verificacion_confirmar', { p_tipo: v.tipo, p_codigo: val('codigo') }).then(function (r) {
             if (!r || !r.ok) throw { error: (r && r.error) || 'Código incorrecto.' };
             return r;
           });
@@ -417,7 +417,7 @@
         if (crudo('nueva').length < 8) { errorEn(form, 'La contraseña nueva necesita al menos 8 caracteres.'); return; }
         if (crudo('nueva') !== crudo('repetir')) { errorEn(form, 'Las dos contraseñas nuevas no coinciden.'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_clave_cambiar', { p_actual: crudo('actual'), p_nueva: crudo('nueva') }).then(function (r) {
+          return TM.api('rym_clave_cambiar', { p_actual: crudo('actual'), p_nueva: crudo('nueva') }).then(function (r) {
             if (!r || !r.ok) throw { error: (r && r.error) || 'No se cambió la contraseña.' };
             return r;
           });
@@ -431,7 +431,7 @@
       if (tipo === '2fa-alta') {
         if (!/^\d{6}$/.test(val('codigo'))) { errorEn(form, 'Escribe los 6 dígitos que muestra la app.'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_2fa_confirmar', { p_codigo: val('codigo') }).then(function (r) {
+          return TM.api('rym_2fa_confirmar', { p_codigo: val('codigo') }).then(function (r) {
             if (!r || !r.ok) throw { error: (r && r.error) || 'Código incorrecto.' };
             return r;
           });
@@ -447,7 +447,7 @@
       if (tipo === '2fa-iniciar') {
         if (!crudo('clave')) { errorEn(form, 'Escribe tu contraseña.'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_2fa_iniciar', { p_clave: crudo('clave') }).then(function (r) {
+          return TM.api('rym_2fa_iniciar', { p_clave: crudo('clave') }).then(function (r) {
             if (!r || !r.secreto) throw { error: (r && r.error) || 'No se pudo empezar.' };
             return r;
           });
@@ -464,12 +464,12 @@
         if (!crudo('clave')) { errorEn(form, 'Escribe tu contraseña.'); return; }
         if (val('confirmacion').toUpperCase() !== 'ELIMINAR') { errorEn(form, 'Escribe ELIMINAR para confirmar.'); return; }
         UI.accion(boton, function () {
-          return TM.api('tm_cuenta_eliminar', { p_clave: crudo('clave'), p_confirmacion: val('confirmacion') }).then(function (r) {
+          return TM.api('rym_cuenta_eliminar', { p_clave: crudo('clave'), p_confirmacion: val('confirmacion') }).then(function (r) {
             if (!r || !r.ok) throw { error: (r && r.error) || 'No se eliminó la cuenta.' };
             return r;
           });
         }, function () {
-          UI.toast('Cuenta eliminada', 'Gracias por haber usado Tumbo.', 'person_remove');
+          UI.toast('Cuenta eliminada', 'Gracias por haber usado Rico y Más.', 'person_remove');
           TM.cerrarSesion().then(function () { setTimeout(function () { location.href = UI.href('index.html'); }, 900); });
         }, 'No se eliminó la cuenta', function (e) { errorEn(form, UI.mensajeError(e)); });
       }
@@ -483,7 +483,7 @@
 
       if (accion === 'verificar') {
         var tipo = b.getAttribute('data-tipo');
-        UI.accion(b, function () { return TM.api('tm_verificacion_enviar', { p_tipo: tipo }); }, function (r) {
+        UI.accion(b, function () { return TM.api('rym_verificacion_enviar', { p_tipo: tipo }); }, function (r) {
           verificacion[uid] = { tipo: tipo, destino: r.destino, minutos: r.minutos };
           var bloque = app.querySelector('[data-bloque="perfil"]');
           var viejo = bloque.querySelector('form[data-form="codigo"]');
@@ -514,7 +514,7 @@
           desactivar ? 'Con un código de la app (o uno de respaldo) la desactivas. Tu cuenta quedará protegida solo por la contraseña.'
             : 'Los códigos de respaldo anteriores dejarán de servir.',
           function (codigo) {
-            return TM.api(desactivar ? 'tm_2fa_desactivar' : 'tm_2fa_respaldo', { p_codigo: codigo }).then(function (r) {
+            return TM.api(desactivar ? 'rym_2fa_desactivar' : 'rym_2fa_respaldo', { p_codigo: codigo }).then(function (r) {
               if (!r || !r.ok) throw { error: (r && r.error) || 'Código incorrecto.' };
               return r;
             });
@@ -532,7 +532,7 @@
       if (accion === 'cerrar-sesion') {
         var actual = b.hasAttribute('data-actual');
         var id = b.getAttribute('data-id');
-        UI.accion(b, function () { return TM.api('tm_sesion_cerrar', { p_id: id }); }, function () {
+        UI.accion(b, function () { return TM.api('rym_sesion_cerrar', { p_id: id }); }, function () {
           if (actual) { TM.cerrarSesion().then(function () { location.href = UI.href('index.html'); }); return; }
           UI.toast('Sesión cerrada', 'Ese dispositivo tendrá que volver a entrar.', 'logout');
           refrescar({ sesiones: true });
@@ -541,7 +541,7 @@
       if (accion === 'cerrar-otras') {
         UI.confirmar('Cerrar las demás sesiones', 'Todos tus otros dispositivos tendrán que volver a iniciar sesión. Esta sesión sigue abierta.',
           { accion: 'Cerrar las demás', peligro: true }, function () {
-            UI.accion(null, function () { return TM.api('tm_sesiones_cerrar_otras'); }, function (r) {
+            UI.accion(null, function () { return TM.api('rym_sesiones_cerrar_otras'); }, function (r) {
               UI.toast('Sesiones cerradas', (r.cerradas || 0) + ' dispositivo' + (r.cerradas === 1 ? '' : 's') + ' tendrán que volver a entrar.', 'logout');
               refrescar({ sesiones: true });
             }, 'No se cerraron las sesiones');

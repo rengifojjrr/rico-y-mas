@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Logística (ola 1): Backoffice de Operaciones
+   Rico y Más — Logística (ola 1): Backoffice de Operaciones
    -------------------------------------------------------------------------
    · admin/pedidos (reemplaza la original): todos los pedidos con su envío,
      confirmación de entrega con la foto de la prueba del courier y acceso al
@@ -48,7 +48,7 @@
         if (velo.querySelector('[data-tm-archivo][aria-busy]')) return L.falla('Espera a que termine de subir la foto.');
         var foto = velo.querySelector('[name=foto]').value;
         if (!foto) return L.falla('Adjunta la foto de la prueba de entrega del courier.');
-        return L.accion('tm_entrega_confirmar', { p_id: id, p_foto: foto, p_nota: velo.querySelector('[name=nota]').value.trim() || null }).then(function () {
+        return L.accion('rym_entrega_confirmar', { p_id: id, p_foto: foto, p_nota: velo.querySelector('[name=nota]').value.trim() || null }).then(function () {
           UI.toast('Entrega confirmada', id + ': el comprador ya puede reclamar durante la ventana.', 'check_circle');
         });
       }, { icono: 'check_circle', texto: 'Abre la ventana de reclamo del comprador y retiene los fondos del comercio hasta que cierre.' });
@@ -66,7 +66,7 @@
       if (!texto) return true;
       return (p.id + ' ' + p.sellerId + ' ' + (p.ref || '') + ' ' + (p.guia || '')).toLowerCase().indexOf(texto) >= 0;
     });
-    var c = L.remoto() ? L.dato('ops:cola', 'tm_envios_cola', {}) : null;
+    var c = L.remoto() ? L.dato('ops:cola', 'rym_envios_cola', {}) : null;
     var env = (c && c.pedidos) || {};
     var puede = s.rol === 'ops' || s.rol === 'superadmin';
     var filas = lista.map(function (p) {
@@ -150,7 +150,7 @@
         (p ? L.tarjeta('Línea de tiempo', L.linea(p.timeline.slice().reverse())) : '');
     }
     var clave = 'ops:360:' + id;
-    var d = L.dato(clave, 'tm_pedido_360', { p_id: id });
+    var d = L.dato(clave, 'rym_pedido_360', { p_id: id });
     if (L.error(clave)) return volver + titulo('Pedido ' + id) + L.errorHtml(L.error(clave));
     if (!d) return volver + titulo('Pedido ' + id) + L.cargandoHtml('Cargando el detalle…');
     var ped = d.pedido, e = d.envio || {}, acc = d.acciones || [];
@@ -161,7 +161,7 @@
     var linea = (d.linea || []).slice().reverse().map(function (x) { return Object.assign({}, x, { fechaTexto: UI.fechaHora(x.fecha) }); });
     /* lo cobrado: productos y envío, menos los descuentos, más el IGTF (como en el resto del sitio) */
     var nUsd = function (v) { var x = Number(v); return isFinite(x) ? x : 0; };
-    var descuentos = nUsd(ped.descuento_usd) + nUsd(ped.descuento_tumbo_usd), igtf = nUsd(ped.igtf_usd);
+    var descuentos = nUsd(ped.descuento_usd) + nUsd(ped.descuento_rym_usd), igtf = nUsd(ped.igtf_usd);
     var totalCobrado = Math.round((ped.items.reduce(function (t, i) { return t + nUsd(i.precio_usd) * i.cant; }, 0) + nUsd(ped.costo_envio_usd) - descuentos + igtf) * 100) / 100;
     var pLocal = TM.pedido(ped.id);
 
@@ -215,7 +215,7 @@
           (e.entrega_foto ? btn('Ver prueba de entrega', { icono: 'image', attr: 'data-ver-archivo="' + esc(e.entrega_foto) + '"' }) : '') + '</div>') +
         (d.devolucion ? L.tarjeta('Devolución', '<dl>' + L.fila('Estado', esc({ instrucciones: 'Con instrucciones para el comprador', en_transito: 'En camino al comercio',
             recibida: 'Recibida', cerrada: 'Cerrada' }[d.devolucion.estado] || d.devolucion.estado)) +
-          L.fila('Paga el envío', esc({ seller: 'el comercio', comprador: 'el comprador', tumbo: 'Tumbo' }[d.devolucion.paga] || d.devolucion.paga)) +
+          L.fila('Paga el envío', esc({ seller: 'el comercio', comprador: 'el comprador', rym: 'Rico y Más' }[d.devolucion.paga] || d.devolucion.paga)) +
           L.fila('Guía de vuelta', d.devolucion.guia ? esc(d.devolucion.courier + ' · ' + d.devolucion.guia) : '—') +
           L.fila('Inspección', d.devolucion.inspeccion ? esc(({ apto: 'Apto para la venta', danado: 'Dañado', incompleto: 'Incompleto' }[d.devolucion.inspeccion] || d.devolucion.inspeccion) +
             (d.devolucion.inspeccion_nota ? ' · ' + d.devolucion.inspeccion_nota : '')) : '—') + '</dl>' +
@@ -264,7 +264,7 @@
   function despues360(raiz, q, s) {
     var L = TM.log;
     var id = q.get('id');
-    var d = L.dato('ops:360:' + id, 'tm_pedido_360', { p_id: id });
+    var d = L.dato('ops:360:' + id, 'rym_pedido_360', { p_id: id });
     if (!d) return;
     raiz.querySelectorAll('[data-ver-archivo]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -273,7 +273,7 @@
     });
     var resp = raiz.querySelector('[data-responsable]');
     if (resp) resp.addEventListener('change', function () {
-      UI.accion(null, function () { return L.accion('tm_operaciones_asignar', { p_id: id, p_responsable: resp.value || null }); }, function () {
+      UI.accion(null, function () { return L.accion('rym_operaciones_asignar', { p_id: id, p_responsable: resp.value || null }); }, function () {
         UI.toast('Responsable actualizado', resp.value ? resp.options[resp.selectedIndex].text : 'Sin asignar', 'person');
       }, 'No se asignó el responsable');
     });
@@ -281,7 +281,7 @@
     if (fn) fn.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var t = fn.querySelector('[name=texto]');
-      UI.accion(fn.querySelector('button[type=submit]'), function () { return L.accion('tm_nota_interna', { p_id: id, p_texto: t.value.trim() }); }, function () {
+      UI.accion(fn.querySelector('button[type=submit]'), function () { return L.accion('rym_nota_interna', { p_id: id, p_texto: t.value.trim() }); }, function () {
         t.value = '';
         UI.toast('Nota guardada', 'Solo la ve el equipo.', 'sticky_note_2');
       }, 'No se guardó la nota');
@@ -290,7 +290,7 @@
       b.addEventListener('click', function () {
         L.modalFormulario('Resolver la incidencia', L.campo('Cómo se resolvió', '<textarea name="nota" rows="2" maxlength="500" class="' + L.CLASE_AREA + '"></textarea>'),
           'Marcar resuelta', function (velo) {
-            return L.accion('tm_incidencia_resolver', { p_incidencia: Number(b.getAttribute('data-resolver-incidencia')), p_nota: velo.querySelector('[name=nota]').value.trim() })
+            return L.accion('rym_incidencia_resolver', { p_incidencia: Number(b.getAttribute('data-resolver-incidencia')), p_nota: velo.querySelector('[name=nota]').value.trim() })
               .then(function () { UI.toast('Incidencia resuelta', '', 'task_alt'); });
           });
       });
@@ -312,7 +312,7 @@
           }).join('') + '</select>'),
         'Avisar al comprador', function (velo) {
           var o = velo.querySelector('[name=oficina]').value;
-          return L.accion('tm_envio_en_agencia', { p_id: id, p_oficina: o ? Number(o) : null }).then(function () { UI.toast('Aviso enviado', 'El comprador ya puede retirarlo.', 'storefront'); });
+          return L.accion('rym_envio_en_agencia', { p_id: id, p_oficina: o ? Number(o) : null }).then(function () { UI.toast('Aviso enviado', 'El comprador ya puede retirarlo.', 'storefront'); });
         });
     }
     if (que === 'novedad') {
@@ -327,7 +327,7 @@
           var tipo = velo.querySelector('[name=tipo]').value;
           var datos = tipo === 'retraso' ? { dias: Number(velo.querySelector('[name=dias]').value) || 0 }
             : tipo === 'reenvio' ? { courier: velo.querySelector('[name=courier]').value, guia: velo.querySelector('[name=guia]').value.trim() } : {};
-          return L.accion('tm_incidencia_registrar', { p_id: id, p_tipo: tipo, p_detalle: velo.querySelector('[name=detalle]').value.trim(), p_datos: datos })
+          return L.accion('rym_incidencia_registrar', { p_id: id, p_tipo: tipo, p_detalle: velo.querySelector('[name=detalle]').value.trim(), p_datos: datos })
             .then(function () { UI.toast('Novedad registrada', 'El comprador y el comercio ven lo que les toca.', 'local_shipping'); });
         }, { alAbrir: function (velo) {
           var sel = velo.querySelector('[data-tipo-novedad]');
@@ -343,14 +343,14 @@
         L.campo('Motivo', '<select name="motivo" class="' + L.CLASE_SELECT + '">' + motivos.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select>') +
         L.campo('Detalle (queda en la auditoría)', '<textarea name="detalle" rows="2" maxlength="300" class="' + L.CLASE_AREA + '"></textarea>'),
         'Cancelar pedido', function (velo) {
-          return L.accion('tm_cancelar_ops', { p_id: id, p_motivo: velo.querySelector('[name=motivo]').value, p_detalle: velo.querySelector('[name=detalle]').value.trim() })
+          return L.accion('rym_cancelar_ops', { p_id: id, p_motivo: velo.querySelector('[name=motivo]').value, p_detalle: velo.querySelector('[name=detalle]').value.trim() })
             .then(function () { UI.toast('Pedido cancelado', 'Se liberó el stock y el reembolso quedó en cola de Finanzas.', 'cancel'); });
         }, { peligro: true, icono: 'cancel', texto: 'Si el pago estaba verificado, se crea el reembolso. El quiebre de stock cuenta en las métricas del comercio.' });
     }
     if (que === 'instrucciones') {
       var dv = d.devolucion || {};
       return L.modalFormulario('Instrucciones de devolución',
-        L.campo('Paga el envío de vuelta', '<select name="paga" class="' + L.CLASE_SELECT + '">' + [['seller', 'El comercio'], ['comprador', 'El comprador'], ['tumbo', 'Tumbo']].map(function (x) {
+        L.campo('Paga el envío de vuelta', '<select name="paga" class="' + L.CLASE_SELECT + '">' + [['seller', 'El comercio'], ['comprador', 'El comprador'], ['rym', 'Rico y Más']].map(function (x) {
           return '<option value="' + x[0] + '"' + (x[0] === dv.paga ? ' selected' : '') + '>' + x[1] + '</option>';
         }).join('') + '</select>') +
         L.campo('Agencia de destino', '<select name="oficina" class="' + L.CLASE_SELECT + '"><option value="">Sin oficina cargada</option>' + (d.oficinas || []).map(function (o) {
@@ -359,7 +359,7 @@
         L.campo('Instrucciones para el comprador', '<textarea name="instrucciones" rows="4" maxlength="900" class="' + L.CLASE_AREA + '">' + esc(dv.instrucciones || '') + '</textarea>'),
         'Guardar', function (velo) {
           var o = velo.querySelector('[name=oficina]').value;
-          return L.accion('tm_devolucion_instrucciones', { p_id: id, p_datos: { paga: velo.querySelector('[name=paga]').value, oficina_id: o ? Number(o) : null,
+          return L.accion('rym_devolucion_instrucciones', { p_id: id, p_datos: { paga: velo.querySelector('[name=paga]').value, oficina_id: o ? Number(o) : null,
             instrucciones: velo.querySelector('[name=instrucciones]').value.trim() } }).then(function () { UI.toast('Instrucciones guardadas', 'El comprador ya las ve.', 'assignment_return'); });
         });
     }
@@ -375,7 +375,7 @@
         si ? 'Se reembolsa al comprador' + (dv2.inspeccion === 'apto' ? ' y las unidades vuelven al inventario del comercio.' : '; como llegó ' + dv2.inspeccion + ', el stock no se repone.')
           : 'El producto no llegó en el plazo: el caso se cierra y los fondos pasan a elegibles para el comercio.',
         { accion: si ? 'Reembolsar' : 'Liberar fondos', peligro: si }, function () {
-          UI.accion(null, function () { return L.accion('tm_cerrar_devolucion', { p_id: id, p_recibida: si }); }, function () {
+          UI.accion(null, function () { return L.accion('rym_cerrar_devolucion', { p_id: id, p_recibida: si }); }, function () {
             UI.toast('Devolución cerrada', id + (si ? ': reembolso en proceso.' : ': fondos elegibles para el comercio.'), si ? 'undo' : 'lock_open');
           }, 'No se cerró la devolución');
         });
@@ -393,7 +393,7 @@
     if (!L.remoto()) return titulo('Panel de Operaciones') + L.avisoServidor('El semáforo de SLA, las incidencias y las asignaciones viven en el servidor.');
     var f = filtrosDe(q);
     var clave = 'ops:panel:' + JSON.stringify(f);
-    var d = L.dato(clave, 'tm_operaciones_panel', { p_filtros: f });
+    var d = L.dato(clave, 'rym_operaciones_panel', { p_filtros: f });
     var cab = titulo('Panel de Operaciones', btn('Revisar SLA ahora', { icono: 'sync', attr: 'data-sla' }));
     if (L.error(clave)) return cab + L.errorHtml(L.error(clave));
     if (!d) return cab + L.cargandoHtml('Cargando el semáforo…');
@@ -456,7 +456,7 @@
     });
     var b = raiz.querySelector('[data-sla]');
     if (b) b.addEventListener('click', function () {
-      UI.accion(b, function () { return L.accion('tm_sla_revisar', {}); }, function (r) {
+      UI.accion(b, function () { return L.accion('rym_sla_revisar', {}); }, function (r) {
         UI.toast(r.reciente ? 'La revisión acaba de correr' : 'Revisión de SLA hecha',
           (r.recordatorios || 0) + ' recordatorios · ' + ((r.escalados_aceptar || 0) + (r.escalados_despacho || 0)) + ' escalados · ' +
           (r.cancelados || 0) + ' cancelados · ' + (r.solicitudes || 0) + ' solicitudes · ' + (r.autoconfirmados || 0) + ' autoconfirmados', 'sync');
@@ -472,7 +472,7 @@
     var L = TM.log;
     var cab = titulo('Envíos y tarifas');
     if (!L.remoto()) return cab + L.avisoServidor('Couriers, tarifas por zona y peso, oficinas, feriados y plazos se configuran en el servidor.');
-    var d = L.dato('ops:logistica', 'tm_logistica_admin', {});
+    var d = L.dato('ops:logistica', 'rym_logistica_admin', {});
     if (L.error('ops:logistica')) return cab + L.errorHtml(L.error('ops:logistica'));
     if (!d) return cab + L.cargandoHtml('Cargando la configuración…');
     var tab = PESTANAS.some(function (p) { return p[0] === q.get('tab'); }) ? q.get('tab') : 'couriers';
@@ -571,7 +571,7 @@
 
   function despuesEnviosAdmin(raiz, q) {
     var L = TM.log;
-    var d = L.dato('ops:logistica', 'tm_logistica_admin', {});
+    var d = L.dato('ops:logistica', 'rym_logistica_admin', {});
     if (!d) return;
     var check = function (n, v) { return '<label class="flex items-center gap-2 font-body-sm text-body-sm mb-2"><input type="checkbox" name="' + n + '"' + (v ? ' checked' : '') + ' class="rounded border-outline text-secondary"/>'; };
     raiz.querySelectorAll('[data-editar-courier]').forEach(function (b) {
@@ -588,7 +588,7 @@
           L.campo('Nota', '<input name="nota" maxlength="300" value="' + esc(c.nota || '') + '" class="' + L.CLASE_INPUT + '"/>'),
           'Guardar', function (velo) {
             var g = function (n) { return velo.querySelector('[name=' + n + ']'); };
-            return L.accion('tm_courier_guardar', { p_datos: { codigo: g('codigo').value.trim(), nombre: g('nombre').value.trim(), url_rastreo: g('url_rastreo').value.trim() || null,
+            return L.accion('rym_courier_guardar', { p_datos: { codigo: g('codigo').value.trim(), nombre: g('nombre').value.trim(), url_rastreo: g('url_rastreo').value.trim() || null,
               agencia: g('agencia').checked, domicilio: g('domicilio').checked, cobro_destino: g('cobro_destino').checked, activo: g('activo').checked,
               orden: Number(g('orden').value) || 100, nota: g('nota').value.trim() || null } }).then(function () { UI.toast('Courier guardado', '', 'local_shipping'); });
           });
@@ -606,7 +606,7 @@
           var g = function (n) { return velo.querySelector('[name=' + n + ']'); };
           var datos = { id: t.id || null, courier: t.courier, alcance: t.alcance, tipo: t.id ? t.tipo : g('tipo').value,
             peso_hasta_kg: Number(g('peso').value), costo_usd: Number(g('costo').value), dias_min: Number(g('dmin').value), dias_max: Number(g('dmax').value), activo: g('activo').checked };
-          return L.accion('tm_tarifa_guardar', { p_datos: datos }).then(function () { UI.toast('Tarifa guardada', 'Deja de ser un valor de referencia.', 'payments'); });
+          return L.accion('rym_tarifa_guardar', { p_datos: datos }).then(function () { UI.toast('Tarifa guardada', 'Deja de ser un valor de referencia.', 'payments'); });
         });
     }
     raiz.querySelectorAll('[data-editar-tarifa]').forEach(function (b) {
@@ -621,7 +621,7 @@
     });
     raiz.querySelectorAll('[data-region]').forEach(function (sel) {
       sel.addEventListener('change', function () {
-        UI.accion(null, function () { return L.accion('tm_zona_estado', { p_estado: sel.getAttribute('data-region'), p_zona: sel.value }); }, function () {
+        UI.accion(null, function () { return L.accion('rym_zona_estado', { p_estado: sel.getAttribute('data-region'), p_zona: sel.value }); }, function () {
           UI.toast('Región actualizada', sel.getAttribute('data-region'), 'map');
         }, 'No se cambió la región');
       });
@@ -642,7 +642,7 @@
           check('activa', o.activa) + 'Activa</label>',
           'Guardar', function (velo) {
             var g = function (n) { return velo.querySelector('[name=' + n + ']'); };
-            return L.accion('tm_oficina_guardar', { p_datos: { id: o.id || null, courier: g('courier').value, estado: g('estado').value, ciudad: g('ciudad').value.trim(),
+            return L.accion('rym_oficina_guardar', { p_datos: { id: o.id || null, courier: g('courier').value, estado: g('estado').value, ciudad: g('ciudad').value.trim(),
               nombre: g('nombre').value.trim(), direccion: g('direccion').value.trim(), telefono: g('telefono').value.trim(), horario: g('horario').value.trim(), activa: g('activa').checked } })
               .then(function () { UI.toast('Oficina guardada', '', 'storefront'); });
           });
@@ -652,7 +652,7 @@
     if (nf) nf.addEventListener('submit', function (ev) {
       ev.preventDefault();
       UI.accion(nf.querySelector('button[type=submit]'), function () {
-        return L.accion('tm_feriado_guardar', { p_fecha: nf.querySelector('[name=fecha]').value || null, p_nombre: nf.querySelector('[name=nombre]').value.trim(), p_activo: nf.querySelector('[name=activo]').checked });
+        return L.accion('rym_feriado_guardar', { p_fecha: nf.querySelector('[name=fecha]').value || null, p_nombre: nf.querySelector('[name=nombre]').value.trim(), p_activo: nf.querySelector('[name=activo]').checked });
       }, function () { UI.toast('Feriado guardado', '', 'event'); }, 'No se guardó el feriado');
     });
     var fp = raiz.querySelector('[data-plazos]');
@@ -662,7 +662,7 @@
       var err = fp.querySelector('[data-err-plazos]');
       if (err) err.classList.add('hidden');
       fp.querySelectorAll('input[name]').forEach(function (i) { if (i.value !== '') valor[i.name] = Number(i.value); });
-      UI.accion(fp.querySelector('button[type=submit]'), function () { return L.accion('tm_logistica_plazos_guardar', { p_valor: valor }); },
+      UI.accion(fp.querySelector('button[type=submit]'), function () { return L.accion('rym_logistica_plazos_guardar', { p_valor: valor }); },
         function () { UI.toast('Plazos guardados', 'Aplican a partir de la próxima revisión de SLA.', 'schedule'); }, 'No se guardaron los plazos',
         function (e) { if (err) { err.textContent = UI.mensajeError(e); err.classList.remove('hidden'); } });
     });

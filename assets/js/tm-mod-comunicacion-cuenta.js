@@ -1,19 +1,19 @@
 /* =========================================================================
-   Tumbo Market — Mi cuenta: avisos, reseñas y soporte (comunicación, ola 2)
+   Rico y Más — Mi cuenta: avisos, reseñas y soporte (comunicación, ola 2)
    -------------------------------------------------------------------------
    · tienda/notificaciones, seller/notificaciones y admin/notificaciones:
-     qué avisos recibir por correo y por WhatsApp (tm_avisos,
-     tm_avisos_guardar) y el consentimiento de WhatsApp con el teléfono
-     verificado (tm_whatsapp_consentimiento). Los avisos de seguridad no se
+     qué avisos recibir por correo y por WhatsApp (rym_avisos,
+     rym_avisos_guardar) y el consentimiento de WhatsApp con el teléfono
+     verificado (rym_whatsapp_consentimiento). Los avisos de seguridad no se
      pueden apagar. Dice si hoy hay envío automático o si el equipo los
      manda a mano (sin proveedor conectado).
    · tienda/resenas: los pedidos por calificar (productos y comercio, con
-     estrellas, aspectos, texto y fotos) — tm_resenas_pendientes,
-     tm_resena_crear. Solo pedidos entregados con la ventana de reclamo
+     estrellas, aspectos, texto y fotos) — rym_resenas_pendientes,
+     rym_resena_crear. Solo pedidos entregados con la ventana de reclamo
      cerrada: reseñas verificadas.
    · tienda/soporte y seller/soporte: los casos propios, su conversación y
      el formulario de caso nuevo (también en ayuda/contacto y desde un
-     pedido): tm_tickets, tm_ticket, tm_ticket_crear, tm_ticket_responder.
+     pedido): rym_tickets, rym_ticket, rym_ticket_crear, rym_ticket_responder.
    · Gancho pedido.comprador: «Califica tu compra» y «Pedir ayuda».
    ========================================================================= */
 (function () {
@@ -29,7 +29,7 @@
   var CUENTA_PERFIL = { comprador: 'app/tienda/cuenta.html', seller: 'app/seller/cuenta.html', precios: 'app/seller/cuenta.html',
     operador: 'app/seller/cuenta.html', superadmin: 'app/admin/cuenta.html', ops: 'app/admin/cuenta.html', finanzas: 'app/admin/cuenta.html' };
 
-  function leerAvisos() { return C().datos('avisos', function () { return TM.api('tm_avisos', {}); }, 60000); }
+  function leerAvisos() { return C().datos('avisos', function () { return TM.api('rym_avisos', {}); }, 60000); }
 
   /* En la tienda la página son las preferencias (la bandeja es la campana):
      el título lo dice. */
@@ -67,8 +67,8 @@
     }
     var estadoEnvio = C().aviso(prov.correo ? 'verde' : 'gris', prov.correo ? 'mark_email_read' : 'schedule_send',
       prov.correo
-        ? 'Los avisos por correo salen automáticamente.' + (prov.whatsapp ? ' WhatsApp también está conectado.' : ' WhatsApp todavía no está conectado: esos avisos los envía el equipo de Tumbo a mano mientras tanto.')
-        : '<strong>El envío automático todavía no está conectado.</strong> Tus avisos quedan en cola y el equipo de Tumbo envía a mano los importantes; tus preferencias se respetan igual.',
+        ? 'Los avisos por correo salen automáticamente.' + (prov.whatsapp ? ' WhatsApp también está conectado.' : ' WhatsApp todavía no está conectado: esos avisos los envía el equipo de Rico y Más a mano mientras tanto.')
+        : '<strong>El envío automático todavía no está conectado.</strong> Tus avisos quedan en cola y el equipo de Rico y Más envía a mano los importantes; tus preferencias se respetan igual.',
       ' data-estado-envio');
     var consentido = !!w.consentido;
     /* Una lista (no una tabla): en el teléfono cada aviso ocupa el ancho, con
@@ -102,7 +102,7 @@
       C().tarjeta(ic('chat', 'text-[20px] align-middle mr-1') + 'WhatsApp', wa, ' data-bloque-whatsapp') +
       '<form data-form-avisos class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 mb-4">' +
         '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Qué avisos recibir</h2>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La campana de Tumbo siempre muestra todo; aquí eliges qué te llega además por correo o WhatsApp.</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La campana de Rico y Más siempre muestra todo; aquí eliges qué te llega además por correo o WhatsApp.</p>' +
         '<div class="hidden sm:grid sm:grid-cols-[minmax(0,1fr)_104px_104px] gap-x-3 items-end pb-2 font-body-sm text-body-sm font-semibold text-on-surface-variant" aria-hidden="true">' +
           '<span>Aviso</span><span class="text-center">Correo</span><span class="text-center">WhatsApp' + (consentido ? '' : '<span class="block font-normal text-[12px] leading-4">(actívalo arriba)</span>') + '</span></div>' +
         '<ul class="font-body-sm text-body-sm">' + lista + '</ul>' +
@@ -125,7 +125,7 @@
         if (c.checked !== c.defaultChecked) cambios.push({ plantilla: c.getAttribute('data-aviso'), canal: c.getAttribute('data-canal'), activo: c.checked });
       });
       if (!cambios.length) { UI.toast('Sin cambios', 'Marca o desmarca algún aviso.', 'info'); return; }
-      UI.accion(f.querySelector('[data-guardar-avisos]'), function () { return TM.api('tm_avisos_guardar', { p_cambios: cambios }); }, function () {
+      UI.accion(f.querySelector('[data-guardar-avisos]'), function () { return TM.api('rym_avisos_guardar', { p_cambios: cambios }); }, function () {
         f.querySelectorAll('[data-aviso]').forEach(function (c) { c.defaultChecked = c.checked; });
         C().invalidar('avisos');
         UI.toast('Preferencias guardadas', cambios.length + ' cambio' + (cambios.length === 1 ? '' : 's') + '.', 'notifications');
@@ -136,7 +136,7 @@
       b.addEventListener('click', function () {
         var otorgar = b.getAttribute('data-whatsapp') === '1';
         function hacer() {
-          UI.accion(b, function () { return TM.api('tm_whatsapp_consentimiento', { p_otorgar: otorgar }); }, function () {
+          UI.accion(b, function () { return TM.api('rym_whatsapp_consentimiento', { p_otorgar: otorgar }); }, function () {
             C().invalidar('avisos');
             UI.toast(otorgar ? 'WhatsApp activado' : 'WhatsApp desactivado', otorgar ? 'Elige abajo qué avisos recibir por WhatsApp.' : 'Ya no te escribiremos por WhatsApp.', 'chat');
             TM._avisar('propio');
@@ -151,7 +151,7 @@
   /* =====================================================================
      Reseñas por escribir (comprador)
      ===================================================================== */
-  function leerPendientes() { return C().datos('resenas:pendientes', function () { return TM.api('tm_resenas_pendientes', {}); }, 30000); }
+  function leerPendientes() { return C().datos('resenas:pendientes', function () { return TM.api('rym_resenas_pendientes', {}); }, 30000); }
 
   function vResenas(q, s) {
     var titulo = C().titulo('Califica tus compras');
@@ -235,11 +235,11 @@
           return;
         }
         err.classList.add('hidden');
-        UI.accion(f.querySelector('[data-publicar-resena]'), function () { return TM.api('tm_resena_crear', { p_pedido: id, p_datos: datos }); }, function (r) {
+        UI.accion(f.querySelector('[data-publicar-resena]'), function () { return TM.api('rym_resena_crear', { p_pedido: id, p_datos: datos }); }, function (r) {
           f.querySelectorAll('textarea').forEach(function (t) { t.value = ''; t.defaultValue = ''; });
           C().invalidar('resenas');
           (datos.productos || []).forEach(function (x) { C().limpiarAdjuntos('resena:' + id + ':' + x.sku); });
-          UI.toast('¡Gracias por tu calificación!', r && r.revision ? 'Una parte quedó en revisión antes de publicarse.' : 'Ya es pública en Tumbo.', 'reviews');
+          UI.toast('¡Gracias por tu calificación!', r && r.revision ? 'Una parte quedó en revisión antes de publicarse.' : 'Ya es pública en Rico y Más.', 'reviews');
           TM.refrescar();
         }, 'No se publicó la calificación', function (e) {
           err.textContent = UI.mensajeError(e);
@@ -300,7 +300,7 @@
       var err = f.querySelector('[data-error-ticket]');
       var datos = { categoria: f.categoria.value, asunto: f.asunto.value.trim(), texto: f.texto.value.trim(),
         pedido: f.pedido.value || null, adjuntos: C().adjuntosDe('ticket:nuevo') };
-      UI.accion(f.querySelector('[data-enviar-ticket]'), function () { return TM.api('tm_ticket_crear', { p_datos: datos }); }, function (r) {
+      UI.accion(f.querySelector('[data-enviar-ticket]'), function () { return TM.api('rym_ticket_crear', { p_datos: datos }); }, function (r) {
         f.reset();
         f.querySelectorAll('input,textarea').forEach(function (x) { x.defaultValue = ''; });
         C().limpiarAdjuntos('ticket:nuevo');
@@ -330,13 +330,13 @@
     if (!C().remoto()) return titulo + C().avisoServidor('Los casos de soporte viven en el servidor.');
     var id = q.get('id');
     if (id) {
-      var r = C().datos('tickets:uno:' + id, function () { return TM.api('tm_ticket', { p_id: id }); }, 20000);
+      var r = C().datos('tickets:uno:' + id, function () { return TM.api('rym_ticket', { p_id: id }); }, 20000);
       if (r.listo && r.dato && r.dato.error) return titulo + UI.vacio('search_off', 'Caso no encontrado', r.dato.error);
       return '<a class="inline-flex items-center gap-1 font-label-md text-label-md text-secondary hover:underline mb-3" href="' + href(paginaSoporte(s)) + '">' +
         ic('arrow_back', 'text-[16px]') + 'Todos mis casos</a>' +
         C().seccion(r, 'tickets:uno:' + id, function (t) { return detalleCliente(t, s); }, 'Cargando el caso…');
     }
-    var lista = C().datos('tickets:mios', function () { return TM.api('tm_tickets', { p_filtros: { mios: true } }); }, 20000);
+    var lista = C().datos('tickets:mios', function () { return TM.api('rym_tickets', { p_filtros: { mios: true } }); }, 20000);
     var nuevo = q.get('nuevo') === '1' || !!q.get('pedido');
     return titulo +
       '<details data-nuevo-ticket class="mb-5"' + (nuevo ? ' open' : '') + '><summary class="inline-flex items-center gap-1 cursor-pointer list-none [&::-webkit-details-marker]:hidden min-h-[40px] px-4 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md">' +
@@ -387,7 +387,7 @@
         var interno = !!(f.interno && f.interno.checked);
         if (texto.length < 2) { UI.toast('Escribe tu respuesta', '', 'edit'); return; }
         UI.accion(f.querySelector('[data-enviar-respuesta]'), function () {
-          return TM.api('tm_ticket_responder', { p_id: id, p_texto: texto, p_adjuntos: C().adjuntosDe('ticket:' + id), p_interno: interno });
+          return TM.api('rym_ticket_responder', { p_id: id, p_texto: texto, p_adjuntos: C().adjuntosDe('ticket:' + id), p_interno: interno });
         }, function () {
           f.texto.value = ''; f.texto.defaultValue = '';
           C().limpiarAdjuntos('ticket:' + id);
@@ -417,14 +417,14 @@
     return '<div data-pedido-ayuda class="flex flex-wrap gap-x-5 gap-y-2 font-label-md text-label-md">' +
       (p.estado === 'cerrado' ? '<a class="inline-flex items-center gap-1 text-secondary hover:underline" href="' + href('app/tienda/resenas.html') + '">' + ic('reviews', 'text-[18px]') + 'Califica tu compra</a>' : '') +
       '<a class="inline-flex items-center gap-1 text-secondary hover:underline" href="' + href('app/tienda/soporte.html?pedido=' + encodeURIComponent(p.id)) + '">' +
-        ic('support_agent', 'text-[18px]') + 'Pedir ayuda a Tumbo</a>' +
+        ic('support_agent', 'text-[18px]') + 'Pedir ayuda a Rico y Más</a>' +
       '<a class="inline-flex items-center gap-1 text-secondary hover:underline" href="' + href('app/ayuda/devoluciones.html') + '">' + ic('help', 'text-[18px]') + 'Devoluciones y reembolsos</a></div>';
   });
   APP.gancho('pedido.seller', function (ctx) {
     var p = ctx && ctx.pedido;
     if (!p || !C() || !C().remoto()) return '';
     return '<p data-pedido-ayuda class="font-label-md text-label-md"><a class="inline-flex items-center gap-1 text-secondary hover:underline" href="' +
-      href('app/seller/soporte.html?pedido=' + encodeURIComponent(p.id)) + '">' + ic('support_agent', 'text-[18px]') + 'Pedir ayuda a Tumbo con este pedido</a></p>';
+      href('app/seller/soporte.html?pedido=' + encodeURIComponent(p.id)) + '">' + ic('support_agent', 'text-[18px]') + 'Pedir ayuda a Rico y Más con este pedido</a></p>';
   });
 
   APP.registrar({

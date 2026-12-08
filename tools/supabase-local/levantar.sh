@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =========================================================================
-# Tumbo Market — entorno local por equipo (sin Docker)
+# Rico y Más — entorno local por equipo (sin Docker)
 # -------------------------------------------------------------------------
 #   tools/supabase-local/levantar.sh <base> <puerto-postgrest> <puerto-pasarela>
 #   tools/supabase-local/levantar.sh parar <puerto-postgrest> <puerto-pasarela>
@@ -11,13 +11,13 @@
 # vuelve a aplicar todas las migraciones (reaplicar.sh), escribe la
 # configuración de PostgREST y (re)arranca PostgREST y la pasarela en esos
 # puertos (la pasarela hace también de Storage y de la función
-# tumbo-archivos). Al final imprime la clave anon. Cada equipo usa su base y
+# rym-archivos). Al final imprime la clave anon. Cada equipo usa su base y
 # sus puertos (ver docs/PLAN-PRODUCCION.md), p. ej. la ola 0:
 #
-#   tools/supabase-local/levantar.sh tumbo3 54350 54351
+#   tools/supabase-local/levantar.sh rym3 54350 54351
 #   python3 -m http.server 8099 --bind 127.0.0.1
 #   K=$(node tools/supabase-local/pasarela.js --clave)
-#   NODE_PATH=$(npm root -g) TM_PGDATABASE=tumbo3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
+#   NODE_PATH=$(npm root -g) TM_PGDATABASE=rym3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
 #     TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
 #
 # Solo detiene lo que él mismo arrancó: guarda el PID y la hora de arranque
@@ -28,9 +28,9 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-CACHE="${TM_STACK:-$HOME/.cache/tumbo-supabase}"
+CACHE="${TM_STACK:-$HOME/.cache/rym-supabase}"
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
-DATOS="${TM_PGDATA:-/var/lib/postgresql/tumbo}"
+DATOS="${TM_PGDATA:-/var/lib/postgresql/rym}"
 PGPUERTO="${PGPORT:-54322}"
 SECRETO="local-only-secret-for-tests-0123456789abcdef"
 V_PGRST="v12.2.3"
@@ -90,7 +90,7 @@ if [ ! -f "$DATOS/PG_VERSION" ]; then
 fi
 if ! su postgres -c "$PG_BIN/pg_ctl -D $DATOS status" >/dev/null 2>&1; then
   echo "→ arrancando Postgres en :$PGPUERTO"
-  su postgres -c "$PG_BIN/pg_ctl -D $DATOS -l $DATOS/../tumbo.log -o '-p $PGPUERTO -k /tmp' -w start" >/dev/null
+  su postgres -c "$PG_BIN/pg_ctl -D $DATOS -l $DATOS/../rym.log -o '-p $PGPUERTO -k /tmp' -w start" >/dev/null
 fi
 PSQL=(env PGOPTIONS="-c client_min_messages=warning" psql -h /tmp -p "$PGPUERTO" -U postgres -v ON_ERROR_STOP=1 -q -X)
 if [ -z "$("${PSQL[@]}" -d postgres -Atc "select 1 from pg_database where datname = '$BASE'")" ]; then
@@ -142,5 +142,5 @@ if ! responde "$PGRST" || ! responde "$PASARELA"; then
   echo "PostgREST o la pasarela no arrancaron: revisa $CACHE/postgrest-$PGRST.log y $CACHE/pasarela-$PASARELA.log" >&2
   exit 1
 fi
-echo "✓ Tumbo local: base $BASE · PostgREST :$PGRST · pasarela http://127.0.0.1:$PASARELA"
+echo "✓ Rico y Más local: base $BASE · PostgREST :$PGRST · pasarela http://127.0.0.1:$PASARELA"
 echo "  clave anon: $(JWT_SECRET="$SECRETO" node tools/supabase-local/pasarela.js --clave)"

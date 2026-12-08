@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Genera los íconos de la app (PWA) y la imagen para compartir desde el logo
- * de Tumbo: el símbolo «storefront» de Material Symbols en blanco sobre el
+ * de Rico y Más: el símbolo «storefront» de Material Symbols en blanco sobre el
  * azul de la marca (#0b2545), como en el acceso y la cabecera de la tienda.
  *
  *   NODE_PATH=$(npm root -g) node tools/iconos.js
@@ -54,7 +54,7 @@ const COMPARTIR = `<!DOCTYPE html><html><head><style>${ESTILO}
   li{font-size:28px;font-weight:600;padding:12px 22px;border-radius:999px;background:rgba(255,255,255,.12)}
   </style></head><body><div class="lienzo">
   <div class="marca"><div class="logo"><span class="ic">storefront</span></div>
-    <div><h1>Tumbo Market</h1><p class="lema">Marketplace curado de Venezuela</p></div></div>
+    <div><h1>Rico y Más</h1><p class="lema">Marketplace curado de Venezuela</p></div></div>
   <ul><li>Comercios homologados</li><li>Precios en bolívares a la tasa del día</li><li>Protección en cada compra</li></ul>
   </div></body></html>`;
 

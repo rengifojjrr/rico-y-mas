@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — capa propia de la beta funcional
+   Rico y Más — capa propia de la beta funcional
    (avisos, modales y detalles que Tailwind no cubre)
    ========================================================================= */
 :root { --tm-navy: #0b2545; --tm-accion: #2563eb; --tm-borde: #dce3ec; }
@@ -213,22 +213,22 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
   /* enlaces de acción, botones de texto y etiquetas de casillas (inline-flex).
      Solo el alto: un min-width fijo le quitaría a un hijo de una fila flex su
      mínimo automático (el de su contenido) y los textos se montarían. */
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) :is(a, button, label).inline-flex { min-height: 44px; }
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) label.flex:has(> :is(input[type=checkbox], input[type=radio])) { min-height: 44px; }
+  :where(#raiz, .tm-modal, [data-rym-propio]) :is(a, button, label).inline-flex { min-height: 44px; }
+  :where(#raiz, .tm-modal, [data-rym-propio]) label.flex:has(> :is(input[type=checkbox], input[type=radio])) { min-height: 44px; }
   :is(input[type=checkbox], input[type=radio]):is(.w-4, .w-5) { width: 22px; height: 22px; }
   /* enlaces y botones de texto sueltos con letra de etiqueta («Ver ficha», «Editar»,
      «Eliminar», «Cola de moderación») y los enlaces de las tablas */
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) :is(a, button).font-label-md:not(.block):not(.flex):not(.inline-flex):not(.hidden),
+  :where(#raiz, .tm-modal, [data-rym-propio]) :is(a, button).font-label-md:not(.block):not(.flex):not(.inline-flex):not(.hidden),
   :where([data-tabla], table[data-tarjetas]) td a:not(.block):not(.flex):not(.inline-flex):not(.hidden) {
     display: inline-flex; align-items: center; min-height: 44px;
   }
   /* botones y enlaces de solo un icono (Editar, Kardex, Pausar…) */
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) :is(a, button):is(.p-1, .p-1\.5, .p-2):has(> .material-symbols-outlined:only-child):not(.block):not(.flex):not(.w-full):not(.hidden) {
+  :where(#raiz, .tm-modal, [data-rym-propio]) :is(a, button):is(.p-1, .p-1\.5, .p-2):has(> .material-symbols-outlined:only-child):not(.block):not(.flex):not(.w-full):not(.hidden) {
     display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
   }
   /* los <summary> que abren y cierran (filtros, preguntas frecuentes) */
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) summary { min-height: 44px; }
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) :where(summary) { padding-top: 12px; padding-bottom: 12px; }
+  :where(#raiz, .tm-modal, [data-rym-propio]) summary { min-height: 44px; }
+  :where(#raiz, .tm-modal, [data-rym-propio]) :where(summary) { padding-top: 12px; padding-bottom: 12px; }
   .tm-toast__x { min-width: 44px; min-height: 44px; margin: -12px -4px -12px 0; }
   /* la acción del aviso («Ver carrito») también mide 44 px con el dedo */
   .tm-toast__accion { min-height: 44px; margin-top: 0; }
@@ -250,7 +250,7 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
 @media (pointer: coarse) {
   .tm-chip { min-height: 44px; }
   /* los chips y pestañas redondeados de los módulos (px-3 py-1.5 rounded-full) también miden 44 px */
-  :where(#raiz, .tm-modal, [data-tumbo-propio]) :is(a, button).rounded-full:is(.py-1, .py-1\.5, .py-2):not(.block):not(.flex):not(.w-full):not(.hidden) {
+  :where(#raiz, .tm-modal, [data-rym-propio]) :is(a, button).rounded-full:is(.py-1, .py-1\.5, .py-2):not(.block):not(.flex):not(.w-full):not(.hidden) {
     display: inline-flex; align-items: center; min-height: 44px;
   }
 }

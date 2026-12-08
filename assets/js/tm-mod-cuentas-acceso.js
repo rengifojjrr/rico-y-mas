@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Páginas públicas de la cuenta (cuentas)
+   Rico y Más — Páginas públicas de la cuenta (cuentas)
    -------------------------------------------------------------------------
    acceso/clave?token=…       fijar una contraseña nueva con el enlace de
                               recuperación (un solo uso, 30 minutos);
@@ -107,7 +107,7 @@
     var t = token(q);
     if (!C.remoto() || !t) return;
     if (!estado.clave[t]) {
-      TM.apiPublica('tm_clave_enlace', { p_token: t }).then(function (r) {
+      TM.apiPublica('rym_clave_enlace', { p_token: t }).then(function (r) {
         estado.clave[t] = r || { valido: false };
         TM._avisar('propio');
       }, function (e) { estado.clave[t] = { valido: false, error: UI.mensajeError(e) }; TM._avisar('propio'); });
@@ -123,7 +123,7 @@
       if (nueva.length < 8) { errorCampo(form, 'nueva', 'La contraseña necesita al menos 8 caracteres.'); return; }
       if (nueva !== form.querySelector('[name=repetir]').value) { errorCampo(form, 'repetir', 'Las dos contraseñas no coinciden.'); return; }
       UI.accion(form.querySelector('button[type=submit]'), function () {
-        return TM.apiPublica('tm_clave_restablecer', { p_token: t, p_clave: nueva }).then(function (r) {
+        return TM.apiPublica('rym_clave_restablecer', { p_token: t, p_clave: nueva }).then(function (r) {
           if (!r || !r.ok) throw { error: (r && r.error) || 'No se pudo cambiar la contraseña.' };
           return r;
         });
@@ -155,10 +155,10 @@
     else if (!r.valida) cuerpo = C.aviso('rojo', 'link_off', esc(r.error || 'Esta invitación ya no vale: pídele una nueva a quien te invitó.') +
         ' Si ya creaste tu cuenta, entra con tu correo.') + salidas(alAcceso);
     else cuerpo = '<p class="font-body-md text-body-md text-on-surface mb-2"><strong>' + esc(r.invita) + '</strong> te invitó a sumarte ' +
-      (r.comercio ? 'a <strong>' + esc(r.comercio) + '</strong>' : 'al equipo de Tumbo Market') + ' como ' + esc(r.rolNombre) + '.</p>' +
+      (r.comercio ? 'a <strong>' + esc(r.comercio) + '</strong>' : 'al equipo de Rico y Más') + ' como ' + esc(r.rolNombre) + '.</p>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Tu cuenta será <strong class="font-data-mono break-words text-on-surface">' + esc(r.email) + '</strong>. ' +
       'La invitación vence el ' + esc(sinPunto(C.fecha(r.vence))) + '.</p>' +
-      (r.comercioNuevo ? C.aviso('info', 'storefront', 'Se crea tu comercio en revisión: podrás vender cuando el equipo de Tumbo homologue su expediente (KYC).') : '') +
+      (r.comercioNuevo ? C.aviso('info', 'storefront', 'Se crea tu comercio en revisión: podrás vender cuando el equipo de Rico y Más homologue su expediente (KYC).') : '') +
       '<form data-form-invitacion novalidate class="space-y-4">' +
       C.entrada({ nombre: 'nombre', etiqueta: 'Nombre y apellido', auto: 'name', attr: 'autocapitalize="words"' }) +
       C.entrada({ nombre: 'clave', etiqueta: 'Contraseña', tipo: 'password', auto: 'new-password', ayuda: 'Entre 8 y 72 caracteres.' }) +
@@ -176,7 +176,7 @@
       '</div>' +
       '<p data-error role="alert" class="hidden font-body-sm text-body-sm text-error"></p>' +
       btn('Crear mi cuenta', { estilo: 'marca', tipo: 'submit', icono: 'how_to_reg', clase: 'w-full min-h-[44px]' }) + '</form>';
-    return caja(titulo('Invitación a Tumbo Market') + cuerpo);
+    return caja(titulo('Invitación a Rico y Más') + cuerpo);
   }
 
   /* Enlace a un texto legal del centro de ayuda (en otra pestaña: el
@@ -191,7 +191,7 @@
     var t = token(q);
     if (!C.remoto() || !t) return;
     if (!estado.invitacion[t]) {
-      TM.apiPublica('tm_invitacion_ver', { p_token: t }).then(function (r) {
+      TM.apiPublica('rym_invitacion_ver', { p_token: t }).then(function (r) {
         estado.invitacion[t] = r || { valida: false };
         TM._avisar('propio');
       }, function (e) { estado.invitacion[t] = { valida: false, error: UI.mensajeError(e) }; TM._avisar('propio'); });
@@ -211,7 +211,7 @@
         : !form.querySelector('[name=terminos]').checked ? ['terminos', 'Debes aceptar los términos para continuar.'] : null;
       if (mal) { errorCampo(form, mal[0], mal[1]); return; }
       UI.accion(form.querySelector('button[type=submit]'), function () {
-        return TM.apiPublica('tm_invitacion_aceptar', { p_token: t, p_nombre: v('nombre').trim(), p_clave: v('clave'), p_terminos: inv.terminosVersion || null })
+        return TM.apiPublica('rym_invitacion_aceptar', { p_token: t, p_nombre: v('nombre').trim(), p_clave: v('clave'), p_terminos: inv.terminosVersion || null })
           .then(function (r) {
             if (!r || !r.ok) throw { error: (r && r.error) || 'No se pudo aceptar la invitación.' };
             return r;

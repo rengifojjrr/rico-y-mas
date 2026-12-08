@@ -4,17 +4,17 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>Sin conexión · Tumbo Market</title>
+<title>Sin conexión · Rico y Más</title>
 <meta name="theme-color" content="#0b2545"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
-<link rel="stylesheet" href="assets/css/tumbo-tailwind.css"/>
+<link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
 <link rel="stylesheet" href="assets/css/tm.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
 </head>
 <!--
-  Tumbo Market — sin conexión. El service worker (sw.js) trae aquí una página
+  Rico y Más — sin conexión. El service worker (sw.js) trae aquí una página
   que no tiene guardada cuando no hay señal (?desde=<la página>). Muestra la
   última copia de «Mis pedidos» y del carrito que guardó este dispositivo
   (tm-mod-plataforma.js), solo si es de la sesión abierta aquí: otra sesión
@@ -24,7 +24,7 @@
 <header class="bg-primary-container text-on-primary">
   <div class="max-w-[1280px] mx-auto px-4 h-14 flex items-center gap-2">
     <span class="material-symbols-outlined text-[24px]" aria-hidden="true">storefront</span>
-    <span class="font-bold text-[18px] tracking-tight">Tumbo</span>
+    <span class="font-bold text-[18px] tracking-tight">Rico y Más</span>
   </div>
 </header>
 <main id="contenido" class="max-w-2xl mx-auto px-4 py-10">
@@ -33,7 +33,7 @@
       <span class="material-symbols-outlined text-[30px]" aria-hidden="true">wifi_off</span></span>
     <h1 class="font-headline-md text-headline-md text-primary-container mb-2">Estás sin conexión</h1>
     <p class="font-body-md text-body-md text-on-surface-variant mb-6" data-explica>Esta página todavía no está guardada en tu dispositivo.
-      Cuando vuelva la señal, Tumbo sigue donde lo dejaste.</p>
+      Cuando vuelva la señal, Rico y Más sigue donde lo dejaste.</p>
     <div class="flex flex-col sm:flex-row sm:items-center justify-center gap-2">
       <button type="button" data-reintentar class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-5 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>Reintentar</button>
@@ -62,14 +62,14 @@
   }
   /* la misma firma de sesión que tm-mod-plataforma.js */
   function firma() {
-    var s = leer('tm.sesion.remota.v1');
+    var s = leer('rym.sesion.remota.v1');
     var t = s && s.token ? String(s.token) : '';
     if (!t) return 'invitado';
     var h = 2166136261;
     for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return 's' + h.toString(16);
   }
-  var c = leer('tm.sinconexion.v1');
+  var c = leer('rym.sinconexion.v1');
   if (!c || c.firma !== firma()) return;
   /* el formato de fecha del sitio («24/10/2026 05:35 pm», hora de Caracas) */
   var guardado = '';
@@ -105,7 +105,7 @@
   document.querySelector('[data-copia]').innerHTML = html;
   /* con copia, el texto de arriba no dice que no hay nada guardado */
   if ((c.pedidos || []).length || (c.carrito || []).length) {
-    document.querySelector('[data-explica]').textContent = 'Lo que ves abajo es lo último que guardamos en este dispositivo. Cuando vuelva la señal, Tumbo sigue donde lo dejaste.';
+    document.querySelector('[data-explica]').textContent = 'Lo que ves abajo es lo último que guardamos en este dispositivo. Cuando vuelva la señal, Rico y Más sigue donde lo dejaste.';
   }
 })();
 </script>

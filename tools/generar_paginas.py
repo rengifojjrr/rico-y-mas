@@ -38,7 +38,7 @@ import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITIO_POR_OMISION = 'https://rengifojjrr.github.io/Marketplace'
+SITIO_POR_OMISION = 'https://rengifojjrr.github.io/rico-y-mas'
 SITIO = (os.environ.get('TM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
 COLOR_TEMA = '#0b2545'
 
@@ -64,12 +64,12 @@ DINAMICAS = {'tienda/producto', 'tienda/seller', 'tienda/resultados'}
 DESCRIPCION = ('Marketplace curado de Venezuela: comercios homologados, precios en bolívares a la tasa BCV '
                'del día con referencia en dólares, pago móvil o transferencia y protección en cada compra.')
 PAGINAS = {
-    'tienda/inicio': ('Tumbo Market: compra en Venezuela con protección', DESCRIPCION),
-    'tienda/resultados': ('Buscar productos', 'Busca entre los productos de los comercios homologados de Tumbo Market: '
+    'tienda/inicio': ('Rico y Más: compra en Venezuela con protección', DESCRIPCION),
+    'tienda/resultados': ('Buscar productos', 'Busca entre los productos de los comercios homologados de Rico y Más: '
                           'precios en bolívares a la tasa del día y envíos a toda Venezuela.'),
-    'tienda/producto': ('Producto', 'Ficha del producto en Tumbo Market: precio en bolívares a la tasa del día, '
+    'tienda/producto': ('Producto', 'Ficha del producto en Rico y Más: precio en bolívares a la tasa del día, '
                         'opciones de envío, garantía y protección de compra.'),
-    'tienda/seller': ('Tienda del comercio', 'Tienda de un comercio homologado por Tumbo Market: sus productos, '
+    'tienda/seller': ('Tienda del comercio', 'Tienda de un comercio homologado por Rico y Más: sus productos, '
                       'horario y políticas.'),
     'tienda/carrito': ('Carrito', None), 'tienda/checkout': ('Pagar', None), 'tienda/confirmacion': ('Pedido recibido', None),
     'tienda/pedidos': ('Mis pedidos', None), 'tienda/pedido': ('Pedido', None), 'tienda/reclamo': ('Reclamo', None),
@@ -139,7 +139,7 @@ PLANTILLA = """<!DOCTYPE html>
 <link rel="apple-touch-icon" href="../../assets/img/app/icono-180.png"/>
 <link rel="preload" href="../../assets/fuentes/inter.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="../../assets/fuentes/material-symbols-subset.woff2" as="font" type="font/woff2" crossorigin/>
-<link rel="stylesheet" href="../../assets/css/tumbo-tailwind.css"/>
+<link rel="stylesheet" href="../../assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="../../assets/fuentes/fuentes.css"/>
 <link rel="stylesheet" href="../../assets/css/tm.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
@@ -153,7 +153,7 @@ PLANTILLA = """<!DOCTYPE html>
 </html>
 """
 
-SOCIAL = """%(canonica)s<meta property="og:site_name" content="Tumbo Market"/>
+SOCIAL = """%(canonica)s<meta property="og:site_name" content="Rico y Más"/>
 <meta property="og:type" content="website"/>
 <meta property="og:locale" content="es_VE"/>
 <meta property="og:title" content="%(titulo)s"/>
@@ -161,7 +161,7 @@ SOCIAL = """%(canonica)s<meta property="og:site_name" content="Tumbo Market"/>
 %(og_url)s<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.png"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
-<meta property="og:image:alt" content="Tumbo Market, marketplace curado de Venezuela"/>
+<meta property="og:image:alt" content="Rico y Más, marketplace curado de Venezuela"/>
 <meta name="twitter:card" content="summary_large_image"/>
 """
 
@@ -225,9 +225,9 @@ def pagina(area, n, mods, version):
     vista = area + '/' + n
     titulo, desc = PAGINAS.get(vista, (None, None))
     if not titulo:
-        titulo = TITULO_AREA.get(area, 'Tumbo Market')
-    titulo_completo = titulo if vista == 'tienda/inicio' else titulo + ' · Tumbo Market'
-    desc = desc or 'Tumbo Market, marketplace curado de Venezuela.'
+        titulo = TITULO_AREA.get(area, 'Rico y Más')
+    titulo_completo = titulo if vista == 'tienda/inicio' else titulo + ' · Rico y Más'
+    desc = desc or 'Rico y Más, marketplace curado de Venezuela.'
     indexable = vista in INDEXABLES or area in AREAS_INDEXABLES
     social = ''
     if indexable:
@@ -260,7 +260,7 @@ CACHEABLE = r'^(app/[a-z0-9-]+/[a-z0-9-]+\.html|assets/.+\.(js|css|woff2|png|svg
 RED_PRIMERO = ['assets/js/tm-config.js']
 
 SW = """/* =========================================================================
-   Tumbo Market — service worker
+   Rico y Más — service worker
    -------------------------------------------------------------------------
    Lo genera tools/generar_paginas.py: no se edita a mano.
    · Solo guarda archivos estáticos del propio sitio (páginas, scripts,
@@ -281,7 +281,7 @@ SW = """/* =====================================================================
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'tumbo-%(version)s';
+var VERSION = 'rym-%(version)s';
 var PRECACHE = %(precache)s;
 var CACHEABLE = new RegExp(%(cacheable)s);
 var RED_PRIMERO = %(red_primero)s;
@@ -333,7 +333,7 @@ self.addEventListener('install', function (ev) {
 
 self.addEventListener('activate', function (ev) {
   ev.waitUntil(caches.keys().then(function (claves) {
-    return Promise.all(claves.filter(function (k) { return k.indexOf('tumbo-') === 0 && k !== VERSION; })
+    return Promise.all(claves.filter(function (k) { return k.indexOf('rym-') === 0 && k !== VERSION; })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
@@ -378,7 +378,7 @@ self.addEventListener('fetch', function (ev) {
 
 def precache(paginas, mods):
     lista = ['index.html', 'sin-conexion.html', 'manifest.webmanifest',
-             'assets/css/tumbo-tailwind.css', 'assets/css/tm.css', 'assets/fuentes/fuentes.css']
+             'assets/css/rym-tailwind.css', 'assets/css/tm.css', 'assets/fuentes/fuentes.css']
     lista += sorted(rel(f) for f in glob.glob(os.path.join(RAIZ, 'assets', 'fuentes', '*.woff2')))
     lista += ['assets/img/app/icono-32.png', 'assets/img/app/icono-180.png', 'assets/img/app/icono-192.png',
               'assets/img/app/icono-512.png', 'assets/js/tm-config.js', 'assets/js/tm-plataforma.js']
@@ -427,15 +427,15 @@ def sitemap(paginas):
                 urls.append(SITIO + '/app/' + vista + '.html')
     cuerpo = ''.join('  <url><loc>%s</loc></url>\n' % esc(u) for u in sorted(urls, key=lambda u: (not u.endswith('/inicio.html'), u)))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<!-- Tumbo Market: lo genera tools/generar_paginas.py (las páginas estáticas que se pueden indexar). -->\n'
+            '<!-- Rico y Más: lo genera tools/generar_paginas.py (las páginas estáticas que se pueden indexar). -->\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + cuerpo + '</urlset>\n')
 
 
 def robots():
     prefijo = re.sub(r'^https?://[^/]+', '', SITIO)
-    privadas = ['app/seller/', 'app/admin/', 'app/acceso/', 'prototipo/', 'dist/', 'design-source/',
-                'supabase/', 'tools/', 'docs/', 'paginas/', 'tokens/']
-    return ('# Tumbo Market: lo genera tools/generar_paginas.py.\n'
+    privadas = ['app/seller/', 'app/admin/', 'app/acceso/',
+                'supabase/', 'tools/', 'docs/', 'referencias/', 'tokens/']
+    return ('# Rico y Más: lo genera tools/generar_paginas.py.\n'
             '# Los buscadores solo leen el robots.txt de la raíz del dominio: con el sitio en una\n'
             '# subcarpeta (GitHub Pages de un proyecto) manda la etiqueta robots de cada página.\n'
             'User-agent: *\n' +

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Pagos y finanzas (ola 1): Backoffice
+   Rico y Más — Pagos y finanzas (ola 1): Backoffice
    -------------------------------------------------------------------------
    · admin/conciliacion: pagos por verificar (uno por checkout, con lo que
      reportó el comprador y su captura), corrección de una referencia
@@ -128,7 +128,7 @@
     ['vencidos', 'Vencidos', 'timer_off'], ['verificados', 'Verificados', 'task_alt'], ['rechazados', 'Rechazados', 'block']];
 
   function cola(filtro) {
-    return P().datos('cola:' + filtro, function () { return TM.api('tm_pagos_cola', { p_filtro: filtro }); });
+    return P().datos('cola:' + filtro, function () { return TM.api('rym_pagos_cola', { p_filtro: filtro }); });
   }
   function montoEsperado(g) {
     var e = g.esperado || {};
@@ -321,8 +321,8 @@
   }
 
   function seccionBanco() {
-    var fmts = P().datos('conc:formatos', function () { return TM.api('tm_conciliacion_formatos'); }, 60000);
-    var movs = P().datos('movs:excepcion', function () { return TM.api('tm_conciliacion_movimientos', { p_estado: 'excepcion', p_antes: null }); });
+    var fmts = P().datos('conc:formatos', function () { return TM.api('rym_conciliacion_formatos'); }, 60000);
+    var movs = P().datos('movs:excepcion', function () { return TM.api('rym_conciliacion_movimientos', { p_estado: 'excepcion', p_antes: null }); });
     var bancoSel = (importacion && importacion.banco) || (seccionBanco.banco) || null;
     return P().seccion(fmts, 'conc:formatos', function (lista) {
       if (!bancoSel && lista.length) bancoSel = lista[0].banco;
@@ -389,7 +389,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-conciliar');
         UI.accion(b, function () {
-          return P().remoto() ? P().accion('tm_conciliar_pago', { p_id: id }, ['cola', 'movs']) : TM.conciliarPago(id);
+          return P().remoto() ? P().accion('rym_conciliar_pago', { p_id: id }, ['cola', 'movs']) : TM.conciliarPago(id);
         }, function () {
           UI.toast('Pago conciliado', id + ': sus pedidos pasaron a «por aceptar».', 'fact_check');
         });
@@ -401,7 +401,7 @@
         UI.confirmar('Rechazar el pago de ' + id, 'Sus pedidos por verificar se cancelan, el stock reservado se libera y el comprador recibe el motivo. Si solo es una referencia errada, mejor pide una corrección.',
           { accion: 'Rechazar pago', peligro: true, motivo: 'Motivo (visible para el comprador)' }, function (motivo) {
             UI.accion(null, function () {
-              return P().remoto() ? P().accion('tm_rechazar_pago', { p_id: id, p_motivo: motivo || null }, ['cola']) : TM.rechazarPago(id, motivo);
+              return P().remoto() ? P().accion('rym_rechazar_pago', { p_id: id, p_motivo: motivo || null }, ['cola']) : TM.rechazarPago(id, motivo);
             }, function () {
               UI.toast('Pago rechazado', id + ' quedó cancelado y su stock liberado.', 'block');
             }, 'No se rechazó el pago');
@@ -413,7 +413,7 @@
         var id = b.getAttribute('data-corregir');
         UI.confirmar('Pedir corrección del pago ' + id, 'El pago vuelve al comprador para que revise la referencia y lo reporte de nuevo (como mucho 2 veces), con al menos 12 horas más de plazo. Sus pedidos se conservan.',
           { accion: 'Pedir corrección', motivo: 'Qué debe corregir (lo verá tal cual)' }, function (motivo) {
-            UI.accion(null, function () { return P().accion('tm_pago_corregir', { p_id: id, p_motivo: motivo }, ['cola']); }, function () {
+            UI.accion(null, function () { return P().accion('rym_pago_corregir', { p_id: id, p_motivo: motivo }, ['cola']); }, function () {
               UI.toast('Corrección pedida', 'El comprador ya ve el aviso en su pago.', 'edit_note');
             }, 'No se pidió la corrección');
           });
@@ -423,10 +423,10 @@
       b.addEventListener('click', function () {
         var accionT = b.getAttribute('data-tardio'), id = b.getAttribute('data-id');
         UI.confirmar(accionT === 'verificar' ? 'Recibir tarde y reactivar ' + id : 'Recibir tarde y reembolsar ' + id,
-          accionT === 'verificar' ? 'El pago se da por recibido: sus pedidos vencidos vuelven si aún hay stock (se reserva de nuevo y se vuelve a descontar el crédito en Tumbo que se le devolvió) y pasan al seller.'
+          accionT === 'verificar' ? 'El pago se da por recibido: sus pedidos vencidos vuelven si aún hay stock (se reserva de nuevo y se vuelve a descontar el crédito en Rico y Más que se le devolvió) y pasan al seller.'
             : 'No se vende nada: se genera el reembolso del dinero que llegó (lo aprueba otra persona) y el comprador elige dónde recibirlo.',
           { accion: accionT === 'verificar' ? 'Reactivar' : 'Reembolsar', motivo: accionT === 'verificar' ? 'Nota (queda en la auditoría)' : 'Dónde viste el dinero (obligatoria)' }, function (notaTxt) {
-            UI.accion(null, function () { return P().accion('tm_pago_tardio', { p_id: id, p_accion: accionT, p_nota: notaTxt || null }, ['cola', 'movs']); }, function () {
+            UI.accion(null, function () { return P().accion('rym_pago_tardio', { p_id: id, p_accion: accionT, p_nota: notaTxt || null }, ['cola', 'movs']); }, function () {
               UI.toast('Pago recibido tarde', accionT === 'verificar' ? 'Los pedidos se reactivaron.' : 'El reembolso quedó en la cola de Finanzas (lo aprueba otra persona).', 'history');
             }, 'No se registró el pago tardío');
           });
@@ -444,7 +444,7 @@
     if (archivo) archivo.addEventListener('change', function () {
       var file = archivo.files && archivo.files[0];
       if (!file) return;
-      var formatos = (P().datos('conc:formatos', function () { return TM.api('tm_conciliacion_formatos'); }, 60000).dato) || [];
+      var formatos = (P().datos('conc:formatos', function () { return TM.api('rym_conciliacion_formatos'); }, 60000).dato) || [];
       var f = formatos.find(function (x) { return x.banco === selBanco.value; });
       if (!f) return;
       if (file.size > 5 * 1024 * 1024) { UI.toast('Archivo muy grande', 'Divide el estado de cuenta por fechas (hasta 5 MB).', 'error'); archivo.value = ''; return; }
@@ -479,7 +479,7 @@
           var v = c.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
           if (v.length) fm.columnas[c.getAttribute('data-fm-col')] = v;
         });
-        UI.accion(b, function () { return P().accion('tm_conciliacion_formato_guardar', { p_banco: banco, p_formato: fm }, ['conc:formatos']); }, function () {
+        UI.accion(b, function () { return P().accion('rym_conciliacion_formato_guardar', { p_banco: banco, p_formato: fm }, ['conc:formatos']); }, function () {
           UI.toast('Formato guardado', 'Se usará en la próxima importación.', 'save');
         }, 'No se guardó el formato');
       });
@@ -487,9 +487,9 @@
     raiz.querySelectorAll('[data-mov-ignorar]').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = Number(b.getAttribute('data-mov-ignorar'));
-        UI.confirmar('Ignorar el movimiento', 'Úsalo cuando el abono no es un pago de Tumbo. Queda registrado con tu nota.',
+        UI.confirmar('Ignorar el movimiento', 'Úsalo cuando el abono no es un pago de Rico y Más. Queda registrado con tu nota.',
           { accion: 'Ignorar', motivo: 'Nota (obligatoria, queda en la auditoría)' }, function (notaTxt) {
-            UI.accion(null, function () { return P().accion('tm_conciliacion_resolver', { p_id: id, p_accion: 'ignorar', p_pago: null, p_nota: notaTxt }, ['movs']); }, function () {
+            UI.accion(null, function () { return P().accion('rym_conciliacion_resolver', { p_id: id, p_accion: 'ignorar', p_pago: null, p_nota: notaTxt }, ['movs']); }, function () {
               UI.toast('Movimiento ignorado', 'Salió de la cola de excepciones.', 'do_not_disturb_on');
             }, 'No se resolvió la excepción');
           });
@@ -503,7 +503,7 @@
           [{ k: 'pago', t: 'Pago (PAG-…)', v: b.getAttribute('data-pago') || '', attr: 'maxlength="20"' }, { k: 'nota', t: 'Nota (obligatoria)', area: true }],
           'Generar el reembolso', function (v, boton, cerrar) {
             UI.accion(boton, function () {
-              return P().accion('tm_conciliacion_resolver', { p_id: id, p_accion: 'reembolsar', p_pago: v.pago.toUpperCase(), p_nota: v.nota }, ['movs', 'cola', 'reemb']);
+              return P().accion('rym_conciliacion_resolver', { p_id: id, p_accion: 'reembolsar', p_pago: v.pago.toUpperCase(), p_nota: v.nota }, ['movs', 'cola', 'reemb']);
             }, function (r) { cerrar(); UI.toast('Reembolso generado', 'R-' + r.reembolso + ' quedó en la cola de reembolsos.', 'undo'); }, 'No se generó el reembolso');
           });
       });
@@ -516,7 +516,7 @@
           [{ k: 'pago', t: 'Pago (PAG-…)', v: b.getAttribute('data-pago') || '', attr: 'maxlength="20"' }, { k: 'nota', t: 'Nota (obligatoria)', area: true }],
           'Vincular y verificar', function (v, boton, cerrar) {
             UI.accion(boton, function () {
-              return P().accion('tm_conciliacion_resolver', { p_id: id, p_accion: 'vincular', p_pago: v.pago.toUpperCase(), p_nota: v.nota }, ['movs', 'cola']);
+              return P().accion('rym_conciliacion_resolver', { p_id: id, p_accion: 'vincular', p_pago: v.pago.toUpperCase(), p_nota: v.nota }, ['movs', 'cola']);
             }, function () { cerrar(); UI.toast('Movimiento vinculado', 'El pago quedó verificado.', 'link'); }, 'No se vinculó el movimiento');
           });
       });
@@ -529,7 +529,7 @@
       if (!importacion) return;
       var datos = importacion;
       UI.accion(imp, function () {
-        return P().accion('tm_conciliacion_importar', { p_banco: datos.banco, p_filas: datos.filas, p_archivo: datos.archivo }, ['movs', 'cola']);
+        return P().accion('rym_conciliacion_importar', { p_banco: datos.banco, p_filas: datos.filas, p_archivo: datos.archivo }, ['movs', 'cola']);
       }, function (r) {
         importacion = null;
         UI.toast('Estado de cuenta importado', r.nuevas + ' nuevos: ' + r.conciliadas + ' conciliados, ' + r.excepciones + ' excepciones' +
@@ -760,7 +760,7 @@
 
   function vLiquidaciones(q, s) {
     if (!P().remoto()) return vLiquidacionesLocal(q, s);
-    var r = P().datos('liq', function () { return TM.api('tm_liquidaciones_corridas'); });
+    var r = P().datos('liq', function () { return TM.api('rym_liquidaciones_corridas'); });
     return avisoRecorte(['fondos_retenido', 'fondos_elegible']) + titulo('Liquidaciones a sellers') + ventanasAbiertas() +
       P().seccion(r, 'liq', seccionLiquidaciones, 'Cargando las corridas…');
   }
@@ -784,7 +784,7 @@
         var pedidos = b.getAttribute('data-pedidos').split(',').filter(Boolean);
         function ejecutarLiq() {
           UI.accion(null, function () {
-            return remoto ? P().accion('tm_ejecutar_liquidacion', { p_seller: sid, p_pedidos: pedidos }, ['liq']) : TM.ejecutarLiquidacion(sid, pedidos);
+            return remoto ? P().accion('rym_ejecutar_liquidacion', { p_seller: sid, p_pedidos: pedidos }, ['liq']) : TM.ejecutarLiquidacion(sid, pedidos);
           }, function (liq) {
             if (remoto) UI.toast('Liquidación ' + liq.id + ' preparada', 'Neto ' + TM.fmtUsd(Number(liq.netoUsd)) + ' · la aprueba otra persona antes de pagarla.', 'receipt_long');
             else UI.toast('Liquidación ' + liq.id + ' ejecutada', 'Neto ' + TM.fmtUsd(Number(liq.netoUsd)) + ' · el seller ya ve su comprobante.', 'receipt_long');
@@ -799,7 +799,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-aprobar-liq');
         P().confirmarElevada('Aprobar la liquidación ' + id, 'Eres la segunda firma de la corrida y de sus ajustes.', false, function () {
-          UI.accion(null, function () { return P().accion('tm_liquidacion_aprobar', { p_id: id }, ['liq']); }, function () {
+          UI.accion(null, function () { return P().accion('rym_liquidacion_aprobar', { p_id: id }, ['liq']); }, function () {
             UI.toast('Liquidación ' + id + ' aprobada', 'Ya se puede transferir y registrar el pago.', 'verified');
           }, 'No se aprobó la liquidación');
         });
@@ -808,7 +808,7 @@
     raiz.querySelectorAll('[data-pagar-liq]').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-pagar-liq');
-        var datosLiq = P().datos('liq', function () { return TM.api('tm_liquidaciones_corridas'); }).dato || {};
+        var datosLiq = P().datos('liq', function () { return TM.api('rym_liquidaciones_corridas'); }).dato || {};
         var l = (datosLiq.en_curso || []).find(function (x) { return x.id === id; }) || {};
         var tasaHoy = P().n(datosLiq.tasa);
         formularioModal('Registrar el pago de ' + id,
@@ -822,7 +822,7 @@
               return;
             }
             UI.accion(boton, function () {
-              return P().accion('tm_liquidacion_pagar', { p_id: id, p_referencia: ref, p_comprobante: v.archivo || null }, ['liq']);
+              return P().accion('rym_liquidacion_pagar', { p_id: id, p_referencia: ref, p_comprobante: v.archivo || null }, ['liq']);
             }, function (r) {
               cerrar();
               UI.toast('Liquidación ' + id + ' pagada', 'Neto ' + TM.fmtUsd(Number(r.netoUsd)) + ' (' + P().bs(r.netoBs) + ') · el seller ya ve su comprobante ' + r.comprobante + '.', 'receipt_long');
@@ -835,7 +835,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-fallar-liq');
         UI.confirmar('La transferencia de ' + id + ' falló', 'La corrida queda fallida: puedes volver a pagarla o anularla.', { accion: 'Marcar fallida', peligro: true, motivo: 'Qué pasó (obligatorio)' }, function (m) {
-          UI.accion(null, function () { return P().accion('tm_liquidacion_fallar', { p_id: id, p_motivo: m }, ['liq']); }, function () {
+          UI.accion(null, function () { return P().accion('rym_liquidacion_fallar', { p_id: id, p_motivo: m }, ['liq']); }, function () {
             UI.toast('Liquidación ' + id + ' fallida', 'Revisa la cuenta del seller y vuelve a pagarla.', 'error');
           }, 'No se marcó como fallida');
         });
@@ -845,7 +845,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-anular-liq');
         UI.confirmar('Anular la corrida ' + id, 'Sus pedidos y ajustes vuelven a quedar disponibles para la próxima corrida.', { accion: 'Anular', peligro: true, motivo: 'Motivo (obligatorio)' }, function (m) {
-          UI.accion(null, function () { return P().accion('tm_liquidacion_anular', { p_id: id, p_motivo: m }, ['liq']); }, function () {
+          UI.accion(null, function () { return P().accion('rym_liquidacion_anular', { p_id: id, p_motivo: m }, ['liq']); }, function () {
             UI.toast('Liquidación ' + id + ' anulada', 'Sus pedidos vuelven a estar disponibles.', 'block');
           }, 'No se anuló la corrida');
         });
@@ -855,8 +855,8 @@
     if (lote) lote.addEventListener('click', function () {
       var ids = Array.prototype.map.call(raiz.querySelectorAll('[data-lote-liq]:checked'), function (c) { return c.getAttribute('data-lote-liq'); });
       if (!ids.length) ids = Array.prototype.map.call(raiz.querySelectorAll('[data-lote-liq]'), function (c) { return c.getAttribute('data-lote-liq'); });
-      UI.accion(lote, function () { return TM.api('tm_liquidaciones_lote', { p_ids: ids }); }, function (filas) {
-        P().descargar('tumbo-lote-liquidaciones-' + P().hoy() + '.csv', P().csv(
+      UI.accion(lote, function () { return TM.api('rym_liquidaciones_lote', { p_ids: ids }); }, function (filas) {
+        P().descargar('rym-lote-liquidaciones-' + P().hoy() + '.csv', P().csv(
           ['Liquidación', 'Comercio', 'Seller', 'Titular', 'RIF', 'Banco', 'Tipo', 'Cuenta o teléfono', 'Monto Bs', 'Monto USD', 'Tasa', 'Concepto', 'Nota'],
           filas.map(function (f) {
             var c = f.cuenta || {};
@@ -872,7 +872,7 @@
         var id = Number(b.getAttribute('data-verificar-cuenta'));
         UI.confirmar('Verificar la cuenta', 'Confirma que el titular es el comercio (su RIF) y que los datos coinciden con el soporte. Si ya tenía una cuenta vigente, la nueva rige 48 horas después de registrada.',
           { accion: 'Verificar' }, function () {
-            UI.accion(null, function () { return P().accion('tm_cuenta_liquidacion_verificar', { p_id: id, p_aprobar: true, p_motivo: null }, ['liq']); }, function () {
+            UI.accion(null, function () { return P().accion('rym_cuenta_liquidacion_verificar', { p_id: id, p_aprobar: true, p_motivo: null }, ['liq']); }, function () {
               UI.toast('Cuenta verificada', 'El seller ya la ve como vigente (o desde cuándo rige).', 'verified');
             }, 'No se verificó la cuenta');
           });
@@ -882,7 +882,7 @@
       b.addEventListener('click', function () {
         var id = Number(b.getAttribute('data-rechazar-cuenta'));
         UI.confirmar('Rechazar la cuenta', 'El seller verá el motivo y podrá registrar otra.', { accion: 'Rechazar', peligro: true, motivo: 'Motivo (lo verá el seller)' }, function (m) {
-          UI.accion(null, function () { return P().accion('tm_cuenta_liquidacion_verificar', { p_id: id, p_aprobar: false, p_motivo: m }, ['liq']); }, function () {
+          UI.accion(null, function () { return P().accion('rym_cuenta_liquidacion_verificar', { p_id: id, p_aprobar: false, p_motivo: m }, ['liq']); }, function () {
             UI.toast('Cuenta rechazada', 'El seller ya ve el motivo.', 'block');
           }, 'No se rechazó la cuenta');
         });
@@ -891,14 +891,14 @@
     var aj = raiz.querySelector('[data-registrar-ajuste]');
     if (aj) aj.addEventListener('click', function () {
       var sid = raiz.querySelector('#aj-seller').value, monto = parseFloat(raiz.querySelector('#aj-monto').value), motivo = raiz.querySelector('#aj-motivo').value.trim();
-      UI.accion(aj, function () { return P().accion('tm_ajuste_seller', { p_seller: sid, p_monto_usd: isNaN(monto) ? null : monto, p_motivo: motivo }, ['liq']); }, function (r) {
+      UI.accion(aj, function () { return P().accion('rym_ajuste_seller', { p_seller: sid, p_monto_usd: isNaN(monto) ? null : monto, p_motivo: motivo }, ['liq']); }, function (r) {
         UI.toast('Ajuste AJ-' + r.id + ' registrado', TM.fmtUsd(Number(r.monto_usd)) + ' a ' + sid + ': entra en su próxima corrida.', 'add');
       }, 'No se registró el ajuste');
     });
     var ret = raiz.querySelector('[data-retener]');
     if (ret) ret.addEventListener('click', function () {
       var sid = raiz.querySelector('#ret-seller').value, motivo = raiz.querySelector('#ret-motivo').value.trim();
-      UI.accion(ret, function () { return P().accion('tm_retencion_seller', { p_seller: sid, p_retener: true, p_motivo: motivo }, ['liq']); }, function () {
+      UI.accion(ret, function () { return P().accion('rym_retencion_seller', { p_seller: sid, p_retener: true, p_motivo: motivo }, ['liq']); }, function () {
         UI.toast('Fondos retenidos', sid + ' no entra en las corridas hasta liberarlo.', 'lock');
       }, 'No se retuvieron los fondos');
     });
@@ -906,7 +906,7 @@
       b.addEventListener('click', function () {
         var sid = b.getAttribute('data-liberar');
         UI.confirmar('Liberar los fondos de ' + sid, 'Vuelve a entrar en las corridas.', { accion: 'Liberar', motivo: 'Motivo (obligatorio)' }, function (m) {
-          UI.accion(null, function () { return P().accion('tm_retencion_seller', { p_seller: sid, p_retener: false, p_motivo: m }, ['liq']); }, function () {
+          UI.accion(null, function () { return P().accion('rym_retencion_seller', { p_seller: sid, p_retener: false, p_motivo: m }, ['liq']); }, function () {
             UI.toast('Retención levantada', sid + ' vuelve a las corridas.', 'lock_open');
           }, 'No se levantó la retención');
         });
@@ -925,9 +925,9 @@
   var CUENTAS = {
     'banco:VES': 'Banco (bolívares)', 'banco:USD': 'Banco (dólares, Zelle)', 'banco:USDT': 'Billetera USDT', 'caja:USD': 'Caja (efectivo en dólares)',
     por_pagar_seller: 'Por pagar a sellers', ingreso_comision: 'Ingresos por comisión y tarifas', igtf_por_pagar: 'IGTF por pagar',
-    descuentos_tumbo: 'Descuentos asumidos por Tumbo', reembolsos_por_pagar: 'Reembolsos por pagar', credito_clientes: 'Crédito de clientes',
-    ajustes_seller: 'Ajustes a sellers', diferencial_cambiario: 'Diferencial cambiario', ingreso_envios: 'Ingresos por envíos (retenidos por Tumbo)',
-    devoluciones_envio: 'Envíos de devoluciones pagados por Tumbo'
+    descuentos_rym: 'Descuentos asumidos por Rico y Más', reembolsos_por_pagar: 'Reembolsos por pagar', credito_clientes: 'Crédito de clientes',
+    ajustes_seller: 'Ajustes a sellers', diferencial_cambiario: 'Diferencial cambiario', ingreso_envios: 'Ingresos por envíos (retenidos por Rico y Más)',
+    devoluciones_envio: 'Envíos de devoluciones pagados por Rico y Más'
   };
   var EXPORTS = [['pagos', 'Pagos'], ['conciliaciones', 'Conciliaciones'], ['liquidaciones', 'Liquidaciones'], ['comisiones', 'Comisiones'],
     ['reembolsos', 'Reembolsos'], ['libro_ventas', 'Libro de ventas'], ['asientos', 'Asientos del libro mayor']];
@@ -1017,8 +1017,8 @@
     if (!P().remoto()) return titulo('Panel financiero') + P().avisoServidor('Los indicadores, la tasa BCV, las exportaciones y el libro mayor se calculan en el servidor.');
     var pe = periodoActual();
     var clave = 'fin:' + pe.desde + ':' + pe.hasta;
-    var res = P().datos(clave + ':resumen', function () { return TM.api('tm_finanzas_resumen', { p_desde: pe.desde, p_hasta: pe.hasta }); });
-    var libro = P().datos(clave + ':libro', function () { return TM.api('tm_libro_mayor', { p_desde: pe.desde, p_hasta: pe.hasta }); });
+    var res = P().datos(clave + ':resumen', function () { return TM.api('rym_finanzas_resumen', { p_desde: pe.desde, p_hasta: pe.hasta }); });
+    var libro = P().datos(clave + ':libro', function () { return TM.api('rym_libro_mayor', { p_desde: pe.desde, p_hasta: pe.hasta }); });
     return titulo('Panel financiero',
       '<form data-periodo class="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:flex-wrap sm:items-end">' +
         '<div class="min-w-0"><label class="' + ETIQUETA + '" for="fin-desde">Desde</label><input id="fin-desde" type="date" value="' + esc(pe.desde) + '" class="' + CAMPO + '"/></div>' +
@@ -1084,7 +1084,7 @@
       var valor = parseFloat(raiz.querySelector('#ts-valor').value), fecha = raiz.querySelector('#ts-fecha').value, notaTxt = raiz.querySelector('#ts-nota').value.trim();
       P().confirmarElevada('Proponer la tasa', 'La tasa cambia los precios en bolívares de toda la tienda; la confirma otra persona.', true, function () {
         UI.accion(prop, function () {
-          return P().accion('tm_tasa_proponer', { p_valor: isNaN(valor) ? null : valor, p_fecha: fecha || null, p_nota: notaTxt || null }, ['fin', 'tasa']);
+          return P().accion('rym_tasa_proponer', { p_valor: isNaN(valor) ? null : valor, p_fecha: fecha || null, p_nota: notaTxt || null }, ['fin', 'tasa']);
         }, function () { UI.toast('Tasa propuesta', 'Otra persona del equipo debe confirmarla.', 'currency_exchange'); }, 'No se propuso la tasa');
       });
     });
@@ -1092,7 +1092,7 @@
       b.addEventListener('click', function () {
         var aprobar = b.getAttribute('data-tasa-decidir') === '1', id = Number(b.getAttribute('data-id'));
         P().confirmarElevada(aprobar ? 'Confirmar la tasa' : 'Descartar la tasa', aprobar ? 'Los precios en bolívares pasan a usar esta tasa (los pedidos conservan la suya).' : '', true, function () {
-          UI.accion(b, function () { return P().accion('tm_tasa_decidir', { p_id: id, p_aprobar: aprobar }, ['fin', 'tasa']); }, function () {
+          UI.accion(b, function () { return P().accion('rym_tasa_decidir', { p_id: id, p_aprobar: aprobar }, ['fin', 'tasa']); }, function () {
             UI.toast(aprobar ? 'Tasa aplicada' : 'Tasa descartada', aprobar ? 'Los precios en bolívares ya usan la tasa nueva (los pedidos conservan la suya).' : 'Se puede proponer otra.', 'currency_exchange');
           }, 'No se decidió la tasa');
         });
@@ -1102,7 +1102,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-metodo-activo'), activo = b.getAttribute('data-valor') === '1';
         P().confirmarElevada((activo ? 'Activar ' : 'Desactivar ') + id, activo ? 'El checkout lo ofrecerá a todos los compradores.' : 'El checkout dejará de ofrecerlo.', true, function () {
-          UI.accion(b, function () { return P().accion('tm_metodo_pago_guardar', { p_id: id, p_datos: { activo: activo } }, ['metodos']); }, function () {
+          UI.accion(b, function () { return P().accion('rym_metodo_pago_guardar', { p_id: id, p_datos: { activo: activo } }, ['metodos']); }, function () {
             UI.toast('Método actualizado', activo ? 'Ya aparece en el checkout.' : 'Ya no se ofrece en el checkout.', 'payments');
           }, 'No se cambió el método');
         });
@@ -1120,7 +1120,7 @@
     if (d.oculto) return (d.tipo === 'pago_movil' ? 'Pago Móvil' : d.tipo === 'zelle' ? 'Zelle' : 'Crédito') + ' (datos ocultos a las cuentas de prueba)';
     if (d.tipo === 'pago_movil') return 'Pago Móvil · ' + (d.banco_nombre || d.banco) + ' · ' + d.telefono + ' · ' + d.cedula;
     if (d.tipo === 'zelle') return 'Zelle · ' + d.correo + ' · ' + d.titular;
-    return 'Crédito en Tumbo';
+    return 'Crédito en Rico y Más';
   }
 
   function tarjetaReembolso(r, umbral, tasaHoy) {
@@ -1143,7 +1143,7 @@
             : btn('Aprobar (segunda firma)', { estilo: 'primario', icono: 'verified', attr: 'data-reemb="aprobar" data-id="' + r.id + '"' }));
         }
         if (!r.requiere_doble || aprobado) {
-          acciones.push(btn(aCredito ? 'Acreditar en Tumbo' : 'Registrar envío', { estilo: 'primario', icono: aCredito ? 'savings' : 'send',
+          acciones.push(btn(aCredito ? 'Acreditar en Rico y Más' : 'Registrar envío', { estilo: 'primario', icono: aCredito ? 'savings' : 'send',
             attr: 'data-reemb="enviar" data-id="' + r.id + '"' + (aCredito ? ' data-credito' : '') }));
         }
         acciones.push(btn('Falló', { icono: 'error', attr: 'data-reemb="fallar" data-id="' + r.id + '"' }));
@@ -1177,12 +1177,12 @@
   function vReembolsosAdmin(q) {
     if (!P().remoto()) return titulo('Reembolsos') + P().avisoServidor('La cola de reembolsos (destino del comprador, envío y doble aprobación) vive en el servidor.');
     var tab = TABS_REEMB.some(function (t) { return t[0] === q.get('tab'); }) ? q.get('tab') : 'abiertos';
-    var r = P().datos('reemb:' + tab, function () { return TM.api('tm_reembolsos_gestion', { p_estado: tab }); });
+    var r = P().datos('reemb:' + tab, function () { return TM.api('rym_reembolsos_gestion', { p_estado: tab }); });
     return titulo('Reembolsos') + pestanas('admin/reembolsos', TABS_REEMB, tab) +
       P().seccion(r, 'reemb:' + tab, function (d) {
         return (d.prueba ? nota('Con una cuenta de prueba solo gestionas los reembolsos de las cuentas de prueba.') : '') +
           explicacion('Pendiente → en proceso → enviado (con la referencia) o fallido. Por Pago Móvil se envía en bolívares a la tasa del día (Bs. ' + esc(P().tasa(d.tasa_hoy)) + ') y por Zelle en dólares. ' +
-          'Desde ' + esc(P().usd(d.umbral_doble_usd)) + ' (y siempre los de dinero que llegó de más o sin venta) lo aprueba una segunda persona con verificación en dos pasos, también si va al crédito en Tumbo. ' +
+          'Desde ' + esc(P().usd(d.umbral_doble_usd)) + ' (y siempre los de dinero que llegó de más o sin venta) lo aprueba una segunda persona con verificación en dos pasos, también si va al crédito en Rico y Más. ' +
           (d.prueba ? '' : 'Los de personas reales exigen sesión elevada.')) +
           '<div class="mt-3">' + (d.reembolsos.length ? d.reembolsos.map(function (x) { return tarjetaReembolso(x, d.umbral_doble_usd, P().n(d.tasa_hoy)); }).join('')
             : UI.vacio('task_alt', 'Nada por aquí', 'Los reembolsos de cancelaciones, reclamos y excedentes aparecen en esta cola.')) + '</div>';
@@ -1195,14 +1195,14 @@
       b.addEventListener('click', function () {
         var accionR = b.getAttribute('data-reemb'), id = Number(b.getAttribute('data-id'));
         function ejecutar(datos, boton, cerrar) {
-          UI.accion(boton || b, function () { return P().accion('tm_reembolso_procesar', { p_id: id, p_accion: accionR, p_datos: datos || {} }, ['reemb']); }, function () {
+          UI.accion(boton || b, function () { return P().accion('rym_reembolso_procesar', { p_id: id, p_accion: accionR, p_datos: datos || {} }, ['reemb']); }, function () {
             if (cerrar) cerrar();
             UI.toast({ tomar: 'Reembolso en proceso', aprobar: 'Reembolso aprobado', enviar: 'Reembolso enviado', fallar: 'Reembolso fallido', reintentar: 'Reembolso pendiente de nuevo' }[accionR],
               'R-' + id, 'undo');
           }, 'No se pudo completar la acción');
         }
         if (accionR === 'enviar' && b.hasAttribute('data-credito')) {
-          UI.confirmar('Acreditar R-' + id + ' en Tumbo', 'El monto pasa al crédito en Tumbo del comprador (no sale dinero del banco).', { accion: 'Acreditar' }, function () { ejecutar({}); });
+          UI.confirmar('Acreditar R-' + id + ' en Rico y Más', 'El monto pasa al crédito en Rico y Más del comprador (no sale dinero del banco).', { accion: 'Acreditar' }, function () { ejecutar({}); });
         } else if (accionR === 'enviar') {
           formularioModal('Registrar el envío de R-' + id, 'Escribe la referencia de la transferencia o del Pago Móvil (o el código de Zelle).',
             [{ k: 'referencia', t: 'Referencia', attr: 'maxlength="40" autocomplete="off"' }], 'Registrar envío', function (v, boton, cerrar) {

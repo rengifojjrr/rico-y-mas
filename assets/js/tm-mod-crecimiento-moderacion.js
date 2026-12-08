@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): reglas y denuncias
+   Rico y Más — Backoffice y crecimiento (ola 2): reglas y denuncias
    -------------------------------------------------------------------------
    · admin/reglas: la cola de marcas automáticas (palabras de artículos
      prohibidos o regulados, precio anómalo frente a su categoría,
@@ -24,15 +24,15 @@
   };
   var GRUPOS = { medicamentos: 'Medicamentos', armas: 'Armas', replicas: 'Réplicas', divisas: 'Venta de divisas', drogas: 'Drogas',
     fauna: 'Fauna protegida', alcohol_tabaco: 'Alcohol y tabaco', otros: 'Otros' };
-  /* Los motivos de una denuncia (códigos de Comunicación, tm_denunciar). */
+  /* Los motivos de una denuncia (códigos de Comunicación, rym_denunciar). */
   var MOTIVOS = { falsificacion: 'Falsificación o réplica', prohibido: 'Artículo prohibido', engano: 'Engañoso', precio: 'Precio abusivo',
-    contacto: 'Pide contacto fuera de Tumbo', ofensivo: 'Contenido ofensivo', fraude: 'Posible fraude', otro: 'Otro motivo' };
+    contacto: 'Pide contacto fuera de Rico y Más', ofensivo: 'Contenido ofensivo', fraude: 'Posible fraude', otro: 'Otro motivo' };
   var RESOLUCION = { procede: 'procede', no_procede: 'no procede', duplicada: 'repetida' };
   function chipTipo(t) { var x = TIPOS[t] || [t, 'gris', 'flag']; return C().chip(x[0], x[1], x[2]); }
 
-  function leerPanel() { return C().datos('moderacion', function () { return TM.api('tm_moderacion_panel', {}); }, 20000); }
+  function leerPanel() { return C().datos('moderacion', function () { return TM.api('rym_moderacion_panel', {}); }, 20000); }
   function leerDenuncias(estado) {
-    return C().datos('denuncias:' + estado, function () { return TM.api('tm_denuncias', { p_estado: estado }); }, 20000);
+    return C().datos('denuncias:' + estado, function () { return TM.api('rym_denuncias', { p_estado: estado }); }, 20000);
   }
   function accion(nombre, params, ok, boton) {
     UI.accion(boton || null, function () { return C().accion(nombre, params, ['moderacion', 'denuncias'], { accion: ok }); }, function (r) {
@@ -174,7 +174,7 @@
       if (revisando) return;
       revisando = true;
       function lote() {
-        return TM.api('tm_moderacion_revisar_publicados', {}).then(function (r) {
+        return TM.api('rym_moderacion_revisar_publicados', {}).then(function (r) {
           C().invalidar('moderacion');
           TM._avisar('propio');
           if (r && !r.terminada && document.querySelector('[data-revisar-publicados]')) {
@@ -192,7 +192,7 @@
     function retirar(skus, boton) {
       UI.confirmar('Retirar de la venta', skus.length + ' producto(s) dejan de venderse; el comercio ve el motivo y puede corregirlo y reenviarlo a revisión.',
         { accion: 'Retirar', peligro: true, motivo: 'Motivo (lo verá el comercio)' }, function (m) {
-          accion('tm_moderacion_retirar', { p_skus: skus, p_motivo: m }, 'Productos retirados', boton);
+          accion('rym_moderacion_retirar', { p_skus: skus, p_motivo: m }, 'Productos retirados', boton);
           skus.forEach(function (k) { delete SEL[k]; });
         });
     }
@@ -212,7 +212,7 @@
         UI.confirmar(acc === 'descartar' ? 'Descartar la marca' : 'Confirmar la marca',
           acc === 'descartar' ? 'Es un error: la marca no vuelve a salir mientras el producto no cambie.' : 'Queda como antecedente (para sacarlo de la venta, retíralo).',
           { accion: acc === 'descartar' ? 'Descartar' : 'Confirmar', motivo: prohibido && acc === 'descartar' ? 'Por qué es un error (obligatorio)' : 'Nota (opcional)' }, function (nota) {
-            accion('tm_moderacion_marca', { p_id: Number(b.getAttribute('data-id')), p_accion: acc, p_nota: nota || null },
+            accion('rym_moderacion_marca', { p_id: Number(b.getAttribute('data-id')), p_accion: acc, p_nota: nota || null },
               acc === 'descartar' ? 'Marca descartada' : 'Marca confirmada', b);
           });
       });
@@ -225,20 +225,20 @@
           acc === 'retirar' ? 'El producto deja de venderse y se cierran (procede) todas sus denuncias abiertas.'
             : 'La denuncia se cierra con tu nota y quien la hizo recibe el aviso de la decisión.',
           { accion: 'Confirmar', peligro: acc === 'retirar', motivo: 'Nota (obligatoria)' }, function (nota) {
-            accion('tm_denuncia_resolver', { p_id: id, p_accion: acc, p_nota: nota }, 'Denuncia atendida', b);
+            accion('rym_denuncia_resolver', { p_id: id, p_accion: acc, p_nota: nota }, 'Denuncia atendida', b);
           });
       });
     });
     raiz.querySelectorAll('[data-regla-activa]').forEach(function (b) {
       b.addEventListener('click', function () {
-        accion('tm_moderacion_regla', { p_datos: { id: Number(b.getAttribute('data-id')), activa: b.getAttribute('data-regla-activa') === '1' } }, 'Regla actualizada', b);
+        accion('rym_moderacion_regla', { p_datos: { id: Number(b.getAttribute('data-id')), activa: b.getAttribute('data-regla-activa') === '1' } }, 'Regla actualizada', b);
       });
     });
     var f = raiz.querySelector('[data-regla-form]');
     if (f) f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var g = function (n) { return f.querySelector('[name=' + n + ']').value.trim(); };
-      accion('tm_moderacion_regla', { p_datos: { patron: g('patron'), tipo: g('tipo'), grupo: g('grupo'), descripcion: g('descripcion') } }, 'Regla agregada',
+      accion('rym_moderacion_regla', { p_datos: { patron: g('patron'), tipo: g('tipo'), grupo: g('grupo'), descripcion: g('descripcion') } }, 'Regla agregada',
         f.querySelector('[type=submit]'));
     });
   }

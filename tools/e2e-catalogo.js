@@ -16,7 +16,7 @@ const { spawnSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-const PDF = Buffer.from('%PDF-1.4\n% Tumbo · documento de prueba\n%%EOF\n');
+const PDF = Buffer.from('%PDF-1.4\n% Rico y Más · documento de prueba\n%%EOF\n');
 const BD = process.env.TM_PGDATABASE || '';
 function psql(consulta) {
   const r = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
@@ -24,7 +24,7 @@ function psql(consulta) {
   if (r.status !== 0) throw new Error((r.stderr || '').trim());
   return r.stdout.trim();
 }
-const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archivos_por_dia}', '${n}') where clave = 'cuotas_archivos'`;
+const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivos_por_dia}', '${n}') where clave = 'cuotas_archivos'`;
 
 (async () => {
   const t = await iniciar();
@@ -76,7 +76,7 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
     await servidor();
     const t2 = await texto();
     if (!/Hogar Total, C\.A\./.test(t2) || !/Licuadora/.test(t2) || /Caucho/.test(t2)) throw new Error('la tienda del seller no muestra su catálogo');
-    if (/Verificado por Tumbo/.test(t2.split('Catálogo de')[0]) && !/aún no están verificados/.test(t2)) throw new Error('muestra una verificación que no tiene');
+    if (/Verificado por Rico y Más/.test(t2.split('Catálogo de')[0]) && !/aún no están verificados/.test(t2)) throw new Error('muestra una verificación que no tiene');
   });
 
   /* ================= Modo local ================= */
@@ -84,13 +84,13 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
     await login('seller');
     for (const r of ['seller/precios', 'seller/inventario', 'seller/carga', 'seller/comercio']) {
       await abrir(r);
-      if (!/Esta función necesita el servidor de Tumbo/.test(await texto())) throw new Error(r + ' no lo avisa');
+      if (!/Esta función necesita el servidor de Rico y Más/.test(await texto())) throw new Error(r + ' no lo avisa');
     }
     await abrir('seller/producto');
-    if (!/Esta función necesita el servidor de Tumbo/.test(await texto()) || !(await p.locator('[data-campo=nombre]').count())) throw new Error('la ficha local no avisa o perdió sus campos');
+    if (!/Esta función necesita el servidor de Rico y Más/.test(await texto()) || !(await p.locator('[data-campo=nombre]').count())) throw new Error('la ficha local no avisa o perdió sus campos');
     await login('comprador');
     await abrir('tienda/favoritos');
-    if (!/Esta función necesita el servidor de Tumbo/.test(await texto())) throw new Error('favoritos no lo avisa');
+    if (!/Esta función necesita el servidor de Rico y Más/.test(await texto())) throw new Error('favoritos no lo avisa');
   });
 
   await pruebaSolo('local', '«avisarme cuando vuelva» no finge un aviso sin servidor', async () => {
@@ -282,7 +282,7 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
     await abrir('seller/comercio');
     await p.fill('[data-kyc=razonSocial]', 'TechElectro, C.A.');
     await p.fill('[data-kyc=rif]', 'J-40881234-5');
-    await p.fill('[data-kyc=direccionFiscal]', 'Av. Principal de Los Ruices, edificio Tumbo, Caracas');
+    await p.fill('[data-kyc=direccionFiscal]', 'Av. Principal de Los Ruices, edificio Rico y Más, Caracas');
     await p.fill('[data-kyc=telefono]', '0412-5550101');
     await p.locator('[data-guardar-kyc]').click();
     await p.waitForSelector('[data-kyc-err]:not(.hidden)');
@@ -304,15 +304,15 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
   await pruebaSolo('remoto', 'el superadmin de prueba ve el expediente de un comercio de prueba (no los reales) y la exigencia de sesión elevada', async () => {
     if (BD) {
       /* un comercio de personas reales (sin cuentas de prueba) con su expediente */
-      psql(`insert into tumbo.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-990', 'Comercio Real Pruebas, C.A.', 'Caracas', 'en_revision', current_date, '')
+      psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion) values ('SEL-990', 'Comercio Real Pruebas, C.A.', 'Caracas', 'en_revision', current_date, '')
               on conflict (id) do update set estado = 'en_revision';
-            insert into tumbo.usuarios (email, clave_hash, nombre, rol, seller_id)
-            values ('cat-real@tumbo-local.ve', extensions.crypt('clave-catalogo-pruebas-1', extensions.gen_salt('bf', 4)), 'Comercio Real Pruebas', 'seller', 'SEL-990')
+            insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id)
+            values ('cat-real@rym-local.test', extensions.crypt('clave-catalogo-pruebas-1', extensions.gen_salt('bf', 4)), 'Comercio Real Pruebas', 'seller', 'SEL-990')
               on conflict (email) do update set rol = 'seller', seller_id = 'SEL-990', activo = true;
-            insert into tumbo.sellers_kyc (seller_id, rif, razon_social, direccion_fiscal, ciudad_despacho, telefono)
+            insert into rym.sellers_kyc (seller_id, rif, razon_social, direccion_fiscal, ciudad_despacho, telefono)
             values ('SEL-990', 'J-40881234-7', 'Comercio Real Pruebas, C.A.', 'Calle Real 123, Los Ruices, Caracas', 'Caracas', '0414-1112233')
               on conflict (seller_id) do update set direccion_fiscal = excluded.direccion_fiscal, telefono = excluded.telefono;
-            insert into tumbo.seller_documentos (seller_id, orden, nombre, estado) values ('SEL-990', 1, 'RIF vigente', 'pendiente') on conflict do nothing`);
+            insert into rym.seller_documentos (seller_id, orden, nombre, estado) values ('SEL-990', 1, 'RIF vigente', 'pendiente') on conflict do nothing`);
     }
     await login('superadmin');
     await abrir('admin/sellers');
@@ -328,10 +328,10 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
     /* el visor abre una pestaña con la URL firmada (5 minutos) del documento */
     const [firmada] = await Promise.all([ctx.waitForEvent('request', { predicate: (r) => /\/object\/sign\/.*token=/.test(r.url()), timeout: 15000 }),
       art.locator('[data-ver-doc]').first().click()]);
-    if (!/tumbo-privado\/kyc\//.test(firmada.url())) throw new Error('no pidió el documento firmado: ' + firmada.url());
+    if (!/rym-privado\/kyc\//.test(firmada.url())) throw new Error('no pidió el documento firmado: ' + firmada.url());
     for (const pg of ctx.pages()) if (pg !== p) await pg.close();
     /* la cuenta de prueba no revisa ni decide: los botones se ven deshabilitados
-       (el servidor también lo rechaza: api-catalogo.js, tm_kyc_revisar con la sesión de prueba) */
+       (el servidor también lo rechaza: api-catalogo.js, rym_kyc_revisar con la sesión de prueba) */
     if (!(await art.locator('[data-revisar="aprobado"]').first().isDisabled())) throw new Error('la cuenta de prueba puede pulsar «Aprobar» un documento');
     if (!(await art.locator('[data-kyc]').first().isDisabled())) throw new Error('la cuenta de prueba puede pulsar una decisión sobre el comercio');
   }, /status of 40[013]/);
@@ -348,21 +348,21 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
     await abrir('tienda/seller?id=SEL-014');
     const t4 = await texto();
     if (!/Lunes a sábado, 8 a\. m\. a 6 p\. m\./.test(t4)) throw new Error('no muestra el horario');
-    if (!/\/storage\/v1\/object\/public\/tumbo-publico\/perfil\//.test(await p.locator('img[alt^="Logo de"]').first().getAttribute('src'))) throw new Error('no muestra el logo');
+    if (!/\/storage\/v1\/object\/public\/rym-publico\/perfil\//.test(await p.locator('img[alt^="Logo de"]').first().getAttribute('src'))) throw new Error('no muestra el logo');
   });
 
   await pruebaSolo('remoto', 'las variantes se eligen en la ficha y se agrupan en el listado', async () => {
     await login('seller');
     await abrir('seller/catalogo');
     const skus = await p.evaluate(async () => {
-      const padre = await TM.api('tm_guardar_producto', { p_datos: { nombre: 'Franela Tumbo algodón', marca: 'Tumbo', categoria: 'moda-ropa', precioUsd: '15', stockFis: '10',
+      const padre = await TM.api('rym_guardar_producto', { p_datos: { nombre: 'Franela Rico y Más algodón', marca: 'Rico y Más', categoria: 'moda-ropa', precioUsd: '15', stockFis: '10',
         atributos: { talla: 'M', color: 'Negro' }, variantesPor: ['talla'] }, p_enviar: true });
-      const hijo = await TM.api('tm_guardar_producto', { p_datos: { padreSku: padre, atributos: { talla: 'L', color: 'Negro' }, precioUsd: '17', stockFis: '4' }, p_enviar: true });
+      const hijo = await TM.api('rym_guardar_producto', { p_datos: { padreSku: padre, atributos: { talla: 'L', color: 'Negro' }, precioUsd: '17', stockFis: '4' }, p_enviar: true });
       return [padre, hijo];
     });
     await login('superadmin');
     await abrir('admin/moderacion');
-    await p.evaluate((l) => TM.api('tm_moderar_lote', { p_skus: l, p_aprobar: true, p_motivo: null }, { recargar: true }), skus);
+    await p.evaluate((l) => TM.api('rym_moderar_lote', { p_skus: l, p_aprobar: true, p_motivo: null }, { recargar: true }), skus);
     await login('comprador');
     await abrir('tienda/producto?sku=' + skus[0]);
     const opciones = await p.locator('[data-variantes] [data-variante]').allInnerTexts();
@@ -428,10 +428,10 @@ const CUOTAS = (n) => `update tumbo.ajustes set valor = jsonb_set(valor, '{archi
   if (remoto && BD) {
     psql(CUOTAS(100));
     /* sin el comercio real de pruebas (verificar-rls cuenta sellers y expedientes) */
-    psql(`update tumbo.usuarios set seller_id = null, rol = 'comprador', activo = false where email = 'cat-real@tumbo-local.ve';
-          delete from tumbo.seller_documentos where seller_id = 'SEL-990';
-          delete from tumbo.sellers_kyc where seller_id = 'SEL-990';
-          delete from tumbo.sellers where id = 'SEL-990' and not exists (select 1 from tumbo.archivos a where a.seller_id = 'SEL-990')`);
+    psql(`update rym.usuarios set seller_id = null, rol = 'comprador', activo = false where email = 'cat-real@rym-local.test';
+          delete from rym.seller_documentos where seller_id = 'SEL-990';
+          delete from rym.sellers_kyc where seller_id = 'SEL-990';
+          delete from rym.sellers where id = 'SEL-990' and not exists (select 1 from rym.archivos a where a.seller_id = 'SEL-990')`);
   }
   await t.resumen('pruebas E2E del catálogo y comercio en verde.');
 })();

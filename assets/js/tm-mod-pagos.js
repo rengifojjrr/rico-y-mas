@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Pagos y finanzas (ola 1): núcleo
+   Rico y Más — Pagos y finanzas (ola 1): núcleo
    -------------------------------------------------------------------------
    · TM.pagos: ayudantes del dominio que usan las vistas de
      tm-mod-pagos-tienda.js, tm-mod-pagos-admin.js y tm-mod-pagos-seller.js
@@ -8,7 +8,7 @@
          del servidor en caché; al llegar repinta la vista sin interrumpir
          a quien escribe (TM._avisar('externo')). invalidar(prefijo) la
          vuelve a pedir; accion(nombre, params, prefijos) llama a una
-         función tm_*, invalida esas lecturas y recarga la caché general;
+         función rym_*, invalida esas lecturas y recarga la caché general;
        formatos (Bs., USD, fechas de Caracas), insignias de estado, bancos,
        validación de referencias (las mismas reglas y mensajes que el
        servidor), CSV para Excel (separador «;», BOM y sin fórmulas),
@@ -25,7 +25,7 @@
   'use strict';
   var esc = UI.esc, ic = UI.ic, href = UI.href;
   var P = {};
-  var SIN_SERVIDOR = 'Esta función necesita el servidor de Tumbo.';
+  var SIN_SERVIDOR = 'Esta función necesita el servidor de Rico y Más.';
 
   function remoto() { return !TM.requiereServidor(); }
 
@@ -80,7 +80,7 @@
       }
     });
   }
-  /* Una acción del dominio: la función tm_*, las lecturas afectadas y la
+  /* Una acción del dominio: la función rym_*, las lecturas afectadas y la
      caché general (la vista se repinta con todo al día). */
   function accion(nombre, params, prefijos) {
     return TM.api(nombre, params || {}).then(function (r) {
@@ -238,7 +238,7 @@
   function nombreInsignia(grupo, clave) { return ((INSIGNIAS[grupo] || {})[clave] || [clave])[0]; }
 
   /* ---------------------------------------------------------------------
-     Bancos (códigos SUDEBAN, los mismos de tumbo.bancos)
+     Bancos (códigos SUDEBAN, los mismos de rym.bancos)
      ------------------------------------------------------------------- */
   var BANCOS = [
     ['0102', 'Banco de Venezuela'], ['0104', 'Venezolano de Crédito'], ['0105', 'Mercantil'], ['0108', 'Provincial (BBVA)'],
@@ -257,7 +257,7 @@
   function nombreBanco(codigo) { var b = BANCOS.find(function (x) { return x[0] === codigo; }); return b ? b[1] : (codigo || '—'); }
 
   /* Referencia de pago: las mismas reglas y mensajes que el servidor
-     (tumbo_privado.referencia_pago). null si es válida. */
+     (rym_privado.referencia_pago). null si es válida. */
   function errorReferencia(metodo, ref) {
     if (metodo === 'usdt') {
       return /^(0x)?[A-Za-z0-9]{8,100}$/.test(String(ref || '').trim()) ? null
@@ -270,7 +270,7 @@
     if (r.replace(/[^0-9]/g, '').replace(/^0+/, '').length < 4) return 'La referencia debe tener al menos 4 dígitos, sin contar los ceros iniciales.';
     return null;
   }
-  /* Cédula o RIF (V-12345678, J-12345678-9), como tumbo_privado.documento. */
+  /* Cédula o RIF (V-12345678, J-12345678-9), como rym_privado.documento. */
   function documento(v) {
     var m = String(v || '').replace(/[\s.]/g, '').toUpperCase().match(/^([VEJPG])-?([0-9]{5,9})(-?([0-9]))?$/);
     return m ? m[1] + '-' + m[2] + (m[4] ? '-' + m[4] : '') : null;
@@ -301,10 +301,10 @@
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
-  /* Exportación del servidor (tm_finanzas_exportar) → CSV descargado. */
+  /* Exportación del servidor (rym_finanzas_exportar) → CSV descargado. */
   function exportar(tipo, desde, hasta) {
-    return TM.api('tm_finanzas_exportar', { p_tipo: tipo, p_desde: desde || null, p_hasta: hasta || null }).then(function (r) {
-      descargar('tumbo-' + tipo.replace(/_/g, '-') + '-' + r.desde + '-a-' + r.hasta + '.csv', csv(r.columnas, r.filas));
+    return TM.api('rym_finanzas_exportar', { p_tipo: tipo, p_desde: desde || null, p_hasta: hasta || null }).then(function (r) {
+      descargar('rym-' + tipo.replace(/_/g, '-') + '-' + r.desde + '-a-' + r.hasta + '.csv', csv(r.columnas, r.filas));
       return r;
     });
   }
@@ -358,11 +358,11 @@
      Lecturas compartidas
      ------------------------------------------------------------------- */
   function metodos() {
-    return remoto() ? datos('metodos', function () { return TM.apiPublica('tm_metodos_pago'); }, 300000)
+    return remoto() ? datos('metodos', function () { return TM.apiPublica('rym_metodos_pago'); }, 300000)
       : { listo: false, dato: undefined, error: SIN_SERVIDOR, cargando: false };
   }
   function tasaVigente() {
-    return remoto() ? datos('tasa', function () { return TM.apiPublica('tm_tasa_vigente'); }, 300000)
+    return remoto() ? datos('tasa', function () { return TM.apiPublica('rym_tasa_vigente'); }, 300000)
       : { listo: false, dato: undefined, error: null, cargando: false };
   }
   /* «Bs. 36,20 por USD · tasa BCV del 23/10/2026 (fuente)»; sin servidor,
@@ -385,7 +385,7 @@
   function productosPedido(p) { return p.items.reduce(function (t, i) { return t + i.precioUsd * i.cant; }, 0); }
   /* Lo que pagó el comprador por el pedido (con IGTF, sin restar el crédito). */
   function pagadoPedido(p) {
-    return Math.round((productosPedido(p) - (p.descuentoUsd || 0) - (p.descuentoTumboUsd || 0) + (p.envio.costoUsd || 0) + (p.igtfUsd || 0)) * 100) / 100;
+    return Math.round((productosPedido(p) - (p.descuentoUsd || 0) - (p.descuentoRymUsd || 0) + (p.envio.costoUsd || 0) + (p.igtfUsd || 0)) * 100) / 100;
   }
   /* Lo que el seller recibe por el pedido: base (productos menos sus
      descuentos), envío (regla por omisión: lo cobra quien paga la guía),
@@ -439,7 +439,7 @@
        aquí, lo cobrado y cómo se pagó */
     var lineas = filaMonto('<strong class="text-on-surface">Total del pedido</strong>',
       '<strong>' + esc(p.montoBs != null ? bs(p.montoBs) : TM.fmtBs(pagadoPedido(p), tasaP)) + '</strong>');
-    if (p.creditoUsd) lineas += filaMonto('Pagado con crédito en Tumbo', esc(usd(p.creditoUsd)));
+    if (p.creditoUsd) lineas += filaMonto('Pagado con crédito en Rico y Más', esc(usd(p.creditoUsd)));
     return '<section data-pago-pedido class="rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Pago</h2>' +
       '<dl class="space-y-1 font-body-sm text-body-sm max-w-md">' + lineas + '</dl>' +
@@ -472,7 +472,7 @@
      ------------------------------------------------------------------- */
   APP.nav('admin', { vista: 'admin/finanzas', texto: 'Panel financiero', icono: 'account_balance', roles: ['superadmin', 'finanzas'], orden: 55 });
   APP.nav('admin', { vista: 'admin/reembolsos', texto: 'Reembolsos', icono: 'undo', roles: ['superadmin', 'finanzas'], orden: 65 });
-  APP.nav('cuenta', { id: 'pagos', texto: 'Pagos y reembolsos', descripcion: 'Tus pagos, reembolsos y crédito en Tumbo',
+  APP.nav('cuenta', { id: 'pagos', texto: 'Pagos y reembolsos', descripcion: 'Tus pagos, reembolsos y crédito en Rico y Más',
     icono: 'payments', href: 'app/tienda/reembolsos.html', roles: ['comprador'] });
 
   /* ---------------------------------------------------------------------
@@ -499,7 +499,7 @@
   P.metodos = metodos; P.tasaVigente = tasaVigente; P.textoTasa = textoTasa;
   /* El nombre de un método de pago para personas («pago_movil» → «Pago Móvil»). */
   var NOMBRE_METODO = { pago_movil: 'Pago Móvil', transferencia: 'Transferencia', zelle: 'Zelle', usdt: 'USDT (Binance Pay)',
-    efectivo: 'Efectivo en divisas', credito: 'Crédito en Tumbo' };
+    efectivo: 'Efectivo en divisas', credito: 'Crédito en Rico y Más' };
   P.nombreMetodo = function (id) { return NOMBRE_METODO[id] || String(id || ''); };
   P.productosPedido = productosPedido; P.pagadoPedido = pagadoPedido; P.netoSeller = netoSeller;
   P.filaMonto = filaMonto;

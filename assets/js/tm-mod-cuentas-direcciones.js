@@ -1,10 +1,10 @@
 /* =========================================================================
-   Tumbo Market — Libreta de direcciones del comprador (cuentas)
+   Rico y Más — Libreta de direcciones del comprador (cuentas)
    -------------------------------------------------------------------------
    tienda/direcciones: estado (los 24 de Venezuela), ciudad, municipio,
    parroquia, dirección, punto de referencia, quién recibe (nombre, cédula y
    teléfono) y la predeterminada; crear, editar, elegir la predeterminada y
-   borrar. El servidor valida todo (tm_direccion_agregar / _editar /
+   borrar. El servidor valida todo (rym_direccion_agregar / _editar /
    _predeterminada / _quitar).
    En modo local agregar y borrar siguen funcionando como antes (la
    dirección se guarda en este navegador); editar y elegir la predeterminada
@@ -144,8 +144,8 @@
         };
         UI.accion(velo.querySelector('[data-ok]'), function () {
           if (!d) return TM.agregarDireccion(datos);
-          if (TM.requiereServidor()) throw { error: 'Editar una dirección necesita el servidor de Tumbo: en el modo sin conexión puedes borrarla y agregarla de nuevo.' };
-          return TM.api('tm_direccion_editar', { p_id: d.id, p_datos: datos }, { recargar: true });
+          if (TM.requiereServidor()) throw { error: 'Editar una dirección necesita el servidor de Rico y Más: en el modo sin conexión puedes borrarla y agregarla de nuevo.' };
+          return TM.api('rym_direccion_editar', { p_id: d.id, p_datos: datos }, { recargar: true });
         }, function () {
           cerrar();
           UI.toast(d ? 'Dirección actualizada' : 'Dirección guardada', v.nombre, 'place');
@@ -170,8 +170,8 @@
     raiz.querySelectorAll('[data-predeterminar-dir]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.accion(b, function () {
-          if (TM.requiereServidor()) throw { error: 'Elegir la dirección predeterminada necesita el servidor de Tumbo.' };
-          return TM.api('tm_direccion_predeterminada', { p_id: b.getAttribute('data-predeterminar-dir') }, { recargar: true });
+          if (TM.requiereServidor()) throw { error: 'Elegir la dirección predeterminada necesita el servidor de Rico y Más.' };
+          return TM.api('rym_direccion_predeterminada', { p_id: b.getAttribute('data-predeterminar-dir') }, { recargar: true });
         }, function () { UI.toast('Dirección predeterminada', 'El checkout la propondrá primero.', 'place'); }, 'No se cambió');
       });
     });

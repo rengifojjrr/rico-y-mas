@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =========================================================================
-// Tumbo Market — parte una migración .sql en trozos aplicables por separado
+// Rico y Más — parte una migración .sql en trozos aplicables por separado
 // -------------------------------------------------------------------------
 //   node tools/supabase-local/partir-migracion.js <archivo.sql> <directorio> [--max BYTES] [--conservar K]
 //

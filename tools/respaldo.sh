@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 # =========================================================================
-# Tumbo Market — respaldo y restauración de la base (esquemas tumbo y
-# tumbo_privado, las funciones public.tm_* y los buckets de Tumbo)
+# Rico y Más — respaldo y restauración de la base (esquemas rym y
+# rym_privado, las funciones public.rym_* y los buckets de Rico y Más)
 # -------------------------------------------------------------------------
 #   tools/respaldo.sh volcar <url-de-la-base> <archivo.tar>
 #   tools/respaldo.sh restaurar <archivo.tar> <url-de-la-base-destino>
 #   tools/respaldo.sh simulacro <base-local-de-origen>
 #
-# volcar     pg_dump (formato custom) de tumbo y tumbo_privado con sus datos y
-#            privilegios, el SQL de las funciones public.tm_* con sus permisos,
-#            los buckets de Storage de Tumbo y un manifiesto (fecha, versión y,
+# volcar     pg_dump (formato custom) de rym y rym_privado con sus datos y
+#            privilegios, el SQL de las funciones public.rym_* con sus permisos,
+#            los buckets de Storage de Rico y Más y un manifiesto (fecha, versión y,
 #            por tabla, sus filas y la huella de su contenido, tomadas de la
 #            misma foto de la base que el volcado), en un .tar. No guarda los
 #            archivos de Storage (solo sus filas): ver docs/PRODUCCION.md.
-# restaurar  en una base SIN Tumbo (un proyecto nuevo, o uno donde se corrió
-#            tools/retirar-tumbo.sql): crea las extensiones que usa, restaura
+# restaurar  en una base SIN Rico y Más (un proyecto nuevo, o uno donde se corrió
+#            tools/retirar-rym.sql): crea las extensiones que usa, restaura
 #            los esquemas (los disparadores de la auditoría se crean después
-#            de los datos), las funciones tm_* y los buckets, comprueba contra
+#            de los datos), las funciones rym_* y los buckets, comprueba contra
 #            el manifiesto que cada tabla tiene las mismas filas con el mismo
 #            contenido y que ninguna secuencia quedó por detrás de su columna
 #            y, si hay pg_cron, vuelve a programar las tareas. Se detiene si la
-#            base ya tiene Tumbo.
+#            base ya tiene Rico y Más.
 # simulacro  el ensayo completo en local: vuelca la base de origen, crea una
 #            base nueva como la de un proyecto Supabase (base.sql), restaura,
 #            comprueba el contenido tabla por tabla (y que la comprobación
@@ -59,7 +59,7 @@ uso() {
 }
 falla() { echo "respaldo: $*" >&2; exit 1; }
 
-# El SQL (para psql) que imprime una línea por tabla de tumbo y tumbo_privado:
+# El SQL (para psql) que imprime una línea por tabla de rym y rym_privado:
 # «esquema.tabla=filas:huella». La huella suma el md5 del texto completo de
 # cada fila: cambia si cambia cualquier valor de cualquier fila (una columna
 # vacía, un texto recodificado, un valor por omisión en lugar del dato) y no
@@ -76,7 +76,7 @@ set bytea_output = 'hex';
 select format('select %L || ''='' || count(*) || '':'' || coalesce(sum((''x'' || left(md5(t::text), 16))::bit(64)::bigint), 0) from %I.%I t;',
               n.nspname || '.' || c.relname, n.nspname, c.relname)
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where n.nspname in ('tumbo', 'tumbo_privado') and c.relkind in ('r', 'p')
+where n.nspname in ('rym', 'rym_privado') and c.relkind in ('r', 'p')
 order by 1
 \gexec
 SQL
@@ -87,7 +87,7 @@ filas() {
   huellas_sql | "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$1"
 }
 
-# Ninguna secuencia de una columna de tumbo o tumbo_privado (identity o
+# Ninguna secuencia de una columna de rym o rym_privado (identity o
 # serial) por detrás del máximo de su columna: si lo estuviera, la próxima
 # fila chocaría con una que ya existe.
 secuencias_sql() {
@@ -104,7 +104,7 @@ begin
            from pg_depend d
            join pg_class s on s.oid = d.objid and s.relkind = 'S'
            join pg_class c on c.oid = d.refobjid and c.relkind in ('r', 'p')
-           join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('tumbo', 'tumbo_privado')
+           join pg_namespace n on n.oid = c.relnamespace and n.nspname in ('rym', 'rym_privado')
            join pg_attribute a on a.attrelid = d.refobjid and a.attnum = d.refobjsubid
            where d.classid = 'pg_class'::regclass and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i')
   loop
@@ -125,10 +125,10 @@ volcar() {
   local url="$1" salida="$2" tmp
   [ -n "$url" ] && [ -n "$salida" ] || uso
   temporal; tmp="$TMP"
-  if [ -z "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 where to_regnamespace('tumbo') is not null")" ]; then
-    falla "esa base no tiene el esquema tumbo"
+  if [ -z "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 where to_regnamespace('rym') is not null")" ]; then
+    falla "esa base no tiene el esquema rym"
   fi
-  echo "→ volcando tumbo y tumbo_privado (y la huella de cada tabla, de la misma foto de la base)"
+  echo "→ volcando rym y rym_privado (y la huella de cada tabla, de la misma foto de la base)"
   # Una transacción de solo lectura exporta su foto (snapshot); pg_dump la
   # usa (\! lo corre mientras la transacción sigue abierta) y después, en
   # esa misma foto, se calcula la huella de cada tabla: aunque la base siga
@@ -139,28 +139,28 @@ volcar() {
     echo "select pg_export_snapshot();"
     echo "\\o"
     # shellcheck disable=SC2016  # (lo expande el shell que abre psql)
-    echo '\! "$TM_PGDUMP" --dbname="$TM_URL" --snapshot="$(cat "$TM_TMP/foto.txt")" --schema=tumbo --schema=tumbo_privado --format=custom --no-owner --compress=9 --file="$TM_TMP/esquemas.dump" && touch "$TM_TMP/volcado.ok"'
+    echo '\! "$TM_PGDUMP" --dbname="$TM_URL" --snapshot="$(cat "$TM_TMP/foto.txt")" --schema=rym --schema=rym_privado --format=custom --no-owner --compress=9 --file="$TM_TMP/esquemas.dump" && touch "$TM_TMP/volcado.ok"'
     huellas_sql
     echo "commit;"
   } | TM_PGDUMP="${BIN}pg_dump" TM_URL="$url" TM_TMP="$tmp" "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/huellas.txt"
   [ -f "$tmp/volcado.ok" ] || falla "pg_dump no terminó bien"
-  echo "→ funciones public.tm_* y buckets"
+  echo "→ funciones public.rym_* y buckets"
   "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/funciones.sql" <<'SQL'
-select '-- Funciones public.tm_* de Tumbo Market (respaldo)';
+select '-- Funciones public.rym_* de Rico y Más (respaldo)';
 select pg_get_functiondef(p.oid) || ';' from pg_proc p
-where p.pronamespace = 'public'::regnamespace and p.proname like 'tm\_%' order by p.oid::regprocedure::text;
+where p.pronamespace = 'public'::regnamespace and p.proname like 'rym\_%' order by p.oid::regprocedure::text;
 select format('revoke execute on function %s from public;', p.oid::regprocedure)
-from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'tm\_%';
+from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'rym\_%';
 select format('grant execute on function %s to %s;', p.oid::regprocedure, string_agg(quote_ident(r.rolname), ', '))
 from pg_proc p cross join pg_roles r
-where p.pronamespace = 'public'::regnamespace and p.proname like 'tm\_%'
+where p.pronamespace = 'public'::regnamespace and p.proname like 'rym\_%'
   and r.rolname in ('anon', 'authenticated', 'service_role') and has_function_privilege(r.oid, p.oid, 'execute')
 group by p.oid;
 SQL
   "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" > "$tmp/buckets.sql" <<'SQL'
 select format('insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %L, %s, %L) on conflict (id) do nothing;',
               b.id, b.name, b.public, coalesce(b.file_size_limit::text, 'null'), b.allowed_mime_types)
-from storage.buckets b where to_regclass('storage.buckets') is not null and b.id like 'tumbo-%';
+from storage.buckets b where to_regclass('storage.buckets') is not null and b.id like 'rym-%';
 SQL
   {
     echo "fecha=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -178,18 +178,18 @@ restaurar() {
   [ -f "$archivo" ] && [ -n "$url" ] || uso
   temporal; tmp="$TMP"
   tar -C "$tmp" -xf "$archivo"
-  [ -f "$tmp/esquemas.dump" ] && [ -f "$tmp/manifiesto.txt" ] || falla "$archivo no es un respaldo de Tumbo"
-  if [ -n "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 where to_regnamespace('tumbo') is not null or to_regnamespace('tumbo_privado') is not null")" ]; then
-    falla "la base de destino ya tiene Tumbo: restaura en un proyecto nuevo o retíralo antes (tools/retirar-tumbo.sql)"
+  [ -f "$tmp/esquemas.dump" ] && [ -f "$tmp/manifiesto.txt" ] || falla "$archivo no es un respaldo de Rico y Más"
+  if [ -n "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 where to_regnamespace('rym') is not null or to_regnamespace('rym_privado') is not null")" ]; then
+    falla "la base de destino ya tiene Rico y Más: restaura en un proyecto nuevo o retíralo antes (tools/retirar-rym.sql)"
   fi
   echo "→ extensiones"
   "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" -c "create schema if not exists extensions;
     create extension if not exists pgcrypto with schema extensions;
     create extension if not exists pg_trgm with schema extensions;
     create extension if not exists unaccent with schema extensions;"
-  echo "→ esquemas tumbo y tumbo_privado"
+  echo "→ esquemas rym y rym_privado"
   "${BIN}pg_restore" --dbname="$url" --no-owner --exit-on-error "$tmp/esquemas.dump"
-  echo "→ funciones public.tm_* y buckets"
+  echo "→ funciones public.rym_* y buckets"
   "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" -1 -f "$tmp/funciones.sql" > /dev/null
   if [ -s "$tmp/buckets.sql" ]; then
     if [ -n "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 where to_regclass('storage.buckets') is not null")" ]; then
@@ -199,7 +199,7 @@ restaurar() {
     fi
   fi
   echo "→ comprobando el contenido de cada tabla y las secuencias"
-  grep -E '^tumbo(_privado)?\.' "$tmp/manifiesto.txt" | sort > "$tmp/origen.txt"
+  grep -E '^rym(_privado)?\.' "$tmp/manifiesto.txt" | sort > "$tmp/origen.txt"
   filas "$url" | sort > "$tmp/destino.txt"
   if ! grep -qE '^[^=]+=[0-9]+:' "$tmp/origen.txt"; then
     # (un respaldo anterior a las huellas: su manifiesto solo trae las filas)
@@ -213,20 +213,20 @@ restaurar() {
   secuencias_sql | "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" > /dev/null || falla "hay secuencias por detrás de sus columnas"
   local esperadas reales
   esperadas="$(sed -n 's/^funciones_tm=//p' "$tmp/manifiesto.txt")"
-  reales="$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'tm\_%'")"
-  [ "$esperadas" = "$reales" ] || falla "se esperaban $esperadas funciones tm_* y hay $reales"
+  reales="$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rym\_%'")"
+  [ "$esperadas" = "$reales" ] || falla "se esperaban $esperadas funciones rym_* y hay $reales"
   "${BIN}psql" "${PSQL_OPC[@]}" -d "$url" -c "notify pgrst, 'reload schema'" > /dev/null
   if [ -n "$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select 1 from pg_extension where extname = 'pg_cron'")" ]; then
     echo "→ pg_cron: programando las tareas"
-    "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select tumbo_privado.programar_tareas()" > /dev/null
+    "${BIN}psql" "${PSQL_OPC[@]}" -At -d "$url" -c "select rym_privado.programar_tareas()" > /dev/null
   fi
-  echo "✓ restaurado: $(wc -l < "$tmp/origen.txt") tablas con las mismas filas y el mismo contenido, las secuencias al día y $reales funciones tm_*"
+  echo "✓ restaurado: $(wc -l < "$tmp/origen.txt") tablas con las mismas filas y el mismo contenido, las secuencias al día y $reales funciones rym_*"
 }
 
 simulacro() {
   local origen="$1" puerto="${PGPORT:-54322}" host="${PGHOST:-/tmp}" ensayo archivo
   [[ "$origen" =~ ^[a-z_][a-z0-9_]*$ ]] || uso
-  ensayo="tumbo_simulacro_$$"
+  ensayo="rym_simulacro_$$"
   temporal; archivo="$TMP/respaldo.tar"
   local u_origen="postgresql:///$origen?host=$host&port=$puerto&user=postgres"
   local u_ensayo="postgresql:///$ensayo?host=$host&port=$puerto&user=postgres"
@@ -239,17 +239,17 @@ simulacro() {
   restaurar "$archivo" "$u_ensayo"
   echo "→ la comprobación detecta una fila cambiada (un espacio de más en un texto)"
   local manifiesto antes despues
-  manifiesto="$(tar -xOf "$archivo" manifiesto.txt | grep '^tumbo\.ajustes=')"
-  antes="$(filas "$u_ensayo" | grep '^tumbo\.ajustes=')"
-  "${BIN}psql" "${PSQL_OPC[@]}" -d "$u_ensayo" -c "update tumbo.ajustes set descripcion = coalesce(descripcion, '') || ' ' where clave = (select min(clave) from tumbo.ajustes)" > /dev/null
-  despues="$(filas "$u_ensayo" | grep '^tumbo\.ajustes=')"
-  [ -n "$manifiesto" ] && [ "$antes" = "$manifiesto" ] || falla "tumbo.ajustes restaurada no coincide con el manifiesto: $antes / $manifiesto"
+  manifiesto="$(tar -xOf "$archivo" manifiesto.txt | grep '^rym\.ajustes=')"
+  antes="$(filas "$u_ensayo" | grep '^rym\.ajustes=')"
+  "${BIN}psql" "${PSQL_OPC[@]}" -d "$u_ensayo" -c "update rym.ajustes set descripcion = coalesce(descripcion, '') || ' ' where clave = (select min(clave) from rym.ajustes)" > /dev/null
+  despues="$(filas "$u_ensayo" | grep '^rym\.ajustes=')"
+  [ -n "$manifiesto" ] && [ "$antes" = "$manifiesto" ] || falla "rym.ajustes restaurada no coincide con el manifiesto: $antes / $manifiesto"
   [ "${antes%%:*}" = "${despues%%:*}" ] && [ "$antes" != "$despues" ] || falla "la huella no cambió con una fila distinta: $antes / $despues"
   echo "→ la base restaurada funciona"
   local acceso inmutable
-  acceso="$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$u_ensayo" -c "select (public.tm_acceder('comprador@demo.ve', 'demo1234') ->> 'sesion') is not null")"
+  acceso="$("${BIN}psql" "${PSQL_OPC[@]}" -At -d "$u_ensayo" -c "select (public.rym_acceder('comprador@demo.ricoymas', 'demo1234') ->> 'sesion') is not null")"
   [ "$acceso" = "t" ] || falla "no se pudo entrar con la cuenta demo en la base restaurada"
-  inmutable="$("${BIN}psql" -X -q -At -d "$u_ensayo" -c "delete from tumbo.auditoria where id = (select min(id) from tumbo.auditoria)" 2>&1 || true)"
+  inmutable="$("${BIN}psql" -X -q -At -d "$u_ensayo" -c "delete from rym.auditoria where id = (select min(id) from rym.auditoria)" 2>&1 || true)"
   [[ "$inmutable" =~ (ERROR|no se puede|inmutable|not allowed) ]] || falla "la auditoría restaurada se pudo borrar: $inmutable"
   echo "✓ simulacro de restauración completo (origen $origen)"
 }

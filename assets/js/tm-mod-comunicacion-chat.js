@@ -1,12 +1,12 @@
 /* =========================================================================
-   Tumbo Market — Chat por pedido (comunicación, ola 2)
+   Rico y Más — Chat por pedido (comunicación, ola 2)
    -------------------------------------------------------------------------
    En el detalle del pedido del comprador (gancho pedido.comprador), del
    comercio (pedido.seller) y, cuando el pedido tiene un reclamo, en el
    detalle 360 de Operaciones (pedido.ops). Mensajes con adjuntos
    (TM.archivos, propósito «chat»), plantillas rápidas y el aviso
    antiestafa: el servidor oculta teléfonos, correos, enlaces y números de
-   cuenta antes de guardar (tm_chat_enviar), así la otra parte nunca los
+   cuenta antes de guardar (rym_chat_enviar), así la otra parte nunca los
    recibe. Al otro lado le llega el aviso en la campana y por la bandeja.
    ========================================================================= */
 (function () {
@@ -29,7 +29,7 @@
       despues: ['¿Nos confirmas que todo llegó bien?', '¡Gracias por tu compra!'],
       reclamo: ['Lamentamos el inconveniente: respondemos en el reclamo con nuestra evidencia.']
     },
-    tumbo: ['Estamos revisando el caso con las dos partes.', 'Por favor, envíen sus fotos o documentos en el expediente del reclamo.',
+    rym: ['Estamos revisando el caso con las dos partes.', 'Por favor, envíen sus fotos o documentos en el expediente del reclamo.',
       'Gracias: con esto decidimos el reclamo.']
   };
   function rapidas(lado, pedidoId) {
@@ -41,19 +41,19 @@
       : ['entregado', 'cerrado', 'reembolsado', 'devolucion'].indexOf(p.estado) >= 0 ? 'despues' : 'antes';
     return r[momento] || [];
   }
-  var TITULOS = { comprador: 'Mensajes con el comercio', comercio: 'Mensajes con el comprador', tumbo: 'Chat del pedido (con reclamo)' };
+  var TITULOS = { comprador: 'Mensajes con el comercio', comercio: 'Mensajes con el comprador', rym: 'Chat del pedido (con reclamo)' };
 
   function clave(id) { return 'chat:' + id; }
   function leer(id) {
-    return C().datos(clave(id), function () { return TM.api('tm_chat', { p_pedido: id, p_antes: null }); }, 15000);
+    return C().datos(clave(id), function () { return TM.api('rym_chat', { p_pedido: id, p_antes: null }); }, 15000);
   }
 
   function burbuja(m, lado) {
     var propio = m.mio;
-    var deTumbo = m.lado === 'tumbo';
+    var deRym = m.lado === 'rym';
     return '<li class="flex ' + (propio ? 'justify-end' : 'justify-start') + '" data-chat-msg="' + esc(m.id) + '">' +
       '<div class="max-w-[85%] rounded-card px-3 py-2 ' +
-        (propio ? 'bg-secondary-container text-on-secondary-container' : deTumbo ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container-low text-on-surface') + '">' +
+        (propio ? 'bg-secondary-container text-on-secondary-container' : deRym ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container-low text-on-surface') + '">' +
         '<p class="font-label-sm text-label-sm opacity-80 mb-0.5">' + esc(propio ? 'Tú' : m.autor) + ' · ' + esc(C().fecha(m.creado)) + '</p>' +
         '<p class="font-body-sm text-body-sm whitespace-pre-line break-words">' + esc(m.texto) + '</p>' +
         C().listaArchivos(m.adjuntos) +
@@ -125,14 +125,14 @@
         var adj = C().adjuntosDe('chat:' + id);
         if (!texto && !adj.length) { UI.toast('Escribe un mensaje', 'O adjunta un archivo.', 'chat'); return; }
         UI.accion(f.querySelector('[data-chat-enviar]'), function () {
-          return TM.api('tm_chat_enviar', { p_pedido: id, p_texto: texto, p_adjuntos: adj });
+          return TM.api('rym_chat_enviar', { p_pedido: id, p_texto: texto, p_adjuntos: adj });
         }, function (r) {
           area.value = '';
           area.defaultValue = '';
           C().limpiarAdjuntos('chat:' + id);
           C().invalidar(clave(id));
           if (r && r.ocultos && r.ocultos.length) {
-            UI.toast('Mensaje enviado con datos ocultos', 'Ocultamos ' + C().textoOcultos(r.ocultos) + ': todo se coordina dentro de Tumbo.', 'shield');
+            UI.toast('Mensaje enviado con datos ocultos', 'Ocultamos ' + C().textoOcultos(r.ocultos) + ': todo se coordina dentro de Rico y Más.', 'shield');
           } else {
             UI.toast('Mensaje enviado', 'La otra parte recibe el aviso.', 'send');
           }

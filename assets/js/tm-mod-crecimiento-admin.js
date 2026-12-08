@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): panel y ajustes
+   Rico y Más — Backoffice y crecimiento (ola 2): panel y ajustes
    -------------------------------------------------------------------------
    · admin/panel (renovado): las colas de trabajo y los avisos de cada
      dominio (gancho panel.admin) y, con el servidor, las métricas de
@@ -81,7 +81,7 @@
   function claveMetricas(f) { return 'metricas:' + [f.desde, f.hasta, f.agrupar, f.categoria, f.seller].join(':'); }
   function leerMetricas(f) {
     return C().datos(claveMetricas(f), function () {
-      return TM.api('tm_metricas_negocio', { p_filtros: { desde: f.desde, hasta: f.hasta, agrupar: f.agrupar, categoria: f.categoria || null, seller: f.seller || null } });
+      return TM.api('rym_metricas_negocio', { p_filtros: { desde: f.desde, hasta: f.hasta, agrupar: f.agrupar, categoria: f.categoria || null, seller: f.seller || null } });
     }, 60000);
   }
   function etiquetaGrupo(g, agrupar) {
@@ -238,12 +238,12 @@
         ['Cancelaciones (%)', C().decimal(k.cancelacion_pct)], ['Recompra (%)', C().decimal(k.recompra_pct)],
         ['Reclamos (%)', C().decimal((m.disputas || {}).pct)], ['Conciliación (h)', C().decimal((m.tiempos || {}).conciliacion_horas)],
         ['Despacho (h)', C().decimal((m.tiempos || {}).despacho_horas)]]);
-      var texto = C().csv(['Tumbo · métricas de negocio', f.desde + ' a ' + f.hasta], filas) +
+      var texto = C().csv(['Rico y Más · métricas de negocio', f.desde + ' a ' + f.hasta], filas) +
         C().csv(['Grupo', 'GMV (USD)', 'Pedidos', 'Ticket (USD)'], (m.serie || []).map(function (x) { return [x.grupo, C().decimal(x.gmv_usd), x.pedidos, C().decimal(x.ticket_usd)]; })).replace(/^﻿/, '') +
         C().csv(['Categoría', 'GMV (USD)', 'Unidades', 'Pedidos'], (m.por_categoria || []).map(function (x) { return [x.nombre || x.categoria, C().decimal(x.gmv_usd), x.unidades, x.pedidos]; })).replace(/^﻿/, '') +
         C().csv(['Comercio', 'Nombre', 'GMV (USD)', 'Pedidos', 'Comisión (USD)', 'Cancelados'], (m.por_seller || []).map(function (x) {
           return [x.seller, x.nombre, C().decimal(x.gmv_usd), x.pedidos, C().decimal(x.comision_usd), x.cancelados]; })).replace(/^﻿/, '');
-      C().descargar('tumbo-metricas-' + f.desde + '-a-' + f.hasta + '.csv', texto);
+      C().descargar('rym-metricas-' + f.desde + '-a-' + f.hasta + '.csv', texto);
       UI.toast('Exportación lista', 'Métricas del ' + C().dia(f.desde) + ' al ' + C().dia(f.hasta), 'download');
     });
   }
@@ -251,7 +251,7 @@
   /* =====================================================================
      Ajustes
      ===================================================================== */
-  function leerAjustes() { return C().datos('ajustes', function () { return TM.api('tm_ajustes_admin', {}); }, 20000); }
+  function leerAjustes() { return C().datos('ajustes', function () { return TM.api('rym_ajustes_admin', {}); }, 20000); }
   function aplicar(nombre, params, okTitulo, okTexto, boton) {
     UI.accion(boton || null, function () { return C().accion(nombre, params, ['ajustes'], { accion: okTitulo }); }, function (r) {
       if (r && r.pendiente) UI.toast('Cambio propuesto', r.mensaje || 'Lo aprueba otra persona del equipo.', 'rule');
@@ -387,7 +387,7 @@
         (a.doble ? C().chip('Doble aprobación', 'ambar', 'rule') : '') +
         (a.seguridad ? C().chip('Solo superadministrador', 'rojo', 'shield') : '') + '</div>' +
       (ayudaAjuste(a) ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">' + esc(ayudaAjuste(a)) + '</p>' : '') +
-      (a.seguridad ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">De aquí salen los enlaces con token de los correos o adónde llama Tumbo a sus funciones: ' +
+      (a.seguridad ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">De aquí salen los enlaces con token de los correos o adónde llama Rico y Más a sus funciones: ' +
         'lo propone y lo aprueba un superadministrador, y el dominio solo puede ser el que ya tiene o uno que autorizó la persona dueña del proyecto.</p>' : '') +
       control +
       (editable ? '<div class="flex justify-end gap-2 mt-2">' + (a.vaciable ? btn('Vaciar', { attr: 'data-aj-vaciar="' + esc(a.clave) + '"' }) : '') +
@@ -592,7 +592,7 @@
     var aj = {};
     (d.ajustes || []).forEach(function (a) { aj[a.clave] = a; });
     function guardar(clave, valor, boton, titulo) {
-      aplicar('tm_ajuste_guardar', { p_clave: clave, p_valor: valor }, titulo || 'Ajuste guardado', (aj[clave] || {}).etiqueta || clave, boton);
+      aplicar('rym_ajuste_guardar', { p_clave: clave, p_valor: valor }, titulo || 'Ajuste guardado', (aj[clave] || {}).etiqueta || clave, boton);
     }
     raiz.querySelectorAll('[data-aj-guardar]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -601,7 +601,7 @@
           var art0 = raiz.querySelector('[data-ajuste="logistica"]');
           var v0;
           try { v0 = valorDe(art0, aj.logistica); } catch (e) { UI.toast('Revisa el valor', e.error, 'error'); return; }
-          aplicar('tm_logistica_plazos_guardar', { p_valor: v0 }, 'Plazos guardados', 'Validados por Logística.', b);
+          aplicar('rym_logistica_plazos_guardar', { p_valor: v0 }, 'Plazos guardados', 'Validados por Logística.', b);
           return;
         }
         var v;
@@ -627,7 +627,7 @@
         var id = c.getAttribute('data-metodo'), activo = c.checked;
         c.checked = !activo;
         UI.confirmar((activo ? 'Activar' : 'Desactivar') + ' el método', 'El checkout lo ofrece o deja de ofrecerlo al momento.', { accion: 'Confirmar', peligro: !activo }, function () {
-          aplicar('tm_metodo_pago_guardar', { p_id: id, p_datos: { activo: activo } }, activo ? 'Método activado' : 'Método desactivado', id);
+          aplicar('rym_metodo_pago_guardar', { p_id: id, p_datos: { activo: activo } }, activo ? 'Método activado' : 'Método desactivado', id);
         });
       });
     });
@@ -653,14 +653,14 @@
     if (fc) fc.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var g = function (n) { return fc.querySelector('[name=' + n + ']').value.trim(); };
-      aplicar('tm_comision_proponer', { p_datos: { seller_id: g('seller_id') || null, categoria: g('categoria') || null,
+      aplicar('rym_comision_proponer', { p_datos: { seller_id: g('seller_id') || null, categoria: g('categoria') || null,
         pct: g('pct') === '' ? null : Number(g('pct')), desde: C().isoCaracas(g('desde')), hasta: C().isoCaracas(g('hasta')), motivo: g('motivo') } },
         'Comisión propuesta', '', fc.querySelector('[type=submit]'));
     });
     raiz.querySelectorAll('[data-comision-terminar]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.confirmar('Terminar la comisión', 'Deja de regir cuando otra persona del equipo lo apruebe.', { accion: 'Proponer', motivo: 'Motivo' }, function (m) {
-          aplicar('tm_comision_terminar', { p_id: Number(b.getAttribute('data-comision-terminar')), p_motivo: m }, 'Pedido de terminar la comisión', '', b);
+          aplicar('rym_comision_terminar', { p_id: Number(b.getAttribute('data-comision-terminar')), p_motivo: m }, 'Pedido de terminar la comisión', '', b);
         });
       });
     });
@@ -670,7 +670,7 @@
         UI.confirmar(aprobar ? 'Aprobar el cambio' : 'Rechazar o retirar el cambio', aprobar ? 'Se aplica al momento.' : 'El cambio no se aplica.',
           { accion: aprobar ? 'Aprobar' : 'Confirmar', peligro: !aprobar, motivo: 'Nota (opcional)' }, function (nota) {
             UI.accion(b, function () {
-              return C().accion('tm_cambio_decidir', { p_id: Number(b.getAttribute('data-id')), p_aprobar: aprobar, p_nota: nota || null }, ['ajustes'], { accion: 'Decidir el cambio' });
+              return C().accion('rym_cambio_decidir', { p_id: Number(b.getAttribute('data-id')), p_aprobar: aprobar, p_nota: nota || null }, ['ajustes'], { accion: 'Decidir el cambio' });
             }, function (res) {
               UI.toast(res && res.ok === false ? 'Cambio anulado' : aprobar ? 'Cambio aprobado' : 'Cambio rechazado', (res && res.mensaje) || '', 'rule');
             }, 'No se decidió el cambio');
@@ -681,7 +681,7 @@
       b.addEventListener('click', function () {
         var campo = b.getAttribute('data-config');
         var valor = raiz.querySelector('#' + b.getAttribute('data-de')).value.trim();
-        aplicar('tm_config_guardar', { p_campo: campo, p_valor: campo === 'ciudad_entrega' ? valor : (valor === '' ? null : Number(valor)) },
+        aplicar('rym_config_guardar', { p_campo: campo, p_valor: campo === 'ciudad_entrega' ? valor : (valor === '' ? null : Number(valor)) },
           'Configuración guardada', '', b);
       });
     });

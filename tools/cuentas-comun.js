@@ -2,7 +2,7 @@
  * Ayudantes de las pruebas para las cuentas reales (no demo): el código TOTP
  * de una clave en base32 (RFC 6238, HMAC-SHA1, 30 s, 6 dígitos), el acceso
  * con el segundo factor y una sesión elevada lista para las acciones que
- * pasan por tumbo_privado.exigir_elevada (ajustes, dinero, administración).
+ * pasan por rym_privado.exigir_elevada (ajustes, dinero, administración).
  *
  *   const C = require('./cuentas-comun');
  *   const codigo = C.totp('JBSWY3DPEHPK3PXP');            // el de ahora
@@ -63,25 +63,25 @@ async function esperarPaso(despuesDe) {
 /* Inicia sesión; si la cuenta tiene la 2FA activa, completa el desafío con
    el TOTP de `secreto` (o con `codigo`). */
 async function acceder(rpc, email, clave, secreto, codigo) {
-  const r = await rpc('tm_acceder', { p_email: email, p_clave: clave });
+  const r = await rpc('rym_acceder', { p_email: email, p_clave: clave });
   if (!r.ok || !r.dato) throw new Error('acceso falló para ' + email + ': ' + r.texto);
   if (r.dato.sesion) return r.dato.sesion;
   if (!r.dato.requiere2fa) throw new Error('acceso falló para ' + email + ': ' + r.texto);
   if (!secreto && !codigo) throw new Error(email + ' tiene la verificación en dos pasos activa y no hay con qué completarla');
   if (codigo) {
-    const r2 = await rpc('tm_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: codigo });
+    const r2 = await rpc('rym_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: codigo });
     if (r2.ok && r2.dato && r2.dato.sesion) return r2.dato.sesion;
     throw new Error('el segundo paso falló para ' + email + ': ' + r2.texto);
   }
   /* el código del intervalo actual o del siguiente; si los dos ya se usaron,
      el del intervalo que viene (un desafío admite 5 intentos) */
   for (const d of [0, 1]) {
-    const r2 = await rpc('tm_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: totp(secreto, d) });
+    const r2 = await rpc('rym_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: totp(secreto, d) });
     if (r2.ok && r2.dato && r2.dato.sesion) return r2.dato.sesion;
   }
   const antes = paso();
   await esperarPaso(antes);
-  const r3 = await rpc('tm_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: totp(secreto, 1) });
+  const r3 = await rpc('rym_acceder_2fa', { p_desafio: r.dato.desafio, p_codigo: totp(secreto, 1) });
   if (r3.ok && r3.dato && r3.dato.sesion) return r3.dato.sesion;
   throw new Error('el segundo paso falló para ' + email + ': ' + r3.texto);
 }
@@ -89,11 +89,11 @@ async function acceder(rpc, email, clave, secreto, codigo) {
 /* Activa la 2FA de la sesión (si no lo está; el alta pide la contraseña):
    devuelve { secreto, respaldo }. La sesión queda elevada 10 minutos. */
 async function activar2fa(rpc, sesion, clave) {
-  const ini = await rpc('tm_2fa_iniciar', { p_sesion: sesion, p_clave: clave });
-  if (!ini.ok || !ini.dato || !ini.dato.secreto) throw new Error('tm_2fa_iniciar: ' + ini.texto);
+  const ini = await rpc('rym_2fa_iniciar', { p_sesion: sesion, p_clave: clave });
+  if (!ini.ok || !ini.dato || !ini.dato.secreto) throw new Error('rym_2fa_iniciar: ' + ini.texto);
   const secreto = ini.dato.secreto;
   for (const d of [0, 1]) {
-    const c = await rpc('tm_2fa_confirmar', { p_sesion: sesion, p_codigo: totp(secreto, d) });
+    const c = await rpc('rym_2fa_confirmar', { p_sesion: sesion, p_codigo: totp(secreto, d) });
     if (c.ok && c.dato && c.dato.ok) return { secreto, respaldo: c.dato.respaldo };
   }
   throw new Error('no se pudo confirmar la verificación en dos pasos');
@@ -104,7 +104,7 @@ async function activar2fa(rpc, sesion, clave) {
 async function elevar(rpc, sesion, secreto) {
   for (let i = 0; i < 3; i++) {
     for (const d of [0, 1]) {
-      const r = await rpc('tm_elevar', { p_sesion: sesion, p_codigo: totp(secreto, d) });
+      const r = await rpc('rym_elevar', { p_sesion: sesion, p_codigo: totp(secreto, d) });
       if (r.ok && r.dato && r.dato.ok) return r.dato;
     }
     await esperarPaso(paso());
@@ -120,7 +120,7 @@ async function cuentaElevada(rpc, email, clave, secreto, opciones) {
   const sesion = await acceder(rpc, email, clave, secreto);
   if (secreto) { await elevar(rpc, sesion, secreto); return { sesion, secreto }; }
   if (!(opciones && opciones.activar)) {
-    const perfil = await rpc('tm_sesion', { p_sesion: sesion });
+    const perfil = await rpc('rym_sesion', { p_sesion: sesion });
     const conTotp = !!(perfil.dato && perfil.dato.totp);
     throw new Error(email + (conTotp ? ' tiene la verificación en dos pasos activa y falta su clave manual'
       : ' no tiene la verificación en dos pasos activa y la prueba no la activa en una cuenta que no creó') +

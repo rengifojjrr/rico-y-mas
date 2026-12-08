@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Plataforma (ola 2): SEO, compartir y sin conexión
+   Rico y Más — Plataforma (ola 2): SEO, compartir y sin conexión
    -------------------------------------------------------------------------
    Carga en todas las superficies (la vista admin/sistema vive en
    tm-mod-plataforma-admin.js, solo en el Backoffice).
@@ -20,8 +20,8 @@
 (function () {
   'use strict';
   var esc = UI.esc, ic = UI.ic, href = UI.href;
-  var CLAVE_COPIA = 'tm.sinconexion.v1';
-  var SESION = 'tm.sesion.remota.v1';
+  var CLAVE_COPIA = 'rym.sinconexion.v1';
+  var SESION = 'rym.sesion.remota.v1';
 
   function remoto() { return TM.modo === 'remoto'; }
   function leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -69,7 +69,7 @@
     var disp = (p.stockFis || 0) - (p.stockRes || 0);
     APP.meta({
       titulo: p.nombre,
-      descripcion: recorte(p.nombre + ' a ' + TM.fmtBs(p.precioUsd) + ' (ref. ' + TM.fmtUsd(p.precioUsd) + ') en Tumbo Market' +
+      descripcion: recorte(p.nombre + ' a ' + TM.fmtBs(p.precioUsd) + ' (ref. ' + TM.fmtUsd(p.precioUsd) + ') en Rico y Más' +
         (vend ? ', vendido por ' + vend.nombre : '') + '. ' + (p.descripcion || ''), 300),
       imagen: imagenProducto(p), url: url, tipo: 'product'
     });
@@ -95,7 +95,7 @@
     if (!x || x.estado !== 'aprobado') return;
     APP.meta({
       titulo: x.nombre,
-      descripcion: recorte(x.nombre + ', comercio de ' + x.ciudad + ' en Tumbo Market. ' + (x.descripcion || ''), 300),
+      descripcion: recorte(x.nombre + ', comercio de ' + x.ciudad + ' en Rico y Más. ' + (x.descripcion || ''), 300),
       imagen: x.portada || x.logo || href(IMAGEN_GENERICA),
       url: absoluta(href('app/tienda/seller.html?id=' + encodeURIComponent(x.id))), tipo: 'website'
     });
@@ -106,7 +106,7 @@
     var cat = q.get('cat') && (TM.estado.categoriasTodas || TM.estado.categorias || []).find(function (c) { return c.id === q.get('cat'); });
     if (!texto && !cat) return;
     var titulo = texto ? 'Resultados para «' + recorte(texto, 60) + '»' : cat.nombre;
-    APP.meta({ titulo: titulo, descripcion: titulo + ' en Tumbo Market: precios en bolívares a la tasa del día y comercios homologados.' });
+    APP.meta({ titulo: titulo, descripcion: titulo + ' en Rico y Más: precios en bolívares a la tasa del día y comercios homologados.' });
   }
 
   /* =====================================================================
@@ -121,10 +121,10 @@
   }
   function textoProducto(p) {
     return p.nombre + '\n' + TM.fmtBs(p.precioUsd) + ' (ref. ' + TM.fmtUsd(p.precioUsd) + '), precio del ' + hoy() +
-      ' en Tumbo Market\n' + absoluta(href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)));
+      ' en Rico y Más\n' + absoluta(href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)));
   }
   function textoTienda(x) {
-    return 'Mira la tienda de ' + x.nombre + ' en Tumbo Market: precios en bolívares a la tasa del ' + hoy() +
+    return 'Mira la tienda de ' + x.nombre + ' en Rico y Más: precios en bolívares a la tasa del ' + hoy() +
       ' (Bs. ' + Number(TM.estado.config.tasa || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
       ' por USD)\n' + absoluta(href('app/tienda/seller.html?id=' + encodeURIComponent(x.id)));
   }
@@ -240,7 +240,7 @@
   });
 
   /* cerrar sesión borra la copia de esa sesión */
-  document.addEventListener('tumbo:salir', function () { escribir(CLAVE_COPIA, null); ultimaCopia = ''; });
+  document.addEventListener('rym:salir', function () { escribir(CLAVE_COPIA, null); ultimaCopia = ''; });
 
   /* =====================================================================
      Tras cada pintado
@@ -251,7 +251,7 @@
       if (vista === 'tienda/seller') { seoTienda(q); compartirTienda(raiz, q); }
       if (vista === 'tienda/resultados') seoResultados(q);
     } catch (e) {
-      if (window.console) console.warn('Tumbo: no se pudo completar la vista previa para compartir.', e);
+      if (window.console) console.warn('Rico y Más: no se pudo completar la vista previa para compartir.', e);
     }
     guardarCopia(vista, s);
     /* la sesión terminó en otra parte (o se abrió otra): la copia anterior no es de esta */

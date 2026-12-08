@@ -1,10 +1,10 @@
 /* =========================================================================
-   Tumbo Market — Catálogo y comercio (ola 1): Backoffice
+   Rico y Más — Catálogo y comercio (ola 1): Backoffice
    -------------------------------------------------------------------------
    · admin/sellers: expediente KYC de cada comercio (datos fiscales, visor de
      documentos con URL firmada, checklist por documento) y decisiones
      aprobar / observar / suspender / rechazar. Con backend, abrir un
-     documento (tm_kyc_archivo), revisarlo y decidir piden sesión elevada
+     documento (rym_kyc_archivo), revisarlo y decidir piden sesión elevada
      (una cuenta real del equipo con verificación en dos pasos): las cuentas
      de prueba solo ven los expedientes de los comercios de prueba y no
      deciden.
@@ -108,7 +108,7 @@
             : decisiones(x, dis)) + '</article>';
       }).join('') +
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Suspender oculta el catálogo del seller en la tienda y bloquea ventas nuevas; no borra su historial. ' +
-      (remoto ? 'La insignia «Verificado por Tumbo» se gana cuando los cuatro documentos están aprobados. ' : '') + 'Toda decisión queda en auditoría.</p>';
+      (remoto ? 'La insignia «Verificado por Rico y Más» se gana cuando los cuatro documentos están aprobados. ' : '') + 'Toda decisión queda en auditoría.</p>';
   }
 
   function despuesSellers(raiz, q, s) {
@@ -126,12 +126,12 @@
           });
       });
     });
-    /* El id del archivo se pide al abrirlo (tm_kyc_archivo: sesión elevada
+    /* El id del archivo se pide al abrirlo (rym_kyc_archivo: sesión elevada
        y auditoría); después, la URL firmada de 5 minutos. */
     raiz.querySelectorAll('[data-ver-doc]').forEach(function (v) {
       v.addEventListener('click', function () {
         var ventana = window.open('', '_blank');
-        C().api('tm_kyc_archivo', { p_seller: v.getAttribute('data-sid'), p_orden: parseInt(v.getAttribute('data-orden'), 10) }).then(function (a) {
+        C().api('rym_kyc_archivo', { p_seller: v.getAttribute('data-sid'), p_orden: parseInt(v.getAttribute('data-orden'), 10) }).then(function (a) {
           return TM.archivos.ver(a.id);
         }).then(function (url) {
           if (ventana) ventana.location = url; else location.href = url;
@@ -148,10 +148,10 @@
         var orden = parseInt(b.getAttribute('data-orden'), 10);
         function enviar(obs) {
           UI.accion(b, function () {
-            return C().api('tm_kyc_revisar', { p_seller: sid, p_orden: orden, p_decision: decision, p_observacion: obs || null }, true);
+            return C().api('rym_kyc_revisar', { p_seller: sid, p_orden: orden, p_decision: decision, p_observacion: obs || null }, true);
           }, function (r) {
             UI.toast(decision === 'aprobado' ? 'Documento aprobado' : 'Documento observado',
-              r && r.verificado ? sid + ' ya es «Verificado por Tumbo».' : sid, 'fact_check');
+              r && r.verificado ? sid + ' ya es «Verificado por Rico y Más».' : sid, 'fact_check');
           }, 'No se aplicó la revisión');
         }
         if (decision === 'aprobado') enviar(null);
@@ -273,7 +273,7 @@
       var skus = Object.keys(SEL).filter(function (k) { return SEL[k]; });
       if (!skus.length) { UI.toast('Elige productos', 'Marca los productos que quieres moderar.', 'info'); return; }
       UI.accion(boton, function () {
-        if (C().remoto()) return C().api('tm_moderar_lote', { p_skus: skus, p_aprobar: aprobar, p_motivo: motivo || null }, true);
+        if (C().remoto()) return C().api('rym_moderar_lote', { p_skus: skus, p_aprobar: aprobar, p_motivo: motivo || null }, true);
         /* modo local: uno a uno */
         var hechos = [], errores = [];
         return skus.reduce(function (pr, sku) {
@@ -318,13 +318,13 @@
       '<a class="min-w-0 rounded-card border border-outline-variant bg-surface-container-lowest p-4 hover:border-secondary" href="' + href('app/admin/sellers.html') + '">' +
         '<div class="flex items-start justify-between gap-3"><h2 class="font-headline-sm text-headline-sm text-primary-container">Expedientes enviados por revisar</h2>' +
         '<span class="font-headline-md text-headline-md font-bold tm-num ' + (porRevisar ? 'text-primary-container' : 'text-outline') + '">' + porRevisar + '</span></div>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant">Documentos que un comercio envió a revisión. La insignia «Verificado por Tumbo» se gana con los cuatro aprobados.</p></a>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant">Documentos que un comercio envió a revisión. La insignia «Verificado por Rico y Más» se gana con los cuatro aprobados.</p></a>' +
       '</section>';
   });
   APP.trasPintar(function (raiz, vista, q, s) {
     if (vista !== 'admin/panel' || !C().remoto() || VACIAS || PIDIENDO || !raiz.querySelector('[data-busquedas-vacias]')) return;
     PIDIENDO = true;
-    C().api('tm_busquedas_sin_resultado', {}).then(function (r) { VACIAS = r || []; }, function () { VACIAS = []; })
+    C().api('rym_busquedas_sin_resultado', {}).then(function (r) { VACIAS = r || []; }, function () { VACIAS = []; })
       .then(function () { PIDIENDO = false; TM._avisar('propio'); });
   });
 

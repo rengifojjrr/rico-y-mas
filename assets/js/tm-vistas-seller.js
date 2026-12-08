@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Vistas del Seller Center
+   Rico y Más — Vistas del Seller Center
    -------------------------------------------------------------------------
    Patrones de Amazon Seller Central adaptados: inicio orientado a tareas,
    inventario con edición en línea de precio y stock, pedidos con «enviar
@@ -42,7 +42,7 @@
     /* Con servidor, la aceptación a tiempo y las cancelaciones del comercio
        salen de las métricas de Logística (las mismas de seller/pedidos, 30
        días); sin ellas no se muestra un valor inventado. */
-    var met = TM.log && TM.log.dato ? (TM.log.dato('seller:cola', 'tm_envios_cola', {}) || {}).metricas : null;
+    var met = TM.log && TM.log.dato ? (TM.log.dato('seller:cola', 'rym_envios_cola', {}) || {}).metricas : null;
     var pct = function (a, b) { return b ? Math.round(100 * a / b) + ' %' : '—'; };
     var salud = [{ n: 'Reclamos sobre entregas', v: tasaDisputas + ' %', ok: tasaDisputas <= 10, meta: '≤ 10 %' }];
     if (met) {

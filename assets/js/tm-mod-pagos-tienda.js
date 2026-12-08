@@ -1,11 +1,11 @@
 /* =========================================================================
-   Tumbo Market — Pagos y finanzas (ola 1): tienda
+   Rico y Más — Pagos y finanzas (ola 1): tienda
    -------------------------------------------------------------------------
    · tienda/carrito: el de siempre, con la tasa y su fuente.
    · tienda/checkout: con el servidor, un solo pago para los pedidos de
      varios sellers: entrega (libreta de direcciones con destinatario, o
      retiro en agencia), envío por seller (cotizar_envio), método de pago
-     configurable, crédito en Tumbo, cupón (aplicar_promociones), datos
+     configurable, crédito en Rico y Más, cupón (aplicar_promociones), datos
      fiscales opcionales y el desglose (subtotal, envío, IVA incluido, IGTF
      de las divisas, total en Bs. y USD). El servidor recalcula todo y
      rechaza el pedido si el total que vio el comprador cambió. En modo
@@ -216,7 +216,7 @@
         '<label class="' + OPCION + '">' +
           '<input type="radio" name="metodo" value="Pago Móvil"' + (pendiente.metodo !== 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Pago Móvil</span>' +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga al 0412-TUMBO-DEMO y registra la referencia</span></span></label>' +
+          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Paga al 0412-RYM-DEMO y registra la referencia</span></span></label>' +
         '<label class="' + OPCION.replace(' mb-2', ' mb-3') + '">' +
           '<input type="radio" name="metodo" value="Transferencia"' + (pendiente.metodo === 'Transferencia' ? ' checked' : '') + ' class="mt-1 text-secondary focus:ring-secondary/40"/>' +
           '<span><span class="font-body-sm text-body-sm font-bold text-on-surface">Transferencia bancaria</span>' +
@@ -324,7 +324,7 @@
     if (b) b.disabled = true;
     var est = raiz && raiz.querySelector('[data-chk-estado]');
     if (est) est.textContent = 'Actualizando el total…';
-    TM.api('tm_checkout_cotizar', { p_datos: datosCot() }).then(function (r) {
+    TM.api('rym_checkout_cotizar', { p_datos: datosCot() }).then(function (r) {
       if (turno !== c.turno) return;
       c.cot = r; c.clave = clave; c.error = null;
     }, function (e) {
@@ -420,7 +420,7 @@
     if (!cot || !(P().n(cot.credito_disponible) > 0)) return '';
     return '<label class="flex items-start gap-2 mt-1 font-body-sm text-body-sm cursor-pointer">' +
       '<input type="checkbox" name="usar-credito"' + (c.usarCredito ? ' checked' : '') + ' class="mt-0.5 rounded text-secondary focus:ring-secondary/40"/>' +
-      '<span>Usar mi crédito en Tumbo (disponible: <strong>' + esc(P().usd(cot.credito_disponible)) + '</strong>)</span></label>';
+      '<span>Usar mi crédito en Rico y Más (disponible: <strong>' + esc(P().usd(cot.credito_disponible)) + '</strong>)</span></label>';
   }
 
   function htmlResumen(c, cot, items) {
@@ -435,7 +435,7 @@
     if (P().n(cot.descuento_usd) > 0) lineas += f('Descuentos', '−' + esc(P().bs(cot.descuento_usd * t)));
     lineas += f('Envío' + (cot.sellers.length > 1 ? ' (' + cot.sellers.length + ' paquetes)' : ''), esc(P().bs(cot.envio_usd * t)));
     if (P().n(cot.igtf_usd) > 0) lineas += f('IGTF ' + unido(P().pct(cot.igtf_pct)) + ' (pago en divisas)', esc(P().bs(cot.igtf_usd * t)));
-    if (P().n(cot.credito_usd) > 0) lineas += f('Crédito en Tumbo', '−' + esc(P().bs(cot.credito_usd * t)));
+    if (P().n(cot.credito_usd) > 0) lineas += f('Crédito en Rico y Más', '−' + esc(P().bs(cot.credito_usd * t)));
     var aPagar = cot.moneda === 'VES' ? P().bs(cot.total_bs) : P().monto(cot.total_usd, cot.moneda);
     return '<dl class="space-y-1.5 font-body-sm text-body-sm">' + lineas +
       '<div class="flex justify-between border-t border-outline-variant pt-2 mt-2 font-bold text-body-md"><dt>Total</dt>' +
@@ -636,7 +636,7 @@
       }
       if (err) err.classList.add('hidden');
       var datos = Object.assign(datosCot(), { fiscal: fiscal, esperado: { total_usd: cot.total_usd, total_bs: cot.total_bs } });
-      UI.accion(confirmar, function () { return TM.api('tm_checkout_crear', { p_datos: datos }); }, function (r) {
+      UI.accion(confirmar, function () { return TM.api('rym_checkout_crear', { p_datos: datos }); }, function (r) {
         chk = null;
         location.href = href('app/tienda/confirmacion.html?ids=' + (r.pedidos || []).join(',') + '&pago=' + encodeURIComponent(r.pago));
       }, 'No se pudo crear el pedido', function (e) {
@@ -673,7 +673,7 @@
     correo: 'Correo', direccion: 'Dirección', red: 'Red', binance_id: 'Binance Pay ID' };
 
   function claveP(id) { return 'pago:' + id; }
-  function leerPago(id) { return P().datos(claveP(id), function () { return TM.api('tm_pago_ver', { p_id: id }); }); }
+  function leerPago(id) { return P().datos(claveP(id), function () { return TM.api('rym_pago_ver', { p_id: id }); }); }
 
   function bloqueBeneficiario(g) {
     var b = g.beneficiario || {};
@@ -766,7 +766,7 @@
         (P().n(esp.descuento_usd) ? P().filaMonto('Descuentos', '−' + esc(P().usd(esp.descuento_usd))) : '') +
         P().filaMonto('Envío', esc(P().usd(esp.envio_usd))) +
         (P().n(esp.igtf_usd) ? P().filaMonto('IGTF (divisas)', esc(P().usd(esp.igtf_usd))) : '') +
-        (P().n(esp.credito_usd) ? P().filaMonto('Crédito en Tumbo', '−' + esc(P().usd(esp.credito_usd))) : '') +
+        (P().n(esp.credito_usd) ? P().filaMonto('Crédito en Rico y Más', '−' + esc(P().usd(esp.credito_usd))) : '') +
         P().filaMonto('<strong class="text-on-surface">Total</strong>', '<strong>' + esc(P().usd(esp.total_usd)) + ' · ' + esc(P().bs(esp.total_bs)) + '</strong>') +
         P().filaMonto('IVA incluido', esc(P().usd(esp.iva_usd))) +
         P().filaMonto('Tasa del pedido', 'Bs. ' + esc(P().tasa(esp.tasa)) + ' por USD') +
@@ -825,7 +825,7 @@
         }
         var datos = { referencia: ref, fecha: v('#pg-fecha'), banco: v('#pg-banco'), telefono: v('#pg-telefono'), cedula: v('#pg-cedula'),
           correo: v('#pg-correo'), titular: v('#pg-titular'), comprobante: v('[data-tm-archivo-id]') || null };
-        UI.accion(b, function () { return P().accion('tm_pago_reportar', { p_id: id, p_datos: datos }, ['pago']); }, function () {
+        UI.accion(b, function () { return P().accion('rym_pago_reportar', { p_id: id, p_datos: datos }, ['pago']); }, function () {
           UI.toast('Pago reportado', 'Finanzas lo verifica con el banco y te avisamos.', 'fact_check');
         }, 'No se pudo reportar el pago');
       });
@@ -913,7 +913,7 @@
     var id = q.get('id');
     if (!id) {
       return tituloSeccion('Mis pagos') +
-        P().seccion(P().datos('pagos:mios', function () { return TM.api('tm_pagos_mios'); }), 'pagos:mios', tablaPagos, 'Cargando tus pagos…');
+        P().seccion(P().datos('pagos:mios', function () { return TM.api('rym_pagos_mios'); }), 'pagos:mios', tablaPagos, 'Cargando tus pagos…');
     }
     if (!idValido(id)) {
       return UI.vacio('search_off', 'Pago no encontrado', 'El enlace no es válido.',
@@ -928,7 +928,7 @@
      Pagos, reembolsos y crédito
      ===================================================================== */
   var DESTINOS = [['pago_movil', 'Pago Móvil', 'En bolívares, a la tasa del día del envío'], ['zelle', 'Zelle', 'En dólares'],
-    ['credito', 'Crédito en Tumbo', 'Para tu próxima compra']];
+    ['credito', 'Crédito en Rico y Más', 'Para tu próxima compra']];
 
   function formularioDestino(r) {
     var d = r.destino || {};
@@ -958,7 +958,7 @@
 
   function tarjetaReembolso(r) {
     var dest = r.destino ? (r.destino.tipo === 'pago_movil' ? 'Pago Móvil ' + (r.destino.banco_nombre || '') + ' · ' + (r.destino.telefono || '')
-      : r.destino.tipo === 'zelle' ? 'Zelle · ' + (r.destino.correo || '') : 'Crédito en Tumbo') : null;
+      : r.destino.tipo === 'zelle' ? 'Zelle · ' + (r.destino.correo || '') : 'Crédito en Rico y Más') : null;
     return '<article data-reembolso="' + r.id + '" class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 min-w-0">' +
       '<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1"><span class="font-data-mono text-data-mono tm-id">R-' + r.id + '</span>' +
         P().insignia('reembolso', r.estado) +
@@ -975,10 +975,10 @@
   }
 
   function vReembolsos() {
-    if (!P().remoto()) return tituloSeccion('Pagos y reembolsos') + P().avisoServidor('Tus pagos, reembolsos y crédito en Tumbo se consultan en el servidor.');
-    var cred = P().datos('credito', function () { return TM.api('tm_credito'); });
-    var reem = P().datos('reemb:mios', function () { return TM.api('tm_reembolsos'); });
-    var pagos = P().datos('pagos:mios', function () { return TM.api('tm_pagos_mios'); });
+    if (!P().remoto()) return tituloSeccion('Pagos y reembolsos') + P().avisoServidor('Tus pagos, reembolsos y crédito en Rico y Más se consultan en el servidor.');
+    var cred = P().datos('credito', function () { return TM.api('rym_credito'); });
+    var reem = P().datos('reemb:mios', function () { return TM.api('rym_reembolsos'); });
+    var pagos = P().datos('pagos:mios', function () { return TM.api('rym_pagos_mios'); });
     /* (min-w-0 y una columna explícita: la tabla de pagos ya no ensancha la
        página; en el teléfono el crédito va primero, es el resumen) */
     return tituloSeccion('Pagos y reembolsos') +
@@ -993,7 +993,7 @@
         P().seccion(pagos, 'pagos:mios', tablaPagos, 'Cargando tus pagos…') +
       '</div><aside class="min-w-0 order-first lg:order-none">' +
         P().seccion(cred, 'credito', function (c) {
-          return caja('<p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Crédito en Tumbo</p>' +
+          return caja('<p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Crédito en Rico y Más</p>' +
             '<p data-saldo-credito class="font-headline-md text-headline-md font-bold text-primary-container tm-num">' + esc(P().usd(c.saldo)) + '</p>' +
             '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Lo usas en el checkout marcando «Usar mi crédito».</p>' +
             (c.movimientos.length ? '<ul class="divide-y divide-outline-variant">' + c.movimientos.slice(0, 10).map(function (m) {
@@ -1022,7 +1022,7 @@
         var grupo = f.querySelector('[data-campos="' + tipo + '"]');
         if (grupo) grupo.querySelectorAll('[data-c]').forEach(function (c) { destino[c.getAttribute('data-c')] = c.value.trim(); });
         UI.accion(b, function () {
-          return P().accion('tm_reembolso_destino', { p_id: Number(id), p_destino: destino }, ['reemb', 'credito']);
+          return P().accion('rym_reembolso_destino', { p_id: Number(id), p_destino: destino }, ['reemb', 'credito']);
         }, function (res) {
           var acreditado = tipo === 'credito' && res && res.estado === 'enviado';
           UI.toast(acreditado ? 'Crédito acreditado' : 'Destino guardado',
@@ -1041,13 +1041,13 @@
     var t = m.tasa;
     var pe = r.pedido || {};
     var f = P().filaMonto;
-    var base = P().n(m.productos) - P().n(m.descuento) - P().n(m.descuento_tumbo);
+    var base = P().n(m.productos) - P().n(m.descuento) - P().n(m.descuento_rym);
     return '<article data-imprimible class="max-w-3xl rounded-card border border-outline-variant bg-surface-container-lowest p-4 sm:p-6">' +
       '<div class="flex flex-wrap items-start justify-between gap-3 mb-4">' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Recibo y nota de entrega</p>' +
         '<h1 class="font-headline-md text-headline-md text-primary-container">Pedido <span class="font-data-mono tm-id">' + esc(pe.id) + '</span></h1>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant">' + esc(P().fecha(pe.creado)) + ' · ' + esc(UI.nombreEstado(pe.estado)) + '</p></div>' +
-        '<div class="sm:text-right"><p class="font-bold text-on-surface">Tumbo Market</p><p class="font-body-sm text-body-sm text-on-surface-variant">Marketplace · Venezuela</p></div></div>' +
+        '<div class="sm:text-right"><p class="font-bold text-on-surface">Rico y Más</p><p class="font-body-sm text-body-sm text-on-surface-variant">Marketplace · Venezuela</p></div></div>' +
       '<p data-aviso-no-fiscal class="rounded-btn bg-warning-container text-on-warning-container px-3 py-2 mb-4 font-body-sm text-body-sm">' + esc(r.aviso) + '</p>' +
       '<div class="grid sm:grid-cols-2 gap-4 mb-4 font-body-sm text-body-sm">' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Vende</p>' +
@@ -1058,7 +1058,7 @@
           '<p>' + ((r.comprador || {}).documento ? 'Documento ' + esc(r.comprador.documento) : 'Sin datos fiscales') + '</p></div>' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Entrega</p>' +
           '<p>' + esc(pe.envio_tipo === 'agencia' ? 'Retiro en agencia' : 'A domicilio') + ': ' + esc(pe.envio_dir || '') + '</p>' +
-          '<p>' + esc(pe.courier || '') + (pe.guia ? (/^TM-GUIA-/.test(pe.guia) ? ' · etiqueta Tumbo ' : ' · guía ') + '<span class="tm-id">' + esc(pe.guia) + '</span>' : '') + (pe.destino && pe.destino.destinatario ? ' · recibe ' + esc(pe.destino.destinatario) : '') + '</p></div>' +
+          '<p>' + esc(pe.courier || '') + (pe.guia ? (/^TM-GUIA-/.test(pe.guia) ? ' · etiqueta Rico y Más ' : ' · guía ') + '<span class="tm-id">' + esc(pe.guia) + '</span>' : '') + (pe.destino && pe.destino.destinatario ? ' · recibe ' + esc(pe.destino.destinatario) : '') + '</p></div>' +
         '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Pago</p>' +
           '<p>' + esc((r.pago || {}).metodo || '') + ((r.pago || {}).referencia ? ' · ref. ' + esc(r.pago.referencia) : '') + '</p>' +
           '<p>' + ((r.pago || {}).id ? esc(r.pago.id) + ' · ' + esc(P().nombreInsignia('pago', r.pago.estado)) + (r.pago.verificado_el ? ' el ' + esc(P().fecha(r.pago.verificado_el)) : '') : '') + '</p></div>' +
@@ -1072,7 +1072,7 @@
         }).join('') + '</tbody></table></div>' +
       '<dl class="ml-auto max-w-sm space-y-1 font-body-sm text-body-sm">' +
         f('Productos', esc(P().usd(m.productos))) +
-        (P().n(m.descuento) + P().n(m.descuento_tumbo) ? f('Descuentos', '−' + esc(P().usd(P().n(m.descuento) + P().n(m.descuento_tumbo)))) : '') +
+        (P().n(m.descuento) + P().n(m.descuento_rym) ? f('Descuentos', '−' + esc(P().usd(P().n(m.descuento) + P().n(m.descuento_rym)))) : '') +
         (P().n(m.exento) ? f('Exento de IVA (E)', esc(P().usd(m.exento))) : '') +
         ((r.pago || {}).id
           ? f('Base imponible', esc(P().usd(base - P().n(m.exento) - P().n(m.iva)))) + f('IVA ' + esc(P().pct(m.iva_pct)) + ' (incluido)', esc(P().usd(m.iva)))
@@ -1082,7 +1082,7 @@
         f('<strong class="text-on-surface">Total USD</strong>', '<strong>' + esc(P().usd(m.pagado)) + '</strong>', 'border-t border-outline-variant pt-1 mt-1') +
         f('Tasa del día de la compra', 'Bs. ' + esc(P().tasa(t)) + ' por USD') +
         f('<strong class="text-on-surface">Total Bs.</strong>', '<strong>' + esc(P().bs(m.total_bs)) + '</strong>') +
-        (P().n(m.credito) ? f('Pagado con crédito en Tumbo', esc(P().usd(m.credito))) : '') +
+        (P().n(m.credito) ? f('Pagado con crédito en Rico y Más', esc(P().usd(m.credito))) : '') +
       '</dl></article>';
   }
 
@@ -1096,7 +1096,7 @@
       (fin ? 'Volver a la conciliación' : 'Volver al pedido') + '</a>';
     if (!P().remoto()) return atras + tituloSeccion('Recibo') + P().avisoServidor('El recibo con su desglose (IVA incluido, IGTF y tasa) se genera en el servidor.');
     if (!/^TM-\d{4}-\d{5,}$/.test(id || '')) return UI.vacio('search_off', 'Pedido no encontrado', 'El enlace no es válido.');
-    var r = P().datos('recibo:' + id, function () { return TM.api('tm_pedido_recibo', { p_id: id }); });
+    var r = P().datos('recibo:' + id, function () { return TM.api('rym_pedido_recibo', { p_id: id }); });
     return atras +
       '<div class="tm-no-imprimir flex flex-wrap items-center justify-between gap-2 mb-3"><h1 class="font-headline-md text-headline-md text-primary-container">Recibo</h1>' +
         btn('Imprimir o guardar en PDF', { icono: 'print', attr: 'data-imprimir' }) + '</div>' +

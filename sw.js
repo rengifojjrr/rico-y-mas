@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — service worker
+   Rico y Más — service worker
    -------------------------------------------------------------------------
    Lo genera tools/generar_paginas.py: no se edita a mano.
    · Solo guarda archivos estáticos del propio sitio (páginas, scripts,
@@ -20,12 +20,12 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'tumbo-b9bb335568e89719';
+var VERSION = 'rym-ed4480d96d65b891';
 var PRECACHE = [
   "index.html",
   "sin-conexion.html",
   "manifest.webmanifest",
-  "assets/css/tumbo-tailwind.css",
+  "assets/css/rym-tailwind.css",
   "assets/css/tm.css",
   "assets/fuentes/fuentes.css",
   "assets/fuentes/inter.woff2",
@@ -134,7 +134,7 @@ self.addEventListener('install', function (ev) {
 
 self.addEventListener('activate', function (ev) {
   ev.waitUntil(caches.keys().then(function (claves) {
-    return Promise.all(claves.filter(function (k) { return k.indexOf('tumbo-') === 0 && k !== VERSION; })
+    return Promise.all(claves.filter(function (k) { return k.indexOf('rym-') === 0 && k !== VERSION; })
       .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });

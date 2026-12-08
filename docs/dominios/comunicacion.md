@@ -1,7 +1,7 @@
 # Comunicación y confianza (ola 2)
 
 Dominio de todo lo que se dicen las partes y de lo que hace confiable a
-Tumbo Market: los avisos que salen por correo y WhatsApp, el chat de cada
+Rico y Más: los avisos que salen por correo y WhatsApp, el chat de cada
 pedido, las preguntas públicas de la ficha, las reseñas verificadas y la
 reputación de cada comercio, el centro de ayuda con los documentos legales
 versionados, las denuncias, el soporte con SLA y la segunda versión de los
@@ -11,9 +11,9 @@ equipos:
 
 | Pieza | Archivo |
 | --- | --- |
-| Migración (solo agrega) | `supabase/migrations/20261024150000_tumbo_comunicacion.sql` (nació como `20261023150000`) |
-| Función de envíos (Deno, sin dependencias) | `supabase/functions/tumbo-envios/index.ts` y `nucleo.mjs` |
-| Simulación local de la función (Resend y WhatsApp) | `tools/supabase-local/pasarela.js` (`/functions/v1/tumbo-envios`, `/__sim/envios`) |
+| Migración (solo agrega) | `supabase/migrations/20261024150000_rym_comunicacion.sql` (nació como `20261023150000`) |
+| Función de envíos (Deno, sin dependencias) | `supabase/functions/rym-envios/index.ts` y `nucleo.mjs` |
+| Simulación local de la función (Resend y WhatsApp) | `tools/supabase-local/pasarela.js` (`/functions/v1/rym-envios`, `/__sim/envios`) |
 | Núcleo del módulo (`TM.com`: caché, formatos, adjuntos, menús, aviso legal) | `assets/js/tm-mod-comunicacion.js` |
 | Centro de ayuda y documentos legales (`ayuda/*`) | `assets/js/tm-mod-comunicacion-ayuda.js` |
 | Chat por pedido (ganchos `pedido.comprador`, `pedido.seller`, `pedido.ops`) | `assets/js/tm-mod-comunicacion-chat.js` |
@@ -24,7 +24,7 @@ equipos:
 | Backoffice (mensajes salientes, soporte, contenido y denuncias) | `assets/js/tm-mod-comunicacion-admin.js` |
 | Páginas nuevas | `tools/paginas/comunicacion.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-comunicacion.js` (API) y `tools/e2e-comunicacion.js` (navegador) |
-| Retiro | bloque «ola 2 (comunicación)» en `tools/retirar-tumbo.sql` |
+| Retiro | bloque «ola 2 (comunicación)» en `tools/retirar-rym.sql` |
 
 Las vistas `tienda/reclamo`, `seller/disputas` y `admin/disputas` se
 registran ahora desde `tm-mod-comunicacion-disputas.js`; las anteriores se
@@ -43,10 +43,10 @@ Páginas nuevas: `tienda/notificaciones`, `tienda/resenas`, `tienda/soporte`,
 `admin/contenido`, `admin/notificaciones` y el área `ayuda` (`inicio`,
 `comprar`, `pagar`, `envios`, `devoluciones`, `compra-protegida`,
 `vendedores`, `terminos`, `privacidad`, `contrato-seller`, `contacto`).
-`assets/css/tumbo-tailwind.css` y `app/**/*.html` se regeneraron.
+`assets/css/rym-tailwind.css` y `app/**/*.html` se regeneraron.
 
 Todo lo nuevo necesita el servidor: en el modo local cada página lo dice
-(«Esta función necesita el servidor de Tumbo») y los recorridos de siempre,
+(«Esta función necesita el servidor de Rico y Más») y los recorridos de siempre,
 como el reclamo de la demo, siguen funcionando igual.
 
 ## Qué puede hacer cada quien
@@ -55,10 +55,10 @@ como el reclamo de la demo, siguen funcionando igual.
 
 - Lee el centro de ayuda (enlazado desde el pie de la tienda, la ficha y el
   checkout): cómo comprar, pagar, envíos, devoluciones y reembolsos, Compra
-  Protegida, vender en Tumbo, términos, privacidad, contrato de seller y
+  Protegida, vender en Rico y Más, términos, privacidad, contrato de seller y
   contacto. Todos los textos llevan la marca **«Borrador · pendiente de
   revisión legal»** y citan los plazos vigentes que da el servidor
-  (`tm_legales → plazos`: ventana de reclamo, 72 h del comercio, 48 h de
+  (`rym_legales → plazos`: ventana de reclamo, 72 h del comercio, 48 h de
   evidencia, 5 días de apelación, SLA de soporte), nunca números fijos.
 - Ve en la ficha las preguntas respondidas, las reseñas verificadas (con el
   resumen por calidad, empaque y tiempo de entrega, la distribución de
@@ -108,7 +108,7 @@ como el reclamo de la demo, siguen funcionando igual.
   vence su plazo de apelación (o se revisa su apelación): ninguna corrida de
   liquidaciones le corta la apelación. Su descripción (y la primera
   respuesta del comercio) se guardan sin datos de contacto.
-- **Envío de vuelta**: en una devolución que paga el comercio o Tumbo, si
+- **Envío de vuelta**: en una devolución que paga el comercio o Rico y Más, si
   pagó el envío lo **reporta** en el expediente (monto en bolívares y recibo,
   hasta el equivalente de $200 y tres reportes); el expediente sigue abierto
   a mensajes mientras la devolución está en curso, y Operaciones se lo
@@ -189,16 +189,16 @@ como el reclamo de la demo, siguen funcionando igual.
 
 ## Cómo funciona
 
-- **Bandeja de salida** (`tumbo.salida`, ola 0): `encolar` (redefinida)
+- **Bandeja de salida** (`rym.salida`, ola 0): `encolar` (redefinida)
   respeta las preferencias salvo en los avisos obligatorios y de seguridad,
   manda WhatsApp solo con el consentimiento vigente para ese número (salvo el
   código que la persona pidió), vuelve absolutos los enlaces al sitio y
   guarda las variables de la plantilla aprobada de WhatsApp. Un trigger borra
   el código o enlace de un mensaje de seguridad al cerrarse.
-- **Función `tumbo-envios`**: toma lotes (`tm_envios_tomar`, con candado
-  `skip locked`), envía por Resend (con `Idempotency-Key: tumbo-salida-<id>`)
+- **Función `rym-envios`**: toma lotes (`rym_envios_tomar`, con candado
+  `skip locked`), envía por Resend (con `Idempotency-Key: rym-salida-<id>`)
   y por la API de WhatsApp Cloud (solo plantillas aprobadas, número E.164) y
-  anota el resultado (`tm_envios_resultado`): un fallo temporal del correo
+  anota el resultado (`rym_envios_resultado`): un fallo temporal del correo
   (límite, 5xx, red) se reintenta a 1, 5, 30 y 120 minutos hasta
   `max_intentos` (5); de WhatsApp solo se reintenta el límite de frecuencia
   (429 y los códigos 4, 80007, 130429, 131048, 131056: Meta no lo entregó);
@@ -212,34 +212,34 @@ como el reclamo de la demo, siguen funcionando igual.
   el teléfono de otra persona): quedan en la bandeja para practicar el envío
   a mano. Sin secretos no envía nada y lo
   dice (`resumen.mensaje`). La llama la clave de servicio, la tarea
-  programada con el secreto propio de la base (`tumbo_privado.secreto('envios')`,
-  cabecera `x-tumbo-envios`) o una cuenta real de superadmin u Operaciones
-  (`x-tumbo-sesion`, como mucho cada 20 s): `tm_envios_autorizar`.
+  programada con el secreto propio de la base (`rym_privado.secreto('envios')`,
+  cabecera `x-rym-envios`) o una cuenta real de superadmin u Operaciones
+  (`x-rym-sesion`, como mucho cada 20 s): `rym_envios_autorizar`.
 - **Tareas**: `tarea_comunicacion` (pg_cron cada 15 min si existe; a mano con
-  `tm_comunicacion_revisar`, una vez por minuto) avisa 24 h antes del plazo
+  `rym_comunicacion_revisar`, una vez por minuto) avisa 24 h antes del plazo
   del comercio, aplica el **fallo automático** (reembolso total, «Sistema»),
   vence las solicitudes de evidencia y avisa los casos de soporte con el SLA
   vencido; además libera los fondos de los reclamos cuyo plazo de apelación
   venció y deja la versión vigente de los términos como la del registro.
   `tarea_envios` (cada minuto) llama a la función con pg_net si el ajuste
-  `envios.funcion_url` apunta a `https://…/functions/v1/tumbo-envios` y hay
-  algo que `tm_envios_tomar` tomaría (`envios_por_tomar`: ni los mensajes de
+  `envios.funcion_url` apunta a `https://…/functions/v1/rym-envios` y hay
+  algo que `rym_envios_tomar` tomaría (`envios_por_tomar`: ni los mensajes de
   las cuentas de prueba ni los WhatsApp sin plantilla aprobada, que se
   envían a mano; solo los canales con proveedor). Si la función informó que
   no tiene proveedores, vuelve a probar cada 30 minutos.
-- **Reclamos**: `tm_abrir_disputa` y `tm_responder_disputa` (redefinidas desde
-  la de Logística) crean el caso (`tumbo.disputa_casos`, plazo de 72 h), el
+- **Reclamos**: `rym_abrir_disputa` y `rym_responder_disputa` (redefinidas desde
+  la de Logística) crean el caso (`rym.disputa_casos`, plazo de 72 h), el
   mensaje del sistema y los avisos. La resolución de la ola 2
-  (`tm_disputa_resolver`) y el fallo automático comparten
+  (`rym_disputa_resolver`) y el fallo automático comparten
   `disputa_resolver_interno`: reembolso total (lo que falta de lo que pagó
   el comprador, con el IGTF: `disputa_reembolso_total`), **reembolso
   parcial** (menos que lo pagado y que lo que cobra el comercio, descontado
   lo ya reembolsado: `disputa_tope_parcial`, así Pagos nunca lo asienta como
   completo; el ajuste negativo al comercio es lo que devolvió Pagos, leído
-  de `tumbo.reembolsos`), devolución (con quién paga el envío de vuelta en la
+  de `rym.reembolsos`), devolución (con quién paga el envío de vuelta en la
   devolución de Logística, que sigue con su inspección antes del reembolso)
   o liberar. `reembolso_usd` del caso es lo que devolvió Pagos.
-  `tm_resolver_disputa` (de la integración de la ola 1) sigue igual: un
+  `rym_resolver_disputa` (de la integración de la ola 1) sigue igual: un
   trigger completa el caso, cancela la evidencia pendiente, escribe la
   decisión en el expediente y avisa. El fallo automático vuelve a mirar el
   reclamo ya bloqueado (la tarea lo elige con `skip locked`): si el comercio
@@ -247,32 +247,32 @@ como el reclamo de la demo, siguen funcionando igual.
 - **Fondos durante la apelación**: tras «liberar» o un reembolso parcial el
   pedido queda `congelado` (no `elegible`) mientras el comprador puede
   apelar o su apelación espera la revisión (`disputa_retiene_fondos`); un
-  disparador en `tumbo.pedidos` (`pedidos_retener_apelacion`) lo aplica
+  disparador en `rym.pedidos` (`pedidos_retener_apelacion`) lo aplica
   también a la resolución de siempre, y `tarea_comunicacion` lo pasa a
   elegible al vencer el plazo.
-- **Apelaciones** (`tumbo.disputa_apelaciones`, una por parte): el
+- **Apelaciones** (`rym.disputa_apelaciones`, una por parte): el
   comprador apela «liberar» o un reembolso parcial (congela los fondos); el
   comercio, un reembolso, un parcial o una devolución. Una sola revisión de
   otra persona decide todas (en un parcial con una sola apelación, después
   de que venza el plazo de la otra parte) y después no se apela más. A favor
   del comprador: reembolso total (lo que faltaba de lo pagado, con el IGTF;
   el asiento se completa como el de un reembolso completo: vuelve el IGTF
-  por pagar y se revierte el descuento de Tumbo), parcial o devolución, y
+  por pagar y se revierte el descuento de Rico y Más), parcial o devolución, y
   sobra el descuento parcial; a favor del comercio: una compensación de
-  Tumbo (ajuste a favor con su asiento, como `tm_ajuste_seller`). La
-  decisión nueva queda también en `tumbo.disputas` (listas, `tm_cargar`) y
+  Rico y Más (ajuste a favor con su asiento, como `rym_ajuste_seller`). La
+  decisión nueva queda también en `rym.disputas` (listas, `rym_cargar`) y
   la reputación cuenta como perdido lo que costó al comercio salvo que la
   revisión le diera la razón.
-- **Envío de vuelta**: `tm_disputa_envio_vuelta` (comprador: Bs. y recibo) y
-  `tm_disputa_envio_vuelta_resolver` (equipo; dinero de un pedido real con
+- **Envío de vuelta**: `rym_disputa_envio_vuelta` (comprador: Bs. y recibo) y
+  `rym_disputa_envio_vuelta_resolver` (equipo; dinero de un pedido real con
   sesión elevada): el reintegro es otro reembolso del pedido en
-  `tumbo.reembolsos` (Finanzas lo envía al destino que elija el comprador)
+  `rym.reembolsos` (Finanzas lo envía al destino que elija el comprador)
   con su asiento: contra `por_pagar_seller` y un descuento en la próxima
   liquidación si paga el comercio, o contra `devoluciones_envio` si paga
-  Tumbo.
+  Rico y Más.
 - **Reputación** (`reputacion_comercio`): últimos 90 días; menos de 5 ventas
   entregadas, «comercio nuevo»; los umbrales están en la función.
-- **Documentos legales** (`tumbo.documentos_legales`, versión
+- **Documentos legales** (`rym.documentos_legales`, versión
   `2026-10-beta`, borrador): las cuentas de prueba ya la aceptaron; aceptar
   los términos actualiza también `usuarios.terminos_version` (de Cuentas) en
   las cuentas reales, y publicar términos nuevos actualiza el ajuste
@@ -299,14 +299,14 @@ como el reclamo de la demo, siguen funcionando igual.
 - **Auditoría**: moderación, denuncias, casos, macros, plantillas, mensajes
   marcados o reintentados, documentos aceptados y publicados, reseñas,
   respuestas, decisiones, evidencia pedida y apelaciones
-  (`tumbo_privado.auditar`, con el id de la cuenta para las personas).
+  (`rym_privado.auditar`, con el id de la cuenta para las personas).
 - **Archivos**: propósitos nuevos `resena` (público, imágenes, del pedido
   que se puede calificar) y `soporte` (privado, imágenes y PDF, de la cuenta o
   del caso). El equipo adjunta en el chat solo de pedidos con reclamo. Como
   `archivo_permitido` la redefine también la integración de la ola 1, los
   permisos de este dominio los decide
-  `archivo_permitido_comunicacion`, consultada por `tm_archivo_preparar` y
-  `tm_archivo_acceso` (redefinidas desde las de fundaciones, una línea más).
+  `archivo_permitido_comunicacion`, consultada por `rym_archivo_preparar` y
+  `rym_archivo_acceso` (redefinidas desde las de fundaciones, una línea más).
 - **Reinicio de la demo** (`sembrar_ext_comunicacion`): borra lo que cuelga
   de pedidos y reclamos (chats, reseñas y sus fotos, expedientes,
   apelaciones) y lo que escribieron las cuentas de prueba (preguntas,
@@ -321,63 +321,63 @@ como el reclamo de la demo, siguen funcionando igual.
 
 | Función | Quién | Para qué |
 | --- | --- | --- |
-| `tm_mensajes(sesion, filtros)` | superadmin, ops | bandeja de salida con filtros (estado, canal, plantilla, texto, antes) |
-| `tm_envios_estado(sesion)` | superadmin, ops | proveedores, colas, tarea programada, plantillas de WhatsApp |
-| `tm_mensaje_reintentar(sesion, id)` | superadmin, ops | vuelve a la cola un mensaje fallido o manual |
-| `tm_whatsapp_plantilla_guardar(sesion, clave, datos)` | superadmin real con sesión elevada | plantilla aprobada por Meta |
-| `tm_envios_autorizar` / `tm_envios_tomar` / `tm_envios_resultado` / `tm_envios_reporte` | solo la clave de servicio (la función) | envío real |
-| `tm_avisos(sesion)` / `tm_avisos_guardar(sesion, cambios)` | toda cuenta | preferencias por tipo y canal |
-| `tm_whatsapp_consentimiento(sesion, otorgar)` | toda cuenta | opt-in de WhatsApp (teléfono verificado) |
-| `tm_chat(sesion, pedido, antes)` / `tm_chat_enviar(sesion, pedido, texto, adjuntos)` / `tm_chat_pendientes(sesion)` | comprador, comercio, equipo con reclamo | chat del pedido |
-| `tm_preguntas(sesion, sku, pagina)` | todos | preguntas de una ficha |
-| `tm_pregunta_hacer(sesion, sku, texto)` | comprador | preguntar |
-| `tm_preguntas_seller(sesion, filtro)` / `tm_pregunta_responder(sesion, id, texto)` / `tm_respuesta_rapida_guardar(sesion, id, titulo, texto)` | seller, operador | bandeja y respuestas |
-| `tm_reputacion(seller)` | todos | nivel e indicadores de un comercio aprobado |
-| `tm_resenas(sesion, tipo, id, pagina)` | todos | reseñas y resumen de un producto o comercio |
-| `tm_resenas_pendientes(sesion)` / `tm_resena_crear(sesion, pedido, datos)` | comprador | calificar |
-| `tm_resenas_seller(sesion)` / `tm_resena_responder(sesion, id, texto)` | seller (operador lee) | reseñas recibidas y respuesta |
-| `tm_legales(sesion)` / `tm_legal_aceptar(sesion, clave, version)` | todos / toda cuenta | documentos (con `previa`), pendientes, historial, plazos y, al superadmin real, `por_publicar` |
-| `tm_legal_publicar(sesion, datos)` | superadmin real con sesión elevada | versión nueva (`texto_publicado`: rige y se avisa) |
-| `tm_legal_texto_publicado(sesion, clave, version)` | superadmin real con sesión elevada | su texto ya está en el centro de ayuda: rige y se avisa |
-| `tm_denunciar(sesion, tipo, objeto, motivo, detalle)` | comprador, comercio | reportar |
-| `tm_contenido_cola(sesion, filtro)` / `tm_contenido_moderar(...)` / `tm_denuncia_cerrar(...)` | equipo con permiso `contenido` | moderación y denuncias |
-| `tm_ticket_crear` / `tm_tickets` / `tm_ticket` / `tm_ticket_responder` | clientes y soporte | casos de soporte |
-| `tm_ticket_gestionar` / `tm_soporte_macro_guardar` | equipo con permiso `soporte` | asignar, estado, prioridad, macros |
-| `tm_disputa(sesion, id)` / `tm_disputas_resumen(sesion)` | las partes / comercio y equipo | expediente (por reclamo o por pedido) |
-| `tm_disputa_mensaje` / `tm_disputa_solicitar` / `tm_disputa_resolver` | partes / equipo | mensajes, evidencia con plazo, resolución v2 |
-| `tm_disputa_apelar` / `tm_disputa_apelacion_resolver` | comprador y seller / otra persona del equipo | apelación (una por parte) y su revisión (`a_favor` si apelaron las dos) |
-| `tm_disputa_envio_vuelta(sesion, id, monto_bs, recibo)` / `tm_disputa_envio_vuelta_resolver(sesion, id, datos)` | comprador / equipo | envío de vuelta reportado y su reintegro |
-| `tm_comunicacion_revisar(sesion)` | superadmin, ops | corre la tarea (una vez por minuto) |
+| `rym_mensajes(sesion, filtros)` | superadmin, ops | bandeja de salida con filtros (estado, canal, plantilla, texto, antes) |
+| `rym_envios_estado(sesion)` | superadmin, ops | proveedores, colas, tarea programada, plantillas de WhatsApp |
+| `rym_mensaje_reintentar(sesion, id)` | superadmin, ops | vuelve a la cola un mensaje fallido o manual |
+| `rym_whatsapp_plantilla_guardar(sesion, clave, datos)` | superadmin real con sesión elevada | plantilla aprobada por Meta |
+| `rym_envios_autorizar` / `rym_envios_tomar` / `rym_envios_resultado` / `rym_envios_reporte` | solo la clave de servicio (la función) | envío real |
+| `rym_avisos(sesion)` / `rym_avisos_guardar(sesion, cambios)` | toda cuenta | preferencias por tipo y canal |
+| `rym_whatsapp_consentimiento(sesion, otorgar)` | toda cuenta | opt-in de WhatsApp (teléfono verificado) |
+| `rym_chat(sesion, pedido, antes)` / `rym_chat_enviar(sesion, pedido, texto, adjuntos)` / `rym_chat_pendientes(sesion)` | comprador, comercio, equipo con reclamo | chat del pedido |
+| `rym_preguntas(sesion, sku, pagina)` | todos | preguntas de una ficha |
+| `rym_pregunta_hacer(sesion, sku, texto)` | comprador | preguntar |
+| `rym_preguntas_seller(sesion, filtro)` / `rym_pregunta_responder(sesion, id, texto)` / `rym_respuesta_rapida_guardar(sesion, id, titulo, texto)` | seller, operador | bandeja y respuestas |
+| `rym_reputacion(seller)` | todos | nivel e indicadores de un comercio aprobado |
+| `rym_resenas(sesion, tipo, id, pagina)` | todos | reseñas y resumen de un producto o comercio |
+| `rym_resenas_pendientes(sesion)` / `rym_resena_crear(sesion, pedido, datos)` | comprador | calificar |
+| `rym_resenas_seller(sesion)` / `rym_resena_responder(sesion, id, texto)` | seller (operador lee) | reseñas recibidas y respuesta |
+| `rym_legales(sesion)` / `rym_legal_aceptar(sesion, clave, version)` | todos / toda cuenta | documentos (con `previa`), pendientes, historial, plazos y, al superadmin real, `por_publicar` |
+| `rym_legal_publicar(sesion, datos)` | superadmin real con sesión elevada | versión nueva (`texto_publicado`: rige y se avisa) |
+| `rym_legal_texto_publicado(sesion, clave, version)` | superadmin real con sesión elevada | su texto ya está en el centro de ayuda: rige y se avisa |
+| `rym_denunciar(sesion, tipo, objeto, motivo, detalle)` | comprador, comercio | reportar |
+| `rym_contenido_cola(sesion, filtro)` / `rym_contenido_moderar(...)` / `rym_denuncia_cerrar(...)` | equipo con permiso `contenido` | moderación y denuncias |
+| `rym_ticket_crear` / `rym_tickets` / `rym_ticket` / `rym_ticket_responder` | clientes y soporte | casos de soporte |
+| `rym_ticket_gestionar` / `rym_soporte_macro_guardar` | equipo con permiso `soporte` | asignar, estado, prioridad, macros |
+| `rym_disputa(sesion, id)` / `rym_disputas_resumen(sesion)` | las partes / comercio y equipo | expediente (por reclamo o por pedido) |
+| `rym_disputa_mensaje` / `rym_disputa_solicitar` / `rym_disputa_resolver` | partes / equipo | mensajes, evidencia con plazo, resolución v2 |
+| `rym_disputa_apelar` / `rym_disputa_apelacion_resolver` | comprador y seller / otra persona del equipo | apelación (una por parte) y su revisión (`a_favor` si apelaron las dos) |
+| `rym_disputa_envio_vuelta(sesion, id, monto_bs, recibo)` / `rym_disputa_envio_vuelta_resolver(sesion, id, datos)` | comprador / equipo | envío de vuelta reportado y su reintegro |
+| `rym_comunicacion_revisar(sesion)` | superadmin, ops | corre la tarea (una vez por minuto) |
 
 Las lecturas automáticas que pueden no aplicar responden `{error}` en vez
-de fallar (`tm_chat` sin acceso, `tm_ticket`, `tm_disputa`, `tm_reputacion`,
-`tm_contenido_cola` sin permiso), así las páginas no ensucian la consola.
+de fallar (`rym_chat` sin acceso, `rym_ticket`, `rym_disputa`, `rym_reputacion`,
+`rym_contenido_cola` sin permiso), así las páginas no ensucian la consola.
 
 **Funciones redefinidas** (desde su última definición en todas las
-migraciones): `tumbo_privado.encolar`, `tm_abrir_disputa`,
-`tm_responder_disputa` (las dos guardan el texto sin datos de contacto),
-`tumbo_privado.reputacion_productos`, `tumbo_privado.reputacion_sellers`,
-`tm_archivo_preparar` y `tm_archivo_acceso`. Disparadores sobre tablas de
+migraciones): `rym_privado.encolar`, `rym_abrir_disputa`,
+`rym_responder_disputa` (las dos guardan el texto sin datos de contacto),
+`rym_privado.reputacion_productos`, `rym_privado.reputacion_sellers`,
+`rym_archivo_preparar` y `rym_archivo_acceso`. Disparadores sobre tablas de
 otros dominios: `pedidos_invitar_resena` y `pedidos_retener_apelacion`
-(`tumbo.pedidos`), `disputas_al_resolver` (`tumbo.disputas`) y
-`usuarios_acepto_registro` (`tumbo.usuarios`: al crear la cuenta queda
-constancia de los términos y la privacidad aceptados). **No** se redefinen `tm_resolver_disputa`,
-`archivo_permitido`, `tm_cargar` ni `tm_reiniciar_demo`: la migración de la
+(`rym.pedidos`), `disputas_al_resolver` (`rym.disputas`) y
+`usuarios_acepto_registro` (`rym.usuarios`: al crear la cuenta queda
+constancia de los términos y la privacidad aceptados). **No** se redefinen `rym_resolver_disputa`,
+`archivo_permitido`, `rym_cargar` ni `rym_reiniciar_demo`: la migración de la
 integración de la ola 1 (`20261023190000`) los define (se aplica antes);
 este dominio los extiende con el trigger `disputas_al_resolver`,
 con `archivo_permitido_comunicacion` y con `sembrar_ext_comunicacion`.
-`tumbo_privado.notificar` se usa tal cual.
+`rym_privado.notificar` se usa tal cual.
 
 ## Contratos
 
-- **`tumbo_privado.encolar(usuario, plantilla, datos)`** (ola 0, cuerpo
+- **`rym_privado.encolar(usuario, plantilla, datos)`** (ola 0, cuerpo
   nuevo): mismo contrato; los dominios siguen encolando igual. Plantillas
   nuevas: `chat_mensaje`, `pregunta_nueva`, `pregunta_respondida`,
   `resena_pendiente`, `resena_nueva`, `resena_respondida`,
   `reclamo_comercio`, `reclamo_evidencia`, `ticket_creado`,
   `ticket_actualizado`, `legal_actualizado`, `segundo_factor_quitado` y
-  `cuenta_desbloqueada` (para Cuentas). `tumbo.avisos_tipos` dice qué tipos
-  ve cada rol, su grupo y cuáles son obligatorios; `tumbo.plantillas_whatsapp`,
+  `cuenta_desbloqueada` (para Cuentas). `rym.avisos_tipos` dice qué tipos
+  ve cada rol, su grupo y cuáles son obligatorios; `rym.plantillas_whatsapp`,
   el nombre en Meta y el orden de las variables.
 - **Ajustes**: `comunicacion` (`horas_respuesta_reclamo` 72,
   `horas_evidencia` 48, `dias_apelacion` 5, `dias_resena` 90,
@@ -393,19 +393,19 @@ con `archivo_permitido_comunicacion` y con `sembrar_ext_comunicacion`.
 
 ## Integración de la ola 2 (hecho)
 
-En `20261024190000_tumbo_integracion_ola2.sql` y el cliente (ver
+En `20261024190000_rym_integracion_ola2.sql` y el cliente (ver
 [BACKEND.md](../BACKEND.md#integración-de-la-ola-2)):
 
 - **Orden**: esta migración pasó a `20261024150000` y corre después de la
   integración de la ola 1 (se escribió sobre ella). No redefine
-  `tm_resolver_disputa`, `archivo_permitido`, `tm_cargar` ni
-  `tm_reiniciar_demo`; aplicada antes o después de `190000` da el mismo
+  `rym_resolver_disputa`, `archivo_permitido`, `rym_cargar` ni
+  `rym_reiniciar_demo`; aplicada antes o después de `190000` da el mismo
   resultado.
 - **Pagos**: el reembolso total de un reclamo usa el contrato
   `completar_reembolso_total` y el reintegro del envío de vuelta,
   `crear_reembolso_extra` (`disputa_reembolso_total` y
-  `tm_disputa_envio_vuelta_resolver` redefinidas: ya no escriben en
-  `tumbo.reembolsos` ni asientan por su cuenta); `devoluciones_envio` tiene
+  `rym_disputa_envio_vuelta_resolver` redefinidas: ya no escriben en
+  `rym.reembolsos` ni asientan por su cuenta); `devoluciones_envio` tiene
   su nombre en el panel financiero, que además explica lo congelado por el
   plazo de apelación (`congelado_apelacion`).
 - **Logística**: quién paga el envío de vuelta lo fija su contrato
@@ -455,17 +455,17 @@ la plataforma).
 
 - **Orden de las migraciones**: esta (`150000`) va antes de la integración
   de la ola 1 (`190000`). Si al integrar se renumera, mantener que no
-  redefina `tm_resolver_disputa`, `archivo_permitido`, `tm_cargar` ni
-  `tm_reiniciar_demo` (o mover lo de este dominio después).
+  redefina `rym_resolver_disputa`, `archivo_permitido`, `rym_cargar` ni
+  `rym_reiniciar_demo` (o mover lo de este dominio después).
 - **Logística**: las instrucciones de la devolución que paga el comercio o
-  Tumbo ahora remiten al «Envío de vuelta» del expediente; si cambia el texto
+  Rico y Más ahora remiten al «Envío de vuelta» del expediente; si cambia el texto
   base de `devolucion_crear`, la frase que reemplaza
   `disputa_resolver_interno` debe seguir siendo «El envío de vuelta lo paga
   el comercio…» / «…lo pagas tú.».
 - **Logística (`tienda/pedido`)**: con `resolucion_decision = 'reembolso'`
   muestra «reembolso total a tu favor» también en un **reembolso parcial**
   (la nota sí dice «Reembolso parcial de $X (no es total…)»). Debería leer
-  `tm_disputas_resumen` (decision `reembolso_parcial`, `reembolso_usd`) o que
+  `rym_disputas_resumen` (decision `reembolso_parcial`, `reembolso_usd`) o que
   `tm-remoto.js` (`construir`) exponga el monto; el expediente y el gancho de
   este dominio ya lo muestran bien.
 - **Cuentas**: el registro y la invitación dicen «Acepto los términos y
@@ -481,7 +481,7 @@ la plataforma).
   función tiene proveedor: conviene retirarla del menú o redirigirla.
 - **Fundaciones (`tarea_archivos`)**: su limpieza de huérfanos reconoce los
   propósitos por una expresión que no incluye `resena` ni `soporte`
-  (`tools/retirar-tumbo.sql` ya los incluye).
+  (`tools/retirar-rym.sql` ya los incluye).
 - **Integración (`reinicio_borra_reales`)**: no hace falta que cuente
   preguntas ni denuncias: el reinicio ya no borra las de personas reales
   (ni sus casos de soporte ni sus avisos). Las reseñas y los chats cuelgan de
@@ -499,16 +499,16 @@ la plataforma).
     comercio sin asiento propio por lo que de verdad devolvió;
   - al pasar de un parcial al total (apelación) se pide lo que falta de lo
     pagado y este dominio **completa el asiento** (`disputa_reembolso_total`:
-    `igtf_por_pagar` al debe, `descuentos_tumbo` al haber y la diferencia en
+    `igtf_por_pagar` al debe, `descuentos_rym` al haber y la diferencia en
     `por_pagar_seller`), porque `crear_reembolso` asienta como parcial todo
     reembolso que no es el primero. Lo limpio sería que Pagos exponga un
     contrato «completar a total» (o que `crear_reembolso` asiente el completo
     cuando lo ya reembolsado más el monto llega a lo pagado);
-  - el reintegro del envío de vuelta se inserta en `tumbo.reembolsos` (tipo
+  - el reintegro del envío de vuelta se inserta en `rym.reembolsos` (tipo
     `pedido`, después del reembolso de la devolución) con su asiento; usa la
-    cuenta nueva **`devoluciones_envio`** (lo paga Tumbo): falta su nombre en
+    cuenta nueva **`devoluciones_envio`** (lo paga Rico y Más): falta su nombre en
     `CUENTAS` de `tm-mod-pagos-admin.js` («Envíos de devoluciones pagados por
-    Tumbo»). Conviene un contrato `crear_reembolso_extra(pedido, monto,
+    Rico y Más»). Conviene un contrato `crear_reembolso_extra(pedido, monto,
     motivo, cargo)`;
   - los pedidos con un reclamo resuelto a favor del comercio o con un
     reembolso parcial quedan `congelado` hasta que vence el plazo de
@@ -518,13 +518,13 @@ la plataforma).
 
 ## Dependencias de terceros
 
-- **Resend**: dominio verificado y `RESEND_API_KEY` + `RESEND_DE` en los
+- **Resend**: dominio verificado y `RYM_RESEND_API_KEY` + `RYM_RESEND_DE` en los
   secretos de la función.
 - **WhatsApp Business (Cloud API de Meta)**: número aprobado, token
-  permanente (`WHATSAPP_TOKEN`), `WHATSAPP_NUMERO_ID` y la **aprobación de
-  las 19 plantillas** de `tumbo.plantillas_whatsapp` (categorías utility y
+  permanente (`RYM_WHATSAPP_TOKEN`), `RYM_WHATSAPP_NUMERO_ID` y la **aprobación de
+  las 19 plantillas** de `rym.plantillas_whatsapp` (categorías utility y
   authentication), que el superadministrador marca como aprobadas.
-- **Despliegue**: `supabase functions deploy tumbo-envios --no-verify-jwt`;
+- **Despliegue**: `supabase functions deploy rym-envios --no-verify-jwt`;
   **pg_cron** y **pg_net** en el proyecto, y el ajuste `envios.funcion_url`
   con la URL de la función (sin eso, «Enviar ahora» desde `admin/mensajes`).
 - **Revisión legal** de todos los textos del centro de ayuda (términos,
@@ -540,14 +540,14 @@ De los 17 hallazgos ninguno se descartó; cada uno tiene su prueba en
 `api-comunicacion.js` (y los de la interfaz, en `e2e-comunicacion.js`):
 
 - **Dinero de los reclamos**: el reembolso parcial tiene el tope de lo que
-  pagó el comprador y de lo que cobra el comercio (con descuentos de Tumbo o
+  pagó el comprador y de lo que cobra el comercio (con descuentos de Rico y Más o
   del comercio, Pagos ya no lo convierte en uno completo) y el descuento al
   comercio es lo que devolvió Pagos; pasar de un parcial al total devuelve
   también el IGTF y completa el asiento; los fondos no se liquidan mientras
   el comprador puede apelar.
 - **Apelaciones por parte** (`disputa_apelaciones`): la que apela primero no
   le quita la suya a la otra; una sola revisión decide a favor de cualquiera
-  de las que apelaron, y la decisión nueva queda en `tumbo.disputas`.
+  de las que apelaron, y la decisión nueva queda en `rym.disputas`.
 - **Envío de vuelta**: el expediente sigue abierto durante la devolución, el
   comprador reporta lo que pagó y Operaciones lo reintegra.
 - **Antiestafa**: la descripción del reclamo y la primera respuesta del

@@ -1,19 +1,19 @@
 # Pagos y finanzas (ola 1)
 
-Dominio del dinero de Tumbo Market: cómo paga el comprador, cómo Finanzas
+Dominio del dinero de Rico y Más: cómo paga el comprador, cómo Finanzas
 verifica cada pago con el banco, cómo se devuelve lo que corresponde y cómo
 cobra cada comercio. Vive en estas piezas, sin tocar las de otros equipos:
 
 | Pieza | Archivo |
 | --- | --- |
-| Migración (solo agrega) | `supabase/migrations/20261023130000_tumbo_pagos.sql` |
+| Migración (solo agrega) | `supabase/migrations/20261023130000_rym_pagos.sql` |
 | Núcleo del módulo (ayudantes, ganchos, menús) | `assets/js/tm-mod-pagos.js` |
 | Tienda (carrito, checkout, confirmación, pago, reembolsos, recibo) | `assets/js/tm-mod-pagos-tienda.js` |
 | Backoffice (conciliación, liquidaciones, panel financiero, reembolsos) | `assets/js/tm-mod-pagos-admin.js` |
 | Seller Center (finanzas) | `assets/js/tm-mod-pagos-seller.js` |
 | Páginas nuevas | `tools/paginas/pagos.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-pagos.js` (API) y `tools/e2e-pagos.js` (navegador) |
-| Retiro | bloque «ola 1 (pagos)» y tareas `tumbo-%` de pg_cron en `tools/retirar-tumbo.sql` |
+| Retiro | bloque «ola 1 (pagos)» y tareas `rym-%` de pg_cron en `tools/retirar-rym.sql` |
 
 Las vistas `tienda/carrito`, `tienda/checkout`, `tienda/confirmacion`,
 `admin/conciliacion`, `admin/liquidaciones` y `seller/finanzas` se registran
@@ -24,7 +24,7 @@ ahora desde el módulo; sus versiones anteriores se retiraron de
 tasa)` acepta la tasa del pedido (`tm-store.js`), `tm-remoto.js` lee los
 campos nuevos de pedidos y liquidaciones, las vistas de pedidos, disputas y
 paneles muestran los Bs. con la tasa congelada de cada pedido, y
-`assets/css/tumbo-tailwind.css` se recompiló (solo agrega 8 clases).
+`assets/css/rym-tailwind.css` se recompiló (solo agrega 8 clases).
 
 ## Qué puede hacer cada quien
 
@@ -37,7 +37,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   dirección principal; sin ellos no se inventa ninguna), el envío de cada
   seller entre las opciones de
   `cotizar_envio` (Logística), el método de pago (solo los activos), si usa su
-  crédito en Tumbo, un cupón (`aplicar_promociones`, Crecimiento) y, si
+  crédito en Rico y Más, un cupón (`aplicar_promociones`, Crecimiento) y, si
   quiere, datos fiscales (cédula o RIF y razón social). El resumen muestra
   productos, descuentos, envío por paquete, IGTF (3 % de lo que se paga en
   divisas), crédito, total en Bs. y USD e IVA incluido (16 %, salvo exentos).
@@ -45,7 +45,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   comprador cambió** («El total cambió: ahora es …»); la pantalla vuelve a
   cotizar. El pedido guarda destino, comisión y tarifa del día, monto en Bs.
   y tasa (congelados); los datos fiscales quedan en el pago.
-- **Crédito en Tumbo**: se descuenta por pedido al confirmar. Si el pago no
+- **Crédito en Rico y Más**: se descuenta por pedido al confirmar. Si el pago no
   se cumple (el comprador cancela antes de pagar, vence o Finanzas lo
   rechaza), el crédito de cada pedido vuelve a su saldo, una sola vez. Si el
   dinero llega tarde y el pedido se reactiva, se vuelve a descontar (si ya
@@ -65,7 +65,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
   se libera.
 - **Pagos y reembolsos** (`tienda/reembolsos`, mosaico de la cuenta): sus
   reembolsos con su estado; elige dónde recibir cada uno (Pago Móvil, Zelle o
-  crédito en Tumbo, que se acredita al momento salvo que el reembolso
+  crédito en Rico y Más, que se acredita al momento salvo que el reembolso
   necesite doble aprobación: entonces espera a Finanzas), su saldo de
   crédito con sus movimientos y su lista de pagos. Lo guardado se muestra
   enmascarado («•••0101»).
@@ -124,7 +124,7 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
 - **Reembolsos** (`admin/reembolsos`): pendiente → en proceso → enviado (con
   referencia) o fallido (con motivo; el comprador revisa su destino) →
   reintentar. Por Pago Móvil se envía en Bs. a la tasa del día (se guarda);
-  por Zelle, en USD; al crédito en Tumbo, «Acreditar» (sin referencia).
+  por Zelle, en USD; al crédito en Rico y Más, «Acreditar» (sin referencia).
   Desde el umbral (ajuste `reembolsos.umbral_doble_usd`, 200 USD) y siempre
   en los de dinero que llegó de más («excedente») o sin venta, los aprueba
   **otra persona con sesión elevada** antes de enviarse o acreditarse. El
@@ -184,28 +184,28 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
 
 ## Cómo funciona
 
-- **Entidad pago** (`tumbo.pagos`, `PAG-AAAA-NNNNN`): pendiente → reportado →
+- **Entidad pago** (`rym.pagos`, `PAG-AAAA-NNNNN`): pendiente → reportado →
   verificado, o rechazado, vencido o cancelado. Cada pedido apunta a su pago
   (`pedidos.pago_id`). Lo que falta por pagar se calcula con los pedidos que
   siguen vivos (si el comprador cancela uno antes de pagar, el monto baja; si
   lo cancela después de reportar, al verificar se reembolsa). Historial en
-  `tumbo.pago_eventos`.
+  `rym.pago_eventos`.
 - **Referencias**: las mismas reglas y mensajes de siempre en bancos; Zelle
   y USDT con las suyas. Una referencia no se repite entre pagos reportados o
   verificados ni con los pedidos de antes de la ola 1.
 - **Topes** (sobre el pago): 5 pagos por verificar, 10 checkouts por hora; en
   las cuentas demo cuentan por red, con un respaldo de 100 por hora por
   cuenta.
-- **Tasa BCV**: historial en `tumbo.tasas`. `tarea_tasa` consulta la fuente
+- **Tasa BCV**: historial en `rym.tasas`. `tarea_tasa` consulta la fuente
   (ajuste `tasa_bcv.url`, por omisión `ve.dolarapi.com`) con pg_net cada 3
   horas y `tarea_tasa_procesar` aplica la respuesta (actualiza
-  `tumbo.config.tasa`) con dos controles (`registrar_tasa`): una tasa de una
+  `rym.config.tasa`) con dos controles (`registrar_tasa`): una tasa de una
   fecha anterior a la vigente no se aplica (nunca deshace una carga manual
   ni una más reciente) y una que se aleja más de `tasa_bcv.variacion_max_pct`
   (15 %) queda **propuesta** y se avisa a Finanzas, que la confirma o la
   descarta. Sin pg_net, solo avisa. Si pasan más de `horas_alerta` horas sin
   actualizarse, alerta a Finanzas una vez al día.
-- **Crédito en Tumbo** (`tumbo.creditos`, con `pedido_uso`): el que usa un
+- **Crédito en Rico y Más** (`rym.creditos`, con `pedido_uso`): el que usa un
   pedido se descuenta por pedido al confirmar; `pago_ajustar_creditos` lo
   deja como corresponde tras cada cambio del pago (cancelación del
   comprador, vencimiento, rechazo, corrección, verificación, pago tardío):
@@ -215,36 +215,36 @@ paneles muestran los Bs. con la tasa congelada de cada pedido, y
 - **Reembolsos por tipo** (`reembolsos.tipo`): `pedido` (con tope),
   `excedente` y `sin_venta` (asiento banco → reembolsos por pagar, doble
   aprobación siempre).
-- **Libro mayor de partida doble** (`tumbo.asientos` y `asiento_lineas`,
+- **Libro mayor de partida doble** (`rym.asientos` y `asiento_lineas`,
   inmutables salvo el reinicio de la demo). Cuentas: `banco:VES`,
   `banco:USD`, `banco:USDT`, `caja:USD`, `por_pagar_seller` (por seller),
-  `ingreso_comision`, `igtf_por_pagar`, `descuentos_tumbo`,
+  `ingreso_comision`, `igtf_por_pagar`, `descuentos_rym`,
   `reembolsos_por_pagar`, `credito_clientes`, `ajustes_seller`,
   `diferencial_cambiario`. Eventos: pago verificado, envío, comisión,
   liquidación, diferencial, reembolso (por pagar y enviado), ajuste. Cada
   asiento debe cuadrar o no se guarda; el cierre diario suma el día y avisa
   si algo no cuadra.
 - **Tareas programadas** (pg_cron, solo si la extensión existe):
-  `tumbo-pagos-vencimientos` (cada 10 min: vencimientos y avisos),
-  `tumbo-pagos-tasa` y `tumbo-pagos-tasa-respuesta` (cada 3 h),
-  `tumbo-pagos-liquidaciones` (lunes 12:00 UTC = 8:00 Caracas) y
-  `tumbo-pagos-cierre` (cada día 4:15 UTC). Sin pg_cron, los vencimientos
+  `rym-pagos-vencimientos` (cada 10 min: vencimientos y avisos),
+  `rym-pagos-tasa` y `rym-pagos-tasa-respuesta` (cada 3 h),
+  `rym-pagos-liquidaciones` (lunes 12:00 UTC = 8:00 Caracas) y
+  `rym-pagos-cierre` (cada día 4:15 UTC). Sin pg_cron, los vencimientos
   también ocurren al crear un checkout (como antes).
-- **Ajustes** nuevos (`tumbo.ajustes`): `impuestos` (IVA, IGTF, categorías
+- **Ajustes** nuevos (`rym.ajustes`): `impuestos` (IVA, IGTF, categorías
   exentas; público), `conciliacion` (tolerancia, días, dígitos del sufijo),
   `reembolsos` (umbral de doble aprobación), `tasa_bcv` (URL y horas de
   alerta) y `liquidaciones` (`envio_al_seller`). Los métodos de pago viven en
-  `tumbo.metodos_pago`; los formatos de banco en `tumbo.bancos_formatos`.
+  `rym.metodos_pago`; los formatos de banco en `rym.bancos_formatos`.
 - **Privacidad de la demo**: a las cuentas de prueba del equipo no les
   llegan los datos de pago, la captura, los datos fiscales ni el destino de
   reembolso de compradores reales, ni los números de cuenta y RIF de las
   cuentas de liquidación reales (solo las ficticias de la semilla, marcadas
   `ficticia`). Para eso esos datos viven donde solo los leen las funciones
-  de este dominio: los fiscales en `tumbo.pagos.fiscal` (no en el pedido que
-  entrega `tm_cargar`), el destino completo en `tumbo.reembolso_destinos`
-  (`reembolsos.destino`, que `tm_reembolsos` de la ola 0 entrega a Finanzas,
+  de este dominio: los fiscales en `rym.pagos.fiscal` (no en el pedido que
+  entrega `rym_cargar`), el destino completo en `rym.reembolso_destinos`
+  (`reembolsos.destino`, que `rym_reembolsos` de la ola 0 entrega a Finanzas,
   guarda solo un resumen enmascarado) y la cuenta pagada de cada corrida,
-  enmascarada (la completa sigue en `tumbo.cuentas_liquidacion`). El recibo
+  enmascarada (la completa sigue en `rym.cuentas_liquidacion`). El recibo
   y el libro de ventas los ocultan a las cuentas de prueba; el seller real
   del pedido sí los ve (los necesita para su factura).
 - **Cliente**: las lecturas nuevas pasan por `TM.pagos.datos(clave, fn)`, una
@@ -258,41 +258,41 @@ auditoría):
 
 | Función | Quién | Para qué |
 | --- | --- | --- |
-| `tm_tasa_vigente()` | público | tasa con fecha, fuente y si está desactualizada |
-| `tm_metodos_pago()` | público | métodos con instrucciones y beneficiario |
-| `tm_checkout_cotizar(sesion, datos)` | comprador | cotiza sin crear |
-| `tm_checkout_crear(sesion, datos)` | comprador | crea pago y pedidos (`datos.esperado`) |
-| `tm_pago_ver(sesion, id)` / `tm_pagos_mios(sesion)` | comprador, Finanzas | pago guiado / lista |
-| `tm_pago_reportar(sesion, id, datos)` | comprador | reporte del pago |
-| `tm_pago_corregir(sesion, id, motivo)` | Finanzas | referencia errada (máx. 2) |
-| `tm_pago_tardio(sesion, id, accion, nota)` | Finanzas | `verificar` (vencido < 7 días, con stock) o `reembolsar` (el dinero, sin venta, a cualquier edad) |
-| `tm_pagos_cola(sesion, filtro)` | Finanzas | por verificar, vencidos, verificados, rechazados |
-| `tm_conciliacion_formatos` / `_formato_guardar` / `_importar` / `_movimientos` / `_resolver` | Finanzas (escribir: sesión elevada) | estado de cuenta y excepciones (`vincular`, `reembolsar`, `ignorar`) |
-| `tm_reembolso_destino(sesion, id, destino)` / `tm_credito(sesion)` | comprador | destino del reembolso / crédito |
-| `tm_reembolsos_gestion(sesion, estado)` / `tm_reembolso_procesar(sesion, id, accion, datos)` | Finanzas | cola y ciclo |
-| `tm_tasas` / `tm_tasa_proponer` / `tm_tasa_decidir` | Finanzas | historial y carga manual (doble aprobación) |
-| `tm_metodo_pago_guardar(sesion, id, datos)` | superadmin | activar, IGTF, instrucciones |
-| `tm_cuentas_liquidacion` / `tm_cuenta_liquidacion_guardar` / `tm_cuenta_liquidacion_verificar` / `tm_cuenta_liquidacion_anular` | seller, Finanzas | cuentas de cobro (anular: el seller, mientras no rija) |
-| `tm_liquidacion_aprobar` / `_pagar` / `_fallar` / `_anular` | Finanzas | ciclo de la corrida |
-| `tm_liquidaciones_corridas(sesion)` / `tm_liquidaciones_lote(sesion, ids)` | Finanzas | corridas / lote CSV |
-| `tm_ajuste_seller` / `tm_retencion_seller` | Finanzas | ajustes y retenciones |
-| `tm_libro_mayor` / `tm_finanzas_resumen` / `tm_finanzas_exportar` | Finanzas (exportar: seller sus ventas y liquidaciones) | libro, panel, CSV |
-| `tm_seller_estado_cuenta(sesion, desde, hasta)` | seller principal | estado de cuenta |
-| `tm_pedido_recibo(sesion, id)` | comprador, seller, Finanzas | recibo no fiscal |
+| `rym_tasa_vigente()` | público | tasa con fecha, fuente y si está desactualizada |
+| `rym_metodos_pago()` | público | métodos con instrucciones y beneficiario |
+| `rym_checkout_cotizar(sesion, datos)` | comprador | cotiza sin crear |
+| `rym_checkout_crear(sesion, datos)` | comprador | crea pago y pedidos (`datos.esperado`) |
+| `rym_pago_ver(sesion, id)` / `rym_pagos_mios(sesion)` | comprador, Finanzas | pago guiado / lista |
+| `rym_pago_reportar(sesion, id, datos)` | comprador | reporte del pago |
+| `rym_pago_corregir(sesion, id, motivo)` | Finanzas | referencia errada (máx. 2) |
+| `rym_pago_tardio(sesion, id, accion, nota)` | Finanzas | `verificar` (vencido < 7 días, con stock) o `reembolsar` (el dinero, sin venta, a cualquier edad) |
+| `rym_pagos_cola(sesion, filtro)` | Finanzas | por verificar, vencidos, verificados, rechazados |
+| `rym_conciliacion_formatos` / `_formato_guardar` / `_importar` / `_movimientos` / `_resolver` | Finanzas (escribir: sesión elevada) | estado de cuenta y excepciones (`vincular`, `reembolsar`, `ignorar`) |
+| `rym_reembolso_destino(sesion, id, destino)` / `rym_credito(sesion)` | comprador | destino del reembolso / crédito |
+| `rym_reembolsos_gestion(sesion, estado)` / `rym_reembolso_procesar(sesion, id, accion, datos)` | Finanzas | cola y ciclo |
+| `rym_tasas` / `rym_tasa_proponer` / `rym_tasa_decidir` | Finanzas | historial y carga manual (doble aprobación) |
+| `rym_metodo_pago_guardar(sesion, id, datos)` | superadmin | activar, IGTF, instrucciones |
+| `rym_cuentas_liquidacion` / `rym_cuenta_liquidacion_guardar` / `rym_cuenta_liquidacion_verificar` / `rym_cuenta_liquidacion_anular` | seller, Finanzas | cuentas de cobro (anular: el seller, mientras no rija) |
+| `rym_liquidacion_aprobar` / `_pagar` / `_fallar` / `_anular` | Finanzas | ciclo de la corrida |
+| `rym_liquidaciones_corridas(sesion)` / `rym_liquidaciones_lote(sesion, ids)` | Finanzas | corridas / lote CSV |
+| `rym_ajuste_seller` / `rym_retencion_seller` | Finanzas | ajustes y retenciones |
+| `rym_libro_mayor` / `rym_finanzas_resumen` / `rym_finanzas_exportar` | Finanzas (exportar: seller sus ventas y liquidaciones) | libro, panel, CSV |
+| `rym_seller_estado_cuenta(sesion, desde, hasta)` | seller principal | estado de cuenta |
+| `rym_pedido_recibo(sesion, id)` | comprador, seller, Finanzas | recibo no fiscal |
 
 Redefinidas desde su última versión, con el mismo comportamiento y mensajes
-para quien las llama: `tm_crear_pedido` (el checkout de antes, ahora crea el
-pago ya reportado), `tm_conciliar_pago` y `tm_rechazar_pago` (sobre el pago
+para quien las llama: `rym_crear_pedido` (el checkout de antes, ahora crea el
+pago ya reportado), `rym_conciliar_pago` y `rym_rechazar_pago` (sobre el pago
 completo; aceptan el pago o uno de sus pedidos; los pedidos de antes de la
 ola 1 siguen como antes; el de una persona real, con sesión elevada),
-`tm_ejecutar_liquidacion` (ahora **prepara** la corrida; la de un comercio
-real, con sesión elevada) y, en `tumbo_privado`, el cuerpo de
+`rym_ejecutar_liquidacion` (ahora **prepara** la corrida; la de un comercio
+real, con sesión elevada) y, en `rym_privado`, el cuerpo de
 `crear_reembolso` (tope de lo pagado contando todos los reembolsos del
 pedido, IGTF del pedido completo, libro mayor, aviso al comprador) y
 `pagos_vencidos` / `vencer_pagos` / `vencer_pedidos` (vencen el pago
 completo, devuelven el crédito usado y avisan). Contratos que usa:
 `cotizar_envio` (Logística), `aplicar_promociones` (Crecimiento),
-`exigir_elevada` (Cuentas), `encolar` y `notificar`. `tm_cerrar_ventana`
+`exigir_elevada` (Cuentas), `encolar` y `notificar`. `rym_cerrar_ventana`
 sigue igual: la ventana cerrada deja el pedido elegible para la corrida.
 
 ## Decisiones
@@ -307,11 +307,11 @@ sigue igual: la ventana cerrada deja el pedido elegible para la corrida.
   cancelado o reembolsado al que se le pide devolver todo lo cobrado sin el
   IGTF (bruto + envío, como piden la cancelación y el reclamo) se devuelve
   con el IGTF. Un reembolso parcial lo asume el seller.
-- **Descuentos**: los de línea los asume el seller salvo `financia: 'tumbo'`;
-  lo que excede a las líneas (un cupón general) lo asume Tumbo, repartido
+- **Descuentos**: los de línea los asume el seller salvo `financia: 'rym'`;
+  lo que excede a las líneas (un cupón general) lo asume Rico y Más, repartido
   entre los sellers según su subtotal.
 - **Reembolsos** en Bs. a la tasa del día del envío (Pago Móvil) o en USD
-  (Zelle); el crédito en Tumbo se acredita al momento (bajo el umbral).
+  (Zelle); el crédito en Rico y Más se acredita al momento (bajo el umbral).
 - **Cuentas de prueba**: practican con los datos de la demo (comprador de
   prueba y comercio de la demo) para que la demo siga funcionando; un
   comercio es real cuando alguna cuenta activa de su equipo no es de prueba.
@@ -361,10 +361,10 @@ sigue igual: la ventana cerrada deja el pedido elegible para la corrida.
 
 ## Integración con los demás dominios (hecha)
 
-En la integración de la ola 1 (`20261023190000_tumbo_integracion_ola1.sql`):
+En la integración de la ola 1 (`20261023190000_rym_integracion_ola1.sql`):
 el checkout conserva el orden de `cotizar_envio` (la opción por omisión ya
 no es la más barata a secas, que podía ser el cobro en destino o el retiro
-en la tienda); `tm_cuentas_liquidacion`, `tm_liquidaciones_corridas`, el
+en la tienda); `rym_cuentas_liquidacion`, `rym_liquidaciones_corridas`, el
 libro de ventas y el recibo no entregan el RIF de un comercio real a una
 cuenta de prueba, y el recibo no lleva el destino de una persona real a una
 cuenta de prueba ni el de un pedido cerrado al comercio; `baja_impedida`
@@ -379,16 +379,16 @@ la 2FA de sus cuentas reales y comprueba el contrato de envío (no los 2,5 y
 misma migración):
 
 - **El dinero tardío de un pago vencido es un solo hecho.** «Pago recibido
-  tarde» (`tm_pago_tardio`) ya no acepta un pago cuyo dinero devolvió la
+  tarde» (`rym_pago_tardio`) ya no acepta un pago cuyo dinero devolvió la
   conciliación (un movimiento reembolsado o un reembolso sin venta) y, al
   reembolsar, cierra con ese reembolso el movimiento que esperaba en la cola
-  como «pago vencido». La cola (`tm_conciliacion_resolver` «reembolsar»)
+  como «pago vencido». La cola (`rym_conciliacion_resolver` «reembolsar»)
   marca el pago como tardío (así ya no se reactiva ni se devuelve otra vez)
   y, si «pago recibido tarde» ya lo devolvió sin movimiento, cierra el
   movimiento con ese reembolso en vez de crear otro. Cada movimiento
   devuelto guarda su reembolso (`movimientos_banco.reembolso_id`).
 - **Corregir no cambia qué se pagó.** Un pago que vuelve a «pendiente»
-  (`tm_pago_corregir`) conserva su primer reporte (`tm_pago_reportar` ya no
+  (`rym_pago_corregir`) conserva su primer reporte (`rym_pago_reportar` ya no
   pisa `reportado_el`) y `pedidos_del_pago` usa la misma regla pendiente,
   reportado o verificado: el pedido que el comprador canceló después de
   reportar sigue cubierto y se reembolsa al verificar; `verificar_pago`
@@ -396,7 +396,7 @@ misma migración):
   `asentar_pago` y `pago_esperado` (antes el pedido cancelado quedaba como
   venta del comercio sin reembolso, o con un excedente que cargaba dos veces
   el banco).
-- **Envío retenido por Tumbo.** Con `liquidaciones.envio_al_seller` en
+- **Envío retenido por Rico y Más.** Con `liquidaciones.envio_al_seller` en
   false, al pagar la corrida el envío de sus pedidos pasa de
   `por_pagar_seller` a la cuenta nueva `ingreso_envios` (asiento «envio»).
 - **Un solo contrato de «real».** `seller_real` cuenta también las cuentas
@@ -405,29 +405,29 @@ misma migración):
   prueba» para Pagos). Un comercio que no es de prueba para Catálogo
   (`comercio_de_prueba`) siempre es real; uno con cuentas reales y de prueba
   es real para el dinero y de prueba para la privacidad.
-- **El comprador real ante las cuentas de prueba.** `pago_json` (`tm_pago_ver`,
-  `tm_pago_tardio`) no lleva su nombre a una cuenta de prueba del equipo;
+- **El comprador real ante las cuentas de prueba.** `pago_json` (`rym_pago_ver`,
+  `rym_pago_tardio`) no lleva su nombre a una cuenta de prueba del equipo;
   el checkout y el reporte escriben los eventos como «Comprador» (no con su
-  nombre), `reembolso_evento` también, y `tm_reembolsos_gestion` muestra a
+  nombre), `reembolso_evento` también, y `rym_reembolsos_gestion` muestra a
   una cuenta de prueba solo el papel de quien actuó en un reembolso real.
 
 ### Revisión de la integración de la ola 2
 
-En la sección 7 de `20261024190000_tumbo_integracion_ola2.sql` (ver
+En la sección 7 de `20261024190000_rym_integracion_ola2.sql` (ver
 [BACKEND.md](../BACKEND.md#revisión-de-la-integración-1)):
 
 - **Pago recibido tarde**: antes de reactivar un pago vencido,
-  `tm_pago_tardio` («verificar») bloquea las ofertas y los cupones de sus
+  `rym_pago_tardio` («verificar») bloquea las ofertas y los cupones de sus
   promociones y comprueba que sus unidades relámpago, el presupuesto, los
   usos y los usos por persona del cupón todavía caben (otra compra pudo
   tomarlos mientras estaba vencido); si no, se rechaza con «genera el
   reembolso», como sin stock.
-- **Cancelar un pedido de un pago con el cupón de Tumbo**: la parte del
+- **Cancelar un pedido de un pago con el cupón de Rico y Más**: la parte del
   cupón del pedido cancelado vuelve a su presupuesto
   (`pago_cupon_cancelado`, desde `pedido_sincroniza_pago`). Si el comprador
   deja el resto bajo la compra mínima del cupón, se rechaza con el código
   `TMPAG` y la tienda ofrece «Cancelar el pago completo»
-  (`tm_cancelar_pedido` con el código del pago).
+  (`rym_cancelar_pedido` con el código del pago).
 - El recibo de Finanzas vuelve a la conciliación (no a `admin/pedidos`, que
   no abre).
 - `tools/api-pagos.js` fija por SQL los ajustes de control (`reembolsos`,

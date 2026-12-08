@@ -1,11 +1,11 @@
 /* =========================================================================
-   Tumbo Market — Datos semilla de la beta funcional
+   Rico y Más — Datos semilla de la beta funcional
    -------------------------------------------------------------------------
    Única fuente de los datos iniciales del modo local. El estado vivo (con
    todo lo que el usuario cree o modifique) se guarda en localStorage;
    «Reiniciar demo» vuelve exactamente a esto. Todos los datos son ficticios.
    El backend carga los mismos datos desde
-   supabase/migrations/20261022170300_tumbo_semilla.sql: si cambias uno,
+   supabase/migrations/20261022170300_rym_semilla.sql: si cambias uno,
    cambia el otro.
    ========================================================================= */
 window.TM_SEED = {
@@ -20,13 +20,13 @@ window.TM_SEED = {
   },
 
   usuarios: [
-    { email: 'comprador@demo.ve',           clave: 'demo1234', nombre: 'María González',  rol: 'comprador',  mfa: false },
-    { email: 'propietario@sel-014.demo',    clave: 'demo1234', nombre: 'Jorge Rengifo',   rol: 'seller',     mfa: true,  sellerId: 'SEL-014' },
-    { email: 'precios@sel-014.demo',        clave: 'demo1234', nombre: 'Ana Fuentes',     rol: 'precios',    mfa: true,  sellerId: 'SEL-014' },
-    { email: 'operador@sel-014.demo',       clave: 'demo1234', nombre: 'Luis Medina',     rol: 'operador',   mfa: false, sellerId: 'SEL-014' },
-    { email: 'superadmin@tumbomarket.demo', clave: 'demo1234', nombre: 'Carla Núñez',     rol: 'superadmin', mfa: true },
-    { email: 'operaciones@tumbomarket.demo',clave: 'demo1234', nombre: 'Pedro Salas',     rol: 'ops',        mfa: true },
-    { email: 'finanzas@tumbomarket.demo',   clave: 'demo1234', nombre: 'Rosa Blanco',     rol: 'finanzas',   mfa: true }
+    { email: 'comprador@demo.ricoymas',           clave: 'demo1234', nombre: 'María González',  rol: 'comprador',  mfa: false },
+    { email: 'propietario@demo.ricoymas',    clave: 'demo1234', nombre: 'Jorge Rengifo',   rol: 'seller',     mfa: true,  sellerId: 'SEL-014' },
+    { email: 'precios@demo.ricoymas',        clave: 'demo1234', nombre: 'Ana Fuentes',     rol: 'precios',    mfa: true,  sellerId: 'SEL-014' },
+    { email: 'operador@demo.ricoymas',       clave: 'demo1234', nombre: 'Luis Medina',     rol: 'operador',   mfa: false, sellerId: 'SEL-014' },
+    { email: 'superadmin@demo.ricoymas', clave: 'demo1234', nombre: 'Carla Núñez',     rol: 'superadmin', mfa: true },
+    { email: 'operaciones@demo.ricoymas',clave: 'demo1234', nombre: 'Pedro Salas',     rol: 'ops',        mfa: true },
+    { email: 'finanzas@demo.ricoymas',   clave: 'demo1234', nombre: 'Rosa Blanco',     rol: 'finanzas',   mfa: true }
   ],
 
   categorias: [
@@ -127,7 +127,7 @@ window.TM_SEED = {
 
   /* Direcciones del comprador demo */
   direcciones: {
-    'comprador@demo.ve': [
+    'comprador@demo.ricoymas': [
       { id: 'DIR-1', nombre: 'Casa', linea: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2',
         municipio: 'Chacao', ciudad: 'Caracas', codigo: '1060', telefono: '0412-5550101', predeterminada: true },
       { id: 'DIR-2', nombre: 'Oficina', linea: 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela',
@@ -142,7 +142,7 @@ window.TM_SEED = {
               despachado → entregado → cerrado | cancelado | reembolsado | devolucion
      liquidacion: — | retenido | congelado | elegible | liquidado | reembolsado  */
   pedidos: [
-    { id: 'TM-2026-00415', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-014',
+    { id: 'TM-2026-00415', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-TEC-0450', cant: 1, precioUsd: 25 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Zoom (demo)', costoUsd: 3 },
       tasa: 36.20, estado: 'cerrado', liquidacion: 'elegible', ref: 'PM-771204', metodo: 'Pago Móvil',
@@ -157,7 +157,7 @@ window.TM_SEED = {
         { fecha: '27/08/2026 03:40 pm', actor: 'Sistema',        texto: 'Ventana de reclamo cerrada sin casos · fondos elegibles', icono: 'lock_open' }
       ] },
 
-    { id: 'TM-2026-00422', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-009',
+    { id: 'TM-2026-00422', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
       items: [{ sku: 'SKU-HOG-0110', cant: 1, precioUsd: 55 }],
       envio: { tipo: 'agencia', dir: 'Agencia MRW La Candelaria, Caracas', courier: 'MRW (demo)', costoUsd: 2.5 },
       tasa: 36.20, estado: 'cerrado', liquidacion: 'liquidado', ref: 'TRF-90211', metodo: 'Transferencia', liquidacionId: 'LIQ-2026-008',
@@ -168,7 +168,7 @@ window.TM_SEED = {
         { fecha: '20/08/2026 09:00 am', actor: 'Finanzas',       texto: 'Incluido en la liquidación LIQ-2026-008', icono: 'receipt_long' }
       ] },
 
-    { id: 'TM-2026-00428', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-014',
+    { id: 'TM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-MOT-0832', cant: 2, precioUsd: 70 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Tealca (demo)', costoUsd: 5 },
       tasa: 36.20, estado: 'entregado', liquidacion: 'congelado', ref: 'PM-778812', metodo: 'Pago Móvil',
@@ -184,7 +184,7 @@ window.TM_SEED = {
         { fecha: '27/08/2026 06:20 pm', actor: 'María González', texto: 'Reclamo DSP-0098 abierto · liquidación congelada', icono: 'gavel' }
       ] },
 
-    { id: 'TM-2026-00431', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-014',
+    { id: 'TM-2026-00431', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-TEC-0301', cant: 1, precioUsd: 140 }],
       envio: { tipo: 'domicilio', dir: 'Torre Polar, piso 6, ofic. 6-C, Plaza Venezuela, Libertador', courier: 'Zoom (demo)', costoUsd: 4 },
       tasa: 36.20, estado: 'despachado', liquidacion: null, ref: 'PM-779955', metodo: 'Pago Móvil', guia: 'TM-GUIA-88710',
@@ -197,7 +197,7 @@ window.TM_SEED = {
         { fecha: '28/08/2026 11:45 am', actor: 'Courier',        texto: 'Paquete retirado por Zoom (demo) · en tránsito', icono: 'local_shipping' }
       ] },
 
-    { id: 'TM-2026-00433', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-009',
+    { id: 'TM-2026-00433', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-009',
       items: [{ sku: 'SKU-HOG-0234', cant: 1, precioUsd: 80 }],
       envio: { tipo: 'agencia', dir: 'Agencia Tealca Sabana Grande, Caracas', courier: 'Tealca (demo)', costoUsd: 2.5 },
       tasa: 36.20, estado: 'pago_por_verificar', liquidacion: null, ref: 'TRF-91108', metodo: 'Transferencia',
@@ -206,7 +206,7 @@ window.TM_SEED = {
         { fecha: '28/08/2026 05:35 pm', actor: 'María González', texto: 'Pedido creado y pago registrado (transferencia ref. TRF-91108)', icono: 'shopping_cart' }
       ] },
 
-    { id: 'TM-2026-00434', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-014',
+    { id: 'TM-2026-00434', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       items: [{ sku: 'SKU-MOT-0777', cant: 1, precioUsd: 95 }],
       envio: { tipo: 'domicilio', dir: 'Av. Francisco de Miranda, Res. El Parque, Torre B, Apto 4-2, Chacao', courier: 'Zoom (demo)', costoUsd: 4 },
       tasa: 36.20, estado: 'por_aceptar', liquidacion: null, ref: 'PM-780331', metodo: 'Pago Móvil',
@@ -218,7 +218,7 @@ window.TM_SEED = {
   ],
 
   disputas: [
-    { id: 'DSP-0098', pedidoId: 'TM-2026-00428', compradorEmail: 'comprador@demo.ve', sellerId: 'SEL-014',
+    { id: 'DSP-0098', pedidoId: 'TM-2026-00428', compradorEmail: 'comprador@demo.ricoymas', sellerId: 'SEL-014',
       motivo: 'Producto dañado', estado: 'abierta', creado: '27/08/2026 06:20 pm',
       descripcion: 'Uno de los dos cauchos llegó con una deformación visible en el talón. Adjunto fotos y el video de la apertura del paquete.',
       evidencia: ['foto-talon-1.jpg', 'foto-talon-2.jpg', 'video-apertura.mp4'],
@@ -238,7 +238,7 @@ window.TM_SEED = {
     { para: 'rol:ops',        texto: 'Disputa DSP-0098 en cola: producto dañado, Bs. 2.534,00', icono: 'gavel', fecha: '27/08/2026 06:20 pm', leida: false, enlace: 'admin/disputas.html' },
     { para: 'rol:finanzas',   texto: 'Pago TRF-91108 pendiente de conciliar (TM-2026-00433)', icono: 'fact_check', fecha: '28/08/2026 05:35 pm', leida: false, enlace: 'admin/conciliacion.html' },
     { para: 'rol:superadmin', texto: 'Seller SEL-021 (Farma Andina) espera revisión KYC', icono: 'verified_user', fecha: '27/08/2026 09:00 am', leida: false, enlace: 'admin/sellers.html' },
-    { para: 'comprador@demo.ve', texto: 'Tu pedido TM-2026-00431 va en camino', icono: 'local_shipping', fecha: '28/08/2026 11:45 am', leida: false, enlace: 'tienda/pedido.html?id=TM-2026-00431' }
+    { para: 'comprador@demo.ricoymas', texto: 'Tu pedido TM-2026-00431 va en camino', icono: 'local_shipping', fecha: '28/08/2026 11:45 am', leida: false, enlace: 'tienda/pedido.html?id=TM-2026-00431' }
   ],
 
   eventos: [

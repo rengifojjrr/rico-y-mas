@@ -23,8 +23,8 @@ const { iniciar } = require('./e2e-comun');
 const C2 = require('./cuentas-comun');
 
 const BD = process.env.TM_PGDATABASE || '';
-const REAL = { email: 'superadmin-e2e-crecimiento@tumbo-local.ve', clave: 'clave-real-crecimiento-1' };
-const OPS_REAL = { email: 'ops-e2e-crecimiento@tumbo-local.ve', clave: 'clave-real-crecimiento-2' };
+const REAL = { email: 'superadmin-e2e-crecimiento@rym-local.test', clave: 'clave-real-crecimiento-1' };
+const OPS_REAL = { email: 'ops-e2e-crecimiento@rym-local.test', clave: 'clave-real-crecimiento-2' };
 /* su verificación en dos pasos: 20 bytes conocidos, en base32 para el TOTP */
 const REAL_HEX = '3132333435363738393031323334353637383930';
 const REAL_TOTP = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -67,14 +67,14 @@ function psql(consulta) {
     await p.waitForURL(/\/app\//, { timeout: 15000 });
   }
   function crearReal(cuenta, nombre, rol) {
-    psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+    psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
             values ('${cuenta.email}', extensions.crypt('${cuenta.clave}', extensions.gen_salt('bf', 4)), '${nombre}', '${rol}')
             on conflict (email) do update set rol = '${rol}', seller_id = null, activo = true, bloqueado = false, clave_hash = excluded.clave_hash;
-          delete from tumbo.intentos_seguridad where tipo = '2fa' and clave = (select id::text from tumbo.usuarios where email = '${cuenta.email}');
-          delete from tumbo.permisos_usuario where usuario_id = (select id from tumbo.usuarios where email = '${cuenta.email}');
-          delete from tumbo.usuarios_2fa where usuario_id = (select id from tumbo.usuarios where email = '${cuenta.email}');
-          insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-          select id, tumbo_privado.cifrar_2fa(decode('${REAL_HEX}', 'hex')), true, now() from tumbo.usuarios where email = '${cuenta.email}'`);
+          delete from rym.intentos_seguridad where tipo = '2fa' and clave = (select id::text from rym.usuarios where email = '${cuenta.email}');
+          delete from rym.permisos_usuario where usuario_id = (select id from rym.usuarios where email = '${cuenta.email}');
+          delete from rym.usuarios_2fa where usuario_id = (select id from rym.usuarios where email = '${cuenta.email}');
+          insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+          select id, rym_privado.cifrar_2fa(decode('${REAL_HEX}', 'hex')), true, now() from rym.usuarios where email = '${cuenta.email}'`);
   }
   async function descarga(sel) {
     const [d] = await Promise.all([p.waitForEvent('download'), p.locator(sel).first().click()]);
@@ -163,7 +163,7 @@ function psql(consulta) {
   /* ================= Solo en modo local ================= */
   await pruebaSolo('local', 'sin servidor, lo nuevo avisa que necesita el servidor y la tienda de siempre no cambia', async () => {
     const llamadas = [];
-    p.on('request', (r) => { if (/tm_analitica_registrar/.test(r.url())) llamadas.push(r.url()); });
+    p.on('request', (r) => { if (/rym_analitica_registrar/.test(r.url())) llamadas.push(r.url()); });
     await como('superadmin');
     for (const ruta of ['admin/ajustes', 'admin/marketing', 'admin/seller?id=SEL-014', 'admin/comprador', 'admin/reglas', 'admin/riesgo']) {
       await abrir(ruta);
@@ -196,7 +196,7 @@ function psql(consulta) {
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
     await esperar('[data-portada-banners] [data-banner]');
-    if (!/Semana Tumbo/.test(await texto('[data-portada-banners]'))) throw new Error('banner inesperado');
+    if (!/Semana Rico y Más/.test(await texto('[data-portada-banners]'))) throw new Error('banner inesperado');
     await esperar('[data-coleccion="para-estrenar"] [data-crec-tarjeta]');
     if (await p.locator('[data-coleccion="para-estrenar"] [data-crec-tarjeta]').count() !== 4) throw new Error('la colección no tiene sus 4 productos');
     await p.locator('[data-portada-banners] a', { hasText: 'Ver la colección' }).first().click();
@@ -209,7 +209,7 @@ function psql(consulta) {
     await p.waitForSelector('#raiz > *');
     await p.waitForTimeout(3600);      /* los eventos salen de a lotes (3 s) o al salir de la página */
     if (BD) {
-      const n = psql(`select count(*) from tumbo.eventos_analitica where sku = 'SKU-HOG-0110' and tipo = 'vista_producto' and origen = 'coleccion' and creado > now() - interval '2 minutes'`);
+      const n = psql(`select count(*) from rym.eventos_analitica where sku = 'SKU-HOG-0110' and tipo = 'vista_producto' and origen = 'coleccion' and creado > now() - interval '2 minutes'`);
       if (n === '0') throw new Error('no se registró la vista que trajo la colección');
     }
   });
@@ -260,10 +260,10 @@ function psql(consulta) {
     await esperar('[data-estad-kpis]');
     await esperar('[data-nivel-seller]');
     if (!/Comisión que rige hoy: 10 %/.test(await texto('[data-nivel-seller]'))) throw new Error('nivel: ' + await texto('[data-nivel-seller]'));
-    if (!/Para Tumbo Líder te falta/.test(await texto('[data-nivel-seller]'))) throw new Error('no dice qué falta para el nivel');
+    if (!/Para Rico y Más Líder te falta/.test(await texto('[data-nivel-seller]'))) throw new Error('no dice qué falta para el nivel');
     if (!/SKU-TEC-0450/.test(await texto('[data-estad-fichas]'))) throw new Error('faltan las fichas');
     const csv = await descarga('[data-estad-csv]');
-    if (!/^tumbo-estadisticas-/.test(csv.nombre) || !/^﻿Grupo;Ventas \(USD\);Pedidos;Visitas/.test(csv.texto)) throw new Error('CSV: ' + csv.nombre + ' ' + csv.texto.slice(0, 60));
+    if (!/^rym-estadisticas-/.test(csv.nombre) || !/^﻿Grupo;Ventas \(USD\);Pedidos;Visitas/.test(csv.texto)) throw new Error('CSV: ' + csv.nombre + ' ' + csv.texto.slice(0, 60));
     await abrir('seller/panel');
     await esperar('[data-nivel-panel]');
   });
@@ -280,7 +280,7 @@ function psql(consulta) {
     await esperar('[data-grafico] .tm-crec-barra');
     await esperar('[data-embudo]');
     const csv = await descarga('[data-metricas-csv]');
-    if (!/^tumbo-metricas-/.test(csv.nombre) || !/^﻿Tumbo · métricas de negocio/.test(csv.texto) || !/Take rate \(%\)/.test(csv.texto)) throw new Error('CSV: ' + csv.texto.slice(0, 120));
+    if (!/^rym-metricas-/.test(csv.nombre) || !/^﻿Rico y Más · métricas de negocio/.test(csv.texto) || !/Take rate \(%\)/.test(csv.texto)) throw new Error('CSV: ' + csv.texto.slice(0, 120));
   });
 
   await pruebaSolo('remoto', 'la cuenta de prueba ve ajustes y marketing en modo lectura', async () => {
@@ -293,7 +293,7 @@ function psql(consulta) {
     await abrir('admin/marketing');
     await esperar('[data-calendario] [data-dia]');
     await esperar('[data-aviso-demo]');
-    if (!/Semana Tumbo/.test(await texto('[data-calendario]'))) throw new Error('el calendario no muestra la campaña de la demo');
+    if (!/Semana Rico y Más/.test(await texto('[data-calendario]'))) throw new Error('el calendario no muestra la campaña de la demo');
     if (await p.locator('[data-campana-nueva],[data-banner-form]').count()) throw new Error('la cuenta de prueba puede crear marketing');
   });
 
@@ -314,13 +314,13 @@ function psql(consulta) {
     await aviso('Nota agregada');
     await p.waitForFunction(() => /se comprometió a despachar/.test((document.querySelector('[data-notas]') || {}).innerText || ''), null, { timeout: 15000 });
     await abrir('admin/comprador');
-    await p.fill('[data-buscar-comprador] [name=q]', 'comprador@demo.ve');
+    await p.fill('[data-buscar-comprador] [name=q]', 'comprador@demo.ricoymas');
     await p.locator('[data-buscar-comprador] [type=submit]').click();
     await p.locator('#raiz a', { hasText: 'Ver ficha' }).first().click();
     await p.waitForURL('**/comprador.html?id=*');
     await esperar('[data-perfil-360]');
     await esperar('[data-pedidos-comprador]');
-    if (!/María/.test(await texto()) || !/comprador@demo\.ve/.test(await texto('[data-perfil-360]'))) throw new Error('ficha inesperada: ' + (await texto()).slice(0, 200));
+    if (!/María/.test(await texto()) || !/comprador@demo\.ricoymas/.test(await texto('[data-perfil-360]'))) throw new Error('ficha inesperada: ' + (await texto()).slice(0, 200));
   });
 
   await pruebaSolo('remoto', 'riesgo: puntaje en la conciliación y listas de la demo', async () => {
@@ -333,7 +333,7 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'moderación: un producto que nombra una réplica llega marcado a la cola', async () => {
     await como('seller');
-    const sku = await p.evaluate(() => TM.api('tm_guardar_producto', { p_datos: { nombre: 'Lentes réplica de marca', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '12', stockFis: '4' }, p_enviar: true })
+    const sku = await p.evaluate(() => TM.api('rym_guardar_producto', { p_datos: { nombre: 'Lentes réplica de marca', marca: 'Genérica', categoria: 'tec-accesorios', precioUsd: '12', stockFis: '4' }, p_enviar: true })
       .then((r) => (r && r.sku) || r));
     if (!/^SKU-/.test(String(sku))) throw new Error('no se creó el producto: ' + JSON.stringify(sku));
     await como('superadmin');
@@ -382,16 +382,16 @@ function psql(consulta) {
       await aviso('Campaña guardada');
       await p.waitForFunction(() => /Aniversario E2E/.test((document.querySelector('[data-calendario]') || {}).innerText || ''), null, { timeout: 15000 });
     });
-    psql(`delete from tumbo.campanas where nombre = 'Aniversario E2E';
-          update tumbo.ajustes set valor = '[]' where clave = 'categorias_apagadas';
-          update tumbo.ajustes set valor = 'null'::jsonb where clave = 'aviso_incidencia';
-          delete from tumbo.sesiones where usuario_id = (select id from tumbo.usuarios where email = '${REAL.email}');
-          update tumbo.usuarios set activo = false where email = '${REAL.email}';`);
+    psql(`delete from rym.campanas where nombre = 'Aniversario E2E';
+          update rym.ajustes set valor = '[]' where clave = 'categorias_apagadas';
+          update rym.ajustes set valor = 'null'::jsonb where clave = 'aviso_incidencia';
+          delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = '${REAL.email}');
+          update rym.usuarios set activo = false where email = '${REAL.email}';`);
 
     await prueba('Operaciones con el permiso «marketing» ve Marketing en el menú (y no lo que no le dieron)', async () => {
       crearReal(OPS_REAL, 'Operaciones E2E Crecimiento', 'ops');
-      psql(`insert into tumbo.permisos_usuario (usuario_id, permiso, otorgado_por)
-            select id, 'marketing', 'pruebas e2e' from tumbo.usuarios where email = '${OPS_REAL.email}'`);
+      psql(`insert into rym.permisos_usuario (usuario_id, permiso, otorgado_por)
+            select id, 'marketing', 'pruebas e2e' from rym.usuarios where email = '${OPS_REAL.email}'`);
       await entrarReal(OPS_REAL);
       await abrir('admin/pedidos');
       const m = await menu();
@@ -401,9 +401,9 @@ function psql(consulta) {
       await esperar('[data-calendario]');
       await esperar('[data-campana-nueva]');
     });
-    psql(`delete from tumbo.permisos_usuario where usuario_id = (select id from tumbo.usuarios where email = '${OPS_REAL.email}');
-          delete from tumbo.sesiones where usuario_id = (select id from tumbo.usuarios where email = '${OPS_REAL.email}');
-          update tumbo.usuarios set activo = false where email = '${OPS_REAL.email}';`);
+    psql(`delete from rym.permisos_usuario where usuario_id = (select id from rym.usuarios where email = '${OPS_REAL.email}');
+          delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = '${OPS_REAL.email}');
+          update rym.usuarios set activo = false where email = '${OPS_REAL.email}';`);
   } else if (remoto) {
     process.stdout.write(t.amarillo('– ') + 'cuenta real: aviso de incidencia, categoría en pausa y campaña' + t.amarillo('  (sin TM_PGDATABASE)') + '\n');
   }

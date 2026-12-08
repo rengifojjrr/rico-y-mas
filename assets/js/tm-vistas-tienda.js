@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Vistas de la tienda (visitante y comprador)
+   Rico y Más — Vistas de la tienda (visitante y comprador)
    -------------------------------------------------------------------------
    Patrones adoptados de Amazon (ver docs/INVESTIGACION-AMAZON.md): buscador
    dominante, PDP con caja de compra, checkout por pasos con resumen fijo,

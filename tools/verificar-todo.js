@@ -18,7 +18,7 @@
  *
  * Ejemplo (stack local de tools/supabase-local/levantar.sh):
  *   K=$(node tools/supabase-local/pasarela.js --clave)
- *   NODE_PATH=$(npm root -g) TM_PGDATABASE=tumbo3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
+ *   NODE_PATH=$(npm root -g) TM_PGDATABASE=rym3 TM_SUPABASE_URL=http://127.0.0.1:54351 \
  *     TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099
  */
 const { spawnSync } = require('child_process');
@@ -67,8 +67,8 @@ function vaciarTopesDemo() {
   if (!BASE_LOCAL) return;
   spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
     '-d', process.env.TM_PGDATABASE, '-X', '-q', '-v', 'ON_ERROR_STOP=1'], {
-    input: `delete from tumbo.cuotas_red where usuario_id in (select id from tumbo.usuarios where tumbo_privado.cuenta_demo(email));
-            delete from tumbo.intentos_acceso where exito and fecha > now() - interval '1 hour' and tumbo_privado.cuenta_demo(email);`,
+    input: `delete from rym.cuotas_red where usuario_id in (select id from rym.usuarios where rym_privado.cuenta_demo(email));
+            delete from rym.intentos_acceso where exito and fecha > now() - interval '1 hour' and rym_privado.cuenta_demo(email);`,
     encoding: 'utf8'
   });
 }

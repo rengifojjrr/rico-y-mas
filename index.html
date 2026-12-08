@@ -4,13 +4,13 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
-<title>Tumbo Market · Acceso</title>
-<meta name="description" content="Acceso a la beta de Tumbo Market: marketplace curado de Venezuela."/>
+<title>Rico y Más · Acceso</title>
+<meta name="description" content="Acceso a la beta de Rico y Más: marketplace curado de Venezuela."/>
 <meta name="theme-color" content="#0b2545"/>
 <link rel="manifest" href="manifest.webmanifest"/>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
 <link rel="apple-touch-icon" href="assets/img/app/icono-180.png"/>
-<link rel="stylesheet" href="assets/css/tumbo-tailwind.css"/>
+<link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
 <link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
 <link rel="stylesheet" href="assets/css/tm.css"/>
 <style>body{font-family:Inter,system-ui,sans-serif}</style>
@@ -24,14 +24,14 @@
        linear-gradient(90deg, rgba(11,37,69,.045) 1px, transparent 1px);
        background-size: auto, 32px 32px, 32px 32px;"></div>
 
-<main class="flex-1 w-full flex items-start justify-center px-4 py-10" data-tumbo-propio>
+<main class="flex-1 w-full flex items-start justify-center px-4 py-10" data-rym-propio>
   <div class="w-full max-w-[430px]">
 
     <div class="mb-6 text-center">
       <span class="inline-flex items-center justify-center w-14 h-14 rounded-card bg-primary-container text-on-primary mb-3">
         <span class="material-symbols-outlined text-[30px]" aria-hidden="true">storefront</span>
       </span>
-      <h1 class="font-headline-lg text-headline-lg text-primary-container">Tumbo Market</h1>
+      <h1 class="font-headline-lg text-headline-lg text-primary-container">Rico y Más</h1>
       <p class="font-body-md text-body-md text-on-surface-variant">Marketplace curado de Venezuela</p>
     </div>
 
@@ -44,7 +44,7 @@
           <input class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low
                         font-body-md text-body-md placeholder:text-outline
                         focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"
-                 id="ac-correo" type="email" autocomplete="username" placeholder="usuario@demo.ve"
+                 id="ac-correo" type="email" autocomplete="username" placeholder="usuario@demo.ricoymas"
                  aria-describedby="ac-correo-err"/>
           <p class="hidden items-center gap-1 mt-1 font-body-sm text-body-sm text-error" id="ac-correo-err" role="alert">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
@@ -348,9 +348,9 @@
     ok.classList.add('hidden');
     var correo = document.getElementById('rc-correo').value.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(correo)) { error('rc-err', 'Escribe un correo válido.'); return; }
-    if (TM.requiereServidor()) { error('rc-err', 'Esta función necesita el servidor de Tumbo: en el modo sin conexión las cuentas demo usan demo1234.'); return; }
+    if (TM.requiereServidor()) { error('rc-err', 'Esta función necesita el servidor de Rico y Más: en el modo sin conexión las cuentas demo usan demo1234.'); return; }
     ocupar(form, true);
-    TM.apiPublica('tm_clave_recuperar', { p_email: correo }).then(function (r) {
+    TM.apiPublica('rym_clave_recuperar', { p_email: correo }).then(function (r) {
       ocupar(form, false);
       if (r && r.error) { error('rc-err', r.error); return; }
       /* corto y sin la operación interna: en la beta el equipo envía a mano
@@ -412,7 +412,7 @@
   var promesaAjustes = null;
   function terminos() {
     if (TM.modo !== 'remoto') return Promise.resolve(null);
-    if (!promesaAjustes) promesaAjustes = TM.apiPublica('tm_ajustes_publicos', {}).then(function (a) { ajustes = a || {}; return ajustes; });
+    if (!promesaAjustes) promesaAjustes = TM.apiPublica('rym_ajustes_publicos', {}).then(function (a) { ajustes = a || {}; return ajustes; });
     return promesaAjustes.then(function (a) { return a.terminos_version || null; }, function () { promesaAjustes = null; return null; });
   }
   if (TM.modo === 'remoto') {

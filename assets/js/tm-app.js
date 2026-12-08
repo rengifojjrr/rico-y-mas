@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Armazón de la aplicación
+   Rico y Más — Armazón de la aplicación
    -------------------------------------------------------------------------
    Sesión, permisos, navegación y montaje de vistas.
 
@@ -112,7 +112,7 @@
         var html = fn(ctx || {});
         return html == null ? '' : String(html);
       } catch (e) {
-        if (window.console) console.warn('Tumbo: el gancho «' + nombre + '» falló y se omitió.', e);
+        if (window.console) console.warn('Rico y Más: el gancho «' + nombre + '» falló y se omitió.', e);
         return '';
       }
     }).join('');
@@ -123,7 +123,7 @@
   function avisarPintado(raiz, vista, q, s) {
     TRAS_PINTAR.forEach(function (fn) {
       try { fn(raiz, vista, q, s); } catch (e) {
-        if (window.console) console.warn('Tumbo: un enlazador de trasPintar falló.', e);
+        if (window.console) console.warn('Rico y Más: un enlazador de trasPintar falló.', e);
       }
     });
   }
@@ -196,12 +196,12 @@
       '<div class="relative max-w-[1280px] mx-auto px-4 py-2 lg:py-0 lg:h-16 flex flex-wrap lg:flex-nowrap items-center gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-4">' +
         '<a class="flex items-center gap-2 min-h-[44px] pr-1 rounded shrink-0" href="' + href('app/tienda/inicio.html') + '">' +
           ic('storefront', 'text-[26px]') +
-          '<span class="font-bold text-[18px] tracking-tight">Tumbo</span></a>' +
+          '<span class="font-bold text-[18px] tracking-tight">Rico y Más</span></a>' +
         '<span class="hidden xl:inline-flex items-center gap-1 text-[12px] text-white/75 shrink-0">' +
           ic('place', 'text-[16px]') + 'Entregar en ' + esc(TM.estado.config.ciudadEntrega) + '</span>' +
         '<span class="flex-1 lg:hidden"></span>' +
-        '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex min-w-0 lg:min-w-[240px]" role="search" aria-label="Buscar en Tumbo">' +
-          '<input name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(buscado) + '" placeholder="Buscar productos y marcas…" aria-label="Buscar en Tumbo" ' +
+        '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex min-w-0 lg:min-w-[240px]" role="search" aria-label="Buscar en Rico y Más">' +
+          '<input name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(buscado) + '" placeholder="Buscar productos y marcas…" aria-label="Buscar en Rico y Más" ' +
             'class="w-full min-w-0 h-11 px-3 rounded-l-btn bg-white text-on-surface font-body-md text-body-md outline-none focus:ring-2 focus:ring-warning"/>' +
           '<button class="inline-flex items-center justify-center h-11 w-12 shrink-0 rounded-r-btn bg-warning text-on-warning" aria-label="Buscar">' + ic('search') + '</button></form>' +
         '<div class="sm:relative shrink-0" data-menu-cuenta>' +
@@ -257,20 +257,20 @@
     var enlaces = navDe('pie', s);
     return '<footer class="bg-primary-container text-white/70 mt-12">' +
       '<div class="max-w-[1280px] mx-auto px-4 py-8 grid sm:grid-cols-3 gap-6 font-body-sm text-body-sm">' +
-      '<div><p class="font-bold text-white mb-2">Tumbo Market</p><p>Marketplace curado de Venezuela. Sellers homologados, precios en Bs. con referencia en USD y protección en cada compra.</p></div>' +
+      '<div><p class="font-bold text-white mb-2">Rico y Más</p><p>Marketplace curado de Venezuela. Sellers homologados, precios en Bs. con referencia en USD y protección en cada compra.</p></div>' +
       '<div><p class="font-bold text-white mb-2">Ayuda</p><p>Compras, entregas y devoluciones se gestionan desde «Mis pedidos». Cada pedido tiene su línea de tiempo y su botón de reclamo.</p></div>' +
       (DEMO ? '<div><p class="font-bold text-white mb-2">Versión beta</p><p>Datos ficticios y operaciones simuladas: aquí no se mueve dinero real ni se crean envíos reales.</p></div>'
-            : '<div><p class="font-bold text-white mb-2">Compra protegida</p><p>Pagas a Tumbo y el comercio cobra cuando confirmas que recibiste tu pedido.</p></div>') +
+            : '<div><p class="font-bold text-white mb-2">Compra protegida</p><p>Pagas a Rico y Más y el comercio cobra cuando confirmas que recibiste tu pedido.</p></div>') +
       '</div>' +
-      (enlaces.length ? '<nav data-pie-enlaces aria-label="Más de Tumbo" class="max-w-[1280px] mx-auto px-4 pb-6 flex flex-wrap gap-x-5 font-body-sm text-body-sm">' +
+      (enlaces.length ? '<nav data-pie-enlaces aria-label="Más de Rico y Más" class="max-w-[1280px] mx-auto px-4 pb-6 flex flex-wrap gap-x-5 font-body-sm text-body-sm">' +
         enlaces.map(function (i) {
           return '<a class="inline-flex items-center min-h-[44px] text-white/85 hover:text-white hover:underline" href="' + esc(enlace(i.href)) + '">' + esc(i.texto) + '</a>';
         }).join('') + '</nav>' : '') +
       /* «Instalar la app»: lo muestra tm-plataforma.js cuando el navegador la ofrece */
       '<div class="max-w-[1280px] mx-auto px-4 pb-4"><button type="button" data-instalar hidden ' +
         'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-btn border border-white/30 text-white font-label-md text-label-md hover:bg-white/10">' +
-        ic('install_mobile', 'text-[18px]') + 'Instalar la app de Tumbo</button></div>' +
-      '<div class="border-t border-white/10 py-3 text-center font-body-sm text-body-sm">© 2026 Tumbo Market' + (DEMO ? ' · beta de demostración' : '') + '</div></footer>';
+        ic('install_mobile', 'text-[18px]') + 'Instalar la app de Rico y Más</button></div>' +
+      '<div class="border-t border-white/10 py-3 text-center font-body-sm text-body-sm">© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</div></footer>';
   }
 
   /* ---------------------------------------------------------------------
@@ -378,7 +378,7 @@
       '<div class="relative h-14 pl-1 pr-2 sm:px-4 flex items-center gap-1 sm:gap-2">' +
         '<button data-abrir-nav class="lg:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded hover:bg-white/10" aria-label="Abrir menú" aria-expanded="false" aria-controls="tm-menu-panel">' + ic('menu') + '</button>' +
         '<span class="flex items-center gap-2 min-w-0">' + ic('storefront', 'shrink-0 text-[22px]') +
-          '<span class="font-bold text-[15px] whitespace-nowrap truncate"><span class="hidden sm:inline">Tumbo · </span>' + marca + '</span>' +
+          '<span class="font-bold text-[15px] whitespace-nowrap truncate"><span class="hidden sm:inline">Rico y Más · </span>' + marca + '</span>' +
           '<span class="hidden md:inline text-[12px] text-white/70 truncate">· ' + esc(sub) + '</span></span>' +
         '<span class="flex-1"></span>' +
         (DEMO || TM.modo !== 'remoto' ? '<span class="inline-flex items-center gap-1 h-6 px-1.5 sm:px-2 rounded-full bg-warning text-on-warning text-[12px] font-bold shrink-0" title="' +
@@ -426,7 +426,7 @@
       '<span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-error-container text-on-error-container mb-4">' + ic('lock', 'text-[30px]') + '</span>' +
       '<h1 class="font-headline-md text-headline-md text-primary-container mb-2">No tienes acceso a esta sección</h1>' +
       '<p class="font-body-md text-body-md text-on-surface-variant mb-6">Tu rol de <strong>' + esc(ROLES[s.rol].nombre) + '</strong> no incluye «' + esc(vista) + '». ' +
-      'Por eso tampoco aparece en tu menú: en Tumbo lo que no puedes usar no se muestra.</p>' +
+      'Por eso tampoco aparece en tu menú: en Rico y Más lo que no puedes usar no se muestra.</p>' +
       '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-primary-container text-on-primary font-label-md text-label-md" href="' + href(ROLES[s.rol].inicio) + '">' +
       ic('arrow_back', 'text-[18px]') + 'Volver a mi inicio</a></div></div>';
   }
@@ -538,7 +538,7 @@
       saliendo = true;            /* un sondeo en vuelo no debe recargar la página */
       /* los módulos borran lo que guardaron de esta sesión (p. ej. la copia
          sin conexión de los pedidos) antes de cerrarla */
-      try { document.dispatchEvent(new CustomEvent('tumbo:salir')); } catch (e) { }
+      try { document.dispatchEvent(new CustomEvent('rym:salir')); } catch (e) { }
       TM.cerrarSesion().then(function () { location.href = href('index.html'); });
     });
     var reiniciar = raiz.querySelector('[data-reiniciar]');
@@ -574,8 +574,8 @@
     c = document.createElement('div');
     c.className = 'tm-cargando';
     c.setAttribute('role', 'status');
-    c.innerHTML = '<div class="tm-cargando__barra" aria-hidden="true">' + ic('storefront', 'text-[24px]') + '<span>Tumbo</span></div>' +
-      '<span class="tm-cargando__giro" aria-hidden="true"></span><span>Cargando Tumbo…</span>';
+    c.innerHTML = '<div class="tm-cargando__barra" aria-hidden="true">' + ic('storefront', 'text-[24px]') + '<span>Rico y Más</span></div>' +
+      '<span class="tm-cargando__giro" aria-hidden="true"></span><span>Cargando Rico y Más…</span>';
     document.body.appendChild(c);
   }
 
@@ -591,10 +591,10 @@
     var copia = ganchos('sin.conexion', { vista: vista, error: e, sinSenal: sinSenal });
     /* con la marca arriba, como sin-conexion.html */
     raiz.innerHTML = '<header class="bg-primary-container text-on-primary"><div class="max-w-[1280px] mx-auto px-4 h-14 flex items-center gap-2">' +
-      ic('storefront', 'text-[24px]') + '<span class="font-bold text-[18px] tracking-tight">Tumbo</span></div></header>' +
+      ic('storefront', 'text-[24px]') + '<span class="font-bold text-[18px] tracking-tight">Rico y Más</span></div></header>' +
       '<main id="contenido" tabindex="-1" class="min-h-[70vh] flex flex-col items-center justify-center p-4 focus:outline-none"><div class="max-w-md text-center">' +
       '<span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-error-container text-on-error-container mb-4">' + ic(sinSenal ? 'wifi_off' : 'cloud_off', 'text-[30px]') + '</span>' +
-      '<h1 class="font-headline-md text-headline-md text-primary-container mb-2">' + (sinSenal ? 'Estás sin conexión' : 'No pudimos cargar Tumbo') + '</h1>' +
+      '<h1 class="font-headline-md text-headline-md text-primary-container mb-2">' + (sinSenal ? 'Estás sin conexión' : 'No pudimos cargar Rico y Más') + '</h1>' +
       '<p class="font-body-md text-body-md text-on-surface-variant mb-6">' +
         esc(!sinSenal ? UI.mensajeError(e)
           : copia.trim() ? 'Tu teléfono o tu computadora no tiene señal en este momento. Lo que ves abajo es lo último que guardamos en este dispositivo.'
@@ -834,7 +834,7 @@
       el.setAttribute(crear.tag === 'link' ? 'href' : 'content', String(valor));
     }
     var absoluta = function (u) { try { return u ? new URL(u, location.href).href : u; } catch (e) { return u; } };
-    if (datos.titulo) document.title = datos.titulo + ' · Tumbo Market';
+    if (datos.titulo) document.title = datos.titulo + ' · Rico y Más';
     poner('meta[name="description"]', { tag: 'meta', attr: { name: 'description' } }, datos.descripcion);
     poner('meta[property="og:title"]', { tag: 'meta', attr: { property: 'og:title' } }, datos.titulo);
     poner('meta[property="og:description"]', { tag: 'meta', attr: { property: 'og:description' } }, datos.descripcion);
@@ -883,7 +883,7 @@
     if (!def.publico) {
       if (!s) { location.replace(href('index.html') + '?volver=' + volver); return; }
       if (def.roles && def.roles.indexOf(s.rol) < 0) {
-        document.title = 'Sin acceso · Tumbo Market';
+        document.title = 'Sin acceso · Rico y Más';
         /* dentro del armazón de quien entra: conserva su menú y su cabecera */
         var sup = ROLES[s.rol] ? ROLES[s.rol].superficie : 'tienda';
         if (sup === 'seller' || sup === 'admin') {
@@ -917,7 +917,7 @@
       } else {
         raiz.innerHTML = armazonPanel(s, contenido, vista);
       }
-      document.title = def.titulo ? def.titulo + ' · Tumbo Market' : 'Tumbo Market';
+      document.title = def.titulo ? def.titulo + ' · Rico y Más' : 'Rico y Más';
       conectarComunes(raiz);
       if (def.despues) def.despues(raiz, params(), s);
       avisarPintado(raiz, vista, params(), s);

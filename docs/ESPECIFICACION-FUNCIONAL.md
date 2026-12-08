@@ -9,7 +9,7 @@ Especificación funcional de la aplicación beta
 | Decisión de arquitectura: La beta se organiza en tres superficies compartidas: Marketplace público, Seller Center y Backoffice. Los permisos cambian por rol; no se crean aplicaciones duplicadas para cada usuario. |
 | --- |
 
-| Proyecto | Marketplace Curado Venezuela / Tumbo Market (nombre provisional) |
+| Proyecto | Marketplace Curado Venezuela / Rico y Más (nombre provisional) |
 | --- | --- |
 | Versión | 1.0 |
 | Fecha | 23 de agosto de 2026 |
@@ -24,7 +24,7 @@ Este documento define quién utiliza la beta, qué puede hacer cada rol, qué in
 
 ### 1.1 Supuestos de trabajo
 
-- Nombre de trabajo: Tumbo Market. El nombre y la identidad visual siguen siendo provisionales.
+- Nombre de trabajo: Rico y Más. El nombre y la identidad visual siguen siendo provisionales.
 - Mercado inicial: Venezuela, con piloto operativo concentrado en una ciudad o zona todavía por definir.
 - Moneda de presentación principal: bolívares; precios base y liquidaciones pueden mantener referencia en USD.
 - La beta utiliza datos simulados o integraciones en sandbox. Ningún botón debe mover dinero real ni crear envíos reales durante la demostración.
@@ -522,7 +522,7 @@ La siguiente lista distingue lo indispensable para demostrar el flujo de lo que 
 - Courier inicial y disponibilidad real de API.
 - Ventana de cancelación, reclamo y cierre automático.
 - Política de devoluciones, quién paga la logística inversa y quién asume daños.
-- Uso definitivo del nombre Tumbo Market y sistema visual de marca.
+- Uso definitivo del nombre Rico y Más y sistema visual de marca.
 - Si la beta 1B internacional utilizará un seller, un importador central o inventario propio.
 
 ## 16. Criterios de terminado de la beta

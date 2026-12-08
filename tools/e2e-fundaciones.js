@@ -126,7 +126,7 @@ const { iniciar } = require('./e2e-comun');
 
   await prueba('TM.qr genera un SVG del tamaño pedido', async () => {
     const r = await p.evaluate(() => {
-      const svg = TM.qr('https://tumbo.example/pedido/TM-2026-00431?retiro=ñandú', 180);
+      const svg = TM.qr('https://rym.example/pedido/TM-2026-00431?retiro=ñandú', 180);
       const caja = document.createElement('div');
       caja.innerHTML = svg;
       document.body.appendChild(caja);
@@ -164,14 +164,14 @@ const { iniciar } = require('./e2e-comun');
     await abrir('tienda/cuenta');
     await p.evaluate(() => {
       APP.nav('cuenta', { id: 'soporte-telefono', texto: 'Llámanos', icono: 'call', href: 'tel:+582125550000' });
-      APP.nav('cuenta', { id: 'soporte-correo', texto: 'Escríbenos', icono: 'mail', href: 'mailto:soporte@tumbo.example' });
+      APP.nav('cuenta', { id: 'soporte-correo', texto: 'Escríbenos', icono: 'mail', href: 'mailto:soporte@rym.example' });
     });
     await repintar();
     const r = await p.evaluate(() => {
       const externos = (sel) => [...document.querySelectorAll(sel)].map((a) => a.getAttribute('href')).filter((h) => /(tel|mailto):/.test(h));
       return { menu: externos('[data-cuenta-panel] a'), mosaicos: externos('#raiz main a') };
     });
-    const esperado = JSON.stringify(['tel:+582125550000', 'mailto:soporte@tumbo.example']);
+    const esperado = JSON.stringify(['tel:+582125550000', 'mailto:soporte@rym.example']);
     if (JSON.stringify(r.menu) !== esperado || JSON.stringify(r.mosaicos) !== esperado) throw new Error(JSON.stringify(r));
   });
 
@@ -254,24 +254,24 @@ const { iniciar } = require('./e2e-comun');
 
   await pruebaSolo('local', 'sin servidor, TM.api y los archivos dicen que necesitan el servidor', async () => {
     const r = await p.evaluate(async () => {
-      const intentos = [() => TM.api('tm_salida_listar', {}), () => TM.apiPublica('tm_ajustes_publicos'),
+      const intentos = [() => TM.api('rym_salida_listar', {}), () => TM.apiPublica('rym_ajustes_publicos'),
         () => TM.archivos.subir(new File(['x'], 'a.png', { type: 'image/png' }), { proposito: 'producto', entidad: 'SKU-MOT-0832' }),
         () => TM.archivos.ver('00000000-0000-0000-0000-000000000000')];
       const m = [];
       for (const f of intentos) { try { await f(); m.push('respondió'); } catch (e) { m.push(e.message); } }
       return m;
     });
-    if (!r.every((x) => x === 'Esta función necesita el servidor de Tumbo.')) throw new Error(r.join(' | '));
+    if (!r.every((x) => x === 'Esta función necesita el servidor de Rico y Más.')) throw new Error(r.join(' | '));
   });
 
   await pruebaSolo('remoto', 'TM.api llama con la sesión (y recarga si se pide) y TM.apiPublica sin ella', async () => {
     await login('comprador');
     await abrir('tienda/inicio');
     const r = await p.evaluate(async () => {
-      const pub = await TM.apiPublica('tm_ajustes_publicos');
+      const pub = await TM.apiPublica('rym_ajustes_publicos');
       let err = null;
-      try { await TM.api('tm_salida_listar', { p_estado: null, p_antes: null }); } catch (e) { err = e.error; }
-      await TM.api('tm_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 2 }, { recargar: true });
+      try { await TM.api('rym_salida_listar', { p_estado: null, p_antes: null }); } catch (e) { err = e.error; }
+      await TM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 2 }, { recargar: true });
       const linea = TM.carrito().find((i) => i.sku === 'SKU-TEC-0450');
       await TM.carritoQuitar('SKU-TEC-0450');
       return { checkout: pub.checkout_activo, err, cant: linea && linea.cant };
@@ -297,7 +297,7 @@ const { iniciar } = require('./e2e-comun');
       const deg = g.createLinearGradient(0, 0, 2400, 1800);
       deg.addColorStop(0, '#0b2545'); deg.addColorStop(1, '#f5a524');
       g.fillStyle = deg; g.fillRect(0, 0, 2400, 1800);
-      g.fillStyle = '#fff'; g.font = '220px sans-serif'; g.fillText('Tumbo', 400, 900);
+      g.fillStyle = '#fff'; g.font = '220px sans-serif'; g.fillText('Rico y Más', 400, 900);
       return c.toDataURL('image/png').split(',')[1];
     });
     await p.setInputFiles('#prueba-selector [data-tm-archivo-input]:not([capture])',
@@ -342,7 +342,7 @@ const { iniciar } = require('./e2e-comun');
 
   await pruebaSolo('remoto', 'un documento privado se ve con URL firmada y solo quien puede verlo', async () => {
     const r = await p.evaluate(async () => {
-      const f = new File(['%PDF-1.4\n% Tumbo\n%%EOF\n'], 'rif.pdf', { type: 'application/pdf' });
+      const f = new File(['%PDF-1.4\n% Rico y Más\n%%EOF\n'], 'rif.pdf', { type: 'application/pdf' });
       const a = await TM.archivos.subir(f, { proposito: 'kyc', entidad: 'SEL-014' });
       const url = await TM.archivos.ver(a.id);
       return { a, firmada: /token=/.test(url), texto: (await (await fetch(url)).text()).slice(0, 8) };

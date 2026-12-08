@@ -8,7 +8,7 @@ Seller Center y Backoffice **interconectados**, sobre un backend Supabase
 
 Las vistas leen `TM.estado` y cambian datos solo con las acciones de `TM`, que
 devuelven promesas. Detrás hay dos motores con la misma API: el **remoto**
-(`tm-remoto.js`, Supabase: cada acción es una función `tm_*` en Postgres y la
+(`tm-remoto.js`, Supabase: cada acción es una función `rym_*` en Postgres y la
 caché se recarga con lo que el rol puede ver) y el **local** (`tm-store.js`,
 `localStorage`, para usar sin conexión). No hay pantallas con datos pintados a
 mano, por eso la información fluye de verdad:
@@ -37,7 +37,7 @@ avisos leídos) no se auditan.
 | `assets/js/tm-config.js` | URL y clave publicable de Supabase (vacías = modo local) |
 | `assets/js/tm-datos.js` | Datos semilla del modo local (gemelos de la semilla SQL) |
 | `assets/js/tm-store.js` | API común, formato, consultas y motor local |
-| `assets/js/tm-remoto.js` | Motor remoto: sesión de Tumbo, caché por rol, acciones RPC, consulta periódica |
+| `assets/js/tm-remoto.js` | Motor remoto: sesión de Rico y Más, caché por rol, acciones RPC, consulta periódica |
 | `assets/js/tm-ui.js` | Componentes: insignias de estado, tablas, tarjetas, KPI, modales, avisos, 2FA |
 | `assets/js/tm-app.js` | Armazones (tienda / panel), navegación por rol, RBAC, montaje de vistas |
 | `assets/js/tm-vistas-tienda.js` | 11 vistas del comprador y visitante |

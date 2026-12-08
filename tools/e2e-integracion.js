@@ -24,9 +24,9 @@ const C = require('./cuentas-comun');
 
 const BD = process.env.TM_PGDATABASE || '';
 const CLAVE = 'clave-e2e-integracion-1';
-const SA = { email: 'e2e-integ-admin@tumbo-local.ve', nombre: 'Dueña E2E Integración' };
-const COMPRA = { email: 'e2e-integ-compra@tumbo-local.ve', nombre: 'Compradora E2E Integración' };
-const VENDE = { email: 'e2e-integ-vende@tumbo-local.ve', nombre: 'Comercio Real E2E' };
+const SA = { email: 'e2e-integ-admin@rym-local.test', nombre: 'Dueña E2E Integración' };
+const COMPRA = { email: 'e2e-integ-compra@rym-local.test', nombre: 'Compradora E2E Integración' };
+const VENDE = { email: 'e2e-integ-vende@rym-local.test', nombre: 'Comercio Real E2E' };
 const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 function psql(consulta) {
@@ -108,40 +108,40 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
   const sa = secretoNuevo();
   let pedReal = null;
   if (conBD) {
-    psql(`insert into tumbo.sellers (id, nombre, ciudad, estado, desde, descripcion)
+    psql(`insert into rym.sellers (id, nombre, ciudad, estado, desde, descripcion)
           values ('SEL-993', 'Comercio Real E2E, C.A.', 'Maracay', 'en_revision', current_date, 'Comercio real de las pruebas')
           on conflict (id) do update set estado = 'en_revision';
-          insert into tumbo.sellers_kyc (seller_id, rif) values ('SEL-993', 'J-41234567-2') on conflict (seller_id) do update set rif = excluded.rif;
-          insert into tumbo.usuarios (email, clave_hash, nombre, rol, seller_id) values
+          insert into rym.sellers_kyc (seller_id, rif) values ('SEL-993', 'J-41234567-2') on conflict (seller_id) do update set rif = excluded.rif;
+          insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id) values
             (${lit(SA.email)}, extensions.crypt(${lit(CLAVE)}, extensions.gen_salt('bf', 4)), ${lit(SA.nombre)}, 'superadmin', null),
             (${lit(COMPRA.email)}, extensions.crypt(${lit(CLAVE)}, extensions.gen_salt('bf', 4)), ${lit(COMPRA.nombre)}, 'comprador', null),
             (${lit(VENDE.email)}, extensions.crypt(${lit(CLAVE)}, extensions.gen_salt('bf', 4)), ${lit(VENDE.nombre)}, 'seller', 'SEL-993')
           on conflict (email) do update set rol = excluded.rol, seller_id = excluded.seller_id, activo = true, bloqueado = false, clave_hash = excluded.clave_hash;
-          delete from tumbo.usuarios_2fa where usuario_id = (select id from tumbo.usuarios where email = ${lit(SA.email)});
-          insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-            select id, tumbo_privado.cifrar_2fa(decode(${lit(sa.hex)}, 'hex')), true, now() from tumbo.usuarios where email = ${lit(SA.email)};
-          delete from tumbo.intentos_seguridad where clave in (select id::text from tumbo.usuarios where email in (${lit(SA.email)}, ${lit(COMPRA.email)}));
-          delete from tumbo.carrito_items where usuario_id = (select id from tumbo.usuarios where email = ${lit(COMPRA.email)});
-          insert into tumbo.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, stock_res, estado, img, descripcion, specs)
+          delete from rym.usuarios_2fa where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)});
+          insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+            select id, rym_privado.cifrar_2fa(decode(${lit(sa.hex)}, 'hex')), true, now() from rym.usuarios where email = ${lit(SA.email)};
+          delete from rym.intentos_seguridad where clave in (select id::text from rym.usuarios where email in (${lit(SA.email)}, ${lit(COMPRA.email)}));
+          delete from rym.carrito_items where usuario_id = (select id from rym.usuarios where email = ${lit(COMPRA.email)});
+          insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, stock_res, estado, img, descripcion, specs)
             values ('SKU-E2E-0993', 'SEL-993', 'Taladro real de pruebas', 'Pruebas', 'hogar', 30, 5, 0, 'en_revision', 'producto-01', 'Taladro del comercio real', '{}')
             on conflict (sku) do update set estado = 'en_revision', seller_id = 'SEL-993';`);
     /* un pedido de la persona real, conciliado por la cuenta real (sesión elevada por SQL) */
-    const ses = (email) => psql(`select tumbo_privado.abrir_sesion(id) from tumbo.usuarios where email = ${lit(email)}`);
+    const ses = (email) => psql(`select rym_privado.abrir_sesion(id) from rym.usuarios where email = ${lit(email)}`);
     const sc = ses(COMPRA.email);
     const sr = ses(SA.email);
-    psql(`update tumbo.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from tumbo.usuarios where email = ${lit(SA.email)})`);
-    await rpc('tm_carrito_poner', { p_sesion: sc, p_sku: 'SKU-TEC-0450', p_cant: 1 });
+    psql(`update rym.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
+    await rpc('rym_carrito_poner', { p_sesion: sc, p_sku: 'SKU-TEC-0450', p_cant: 1 });
     const datos = { entrega: 'agencia', metodo: 'pago_movil', agencia: { ciudad: 'Caracas', estado: 'Distrito Capital' } };
-    const cot = await rpc('tm_checkout_cotizar', { p_sesion: sc, p_datos: datos });
-    const ch = await rpc('tm_checkout_crear', { p_sesion: sc, p_datos: Object.assign({}, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
+    const cot = await rpc('rym_checkout_cotizar', { p_sesion: sc, p_datos: datos });
+    const ch = await rpc('rym_checkout_crear', { p_sesion: sc, p_datos: Object.assign({}, datos, { esperado: { total_usd: cot.dato && cot.dato.total_usd, total_bs: cot.dato && cot.dato.total_bs } }) });
     if (ch.ok) {
-      await rpc('tm_pago_reportar', { p_sesion: sc, p_id: ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567', cedula: 'V-20111222',
+      await rpc('rym_pago_reportar', { p_sesion: sc, p_id: ch.dato.pago, p_datos: { banco: '0134', telefono: '0414-1234567', cedula: 'V-20111222',
         referencia: String(60000000 + (Date.now() % 9000000)), fecha: hoy() } });
-      const con = await rpc('tm_conciliar_pago', { p_sesion: sr, p_id: ch.dato.pago });
+      const con = await rpc('rym_conciliar_pago', { p_sesion: sr, p_id: ch.dato.pago });
       if (con.ok) pedReal = ch.dato.pedidos[0];
     }
     /* un código de verificación de la persona real en la bandeja de salida */
-    await rpc('tm_verificacion_enviar', { p_sesion: sc, p_tipo: 'correo' });
+    await rpc('rym_verificacion_enviar', { p_sesion: sc, p_tipo: 'correo' });
   }
 
   await soloBD('la cuenta de prueba ve «reservado» el expediente de un comercio real y no decide sobre él ni modera sus productos', async () => {
@@ -185,13 +185,13 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     if (!/\b\d{6}\b/.test(await msj.innerText())) throw new Error('el superadministrador real no ve el código');
     await msj.locator('[data-marcar="enviado"]').click();
     await aviso('Mensaje marcado como enviado');
-    const cerrado = psql(`select estado || '|' || (cuerpo ~ '\\m[0-9]{6}\\M')::text from tumbo.salida where plantilla = 'verificar_correo'
-                          and usuario_id = (select id from tumbo.usuarios where email = ${lit(COMPRA.email)}) order by id desc limit 1`);
+    const cerrado = psql(`select estado || '|' || (cuerpo ~ '\\m[0-9]{6}\\M')::text from rym.salida where plantilla = 'verificar_correo'
+                          and usuario_id = (select id from rym.usuarios where email = ${lit(COMPRA.email)}) order by id desc limit 1`);
     if (cerrado !== 'enviado|false') throw new Error('el mensaje no quedó enviado sin su código: ' + cerrado);
   });
 
   await soloBD('decidir un KYC con la sesión elevada vencida pide el código y repite la decisión', async () => {
-    psql(`update tumbo.sesiones set elevada_hasta = now() - interval '1 minute' where usuario_id = (select id from tumbo.usuarios where email = ${lit(SA.email)})`);
+    psql(`update rym.sesiones set elevada_hasta = now() - interval '1 minute' where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
     await abrir('admin/sellers');
     await p.locator('article[data-seller="SEL-993"] [data-kyc="observado"]').click();
     await p.fill('.tm-modal [data-motivo]', 'Falta el registro mercantil vigente');
@@ -200,16 +200,16 @@ const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
     await p.fill('.tm-modal [data-codigo]', C.totp(sa.base32, 1));
     await p.locator('.tm-modal [data-ok]').last().click();
     await aviso('Decisión aplicada');
-    if (psql(`select estado from tumbo.sellers where id = 'SEL-993'`) !== 'observado') throw new Error('la decisión no se aplicó');
+    if (psql(`select estado from rym.sellers where id = 'SEL-993'`) !== 'observado') throw new Error('la decisión no se aplicó');
   }, /status of 400/);
 
   if (conBD) {
     /* sin cuentas reales activas y sin el comercio real para las demás suites */
-    psql(`update tumbo.usuarios set seller_id = null, rol = 'comprador', activo = false where email in (${lit(VENDE.email)}, ${lit(SA.email)}, ${lit(COMPRA.email)});
-          update tumbo.sellers set estado = 'suspendido' where id = 'SEL-993';`);
+    psql(`update rym.usuarios set seller_id = null, rol = 'comprador', activo = false where email in (${lit(VENDE.email)}, ${lit(SA.email)}, ${lit(COMPRA.email)});
+          update rym.sellers set estado = 'suspendido' where id = 'SEL-993';`);
     await t.reset();
     /* el reinicio ya borró sus productos y su expediente */
-    psql(`delete from tumbo.sellers where id = 'SEL-993' and not exists (select 1 from tumbo.usuarios where seller_id = 'SEL-993')`);
+    psql(`delete from rym.sellers where id = 'SEL-993' and not exists (select 1 from rym.usuarios where seller_id = 'SEL-993')`);
   }
 
   await t.resumen('pruebas de la revisión de la integración en verde.');

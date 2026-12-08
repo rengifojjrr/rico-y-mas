@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Catálogo y comercio (ola 1): núcleo y tienda
+   Rico y Más — Catálogo y comercio (ola 1): núcleo y tienda
    -------------------------------------------------------------------------
    · TM.cat: ayudantes del dominio (categorías con su árbol y atributos,
      galería, familias de variantes, insignias honestas, búsqueda).
@@ -7,7 +7,7 @@
      principal (o el marcador), agrupa las variantes («desde…», «N opciones»),
      lleva el corazón de favoritos y no muestra estrellas sin reseñas reales.
    · Vistas: tienda/inicio, tienda/resultados (búsqueda en el servidor con
-     tm_buscar; en modo local, el filtro de siempre), tienda/producto
+     rym_buscar; en modo local, el filtro de siempre), tienda/producto
      (galería con zoom, variantes, ficha completa, favoritos y avisos),
      tienda/favoritos y tienda/seller (tienda pública del comercio).
    Lo del Seller Center y del Backoffice vive en tm-mod-catalogo-seller.js y
@@ -18,7 +18,7 @@
   'use strict';
   var esc = UI.esc, ic = UI.ic, href = UI.href, btn = UI.btn;
   var CAT = {};
-  var SIN_SERVIDOR = 'Esta función necesita el servidor de Tumbo.';
+  var SIN_SERVIDOR = 'Esta función necesita el servidor de Rico y Más.';
 
   function remoto() { return TM.modo === 'remoto'; }
 
@@ -87,7 +87,7 @@
     if (!p) return [];
     if (p.imagenes && p.imagenes.length) return p.imagenes;
     /* las del principal, solo si está publicado (las de un borrador no
-       pasaron moderación; igual que tm_buscar) */
+       pasaron moderación; igual que rym_buscar) */
     if (p.padreSku) {
       var pa = TM.producto(p.padreSku);
       if (pa && pa.estado === 'publicado' && pa.imagenes && pa.imagenes.length) return pa.imagenes;
@@ -155,8 +155,8 @@
   function insignia(s, grande) {
     if (!s || !s.kycVerificado) return '';
     return '<span class="inline-flex items-center gap-1 ' + (grande ? 'px-2.5 py-1 font-label-md text-label-md' : 'px-2 py-0.5 font-label-sm text-label-sm') +
-      ' rounded-full bg-success-container text-on-success-container whitespace-nowrap" title="Los documentos del comercio fueron revisados por Tumbo">' +
-      ic('verified', grande ? 'text-[18px]' : 'text-[14px]') + 'Verificado por Tumbo</span>';
+      ' rounded-full bg-success-container text-on-success-container whitespace-nowrap" title="Los documentos del comercio fueron revisados por Rico y Más">' +
+      ic('verified', grande ? 'text-[18px]' : 'text-[14px]') + 'Verificado por Rico y Más</span>';
   }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   function fechaDesde(s) {
@@ -171,7 +171,7 @@
     var meses = (new Date().getFullYear() - d.getFullYear()) * 12 + new Date().getMonth() - d.getMonth();
     var hace = meses < 1 ? 'este mes' : meses < 12 ? 'hace ' + meses + (meses === 1 ? ' mes' : ' meses')
       : 'hace ' + Math.floor(meses / 12) + (meses < 24 ? ' año' : ' años');
-    return 'En Tumbo desde ' + MESES[d.getMonth()] + ' de ' + d.getFullYear() + ' (' + hace + ')';
+    return 'En Rico y Más desde ' + MESES[d.getMonth()] + ' de ' + d.getFullYear() + ' (' + hace + ')';
   }
   function iniciales(nombre) {
     return String(nombre || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (x) { return x[0]; }).join('').toUpperCase();
@@ -295,7 +295,7 @@
         if (s.rol !== 'comprador') { UI.toast('Favoritos', 'Los favoritos son de la cuenta de comprador.', 'info'); return; }
         var sku = b.getAttribute('data-fav');
         var activar = b.getAttribute('aria-pressed') !== 'true';
-        UI.accion(b, function () { return api('tm_favorito', { p_sku: sku, p_activo: activar }, true); }, function () {
+        UI.accion(b, function () { return api('rym_favorito', { p_sku: sku, p_activo: activar }, true); }, function () {
           UI.toast(activar ? 'Guardado en favoritos' : 'Quitado de favoritos', (TM.producto(sku) || {}).nombre || sku, 'favorite');
         }, 'No se pudo guardar el favorito');
       });
@@ -394,7 +394,7 @@
     return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
-  /* De la URL: {texto, filtros, orden, pagina} (las claves de tm_buscar). */
+  /* De la URL: {texto, filtros, orden, pagina} (las claves de rym_buscar). */
   function parametros(q, fijos) {
     var f = {};
     var cat = q.get('cat'); if (cat) f.categoria = cat;
@@ -484,7 +484,7 @@
     var clave = claveBusqueda(o);
     if (BUSQUEDAS[clave] && BUSQUEDAS[clave].enCurso) return;
     BUSQUEDAS[clave] = { enCurso: true, t: Date.now() };
-    TM.apiPublica('tm_buscar', { p_texto: o.texto || null, p_filtros: o.filtros, p_orden: o.orden, p_pagina: o.pagina }).then(function (r) {
+    TM.apiPublica('rym_buscar', { p_texto: o.texto || null, p_filtros: o.filtros, p_orden: o.orden, p_pagina: o.pagina }).then(function (r) {
       BUSQUEDAS[clave] = { t: Date.now(), r: r };
     }, function (e) {
       BUSQUEDAS[clave] = { t: Date.now(), error: UI.mensajeError(e) };
@@ -613,7 +613,7 @@
     }
     filtros += '<div class="mb-4"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Disponibilidad</p>' +
       opcion(!!o.filtros.disponible, url({ disp: o.filtros.disponible ? null : '1' }), 'Con stock', fa.disponibles) +
-      (remoto() && (!opciones.fijos || !opciones.fijos.seller) ? opcion(!!o.filtros.verificados, url({ verif: o.filtros.verificados ? null : '1' }), 'Vendedores verificados por Tumbo') : '') + '</div>';
+      (remoto() && (!opciones.fijos || !opciones.fijos.seller) ? opcion(!!o.filtros.verificados, url({ verif: o.filtros.verificados ? null : '1' }), 'Vendedores verificados por Rico y Más') : '') + '</div>';
     /* (el bloque de filtros va dos veces —teléfono y escritorio—: etiquetas que envuelven el campo, sin id) */
     filtros += '<form data-precio-filtro class="mb-2"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Precio (USD)</p>' +
       '<div class="grid grid-cols-[1fr_1fr_auto] items-end gap-2">' +
@@ -708,7 +708,7 @@
     return '' +
     '<section class="rounded-card bg-primary-container text-on-primary p-6 sm:p-8 mb-6 relative overflow-hidden">' +
       '<div class="max-w-xl relative z-10">' +
-      '<h1 class="font-headline-lg text-headline-lg mb-2">Compra con respaldo en Tumbo</h1>' +
+      '<h1 class="font-headline-lg text-headline-lg mb-2">Compra con respaldo en Rico y Más</h1>' +
       '<p class="font-body-md text-body-md text-white/80 mb-4">Precios en bolívares con referencia en dólares, seguimiento de cada pedido y tu dinero en custodia hasta que confirmes la entrega.</p>' +
       '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-warning text-on-warning font-label-md text-label-md" href="' + href('app/tienda/resultados.html') + '">' +
       ic('search', 'text-[18px]') + 'Explorar el catálogo</a></div>' +
@@ -733,7 +733,7 @@
         UI.enlace('Ver todo', href('app/tienda/resultados.html?orden=' + (novedades ? 'novedades' : 'vendidos')))) +
       grilla(destacados.map(tarjetaFamilia)) + '</section>' : '') +
 
-    (sellers.length ? '<section>' + titulo('Comercios en Tumbo') +
+    (sellers.length ? '<section>' + titulo('Comercios en Rico y Más') +
       '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       sellers.map(function (x) {
         return '<a class="flex gap-3 rounded-card border border-outline-variant bg-surface-container-lowest p-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
@@ -962,7 +962,7 @@
     function alerta(boton, tipo, activa, ok) {
       if (TM.requiereServidor()) { UI.toast('Aviso no disponible', SIN_SERVIDOR, 'cloud_off'); return; }
       if (!TM.sesion()) { irAlAcceso(); return; }
-      UI.accion(boton, function () { return api('tm_alerta', { p_sku: sku, p_tipo: tipo, p_activa: activa }, true); }, function () {
+      UI.accion(boton, function () { return api('rym_alerta', { p_sku: sku, p_tipo: tipo, p_activa: activa }, true); }, function () {
         UI.toast(ok[0], ok[1], tipo === 'stock' ? 'notifications_active' : 'trending_down');
       }, 'No se pudo guardar el aviso');
     }
@@ -1026,7 +1026,7 @@
     raiz.querySelectorAll('[data-quitar-aviso]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.accion(b, function () {
-          return api('tm_alerta', { p_sku: b.getAttribute('data-quitar-aviso'), p_tipo: b.getAttribute('data-tipo'), p_activa: false }, true);
+          return api('rym_alerta', { p_sku: b.getAttribute('data-quitar-aviso'), p_tipo: b.getAttribute('data-tipo'), p_activa: false }, true);
         }, function () { UI.toast('Aviso quitado', '', 'notifications_off'); }, 'No se pudo quitar el aviso');
       });
     });
@@ -1039,7 +1039,7 @@
     var id = q.get('id');
     var x = TM.estado.sellers.find(function (y) { return y.id === id; });
     if (!x || x.estado !== 'aprobado') {
-      return UI.vacio('storefront', 'Comercio no disponible', 'Este comercio no existe o no está vendiendo en Tumbo en este momento.',
+      return UI.vacio('storefront', 'Comercio no disponible', 'Este comercio no existe o no está vendiendo en Rico y Más en este momento.',
         '<a class="font-label-md text-label-md text-secondary hover:underline" href="' + href('app/tienda/resultados.html') + '">Explorar el catálogo</a>');
     }
     var n = TM.catalogoPublico().filter(function (p) { return p.sellerId === x.id; }).length;
@@ -1051,7 +1051,7 @@
         '<div class="flex-1 min-w-[220px]">' +
           '<h1 class="font-headline-md text-headline-md text-on-surface break-words">' + esc(x.nombre) + '</h1>' +
           '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">' + esc(x.ciudad) + ' · ' + esc(antiguedad(x)) + ' · ' + n + ' producto' + (n === 1 ? '' : 's') + '</p>' +
-          (insignia(x, true) || '<p class="font-body-sm text-body-sm text-on-surface-variant">Comercio aprobado por Tumbo · verificación de documentos en curso</p>') +
+          (insignia(x, true) || '<p class="font-body-sm text-body-sm text-on-surface-variant">Comercio aprobado por Rico y Más · verificación de documentos en curso</p>') +
           (x.descripcion ? '<p class="font-body-md text-body-md text-on-surface mt-3 whitespace-pre-line">' + esc(x.descripcion) + '</p>' : '') +
         '</div>' +
         ((x.horario || x.politicas) ? '<div class="w-full lg:w-80 space-y-2">' +

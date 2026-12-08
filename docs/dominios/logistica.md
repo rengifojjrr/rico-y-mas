@@ -7,7 +7,7 @@ y las devoluciones. Vive en estas piezas, sin tocar las de otros equipos:
 
 | Pieza | Archivo |
 | --- | --- |
-| Migración (solo agrega) | `supabase/migrations/20261023140000_tumbo_logistica.sql` |
+| Migración (solo agrega) | `supabase/migrations/20261023140000_rym_logistica.sql` |
 | Base del módulo (`TM.log`: caché, fechas, etiquetas, impresión) | `assets/js/tm-mod-logistica-base.js` |
 | Menús y ganchos (promesa de la ficha, paneles) | `assets/js/tm-mod-logistica.js` |
 | Comprador (`tienda/pedidos`, `tienda/pedido`) | `assets/js/tm-mod-logistica-tienda.js` |
@@ -15,7 +15,7 @@ y las devoluciones. Vive en estas piezas, sin tocar las de otros equipos:
 | Backoffice (`admin/pedidos`, `admin/pedido`, `admin/operaciones`, `admin/envios`) | `assets/js/tm-mod-logistica-ops.js` |
 | Páginas nuevas | `tools/paginas/logistica.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-logistica.js` (API) y `tools/e2e-logistica.js` (navegador) |
-| Retiro | bloque «ola 1 (logística)» en `tools/retirar-tumbo.sql` |
+| Retiro | bloque «ola 1 (logística)» en `tools/retirar-rym.sql` |
 
 Las vistas `tienda/pedidos`, `tienda/pedido`, `seller/pedidos`,
 `seller/pedido` y `admin/pedidos` se registran ahora desde los módulos; sus
@@ -46,7 +46,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
   desactiva agregar y comprar (el servidor tampoco crea el pedido).
 - En «Mis pedidos» y en el seguimiento: courier, servicio, guía real con el
   enlace de rastreo (o «rastreo en línea pendiente de configurar» mientras
-  el courier no tenga patrón), la referencia de Tumbo, la promesa en días
+  el courier no tenga patrón), la referencia de Rico y Más, la promesa en días
   hábiles, «listo para retirar en la agencia», las novedades del envío (sin
   el detalle interno) y cuándo se dará por recibida la entrega.
 - Cancelar: antes de que el comercio acepte, al momento (como siempre); ya
@@ -70,7 +70,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
   picking, las etiquetas y el despacho por lotes, y (solo el seller
   principal) las métricas de cumplimiento de 30 días.
 - `seller/pedido`: aceptar → picking → «marcar listo y generar etiqueta» (la
-  referencia `TM-GUIA-n` de Tumbo, que no se hace pasar por guía del
+  referencia `TM-GUIA-n` de Rico y Más, que no se hace pasar por guía del
   courier) → despacho con courier, **número de guía obligatorio** (formato
   validado y sin repetirse en el mismo courier) y foto del recibo
   (`TM.archivos`, propósito `guia`); en el retiro en tienda, la constancia de
@@ -95,7 +95,7 @@ conserva porque la usa también la auditoría. Las páginas nuevas son `seller/e
   unas vacaciones vencidas se dan por terminadas y no impiden guardar). El
   operador la ve en solo lectura.
 - `seller/imprimir?tipo=etiquetas|picking&ids=…`: etiquetas 10×15 cm (CSS de
-  impresión `@page 100mm 150mm`, QR `TUMBO|pedido|referencia|guía`) y hoja
+  impresión `@page 100mm 150mm`, QR `RYM|pedido|referencia|guía`) y hoja
   de picking consolidada por SKU y por pedido.
 
 **Operaciones y superadmin**
@@ -157,7 +157,7 @@ gratis, las opciones prepagadas cuestan 0 y dicen cuánto costaban. El cobro
 en destino cuesta 0 en el checkout, trae su costo estimado y va al final de
 la lista.
 
-**El envío de cada pedido** (`tumbo.envios`) se crea al insertar el pedido
+**El envío de cada pedido** (`rym.envios`) se crea al insertar el pedido
 (disparador diferido) con la opción elegida y la promesa; los relojes
 corren desde la conciliación del pago (`aceptar_antes`,
 `despachar_antes`). Un disparador sobre `pedidos.estado` registra cada
@@ -168,7 +168,7 @@ disparador fallara, avisa y no bloquea la operación del pedido. Los pedidos
 creados antes de la ola o por otro dominio reciben su fila la primera vez
 que se consultan (`envio_asegurar`).
 
-**Tarea de SLA** (`tumbo_privado.tarea_sla`, cada 15 min con pg_cron si
+**Tarea de SLA** (`rym_privado.tarea_sla`, cada 15 min con pg_cron si
 existe; si no, «Revisar SLA ahora» o la llamada de Operaciones): recuerda al
 comercio 6 h antes de vencer la aceptación, escala a Operaciones al vencer,
 cancela con reembolso a las 48 h sin aceptar (cuenta contra el comercio),
@@ -183,15 +183,15 @@ se manda una sola vez (marcas en `envios`).
 24 [2–72], `autoconfirmar_dias` 10 [3–30], `aviso_autoconfirmar_dias` 2
 [1–7], `reclamo_no_llego_habiles` 2 [0–10], `sin_novedad_dias` 5 [1–30],
 `peso_defecto_kg` 1 [0,1–50]), editables en `admin/envios` → Plazos con
-`tm_logistica_plazos_guardar` (superadmin y Operaciones con sesión elevada,
+`rym_logistica_plazos_guardar` (superadmin y Operaciones con sesión elevada,
 enteros salvo el peso, y coherentes: el recordatorio antes del vencimiento,
 la cancelación después y el aviso antes de la autoconfirmación). Si el
-ajuste se cambiara por otra vía (`tm_ajuste_guardar`), la lectura
-(`tumbo_privado.logistica`) lleva cada valor a su rango: un 0 nunca cancela
+ajuste se cambiara por otra vía (`rym_ajuste_guardar`), la lectura
+(`rym_privado.logistica`) lleva cada valor a su rango: un 0 nunca cancela
 ni autoconfirma todo de inmediato.
 
 **El dinero con un reclamo abierto.** Mientras un pedido tenga un reclamo
-sin resolver (`tumbo_privado.disputa_abierta`), nada de logística mueve su
+sin resolver (`rym_privado.disputa_abierta`), nada de logística mueve su
 dinero: ni el comprador ni Operaciones confirman la entrega (los fondos
 siguen `congelado`, así que no se cierra la ventana ni entra en una
 liquidación), no se cancela (ni por pérdida en el courier, que crearía un
@@ -206,51 +206,51 @@ auditoría las acciones del equipo y las que mueven dinero o stock.
 
 | Función | Quién | Para qué |
 | --- | --- | --- |
-| `tm_envio_referencias()` | todos | couriers activos, 24 estados y regiones (sin lo interno) |
-| `tm_envio_promesa(sesion, sku, estado)` | todos | promesa de la ficha (sesión opcional) |
-| `tm_envio_config(sesion)` / `tm_envio_config_guardar(sesion, datos)` | seller (operador lee) | configuración de envíos del comercio |
-| `tm_envios_cola(sesion)` | comprador, seller, operador, ops | envíos de la cola (el comprador, sin lo interno; métricas solo al seller) |
-| `tm_pedido_envio(sesion, id)` | comprador, seller, operador | envío, destinatario visible, incidencias, solicitudes, devolución, «no llegó», cancelable |
-| `tm_envio_etiquetas(sesion, ids[])` | seller, operador, ops | datos de las etiquetas (solo pedidos activos, hasta 50; deja su rastro en la auditoría y cuenta en la cuota de escrituras) |
-| `tm_envio_metricas(sesion, seller)` | seller, ops | cumplimiento de 30 días |
-| `tm_despachar_guia(sesion, id, datos)` | seller, operador | despacho con courier y guía obligatoria (o la constancia en el retiro en tienda) y foto |
-| `tm_despachar_lote(sesion, lote, foto)` | seller, operador | despacho de hasta 30 pedidos (cada uno por separado) |
-| `tm_envio_en_agencia(sesion, id, oficina)` | seller, operador, ops | aviso «listo para retirar» (una vez) |
-| `tm_incidencia_reportar(sesion, id, tipo, detalle)` | seller, operador | incidencia del comercio |
-| `tm_incidencia_registrar(sesion, id, tipo, detalle, datos)` | ops | novedad del courier (retraso, pérdida, daño, reenvío, otra) |
-| `tm_incidencia_resolver(sesion, incidencia, nota)` | seller (las suyas), ops | cerrar una incidencia |
-| `tm_cancelar_seller(sesion, id, motivo, detalle)` | seller principal | cancelación tipificada |
-| `tm_cancelacion_responder(sesion, id, aprobar, nota)` | seller, operador | responder la solicitud del comprador |
-| `tm_cancelar_ops(sesion, id, motivo, detalle)` | ops | cancelación tipificada con detalle |
-| `tm_entrega_confirmar(sesion, id, foto, nota)` | ops | entrega confirmada con prueba |
-| `tm_devolucion_instrucciones` / `tm_devolucion_guia` / `tm_devolucion_inspeccionar` | ops / comprador / seller y ops | ciclo de la devolución |
-| `tm_operaciones_panel(sesion, filtros)` / `tm_pedido_360(sesion, id)` | ops | semáforo y detalle 360 |
-| `tm_operaciones_asignar` / `tm_nota_interna` | ops | responsable y notas internas |
-| `tm_logistica_admin(sesion)` | ops | configuración de la plataforma (con `editable`) |
-| `tm_courier_guardar` / `tm_tarifa_guardar` / `tm_oficina_guardar` / `tm_zona_estado` / `tm_feriado_guardar` | ops con sesión elevada | cambios de la configuración (auditados con el valor anterior) |
-| `tm_logistica_plazos_guardar(sesion, valor)` | superadmin y ops con sesión elevada | plazos de la operación, validados (auditados con el valor anterior) |
-| `tm_sla_revisar(sesion)` | ops | corre la tarea de SLA (como mucho una vez por minuto) |
+| `rym_envio_referencias()` | todos | couriers activos, 24 estados y regiones (sin lo interno) |
+| `rym_envio_promesa(sesion, sku, estado)` | todos | promesa de la ficha (sesión opcional) |
+| `rym_envio_config(sesion)` / `rym_envio_config_guardar(sesion, datos)` | seller (operador lee) | configuración de envíos del comercio |
+| `rym_envios_cola(sesion)` | comprador, seller, operador, ops | envíos de la cola (el comprador, sin lo interno; métricas solo al seller) |
+| `rym_pedido_envio(sesion, id)` | comprador, seller, operador | envío, destinatario visible, incidencias, solicitudes, devolución, «no llegó», cancelable |
+| `rym_envio_etiquetas(sesion, ids[])` | seller, operador, ops | datos de las etiquetas (solo pedidos activos, hasta 50; deja su rastro en la auditoría y cuenta en la cuota de escrituras) |
+| `rym_envio_metricas(sesion, seller)` | seller, ops | cumplimiento de 30 días |
+| `rym_despachar_guia(sesion, id, datos)` | seller, operador | despacho con courier y guía obligatoria (o la constancia en el retiro en tienda) y foto |
+| `rym_despachar_lote(sesion, lote, foto)` | seller, operador | despacho de hasta 30 pedidos (cada uno por separado) |
+| `rym_envio_en_agencia(sesion, id, oficina)` | seller, operador, ops | aviso «listo para retirar» (una vez) |
+| `rym_incidencia_reportar(sesion, id, tipo, detalle)` | seller, operador | incidencia del comercio |
+| `rym_incidencia_registrar(sesion, id, tipo, detalle, datos)` | ops | novedad del courier (retraso, pérdida, daño, reenvío, otra) |
+| `rym_incidencia_resolver(sesion, incidencia, nota)` | seller (las suyas), ops | cerrar una incidencia |
+| `rym_cancelar_seller(sesion, id, motivo, detalle)` | seller principal | cancelación tipificada |
+| `rym_cancelacion_responder(sesion, id, aprobar, nota)` | seller, operador | responder la solicitud del comprador |
+| `rym_cancelar_ops(sesion, id, motivo, detalle)` | ops | cancelación tipificada con detalle |
+| `rym_entrega_confirmar(sesion, id, foto, nota)` | ops | entrega confirmada con prueba |
+| `rym_devolucion_instrucciones` / `rym_devolucion_guia` / `rym_devolucion_inspeccionar` | ops / comprador / seller y ops | ciclo de la devolución |
+| `rym_operaciones_panel(sesion, filtros)` / `rym_pedido_360(sesion, id)` | ops | semáforo y detalle 360 |
+| `rym_operaciones_asignar` / `rym_nota_interna` | ops | responsable y notas internas |
+| `rym_logistica_admin(sesion)` | ops | configuración de la plataforma (con `editable`) |
+| `rym_courier_guardar` / `rym_tarifa_guardar` / `rym_oficina_guardar` / `rym_zona_estado` / `rym_feriado_guardar` | ops con sesión elevada | cambios de la configuración (auditados con el valor anterior) |
+| `rym_logistica_plazos_guardar(sesion, valor)` | superadmin y ops con sesión elevada | plazos de la operación, validados (auditados con el valor anterior) |
+| `rym_sla_revisar(sesion)` | ops | corre la tarea de SLA (como mucho una vez por minuto) |
 
 **Funciones redefinidas** (desde su última definición, con el mismo
-comportamiento de base): `tm_marcar_listo` (la referencia `TM-GUIA-n` va a
-`envios.referencia`, ya no a `pedidos.guia`), `tm_despachar` (las mismas
-reglas que `tm_despachar_guia`: con courier exige la guía y en el retiro en
+comportamiento de base): `rym_marcar_listo` (la referencia `TM-GUIA-n` va a
+`envios.referencia`, ya no a `pedidos.guia`), `rym_despachar` (las mismas
+reglas que `rym_despachar_guia`: con courier exige la guía y en el retiro en
 tienda la constancia, así que por ahí solo sale el delivery propio),
-`tm_confirmar_entrega` (la del comprador, como siempre; Operaciones y el
+`rym_confirmar_entrega` (la del comprador, como siempre; Operaciones y el
 superadmin confirman solo con la foto de la prueba, por
-`tm_entrega_confirmar`; con un reclamo abierto no se confirma),
-`tm_cancelar_pedido` (ya aceptado crea la solicitud; la cancelación directa
+`rym_entrega_confirmar`; con un reclamo abierto no se confirma),
+`rym_cancelar_pedido` (ya aceptado crea la solicitud; la cancelación directa
 registra el motivo y crea el reembolso con `crear_reembolso`),
-`tm_cerrar_devolucion` (el reembolso exige la devolución recibida e
+`rym_cerrar_devolucion` (el reembolso exige la devolución recibida e
 inspeccionada y el stock se repone solo si llegó apta; «no volvió» se
-rechaza si ya se recibió) y, en `tm_abrir_disputa`, solo el motivo «No
+rechaza si ya se recibió) y, en `rym_abrir_disputa`, solo el motivo «No
 llegó» (despachado, pasado el plazo, nunca en el retiro en tienda).
-`tm_aceptar_pedido` no se redefinió: los plazos y avisos de esa transición
+`rym_aceptar_pedido` no se redefinió: los plazos y avisos de esa transición
 los pone el disparador. En los eventos que escriben estas funciones el
 comprador figura como «Comprador» (sin su nombre), porque el comercio
 sigue viendo la línea de tiempo de sus pedidos cerrados.
 
-**Contrato implementado:** `tumbo_privado.cotizar_envio(p_seller, p_destino,
+**Contrato implementado:** `rym_privado.cotizar_envio(p_seller, p_destino,
 p_items)` → arreglo de opciones con las claves de la versión mínima (`tipo`
 agencia|domicilio, `courier`, `costo_usd`, `dias_min`, `dias_max`,
 `descripcion`) más `id` = `codigo` (estable y único: `mrw:agencia`,
@@ -262,7 +262,7 @@ retiro en tienda, que va siempre al final). `p_destino`: `{estado, ciudad,
 municipio}`; `p_items`: `[{sku, cant}]`. Un comercio de vacaciones se
 rechaza con un mensaje para la persona.
 
-**Semilla** (`tumbo_privado.sembrar_ext_logistica(p_auditoria)`, llamada por
+**Semilla** (`rym_privado.sembrar_ext_logistica(p_auditoria)`, llamada por
 el reinicio de la demo): borra con `where` lo de los pedidos y la
 configuración de los comercios, siembra la configuración de SEL-014, SEL-009,
 SEL-021 y SEL-017 (el cobro en destino no viene activado) y rehace los envíos
@@ -276,9 +276,9 @@ toca.
   agencia/domicilio × 6 tramos) están marcadas `referencia` y la ficha y el
   Backoffice lo dicen; al editarlas dejan de serlo. Los patrones de rastreo
   vienen vacíos («pendiente de configurar») y no hay oficinas sembradas.
-- **La referencia de Tumbo no es la guía del courier.** Marcar listo genera
+- **La referencia de Rico y Más no es la guía del courier.** Marcar listo genera
   `TM-GUIA-n` para la etiqueta; la guía real la escribe quien despacha.
-- **Datos sensibles fuera de `pedidos`.** `tm_cargar` expone la fila completa
+- **Datos sensibles fuera de `pedidos`.** `rym_cargar` expone la fila completa
   de `pedidos`; por eso envíos, incidencias, notas, cancelaciones y
   solicitudes viven en tablas propias, sin RLS abierta, y se entregan por
   función según el rol.
@@ -306,7 +306,7 @@ toca.
   sigue justo después de la caja de la promesa). Lo limpio es quitar esa
   línea de su vista. Las tarjetas de producto (`UI.tarjetaProducto` y la
   suya) siguen mostrando la fecha fija: cuando se quiera, pueden pedir
-  `tm_envio_promesa` o mostrar solo «envía desde <ciudad>».
+  `rym_envio_promesa` o mostrar solo «envía desde <ciudad>».
 - **Pagos**: el checkout ya llama a `cotizar_envio`; con el `id` de cada
   opción su `clave` queda estable (antes, la agencia prepagada y la de cobro
   en destino del mismo courier daban la misma clave). Guarda la opción en
@@ -321,24 +321,24 @@ toca.
   no esos montos.
 - **Comunicación (ola 2)**: las plantillas `pedido_por_aceptar`,
   `pedido_despachado` y `pedido_listo_retiro` quedan en la bandeja de salida
-  (`tumbo.salida`); el envío real de correo y WhatsApp es suyo.
-- **Catálogo (`tm_cargar`)**: sigue entregando `envio_dir` y `destino` al
-  comercio también con el pedido cerrado (no se redefinió `tm_cargar`, que
+  (`rym.salida`); el envío real de correo y WhatsApp es suyo.
+- **Catálogo (`rym_cargar`)**: sigue entregando `envio_dir` y `destino` al
+  comercio también con el pedido cerrado (no se redefinió `rym_cargar`, que
   es de Catálogo). Para cerrar ese hueco queda el contrato
-  `tumbo_privado.pedido_comercio_json(p_rol, pedido, json)`: devuelve el JSON
+  `rym_privado.pedido_comercio_json(p_rol, pedido, json)`: devuelve el JSON
   del pedido sin `destino` y con `envio_dir` reducido a «ciudad, estado»
   cuando quien mira es el seller o su operador y el pedido ya no está
-  activo. En la integración, `tm_cargar` debe envolver con él el JSON de
+  activo. En la integración, `rym_cargar` debe envolver con él el JSON de
   cada pedido del comercio. Mientras tanto la vista `seller/pedido` ya no
   pinta `envio_dir` con servidor (el destinatario llega por
-  `tm_pedido_envio`, con su mínimo privilegio).
-- **Catálogo (`tools/api-catalogo.js`)**: usa `tm_despachar` sin guía sobre
+  `rym_pedido_envio`, con su mínimo privilegio).
+- **Catálogo (`tools/api-catalogo.js`)**: usa `rym_despachar` sin guía sobre
   TM-2026-00434 y cierra la devolución de TM-2026-00428 sin inspección. Tras
-  la fusión, despachar con `tm_despachar_guia` (`{courier, guia}`) y llamar
-  antes a `tm_devolucion_inspeccionar` (con nota, porque esa devolución no
+  la fusión, despachar con `rym_despachar_guia` (`{courier, guia}`) y llamar
+  antes a `rym_devolucion_inspeccionar` (con nota, porque esa devolución no
   tiene guía de vuelta).
 - **Disputas (`admin/disputas`, de otro dominio)**: su botón «Devolución
-  recibida» llama a `tm_cerrar_devolucion`, que ahora exige la inspección:
+  recibida» llama a `rym_cerrar_devolucion`, que ahora exige la inspección:
   con servidor responde que se registre primero en el detalle del pedido.
   `verificar-beta.js`, `verificar-rls.js` y `api-fundaciones.js` inspeccionan
   antes de cerrar (cambio mínimo).
@@ -361,7 +361,7 @@ toca.
 - **pg_cron** en el proyecto de la nube para la tarea de SLA cada 15 minutos
   (la migración la programa solo si la extensión existe; si no, queda «Revisar
   SLA ahora»).
-- **`tumbo_privado.url_sitio`** (Cuentas, ola 1): si existe, los avisos llevan
+- **`rym_privado.url_sitio`** (Cuentas, ola 1): si existe, los avisos llevan
   enlaces absolutos al pedido; si no, la ruta relativa.
 - Convenio de **cobro en destino** con cada courier antes de que los
   comercios lo activen.
@@ -387,8 +387,8 @@ toca.
 
 ## Integración con los demás dominios (hecha)
 
-En la integración de la ola 1 (`20261023190000_tumbo_integracion_ola1.sql`):
-`tm_cargar` envuelve cada pedido del comercio con `pedido_comercio_json`; el
+En la integración de la ola 1 (`20261023190000_rym_integracion_ola1.sql`):
+`rym_cargar` envuelve cada pedido del comercio con `pedido_comercio_json`; el
 checkout de Pagos respeta el orden de `cotizar_envio`; las cuentas de
 prueba de Operaciones y de la superadministración ven el destinatario de
 una persona real enmascarado (`destinatario_visible`, detalle 360,
@@ -406,8 +406,8 @@ misma migración):
 - Las cuentas de prueba del equipo no cambian un pedido de una persona o un
   comercio real (`bloquear_pedido` lo rechaza: cancelación de Operaciones,
   entrega con prueba, devoluciones, novedades, notas, responsable, aviso de
-  agencia…) y lo que mueve dinero (`tm_cancelar_ops`,
-  `tm_entrega_confirmar`, `tm_cerrar_devolucion`, la resolución del
+  agencia…) y lo que mueve dinero (`rym_cancelar_ops`,
+  `rym_entrega_confirmar`, `rym_cerrar_devolucion`, la resolución del
   reclamo) pide a las cuentas reales la sesión elevada (`exigir_si_real`;
   Operaciones tiene la 2FA obligatoria).
 - `tarea_sla` cierra las ventanas de reclamo vencidas (entregado y
@@ -427,8 +427,8 @@ misma migración):
 
 ### Revisión de la integración de la ola 2
 
-- `tm_cancelar_pedido` acepta el código de un pago (`PAG-…`) y cancela
-  juntos sus pedidos por pagar: lo usa la tienda cuando el cupón de Tumbo
+- `rym_cancelar_pedido` acepta el código de un pago (`PAG-…`) y cancela
+  juntos sus pedidos por pagar: lo usa la tienda cuando el cupón de Rico y Más
   del pago no deja cancelar un solo pedido (`TMPAG`, Pagos).
 - La apelación de un reclamo que pasa a devolución fija quién paga con
   `devolucion_pagador`, así «paga» y la frase de las instrucciones coinciden.

@@ -1,4 +1,6 @@
-# Tumbo Market — beta funcional
+# Rico y Más — beta funcional
+
+Base copiada de Tumbo Market (Marketplace@b95edf5, 8/12/2026); desde aquí evolucionan por separado.
 
 Marketplace curado de Venezuela: **tienda**, **Seller Center** y **Backoffice**
 funcionando como una sola aplicación sobre un backend real (Postgres en
@@ -15,7 +17,7 @@ aparece en la tienda — para todos los usuarios a la vez.
 
 ## Enlace
 
-**https://rengifojjrr.github.io/Marketplace/**
+**https://rengifojjrr.github.io/rico-y-mas/**
 
 La raíz es el acceso: eliges una cuenta de prueba y entras. Publicado con
 GitHub Pages desde `main`; cada `git push` lo actualiza. Los datos viven en
@@ -34,17 +36,17 @@ real del equipo con su verificación en dos pasos (TOTP).
 
 | Superficie | Rol | Correo | MFA |
 | --- | --- | --- | --- |
-| Tienda | Comprador | `comprador@demo.ve` | — |
-| Seller Center | Seller principal | `propietario@sel-014.demo` | Sí |
-| Seller Center | Gestor de precios | `precios@sel-014.demo` | Sí |
-| Seller Center | Operador | `operador@sel-014.demo` | — |
-| Backoffice | Superadministrador | `superadmin@tumbomarket.demo` | Sí |
-| Backoffice | Operaciones | `operaciones@tumbomarket.demo` | Sí |
-| Backoffice | Finanzas | `finanzas@tumbomarket.demo` | Sí |
+| Tienda | Comprador | `comprador@demo.ricoymas` | — |
+| Seller Center | Seller principal | `propietario@demo.ricoymas` | Sí |
+| Seller Center | Gestor de precios | `precios@demo.ricoymas` | Sí |
+| Seller Center | Operador | `operador@demo.ricoymas` | — |
+| Backoffice | Superadministrador | `superadmin@demo.ricoymas` | Sí |
+| Backoffice | Operaciones | `operaciones@demo.ricoymas` | Sí |
+| Backoffice | Finanzas | `finanzas@demo.ricoymas` | Sí |
 
 También puedes entrar **como invitado** (navegas la tienda y armas carrito) o
 **registrarte** como comprador: la cuenta queda creada al instante y solo ve
-sus propios pedidos. Las cuentas son de Tumbo: no sirven en ninguna otra
+sus propios pedidos. Las cuentas son de Rico y Más: no sirven en ninguna otra
 aplicación.
 
 ## Un recorrido que puedes probar completo
@@ -98,14 +100,14 @@ assets/js/
   tm-plataforma.js    Errores del navegador y service worker (antes que todo)
   tm-datos.js         Datos semilla del modo local
   tm-store.js         Almacén de estado: API común y motor local
-  tm-remoto.js        Motor remoto: caché + funciones tm_* de Supabase (fetch, sin librerías)
+  tm-remoto.js        Motor remoto: caché + funciones rym_* de Supabase (fetch, sin librerías)
   tm-ui.js            Componentes compartidos
   tm-app.js           Armazones, navegación por rol y RBAC
   tm-vistas-*.js      Las vistas de cada superficie
   tm-mod-*.js         Módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística,
                       comunicación, crecimiento, plataforma); cada página carga los de su superficie
 supabase/migrations/  Esquema, RLS, funciones de negocio y semilla
-supabase/functions/   tumbo-archivos (firma subidas y descargas de Storage) y tumbo-envios (correo y WhatsApp)
+supabase/functions/   rym-archivos (firma subidas y descargas de Storage) y rym-envios (correo y WhatsApp)
 .github/workflows/    CI en cada push (todas las suites) y respaldo diario cifrado
 prototipo/            El prototipo original de Google Stitch (referencia)
 docs/                 Investigación, especificación, arquitectura y cada dominio (docs/dominios/)
@@ -157,4 +159,4 @@ Docker; `tools/supabase-local/levantar.sh`): ver
 - [Sistema de diseño](docs/DESIGN.md)
 - Prototipo Stitch de referencia: [`prototipo/`](prototipo/) · [su arquitectura](docs/ARQUITECTURA-BETA.md)
 
-El nombre **Tumbo Market** y su identidad visual son provisionales.
+El nombre **Rico y Más** y su identidad visual son provisionales.

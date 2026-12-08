@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): núcleo
+   Rico y Más — Backoffice y crecimiento (ola 2): núcleo
    -------------------------------------------------------------------------
    · TM.crec: ayudantes del dominio que usan las vistas de
      tm-mod-crecimiento-admin.js, -fichas.js, -seller.js y -tienda.js (cargan
@@ -7,7 +7,7 @@
        datos(clave, fn, ttl) → { listo, dato, error, cargando }: lectura del
          servidor en caché que, al llegar, repinta sin interrumpir a quien
          escribe; invalidar(prefijo); accion(nombre, params, prefijos) llama
-         a una función tm_*, invalida esas lecturas y recarga la caché;
+         a una función rym_*, invalida esas lecturas y recarga la caché;
        formatos (USD, Bs., %, fechas de Caracas), CSV para Excel, cuenta
        regresiva ([data-crec-hasta]), insignias de nivel y los avisos de
        «necesita el servidor» y de «cuenta de prueba».
@@ -23,7 +23,7 @@
   'use strict';
   var esc = UI.esc, ic = UI.ic;
   var C = {};
-  var SIN_SERVIDOR = 'Esta función necesita el servidor de Tumbo.';
+  var SIN_SERVIDOR = 'Esta función necesita el servidor de Rico y Más.';
 
   function remoto() { return !TM.requiereServidor(); }
 
@@ -268,7 +268,7 @@
     if (!remoto()) return null;
     if (!publicosVuelo && Date.now() - publicosT > 60000) {
       publicosVuelo = true;
-      TM.apiPublica('tm_ajustes_publicos', {}).then(function (a) { publicos = a || {}; }, function () { })
+      TM.apiPublica('rym_ajustes_publicos', {}).then(function (a) { publicos = a || {}; }, function () { })
         .then(function () { publicosVuelo = false; publicosT = Date.now(); if (alLlegar) alLlegar(); });
     }
     return publicos;
@@ -329,7 +329,7 @@
      (el servidor lo vuelve a exigir). El armazón pinta el menú por rol;
      aquí, en el mismo paso (antes de que se vea), se ocultan las de un
      permiso que la sesión no tiene: los permisos efectivos salen de
-     tm_perfil (Cuentas) y se guardan por cuenta unos minutos en esta
+     rym_perfil (Cuentas) y se guardan por cuenta unos minutos en esta
      pestaña. Sin servidor no hay permisos asignados: valen los implícitos
      del rol. El menú queda marcado con data-crec-permisos cuando ya se
      aplicaron. */
@@ -337,7 +337,7 @@
      Operaciones y asignables a Finanzas) */
   var POR_PERMISO = { 'admin/ajustes': 'ajustes', 'admin/reglas': 'moderar', 'admin/marketing': 'marketing', 'admin/riesgo': 'riesgo',
                       'admin/soporte': 'soporte', 'admin/contenido': 'contenido' };
-  var CLAVE_PERMISOS = 'tm.crec.permisos.v1';
+  var CLAVE_PERMISOS = 'rym.crec.permisos.v1';
   var permisos = { uid: null, lista: null, t: 0, vuelo: false };
   function leerPermisos(uid) {
     try {
@@ -354,7 +354,7 @@
     if (!permisos.vuelo && Date.now() - permisos.t > 120000) {
       permisos.vuelo = true;
       var uid = s.uid;
-      TM.api('tm_perfil', {}).then(function (p) {
+      TM.api('rym_perfil', {}).then(function (p) {
         if (permisos.uid !== uid) return;
         permisos.lista = (p && Array.isArray(p.permisos)) ? p.permisos : [];
         permisos.t = Date.now();
@@ -364,7 +364,7 @@
     }
     return permisos.lista;
   }
-  /* Sin servidor, los implícitos del rol (como en tumbo.permisos). */
+  /* Sin servidor, los implícitos del rol (como en rym.permisos). */
   var IMPLICITOS = { finanzas: ['riesgo'], ops: ['soporte', 'contenido'] };
   function aplicarPermisos(raiz, s) {
     var nav = raiz && raiz.querySelector('aside[data-nav] nav');

@@ -46,7 +46,7 @@ const { iniciar } = require('./e2e-comun');
 const RAIZ = path.join(__dirname, '..');
 const AXE = require('axe-core').source;
 const BD = process.env.TM_PGDATABASE || '';
-const REAL = 'e2e-plataforma@tumbo-local.ve';
+const REAL = 'e2e-plataforma@rym-local.test';
 
 function psql(consulta) {
   const r = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
@@ -68,19 +68,19 @@ async function rpc(fn, args) {
    elevada (solo con TM_PGDATABASE): su ficha de sesión. cerrarReal() la
    desactiva y borra sus sesiones. */
 function sesionReal() {
-  return psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+  return psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
       values (${lit(REAL)}, extensions.crypt(encode(extensions.gen_random_bytes(18), 'hex'), extensions.gen_salt('bf', 4)), 'Dueña E2E Plataforma', 'superadmin')
       on conflict (email) do update set rol = 'superadmin', activo = true, bloqueado = false;
-    insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-      select id, tumbo_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from tumbo.usuarios where email = ${lit(REAL)}
+    insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+      select id, rym_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from rym.usuarios where email = ${lit(REAL)}
       on conflict (usuario_id) do update set activo = true;
-    select tumbo_privado.abrir_sesion(id) from tumbo.usuarios where email = ${lit(REAL)};
-    update tumbo.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from tumbo.usuarios where email = ${lit(REAL)});`)
+    select rym_privado.abrir_sesion(id) from rym.usuarios where email = ${lit(REAL)};
+    update rym.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from rym.usuarios where email = ${lit(REAL)});`)
     .split('\n').map((l) => l.trim()).find((l) => /^[0-9a-f]{64}$/.test(l));
 }
 function cerrarReal() {
-  psql(`delete from tumbo.sesiones where usuario_id = (select id from tumbo.usuarios where email = ${lit(REAL)});
-        update tumbo.usuarios set activo = false where email = ${lit(REAL)};`);
+  psql(`delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = ${lit(REAL)});
+        update rym.usuarios set activo = false where email = ${lit(REAL)};`);
 }
 function hoyCaracas() {
   const d = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10).split('-');
@@ -159,9 +159,9 @@ function servidor(sitio) {
       if (/og:title/.test(h)) throw new Error(r + ' trae Open Graph');
     }
     const ini = await leer('app/tienda/inicio.html');
-    if (!/<title>Tumbo Market: compra en Venezuela con protección<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
+    if (!/<title>Rico y Más: compra en Venezuela con protección<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
     if (/rel="canonical"/.test(await leer('app/tienda/producto.html'))) throw new Error('la ficha trae una canónica fija (juntaría todos los productos)');
-    if (!/<title>Mis pedidos · Tumbo Market<\/title>/.test(await leer('app/tienda/pedidos.html'))) throw new Error('título de Mis pedidos');
+    if (!/<title>Mis pedidos · Rico y Más<\/title>/.test(await leer('app/tienda/pedidos.html'))) throw new Error('título de Mis pedidos');
     const mapa = await leer('sitemap.xml');
     const robots = await leer('robots.txt');
     if (!/\/app\/tienda\/inicio\.html<\/loc>/.test(mapa) || /seller\/|admin\/|carrito/.test(mapa)) throw new Error('sitemap: ' + mapa);
@@ -367,17 +367,17 @@ function servidor(sitio) {
   /* ================= Observabilidad ================= */
   const marca = 'e2e' + Date.now().toString(36);
   await pruebaSolo('remoto', 'los errores del navegador, las promesas sin manejar y las RPC que fallan llegan a admin/sistema sin datos personales', async () => {
-    if (BD) psql(`delete from tumbo.topes_plataforma where tipo = 'errores'`);
+    if (BD) psql(`delete from rym.topes_plataforma where tipo = 'errores'`);
     await p.goto(t.BASE + '/index.html');
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
     const enviados = [];
-    const oir = (req) => { if (/tm_error_cliente/.test(req.url())) enviados.push(req.postDataJSON()); };
+    const oir = (req) => { if (/rym_error_cliente/.test(req.url())) enviados.push(req.postDataJSON()); };
     p.on('request', oir);
     await p.evaluate((m) => {
       setTimeout(() => { throw new Error('Fallo ' + m + ' de ana@correo.com con 04141234567'); }, 0);
       Promise.reject(new Error('Promesa ' + m));
-      TM.api('tm_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
+      TM.api('rym_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
     }, marca);
     await p.waitForTimeout(1500);
     p.off('request', oir);
@@ -385,10 +385,10 @@ function servidor(sitio) {
     if (tipos !== 'error,promesa,rpc') throw new Error('enviados: ' + JSON.stringify(enviados).slice(0, 400));
     if (/ana@|04141234567/.test(JSON.stringify(enviados))) throw new Error('el navegador envió datos personales');
     const rpcFalla = enviados.find((x) => x.p_datos.tipo === 'rpc').p_datos;
-    if (!/PGRST/.test(rpcFalla.codigo) || !/^tm_funcion_que_no_existe/.test(rpcFalla.rpc)) throw new Error(JSON.stringify(rpcFalla));
+    if (!/PGRST/.test(rpcFalla.codigo) || !/^rym_funcion_que_no_existe/.test(rpcFalla.rpc)) throw new Error(JSON.stringify(rpcFalla));
     /* la cuenta de prueba (contraseña pública) solo ve cuántos */
-    const ses = (await rpc('tm_acceder', { p_email: 'superadmin@tumbomarket.demo', p_clave: 'demo1234' })).dato.sesion;
-    const sisDemo = await rpc('tm_sistema', { p_sesion: ses });
+    const ses = (await rpc('rym_acceder', { p_email: 'superadmin@demo.ricoymas', p_clave: 'demo1234' })).dato.sesion;
+    const sisDemo = await rpc('rym_sistema', { p_sesion: ses });
     const e = (sisDemo.dato && sisDemo.dato.errores) || {};
     if (sisDemo.dato.detalle !== false || (e.recientes || []).length || !(Number((e.por_tipo || {}).rpc) >= 1) || JSON.stringify(e).includes(marca)) {
       throw new Error('la cuenta de prueba ve el detalle: ' + JSON.stringify(e).slice(0, 300));
@@ -396,7 +396,7 @@ function servidor(sitio) {
     if (!BD) { console.log(t.amarillo('    (sin TM_PGDATABASE: el detalle con una cuenta real se omite)')); return; }
     const real = sesionReal();
     try {
-      const sis = await rpc('tm_sistema', { p_sesion: real });
+      const sis = await rpc('rym_sistema', { p_sesion: real });
       const mios = (sis.dato.errores.recientes || []).filter((x) => (x.mensaje + (x.rpc || '')).includes(marca.replace(/[^a-z0-9]/g, '')) || x.mensaje.includes(marca));
       if (mios.length < 3 || !mios.every((x) => x.vista === 'tienda/inicio' && x.pagina === '/app/tienda/inicio.html' && x.version)) {
         throw new Error('en admin/sistema: ' + JSON.stringify(mios).slice(0, 400));
@@ -440,11 +440,11 @@ function servidor(sitio) {
   });
   await pruebaSolo('remoto', 'admin/sistema: una cuenta real con sesión elevada corre una tarea y la ve en su última corrida', async () => {
     if (!BD) { console.log(t.amarillo('    (sin TM_PGDATABASE: se omite la cuenta real)')); return; }
-    psql(`delete from tumbo.tareas_ejecuciones where tarea = 'mantenimiento' and origen = 'manual'`);
+    psql(`delete from rym.tareas_ejecuciones where tarea = 'mantenimiento' and origen = 'manual'`);
     const ses = sesionReal();
     try {
       await p.goto(t.BASE + '/index.html');
-      await p.evaluate((s) => { localStorage.clear(); localStorage.setItem('tm.sesion.remota.v1', JSON.stringify({ token: s })); }, ses);
+      await p.evaluate((s) => { localStorage.clear(); localStorage.setItem('rym.sesion.remota.v1', JSON.stringify({ token: s })); }, ses);
       await abrir('admin/sistema');
       const boton = p.locator('[data-correr="mantenimiento"]');
       await boton.waitFor({ timeout: 10000 });
@@ -466,7 +466,7 @@ function servidor(sitio) {
     await abrir('tienda/pedidos');
     const ids = await p.evaluate(() => TM.estado.pedidos.filter((x) => x.compradorEmail === TM.sesion().email).slice(0, 3).map((x) => x.id));
     if (!ids.length) throw new Error('la compradora demo no tiene pedidos');
-    const copia = await p.evaluate(() => JSON.parse(localStorage.getItem('tm.sinconexion.v1') || 'null'));
+    const copia = await p.evaluate(() => JSON.parse(localStorage.getItem('rym.sinconexion.v1') || 'null'));
     if (!copia || !copia.pedidos.length || /direcci|telefono|destino/i.test(JSON.stringify(copia).replace(/"texto":"[^"]*"/g, ''))) {
       throw new Error('copia: ' + JSON.stringify(copia).slice(0, 300));
     }
@@ -479,11 +479,11 @@ function servidor(sitio) {
       const texto = await p.locator('main').innerText();
       if (!ids.every((id) => texto.includes(id)) || !/Copia guardada en este dispositivo/.test(texto)) throw new Error(texto.slice(0, 300));
       /* otra sesión en el mismo navegador (otro token): no la ve */
-      await p.evaluate(() => localStorage.setItem('tm.sesion.remota.v1', JSON.stringify({ token: 'f'.repeat(64) })));
+      await p.evaluate(() => localStorage.setItem('rym.sesion.remota.v1', JSON.stringify({ token: 'f'.repeat(64) })));
       await p.goto(t.BASE + '/app/tienda/pedidos.html', { waitUntil: 'domcontentloaded' });
       await p.locator('[data-reintentar]').waitFor({ timeout: 15000 });
       if (await p.locator('[data-copia-pedidos]').count()) throw new Error('otra sesión ve la copia');
-      const ajena = await p.evaluate(() => { localStorage.removeItem('tm.sesion.remota.v1'); return true; });
+      const ajena = await p.evaluate(() => { localStorage.removeItem('rym.sesion.remota.v1'); return true; });
       await p.goto(t.BASE + '/sin-conexion.html?desde=app/tienda/pedidos.html', { waitUntil: 'domcontentloaded' });
       if (!ajena || await p.locator('[data-copia-pedidos]').count()) throw new Error('sin-conexion.html muestra la copia sin la sesión');
     } finally {
@@ -491,11 +491,11 @@ function servidor(sitio) {
     }
     await login('comprador');
     await abrir('tienda/pedidos');
-    if (!(await p.evaluate(() => !!localStorage.getItem('tm.sinconexion.v1')))) throw new Error('no volvió a guardar la copia');
+    if (!(await p.evaluate(() => !!localStorage.getItem('rym.sinconexion.v1')))) throw new Error('no volvió a guardar la copia');
     await p.locator('[data-cuenta-btn]').click();
     await p.locator('[data-salir]').click();
     await p.waitForURL(/index\.html/);
-    if (await p.evaluate(() => localStorage.getItem('tm.sinconexion.v1'))) throw new Error('cerrar sesión no borró la copia');
+    if (await p.evaluate(() => localStorage.getItem('rym.sinconexion.v1'))) throw new Error('cerrar sesión no borró la copia');
   }, /internetdisconnected|Failed to load|ERR_/);
 
   /* ================= Apagar la demo ================= */
@@ -544,7 +544,7 @@ function servidor(sitio) {
     await q.waitForSelector('#raiz > *');
     const m = await (await fetch(SITIO + '/manifest.webmanifest')).json();
     const tam = (i) => i.sizes + ':' + (i.purpose || 'any');
-    if (m.name !== 'Tumbo Market' || m.display !== 'standalone' || !/^app\/tienda\/inicio\.html/.test(m.start_url) ||
+    if (m.name !== 'Rico y Más' || m.display !== 'standalone' || !/^app\/tienda\/inicio\.html/.test(m.start_url) ||
         !['192x192:any', '512x512:any', '512x512:maskable'].every((x) => m.icons.map(tam).includes(x))) throw new Error(JSON.stringify(m));
     for (const i of m.icons) {
       const r = await fetch(SITIO + '/' + i.src);
@@ -567,11 +567,11 @@ function servidor(sitio) {
     const r = await q.evaluate(async () => {
       const version = document.querySelector('meta[name="tm-version"]').content;
       const claves = await caches.keys();
-      const c = await caches.open('tumbo-' + version);
+      const c = await caches.open('rym-' + version);
       const urls = (await c.keys()).map((x) => x.url);
       return { controlada: !!navigator.serviceWorker.controller, version, claves, urls };
     });
-    if (!r.controlada || r.claves.join() !== 'tumbo-' + r.version) throw new Error(JSON.stringify(r).slice(0, 300));
+    if (!r.controlada || r.claves.join() !== 'rym-' + r.version) throw new Error(JSON.stringify(r).slice(0, 300));
     for (const x of ['app/tienda/inicio.html', 'app/tienda/pedidos.html', 'assets/js/tm-app.js', 'assets/js/tm-config.js', 'sin-conexion.html', 'assets/fuentes/inter.woff2']) {
       if (!r.urls.some((u) => u.endsWith('/' + x))) throw new Error('no guardó ' + x);
     }
@@ -607,7 +607,7 @@ function servidor(sitio) {
       if (!revalidada) throw new Error('la copia guardada de tm.css no se revalidó');
       const version = await q.evaluate(() => document.querySelector('meta[name="tm-version"]').content);
       const claves = await q.evaluate(() => caches.keys());
-      if (claves.join() !== 'tumbo-' + version) throw new Error('cachés: ' + claves.join());
+      if (claves.join() !== 'rym-' + version) throw new Error('cachés: ' + claves.join());
     } finally {
       delete sitio.extra['/assets/css/tm.css'];
     }
@@ -622,7 +622,7 @@ function servidor(sitio) {
       await q.goto(SITIO + '/app/tienda/inicio.html?desde=prueba', { waitUntil: 'domcontentloaded' });
       await q.waitForSelector('#raiz > *', { timeout: 15000 });
       const texto = await q.locator('#raiz').innerText();
-      if (remoto ? !/Estás sin conexión/.test(texto) : !/Tumbo/.test(texto)) throw new Error(texto.slice(0, 200));
+      if (remoto ? !/Estás sin conexión/.test(texto) : !/Rico y Más/.test(texto)) throw new Error(texto.slice(0, 200));
       /* «lo que ves abajo» solo cuando abajo hay una copia guardada; si no, dice que la página no está guardada */
       const copia = await q.locator('#raiz [data-copia-pedidos], #raiz [data-copia-carrito]').count();
       if (remoto && (copia ? !/Lo que ves abajo/.test(texto) : (/Lo que ves abajo/.test(texto) || !/no está guardada en este dispositivo/.test(texto)))) {

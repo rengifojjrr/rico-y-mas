@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Archivos (fotos, comprobantes, documentos)
+   Rico y Más — Archivos (fotos, comprobantes, documentos)
    -------------------------------------------------------------------------
    TM.archivos.subir(file, { proposito, entidad, comprimir, progreso })
      1. las imágenes siempre se vuelven a codificar en el navegador, así no
@@ -9,11 +9,11 @@
         o AVIF que el navegador sepa leer se convierten). Con
         comprimir: false conservan su tamaño y su formato (calidad 0,92);
         lo demás (PDF, video) sube tal cual;
-     2. la función tumbo-archivos pide permiso a tm_archivo_preparar
+     2. la función rym-archivos pide permiso a rym_archivo_preparar
         (propósito, permisos, tipo, tamaño y cuotas) y devuelve una URL de
         subida firmada para una ruta que decide el servidor;
      3. el archivo sube con PUT a esa URL;
-     4. la función confirma (tm_archivo_confirmar): Storage debe tenerlo con
+     4. la función confirma (rym_archivo_confirmar): Storage debe tenerlo con
         el tipo y el tamaño autorizados y caber en la cuota; si no, lo borra
         y dice por qué. Una foto pública pasa entonces al bucket público.
      → { id, url (pública, o null si el archivo es privado), tipo, bytes, nombre }
@@ -29,15 +29,15 @@
      firmada (enlazar lo activa); un nombre que no es un id se muestra tal
      cual.
    La URL de la función sale de tm-config.js:
-     supabaseUrl + '/functions/v1/tumbo-archivos'.
-   En modo local todo responde «Esta función necesita el servidor de Tumbo».
+     supabaseUrl + '/functions/v1/rym-archivos'.
+   En modo local todo responde «Esta función necesita el servidor de Rico y Más».
    ========================================================================= */
 (function () {
   'use strict';
   var esc = UI.esc, ic = UI.ic;
   var C = window.TM_CONFIG || {};
   var BASE = String(C.supabaseUrl || '').replace(/\/+$/, '');
-  var FUNCION = BASE + '/functions/v1/tumbo-archivos';
+  var FUNCION = BASE + '/functions/v1/rym-archivos';
   var LADO_MAX = 1600;
   var CALIDAD = 0.82;
   var CALIDAD_ALTA = 0.92;
@@ -58,7 +58,7 @@
   var ACEPTA_OTROS = 'image/jpeg,image/png,image/webp,application/pdf';
 
   function falla(texto) { var e = new Error(texto); e.error = texto; return e; }
-  function sinServidor() { return Promise.reject(falla('Esta función necesita el servidor de Tumbo.')); }
+  function sinServidor() { return Promise.reject(falla('Esta función necesita el servidor de Rico y Más.')); }
 
   /* ---------------------------------------------------------------------
      Optimización de imágenes
@@ -141,7 +141,7 @@
   function llamarFuncion(cuerpo) {
     return fetch(FUNCION, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: C.supabaseKey, 'x-tumbo-sesion': TM._sesionToken() || '' },
+      headers: { 'content-type': 'application/json', apikey: C.supabaseKey, 'x-rym-sesion': TM._sesionToken() || '' },
       body: JSON.stringify(cuerpo)
     }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {

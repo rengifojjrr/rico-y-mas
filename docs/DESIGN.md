@@ -1,7 +1,7 @@
-# Sistema de diseño — Tumbo Market beta
+# Sistema de diseño — Rico y Más beta
 
-Fuente de verdad de los tokens: [`tokens/tumbo-theme.json`](../tokens/tumbo-theme.json).
-De ahí salen tanto la hoja compilada (`assets/css/tumbo-tailwind.css`) como la
+Fuente de verdad de los tokens: [`tokens/rym-theme.json`](../tokens/rym-theme.json).
+De ahí salen tanto la hoja compilada (`assets/css/rym-tailwind.css`) como la
 documentación de esta página. Si cambias un color, cámbialo ahí y recompila.
 
 > **Nota sobre el origen.** Los 68 tableros exportados desde Google Stitch traían

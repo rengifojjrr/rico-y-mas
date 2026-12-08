@@ -48,7 +48,7 @@ def iconos_usados():
     los tm-*.js y se intersectan luego con los glifos reales de la fuente, de
     modo que un icono usado dentro de un ternario tampoco se pierda."""
     usados = set()
-    for base in (os.path.join(RAIZ, 'app'), os.path.join(RAIZ, 'prototipo'),
+    for base in (os.path.join(RAIZ, 'app'),
                  os.path.join(RAIZ, 'assets', 'js')):
         for carpeta, _, ficheros in os.walk(base):
             for f in ficheros:

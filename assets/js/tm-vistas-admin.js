@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Vistas del Backoffice
+   Rico y Más — Vistas del Backoffice
    -------------------------------------------------------------------------
    Superadministrador (gobierno y KYC), Operaciones (pedidos y disputas) y
    Finanzas (conciliación y liquidaciones). Todas las decisiones dejan
@@ -82,7 +82,7 @@
 
   /* El detalle para leerlo: el resumen de una tarea ({"recordatorios": 0, …})
      como «recordatorios 0 · …» y las claves («reembolso_parcial») con
-     espacios; un correo o un nombre de tabla («tumbo.cuotas_red») quedan
+     espacios; un correo o un nombre de tabla («rym.cuotas_red») quedan
      igual. La búsqueda del servidor sigue usando el texto original. */
   function detalleLegible(t) {
     var x = String(t == null ? '' : t).replace(/\{[^{}]*\}/g, function (m) {

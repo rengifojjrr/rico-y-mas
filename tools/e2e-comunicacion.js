@@ -40,7 +40,7 @@ async function rpc(fn, args) {
   return { ok: r.ok, status: r.status, texto, dato };
 }
 async function sesionApi(email) {
-  const r = await rpc('tm_acceder', { p_email: email, p_clave: 'demo1234' });
+  const r = await rpc('rym_acceder', { p_email: email, p_clave: 'demo1234' });
   if (!r.ok) throw new Error('acceso ' + email + ': ' + r.texto);
   return r.dato.sesion;
 }
@@ -70,28 +70,28 @@ async function sesionApi(email) {
   const s = {};
   let refN = 500000 + Math.floor(Math.random() * 400000);
   async function pedidoPagado() {
-    await rpc('tm_carrito_poner', { p_sesion: s.comprador, p_sku: SKU, p_cant: 1 });
-    const r = await rpc('tm_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
+    await rpc('rym_carrito_poner', { p_sesion: s.comprador, p_sku: SKU, p_cant: 1 });
+    const r = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Pago Móvil', p_ref: 'PM-' + (refN++), p_total_usd: null });
     if (!r.ok) throw new Error('pedido: ' + r.texto);
     const id = r.dato[0];
-    const c = await rpc('tm_conciliar_pago', { p_sesion: s.finanzas, p_id: id });
+    const c = await rpc('rym_conciliar_pago', { p_sesion: s.finanzas, p_id: id });
     if (!c.ok) throw new Error('conciliar: ' + c.texto);
     return id;
   }
   async function pedidoEntregado() {
     const id = await pedidoPagado();
-    await rpc('tm_aceptar_pedido', { p_sesion: s.operador, p_id: id });
-    await rpc('tm_marcar_listo', { p_sesion: s.operador, p_id: id, p_peso: null });
-    const d = await rpc('tm_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'zoom', guia: 'ZM-E2E-' + (refN++) } });
-    const c = await rpc('tm_confirmar_entrega', { p_sesion: s.comprador, p_id: id });
+    await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: id });
+    await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: id, p_peso: null });
+    const d = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: id, p_datos: { courier: 'zoom', guia: 'ZM-E2E-' + (refN++) } });
+    const c = await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: id });
     if (!d.ok || !c.ok) throw new Error('entrega: ' + d.texto + ' ' + c.texto);
     return id;
   }
   if (remoto) {
-    s.comprador = await sesionApi('comprador@demo.ve');
-    s.finanzas = await sesionApi('finanzas@tumbomarket.demo');
-    s.operador = await sesionApi('operador@sel-014.demo');
-    s.ops = await sesionApi('operaciones@tumbomarket.demo');
+    s.comprador = await sesionApi('comprador@demo.ricoymas');
+    s.finanzas = await sesionApi('finanzas@demo.ricoymas');
+    s.operador = await sesionApi('operador@demo.ricoymas');
+    s.ops = await sesionApi('operaciones@demo.ricoymas');
   }
   /* Sube un archivo con el selector de TM.archivos que está dentro de `dentro`. */
   const subirEn = async (dentro, nombre) => {
@@ -223,7 +223,7 @@ async function sesionApi(email) {
     await aviso('Respuesta enviada');
     await login('comprador');
     await abrir('tienda/soporte?id=' + TCK);
-    await esperarTexto(/Soporte Tumbo/);
+    await esperarTexto(/Soporte Rico y Más/);
     await esperarTexto(/Esperando tu respuesta/);
   });
 
@@ -306,11 +306,11 @@ async function sesionApi(email) {
     await aviso('Denuncia cerrada');
   });
 
-  /* ================= Devolución que paga Tumbo: envío de vuelta ================= */
-  await pruebaSolo('remoto', 'devolución que paga Tumbo: el comprador reporta el envío de vuelta con el recibo y Operaciones lo revisa', async () => {
+  /* ================= Devolución que paga Rico y Más: envío de vuelta ================= */
+  await pruebaSolo('remoto', 'devolución que paga Rico y Más: el comprador reporta el envío de vuelta con el recibo y Operaciones lo revisa', async () => {
     const PV = await pedidoEntregado();
-    const ab = await rpc('tm_abrir_disputa', { p_sesion: s.comprador, p_pedido: PV, p_motivo: 'Otro', p_descripcion: 'No me gustó el color que llegó.', p_evidencia: [] });
-    const rs = await rpc('tm_disputa_resolver', { p_sesion: s.ops, p_id: ab.dato, p_datos: { decision: 'devolucion', paga: 'tumbo' } });
+    const ab = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: PV, p_motivo: 'Otro', p_descripcion: 'No me gustó el color que llegó.', p_evidencia: [] });
+    const rs = await rpc('rym_disputa_resolver', { p_sesion: s.ops, p_id: ab.dato, p_datos: { decision: 'devolucion', paga: 'rym' } });
     if (!ab.ok || !rs.ok) throw new Error('preparación: ' + ab.texto + ' ' + rs.texto);
     await login('comprador');
     await abrir('tienda/reclamo?id=' + PV);
@@ -351,8 +351,8 @@ async function sesionApi(email) {
   /* ================= Reseña verificada (con SQL) ================= */
   await soloBD('el comprador califica un pedido cerrado y la reseña verificada aparece en la ficha', async () => {
     const E = await pedidoEntregado();
-    psql(`update tumbo.pedidos set entregado_el = now() - interval '5 days' where id = ${lit(E)}`);
-    const cv = await rpc('tm_cerrar_ventana', { p_sesion: s.finanzas, p_id: E });
+    psql(`update rym.pedidos set entregado_el = now() - interval '5 days' where id = ${lit(E)}`);
+    const cv = await rpc('rym_cerrar_ventana', { p_sesion: s.finanzas, p_id: E });
     if (!cv.ok) throw new Error('cerrar ventana: ' + cv.texto);
     await login('comprador');
     await abrir('tienda/resenas');
@@ -369,7 +369,7 @@ async function sesionApi(email) {
 
   /* ================= Documentos legales por aceptar (con SQL) ================= */
   await soloBD('a quien nunca aceptó la privacidad se le pide aceptarla (no «actualizamos») y la acepta desde su página', async () => {
-    psql(`delete from tumbo.aceptaciones_legales where usuario_id = ${lit(COMPRADOR)} and clave = 'privacidad'`);
+    psql(`delete from rym.aceptaciones_legales where usuario_id = ${lit(COMPRADOR)} and clave = 'privacidad'`);
     try {
       await login('comprador');
       await p.evaluate(() => { try { sessionStorage.clear(); } catch (e) { } });
@@ -386,13 +386,13 @@ async function sesionApi(email) {
       await p.waitForTimeout(800);
       if (await p.locator('[data-legal-pendiente]').count()) throw new Error('el aviso sigue después de aceptar');
     } finally {
-      psql(`insert into tumbo.aceptaciones_legales (usuario_id, clave, version) values (${lit(COMPRADOR)}, 'privacidad', '2026-10-beta') on conflict do nothing`);
+      psql(`insert into rym.aceptaciones_legales (usuario_id, clave, version) values (${lit(COMPRADOR)}, 'privacidad', '2026-10-beta') on conflict do nothing`);
     }
   });
   await soloBD('una versión nueva cuyo texto aún no llegó a la página se avisa, pero la página no ofrece aceptarla', async () => {
-    psql(`insert into tumbo.documentos_legales (clave, version, titulo, vigente_desde, resumen, roles, borrador, texto_publicado, publicado_por)
+    psql(`insert into rym.documentos_legales (clave, version, titulo, vigente_desde, resumen, roles, borrador, texto_publicado, publicado_por)
           select clave, 'e2e-com-1', titulo, now() - interval '1 minute', 'Prueba del aviso', roles, true, true, 'Pruebas'
-          from tumbo.documentos_legales where clave = 'privacidad' and version = '2026-10-beta'
+          from rym.documentos_legales where clave = 'privacidad' and version = '2026-10-beta'
           on conflict do nothing`);
     try {
       await login('comprador');
@@ -404,18 +404,18 @@ async function sesionApi(email) {
       await p.waitForSelector('[data-legal-estado="privacidad"] [data-legal-desfase]');
       if (await p.locator('[data-aceptar-legal]').count()) throw new Error('se ofrece aceptar un texto que la página no muestra');
     } finally {
-      psql(`delete from tumbo.aceptaciones_legales where version = 'e2e-com-1'; delete from tumbo.documentos_legales where version = 'e2e-com-1';`);
+      psql(`delete from rym.aceptaciones_legales where version = 'e2e-com-1'; delete from rym.documentos_legales where version = 'e2e-com-1';`);
       await p.evaluate(() => { try { sessionStorage.clear(); } catch (e) { } });
     }
   });
 
   if (remoto) {
-    await rpc('tm_avisos_guardar', { p_sesion: s.comprador, p_cambios: [{ plantilla: 'chat_mensaje', canal: 'correo', activo: true }] });
+    await rpc('rym_avisos_guardar', { p_sesion: s.comprador, p_cambios: [{ plantilla: 'chat_mensaje', canal: 'correo', activo: true }] });
     await t.reset();
     /* (la preferencia apagada y la cuota de escrituras gastada no pasan a las suites que siguen) */
-    if (BD) psql(`delete from tumbo.preferencias_aviso where usuario_id = ${lit(COMPRADOR)};
-                  delete from tumbo.cuotas_red where usuario_id in (select id from tumbo.usuarios where tumbo_privado.cuenta_demo(email));
-                  ${INICIO ? `delete from tumbo.intentos_acceso where exito and fecha >= ${lit(INICIO)} and tumbo_privado.cuenta_demo(email);` : ''}`);
+    if (BD) psql(`delete from rym.preferencias_aviso where usuario_id = ${lit(COMPRADOR)};
+                  delete from rym.cuotas_red where usuario_id in (select id from rym.usuarios where rym_privado.cuenta_demo(email));
+                  ${INICIO ? `delete from rym.intentos_acceso where exito and fecha >= ${lit(INICIO)} and rym_privado.cuenta_demo(email);` : ''}`);
   }
   await t.resumen('pruebas E2E de comunicación en verde.');
 })().catch((e) => { console.error(e); process.exit(1); });

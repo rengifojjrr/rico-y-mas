@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Pagos y finanzas (ola 1): Seller Center
+   Rico y Más — Pagos y finanzas (ola 1): Seller Center
    -------------------------------------------------------------------------
    seller/finanzas: la custodia pedido por pedido (retenido, congelado,
    elegible, liquidado), las liquidaciones con su ciclo, su pago en
@@ -108,7 +108,7 @@
     });
     return '<article data-imprimible data-estado-cuenta class="rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<div class="flex flex-wrap items-start justify-between gap-3 mb-3"><div class="min-w-0">' +
-        '<p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Estado de cuenta · Tumbo Market</p>' +
+        '<p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Estado de cuenta · Rico y Más</p>' +
         '<p class="font-body-md text-body-md font-bold text-on-surface">' + esc((e.comercio || {}).nombre || '') + ' · RIF <span class="tm-id">' + esc((e.comercio || {}).rif || '—') + '</span></p>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant">Del ' + esc(P().dia(e.desde)) + ' al ' + esc(P().dia(e.hasta)) + ' · montos en USD de referencia</p></div>' +
         '<dl class="w-full sm:w-auto grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-btn bg-surface-container-low px-3 py-2 font-body-sm text-body-sm">' +
@@ -122,7 +122,7 @@
       '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant" data-saldo-explicado>El saldo por cobrar suma tus ventas con pago verificado y el envío cobrado, también de pedidos que aún no se entregan, y resta reembolsos, comisiones y liquidaciones pagadas (la comisión se descuenta al liquidar). ' +
         'Por eso no coincide con las tarjetas de arriba, que muestran el neto estimado de cada pedido según el estado de su dinero.</p>' +
       '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Comisión vigente ' + esc(P().pct(e.comision_pct)) + ' + ' + esc(P().usd(e.tarifa_usd)) + ' por pedido (cada venta conserva la comisión del día en que se hizo). ' +
-        (e.envio_al_seller ? 'Envío: pagas la guía y recibes el envío que pagó el comprador.' : 'Envío: lo gestiona Tumbo.') +
+        (e.envio_al_seller ? 'Envío: pagas la guía y recibes el envío que pagó el comprador.' : 'Envío: lo gestiona Rico y Más.') +
         ' Las liquidaciones se pagan en bolívares a la tasa del día del pago.</p></article>';
   }
 
@@ -145,8 +145,8 @@
 
     var edc = null, cuentas = null, pe = periodoActual();
     if (remoto) {
-      edc = P().datos('edc:' + pe.desde + ':' + pe.hasta, function () { return TM.api('tm_seller_estado_cuenta', { p_desde: pe.desde, p_hasta: pe.hasta }); });
-      cuentas = P().datos('cuentas', function () { return TM.api('tm_cuentas_liquidacion'); });
+      edc = P().datos('edc:' + pe.desde + ':' + pe.hasta, function () { return TM.api('rym_seller_estado_cuenta', { p_desde: pe.desde, p_hasta: pe.hasta }); });
+      cuentas = P().datos('cuentas', function () { return TM.api('rym_cuentas_liquidacion'); });
     }
 
     return titulo('Finanzas y liquidaciones') +
@@ -251,7 +251,7 @@
         if (tipo === 'cuenta') { datos.numero = v('cl-numero'); datos.tipo_cuenta = v('cl-tipo-cuenta'); }
         else datos.telefono = v('cl-telefono');
         P().confirmarElevada('Registrar la cuenta de liquidación', 'Finanzas la verifica antes de usarla y avisamos a las personas dueñas del comercio.', true, function () {
-          UI.accion(b, function () { return P().accion('tm_cuenta_liquidacion_guardar', { p_datos: datos }, ['cuentas']); }, function () {
+          UI.accion(b, function () { return P().accion('rym_cuenta_liquidacion_guardar', { p_datos: datos }, ['cuentas']); }, function () {
             UI.toast('Cuenta registrada', 'Finanzas la verifica antes de usarla para pagarte.', 'account_balance');
           }, 'No se registró la cuenta');
         });
@@ -262,7 +262,7 @@
         var id = Number(b.getAttribute('data-anular-cuenta'));
         UI.confirmar('Anular el cambio de cuenta', 'La cuenta nueva no regirá: tus liquidaciones siguen yendo a la cuenta vigente. Exige sesión elevada (verificación en dos pasos).',
           { accion: 'Anular', peligro: true, motivo: 'Motivo (opcional)' }, function (m) {
-            UI.accion(null, function () { return P().accion('tm_cuenta_liquidacion_anular', { p_id: id, p_motivo: m || null }, ['cuentas']); }, function () {
+            UI.accion(null, function () { return P().accion('rym_cuenta_liquidacion_anular', { p_id: id, p_motivo: m || null }, ['cuentas']); }, function () {
               UI.toast('Cambio anulado', 'Se sigue cobrando en la cuenta vigente.', 'block');
             }, 'No se anuló el cambio');
           });
@@ -281,13 +281,13 @@
     var csvB = raiz.querySelector('[data-edc-csv]');
     if (csvB) csvB.addEventListener('click', function () {
       var pe = periodoActual();
-      var r = P().datos('edc:' + pe.desde + ':' + pe.hasta, function () { return TM.api('tm_seller_estado_cuenta', { p_desde: pe.desde, p_hasta: pe.hasta }); });
+      var r = P().datos('edc:' + pe.desde + ':' + pe.hasta, function () { return TM.api('rym_seller_estado_cuenta', { p_desde: pe.desde, p_hasta: pe.hasta }); });
       if (!r.listo) { UI.toast('Un momento', 'El estado de cuenta todavía se está cargando.', 'hourglass_top'); return; }
       var e = r.dato;
       var filas = [[P().dia(e.desde), 'Saldo inicial', '', '', '', '', Number(e.saldo_inicial)]].concat(e.movimientos.map(function (m) {
         return [P().fecha(m.fecha), EVENTOS[m.evento] || m.evento, m.referencia, m.descripcion, Number(m.abono) || 0, Number(m.cargo) || 0, Number(m.saldo)];
       })).concat([[P().dia(e.hasta), 'Saldo final', '', '', '', '', Number(e.saldo_final)]]);
-      P().descargar('tumbo-estado-de-cuenta-' + s.sellerId + '-' + e.desde + '-a-' + e.hasta + '.csv',
+      P().descargar('rym-estado-de-cuenta-' + s.sellerId + '-' + e.desde + '-a-' + e.hasta + '.csv',
         P().csv(['Fecha', 'Concepto', 'Referencia', 'Descripción', 'Abono USD', 'Cargo USD', 'Saldo USD'], filas));
     });
     raiz.querySelectorAll('[data-exportar]').forEach(function (b) {

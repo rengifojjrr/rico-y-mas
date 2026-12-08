@@ -1,18 +1,18 @@
 /* =========================================================================
-   Tumbo Market — Seller Center: preguntas, reseñas y reputación
+   Rico y Más — Seller Center: preguntas, reseñas y reputación
    (comunicación, ola 2)
    -------------------------------------------------------------------------
    · seller/preguntas (seller y operador): la bandeja de preguntas de los
      compradores, primero las que esperan respuesta, con el tiempo de espera
      y la mediana de respuesta (90 días) que se muestra en la ficha; responde
-     en público con respuestas rápidas del comercio (tm_preguntas_seller,
-     tm_pregunta_responder, tm_respuesta_rapida_guardar). El servidor no
+     en público con respuestas rápidas del comercio (rym_preguntas_seller,
+     rym_pregunta_responder, rym_respuesta_rapida_guardar). El servidor no
      deja publicar teléfonos, correos ni enlaces y aparta lo sospechoso para
      revisión.
    · seller/resenas: las reseñas verificadas del comercio, la respuesta
      pública del seller principal (una por reseña) y su reputación calculada
-     con el desglose de cada indicador (tm_resenas_seller,
-     tm_resena_responder).
+     con el desglose de cada indicador (rym_resenas_seller,
+     rym_resena_responder).
    · Gancho panel.seller: preguntas por responder y nivel de reputación.
    ========================================================================= */
 (function () {
@@ -26,7 +26,7 @@
   var filtroPreguntas = 'pendientes';
   function leerPreguntas() {
     var f = filtroPreguntas;
-    return C().datos('preguntas:seller:' + f, function () { return TM.api('tm_preguntas_seller', { p_filtro: f }); }, 20000);
+    return C().datos('preguntas:seller:' + f, function () { return TM.api('rym_preguntas_seller', { p_filtro: f }); }, 20000);
   }
 
   function vPreguntas(q, s) {
@@ -106,7 +106,7 @@
         var texto = f.texto.value.trim();
         if (texto.length < 2) { UI.toast('Escribe la respuesta', '', 'edit'); return; }
         UI.accion(f.querySelector('[data-enviar-respuesta]'), function () {
-          return TM.api('tm_pregunta_responder', { p_id: Number(f.getAttribute('data-responder-pregunta')), p_texto: texto });
+          return TM.api('rym_pregunta_responder', { p_id: Number(f.getAttribute('data-responder-pregunta')), p_texto: texto });
         }, function (res) {
           f.texto.value = ''; f.texto.defaultValue = '';
           C().invalidar('preguntas');
@@ -120,7 +120,7 @@
         '<label class="block"><span class="block font-label-md text-label-md mb-1">Título</span><input name="titulo" required minlength="2" maxlength="60" class="' + C().CLASE_INPUT + '" value="' + esc(x ? x.titulo : '') + '"/></label>' +
         '<label class="block"><span class="block font-label-md text-label-md mb-1">Texto</span><textarea name="texto" required minlength="5" maxlength="1000" rows="4" class="' + C().CLASE_AREA + '">' + esc(x ? x.texto : '') + '</textarea></label>',
         'Guardar', function (f) {
-          return TM.api('tm_respuesta_rapida_guardar', { p_id: x ? x.id : null, p_titulo: f.titulo.value, p_texto: f.texto.value });
+          return TM.api('rym_respuesta_rapida_guardar', { p_id: x ? x.id : null, p_titulo: f.titulo.value, p_texto: f.texto.value });
         }, { alExito: function () { C().invalidar('preguntas'); UI.toast('Respuesta rápida guardada', '', 'bolt'); TM._avisar('propio'); } });
     }
     var nueva = raiz.querySelector('[data-rapida-nueva]');
@@ -133,7 +133,7 @@
     raiz.querySelectorAll('[data-rapida-borrar]').forEach(function (b) {
       b.addEventListener('click', function () {
         UI.confirmar('Borrar la respuesta rápida', 'Las respuestas ya publicadas no cambian.', { accion: 'Borrar', peligro: true }, function () {
-          UI.accion(b, function () { return TM.api('tm_respuesta_rapida_guardar', { p_id: Number(b.getAttribute('data-rapida-borrar')), p_titulo: '', p_texto: '' }); }, function () {
+          UI.accion(b, function () { return TM.api('rym_respuesta_rapida_guardar', { p_id: Number(b.getAttribute('data-rapida-borrar')), p_titulo: '', p_texto: '' }); }, function () {
             C().invalidar('preguntas');
             TM._avisar('propio');
           }, 'No se borró');
@@ -145,7 +145,7 @@
   /* =====================================================================
      Reseñas y reputación
      ===================================================================== */
-  function leerResenas() { return C().datos('resenas:seller', function () { return TM.api('tm_resenas_seller', {}); }, 30000); }
+  function leerResenas() { return C().datos('resenas:seller', function () { return TM.api('rym_resenas_seller', {}); }, 30000); }
 
   var INDICADORES = [
     ['ventas_90', 'Ventas entregadas', function (v) { return String(v || 0); }, 'shopping_bag'],
@@ -209,7 +209,7 @@
         ev.preventDefault();
         var texto = f.texto.value.trim();
         UI.accion(f.querySelector('[data-enviar-respuesta]'), function () {
-          return TM.api('tm_resena_responder', { p_id: Number(f.getAttribute('data-responder-resena')), p_texto: texto });
+          return TM.api('rym_resena_responder', { p_id: Number(f.getAttribute('data-responder-resena')), p_texto: texto });
         }, function (res) {
           f.texto.value = ''; f.texto.defaultValue = '';
           C().invalidar('resenas');
@@ -225,8 +225,8 @@
      ===================================================================== */
   APP.gancho('panel.seller', function (ctx) {
     if (!C() || !C().remoto() || !ctx.sesion || ['seller', 'operador'].indexOf(ctx.sesion.rol) < 0) return '';
-    var r = C().datos('preguntas:seller:pendientes', function () { return TM.api('tm_preguntas_seller', { p_filtro: 'pendientes' }); }, 60000);
-    var rep = C().datos('rep:' + ctx.sesion.sellerId, function () { return TM.apiPublica('tm_reputacion', { p_seller: ctx.sesion.sellerId }); }, 300000);
+    var r = C().datos('preguntas:seller:pendientes', function () { return TM.api('rym_preguntas_seller', { p_filtro: 'pendientes' }); }, 60000);
+    var rep = C().datos('rep:' + ctx.sesion.sellerId, function () { return TM.apiPublica('rym_reputacion', { p_seller: ctx.sesion.sellerId }); }, 300000);
     if (!r.listo && !rep.listo) return '';
     var pend = r.listo && r.dato && r.dato.metricas ? r.dato.metricas.pendientes || 0 : null;
     var med = r.listo && r.dato && r.dato.metricas ? r.dato.metricas.mediana_horas : null;

@@ -1,5 +1,5 @@
 # =========================================================================
-# Tumbo Market — pruebas en cada push y pull request
+# Rico y Más — pruebas en cada push y pull request
 # -------------------------------------------------------------------------
 # Levanta lo mismo que cada equipo en local (tools/supabase-local/levantar.sh):
 # Postgres 16, PostgREST 12.2.3 (binario oficial), la pasarela (Storage y la
@@ -31,7 +31,7 @@ jobs:
     env:
       PG_BIN: /usr/lib/postgresql/16/bin
       TM_STACK: ${{ github.workspace }}/.pila-local
-      BASE: tumbo_ci
+      BASE: rym_ci
       PUERTO_PGRST: '54350'
       PUERTO_PASARELA: '54351'
       SITIO: http://localhost:8099
@@ -42,6 +42,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Canario de aislamiento (nada de Tumbo ni ajeno llega a la base)
+        run: node tools/canario-aislamiento.js
 
       - name: Dependencias de Node (playwright, axe-core)
         run: npm ci

@@ -8,10 +8,10 @@ sin tocar las de otros equipos:
 
 | Pieza | Archivo |
 | --- | --- |
-| Migración (solo agrega) | `supabase/migrations/20261024160000_tumbo_crecimiento.sql` (nació como `20261023160000`) |
+| Migración (solo agrega) | `supabase/migrations/20261024160000_rym_crecimiento.sql` (nació como `20261023160000`) |
 | Núcleo del módulo (`TM.crec`: caché, formatos, CSV, avisos, menús; aviso de incidencia) | `assets/js/tm-mod-crecimiento.js` |
 | Panel ejecutivo y Ajustes | `assets/js/tm-mod-crecimiento-admin.js` |
-| Marketing (calendario, campañas, banners, colecciones, cupones y ofertas de Tumbo) | `assets/js/tm-mod-crecimiento-marketing.js` |
+| Marketing (calendario, campañas, banners, colecciones, cupones y ofertas de Rico y Más) | `assets/js/tm-mod-crecimiento-marketing.js` |
 | Reglas y denuncias (y las marcas en la cola de Moderación) | `assets/js/tm-mod-crecimiento-moderacion.js` |
 | Riesgo y listas negras (y el puntaje en la Conciliación y en el pedido 360) | `assets/js/tm-mod-crecimiento-riesgo.js` |
 | Fichas 360 de comercios y compradores | `assets/js/tm-mod-crecimiento-fichas.js` |
@@ -20,7 +20,7 @@ sin tocar las de otros equipos:
 | Analítica de eventos del navegador | `assets/js/tm-mod-crecimiento-analitica.js` |
 | Páginas nuevas | `tools/paginas/crecimiento.json` → `python3 tools/generar_paginas.py` |
 | Pruebas | `tools/api-crecimiento.js` (API) y `tools/e2e-crecimiento.js` (navegador) |
-| Retiro | bloque «ola 2 (crecimiento)» y tareas `tumbo-crecimiento-*` en `tools/retirar-tumbo.sql` |
+| Retiro | bloque «ola 2 (crecimiento)» y tareas `rym-crecimiento-*` en `tools/retirar-rym.sql` |
 
 Páginas nuevas: `admin/ajustes`, `admin/marketing`, `admin/seller` (Comercios
 360), `admin/comprador` (Compradores 360), `admin/reglas`, `admin/riesgo`,
@@ -30,8 +30,8 @@ anterior se retiró de `tm-vistas-admin.js` en un solo bloque (queda la
 declaración para la línea de registro). Cambios mínimos en archivos
 compartidos: ese bloque, `tools/api-fundaciones.js` (el contrato
 `riesgo_pedido` ya no devuelve el texto fijo de la ola 0: se comprueba que
-sin datos no puntúa), `tools/retirar-tumbo.sql` y los generados
-(`app/**/*.html`, `assets/css/tumbo-tailwind.css`).
+sin datos no puntúa), `tools/retirar-rym.sql` y los generados
+(`app/**/*.html`, `assets/css/rym-tailwind.css`).
 
 Todo lo nuevo funciona con el servidor. En modo local cada vista nueva lo
 avisa (`TM.requiereServidor()`), la portada, la ficha, el carrito y el
@@ -43,11 +43,11 @@ checkout quedan como siempre y la analítica no envía nada.
 sesión elevada para todo lo que cambia algo; una cuenta de prueba lo ve en
 modo lectura):
 
-- **Ajustes** (`admin/ajustes`): todos los de `tumbo.ajustes` con su tipo,
+- **Ajustes** (`admin/ajustes`): todos los de `rym.ajustes` con su tipo,
   grupo, ayuda y su editor (los compuestos con sus campos y rangos); el
   servidor los valida (`validar_ajuste`: los de este dominio exactos, los de
   otros dominios en lo que traen). Interruptores: compras activas, registro,
-  cada método de pago (`tm_metodo_pago_guardar` de Pagos), categorías en
+  cada método de pago (`rym_metodo_pago_guardar` de Pagos), categorías en
   pausa, ciudades o estados en pausa y el **aviso de incidencia** (se ve
   arriba de toda la tienda y de los paneles). Configuración base: ventana de
   reclamo, ciudad de la cabecera, tarifa fija (con doble aprobación) y un
@@ -67,8 +67,8 @@ modo lectura):
   la integración de la ola 2**: hasta entonces la vista lo dice y el banner
   sale con su tono de color) y un enlace que solo puede ir a una página de
   la tienda; colecciones de hasta 24 productos publicados con su página;
-  cupones de Tumbo (con presupuesto obligatorio) y ofertas que financia
-  Tumbo. Ve también los cupones y ofertas de los comercios.
+  cupones de Rico y Más (con presupuesto obligatorio) y ofertas que financia
+  Rico y Más. Ve también los cupones y ofertas de los comercios.
 - **Reglas y denuncias** (`admin/reglas`, también Operaciones con
   `moderar`): reglas de palabras prohibidas o reguladas (sembradas ~60:
   medicamentos controlados, armas y municiones, réplicas, venta de divisas,
@@ -115,7 +115,7 @@ modo lectura):
 
 Las entradas del menú de Ajustes, Reglas y denuncias, Marketing y Riesgo
 aparecen a Operaciones o Finanzas según sus permisos efectivos
-(`tm_perfil`, de Cuentas); sin el permiso no se ven.
+(`rym_perfil`, de Cuentas); sin el permiso no se ven.
 
 **Comercio** (seller principal; el gestor de precios en las ofertas):
 
@@ -147,9 +147,9 @@ vendedor y el aviso cuando una categoría está en pausa o hay una incidencia.
 
 ## Cómo funciona
 
-- **Comisión vigente** (`tumbo_privado.comision_vigente(seller, categoria)`):
-  la fila vigente más específica de `tumbo.comisiones` (si no hay, la de
-  `tumbo.config`) menos los puntos del nivel del comercio. Al crear cada
+- **Comisión vigente** (`rym_privado.comision_vigente(seller, categoria)`):
+  la fila vigente más específica de `rym.comisiones` (si no hay, la de
+  `rym.config`) menos los puntos del nivel del comercio. Al crear cada
   pedido de un checkout se guarda en `pedidos.comision_pct` la del carrito
   de ese comercio, ponderada por monto (`comision_carrito`).
 - **Interruptores en el servidor**: `checkout_activo` y los métodos los
@@ -173,18 +173,18 @@ vendedor y el aviso cuando una categoría está en pausa o hay una incidencia.
   para una carga CSV) y los nombres normalizados viven en
   `productos_nombres` con un índice de trigramas (un disparador sobre
   productos los mantiene), así cada producto se evalúa en milisegundos.
-- **Sanciones**: retener fondos hace `tumbo_privado.seller_retenido(seller)`
+- **Sanciones**: retener fondos hace `rym_privado.seller_retenido(seller)`
   verdadero y `retencion_seller` (de Pagos) lo informa como «sanción: …»:
   la corrida de liquidaciones no paga a ese comercio. Limitar publicaciones
   impide que su equipo envíe a revisión o publique por encima del tope.
 - **Niveles** (tipo MercadoLíder, ajuste `niveles`, con doble aprobación):
-  Tumbo Líder, Líder Oro y Líder Platino según ventas entregadas y monto en
+  Rico y Más Líder, Líder Oro y Líder Platino según ventas entregadas y monto en
   90 días, cancelación, reclamos perdidos y despachos a tiempo, con el
   expediente verificado. La tarea diaria (`tarea_niveles`) los recalcula,
   avisa al comercio y crea o cierra su fila de comisión `origen = 'nivel'`
   (0,5, 1 y 1,5 puntos menos); si cambia el beneficio de un nivel, los
   comercios que ya lo tienen pasan al nuevo en el siguiente cálculo.
-- **Riesgo** (contrato `tumbo_privado.riesgo_pedido(usuario, datos)`): puntos
+- **Riesgo** (contrato `rym_privado.riesgo_pedido(usuario, datos)`): puntos
   por regla, hasta 100 —cuenta nueva con un monto alto 30; la misma cédula o
   teléfono en otras cuentas 20; una referencia de pago usada por otra cuenta
   30; pagos rechazados repetidos 25; compras muy seguidas 15; comercio con
@@ -198,8 +198,8 @@ vendedor y el aviso cuando una categoría está en pausa o hay una incidencia.
   (`evaluar_riesgo_pago`, que nunca impide la compra); en alto queda
   **retenido de forma preventiva**: Finanzas lo concilia, pero
   `pedido_liquidable` (de Pagos) no lo incluye en una corrida hasta que una
-  persona lo libera (`tm_riesgo_liberar`), y Finanzas recibe un aviso.
-  `tm_riesgo_pagos` lee lo guardado y recalcula a lo sumo 10 por llamada
+  persona lo libera (`rym_riesgo_liberar`), y Finanzas recibe un aviso.
+  `rym_riesgo_pagos` lee lo guardado y recalcula a lo sumo 10 por llamada
   (los que no tienen evaluación y los pendientes con una de más de 10
   minutos).
 - **Listas negras, dónde se cotejan**: cédula, teléfono, correo y RIF en el
@@ -212,18 +212,18 @@ vendedor y el aviso cuando una categoría está en pausa o hay una incidencia.
   aviso al cargar o cambiar la cuenta y su ficha 360 y el panel de riesgo
   lo muestran. Los pagos y los reembolsos no llevan números de cuenta: ahí
   no hay con qué cotejarla.
-- **Promociones** (contrato `tumbo_privado.aplicar_promociones(usuario,
+- **Promociones** (contrato `rym_privado.aplicar_promociones(usuario,
   items, cupon)`): la mejor oferta vigente de cada línea (las unidades de una
   relámpago que quedan) y el cupón (el de un comercio sobre sus productos;
-  el de Tumbo sobre el carrito) con sus reglas de vigencia, mínimo, usos,
+  el de Rico y Más sobre el carrito) con sus reglas de vigencia, mínimo, usos,
   usos por persona y presupuesto; devuelve las líneas, los totales, las
   promociones y, si el cupón no aplica, por qué (el mismo mensaje para un
   código que no existe y uno que no aplica; solo la compra mínima y «ya lo
   usaste» se dicen). El checkout de Pagos ya la llama; al crear los pedidos,
   `registrar_promociones` vuelve a calcular con las ofertas y el cupón
-  bloqueados y guarda lo aplicado en `tumbo.promociones_aplicadas` (por
+  bloqueados y guarda lo aplicado en `rym.promociones_aplicadas` (por
   pago): lo que financia el comercio (por pedido) **y el descuento de todo
-  el pago, también lo de Tumbo**, deben ser lo que cobró el checkout; si una
+  el pago, también lo de Rico y Más**, deben ser lo que cobró el checkout; si una
   relámpago se agotó o un cupón llegó a su tope o a su presupuesto mientras
   el comprador confirmaba (p. ej. dos checkouts a la vez), el checkout se
   rechaza con el motivo. Las unidades y usos cuentan los pagos pendientes,
@@ -233,9 +233,9 @@ vendedor y el aviso cuando una categoría está en pausa o hay una incidencia.
   (`promociones.cupones_intentos`, 10; en una cuenta de prueba por cuenta y
   red, con un respaldo de diez veces) y cada red (el triple); un código ya
   probado no vuelve a contar. Vale también para el checkout de Pagos
-  (`tm_checkout_cotizar`). `tm_promociones_cotizar` suma además su tope por
+  (`rym_checkout_cotizar`). `rym_promociones_cotizar` suma además su tope por
   red de consultas con cupón.
-- **Analítica sin datos personales** (`tumbo.eventos_analitica`): búsqueda,
+- **Analítica sin datos personales** (`rym.eventos_analitica`): búsqueda,
   vista de producto (con lo que la trajo: búsqueda, colección, banner,
   portada, categoría, tienda), agregar al carrito, inicio y abandono del
   checkout y pago reportado. Sin cuenta, sin red, sin correo: el visitante
@@ -251,54 +251,54 @@ de la plataforma piden cuenta real con sesión elevada y dejan auditoría.
 
 | Función | Quién | Para qué |
 | --- | --- | --- |
-| `tm_ajuste_guardar(sesion, clave, valor)` (redefinida) | superadmin; ops o finanzas con `ajustes` | guardar un ajuste (o proponerlo si lleva doble aprobación) |
-| `tm_config_guardar(sesion, campo, valor)` | ídem | ventana de reclamo, ciudad, tarifa fija (doble aprobación) |
-| `tm_ajustes_admin(sesion)` | ídem (lectura) | todo lo de Ajustes |
-| `tm_comision_proponer(sesion, datos)` / `tm_comision_terminar(sesion, id, motivo)` | ídem | comisiones con vigencia |
-| `tm_cambio_decidir(sesion, id, aprobar, nota)` | ídem | segunda aprobación, rechazo o retiro |
-| `tm_moderacion_panel` / `_regla` / `_marca` / `_retirar` | superadmin; ops con `moderar` | reglas y marcas |
-| `tm_moderacion_revisar_publicados(sesion)` | ídem, cuenta real con sesión elevada | una parte de la revisión de lo publicado: `{revisados, marcados, total, lote, terminada}` |
-| `tm_denuncias(sesion, estado)` / `tm_denuncia_resolver(sesion, id, accion, nota)` | ídem | cola de denuncias de productos y comercios; acciones `descartar` (no procede), `duplicada`, `resolver` (procede), `retirar` |
-| `tm_seller_360(sesion, seller)` | superadmin, ops, finanzas | ficha del comercio |
-| `tm_comprador_360(sesion, usuario)` | superadmin, ops | ficha del comprador |
-| `tm_ficha_nota(sesion, entidad, id, texto)` | superadmin, ops, finanzas | notas internas |
-| `tm_sancion_aplicar(sesion, seller, tipo, motivo, datos)` / `tm_sancion_levantar(sesion, id, nota)` | superadmin | sanciones |
-| `tm_niveles_recalcular(sesion)` / `tm_niveles_publicos()` | superadmin / público | niveles |
-| `tm_riesgo_pagos(sesion, pagos)` | superadmin, finanzas y ops con `riesgo` (completo); ops sin el permiso (nivel y retención) | riesgo de pagos (con cuota; recalcula hasta 10) |
-| `tm_riesgo_panel(sesion)` | superadmin, finanzas; ops con `riesgo` | panel de riesgo (sin los umbrales para una cuenta de prueba) |
-| `tm_riesgo_liberar(sesion, pago, nota)` | ídem | liberar una retención |
-| `tm_lista_negra_guardar(sesion, tipo, valor, motivo)` / `tm_lista_negra_quitar(sesion, id, nota)` | ídem | listas negras |
-| `tm_comprador_marcar(sesion, usuario, riesgoso, motivo)` | superadmin, ops | marcar un comprador |
-| `tm_marketing_admin` / `tm_campana_guardar` / `tm_banner_guardar` / `tm_coleccion_guardar` | superadmin; ops con `marketing` | marketing (`imagenes`: si la subida del propósito `marketing` ya está conectada) |
-| `tm_oferta_guardar(sesion, datos)` | seller, precios (las suyas); marketing (de Tumbo) | ofertas |
-| `tm_cupon_guardar(sesion, datos)` | seller (los suyos); marketing (de Tumbo) | cupones |
-| `tm_promocion_estado(sesion, tipo, id, activo)` | quien la creó (o su equipo); marketing | activar o desactivar |
-| `tm_seller_promociones(sesion)` | seller, precios | sus ofertas y cupones con su uso |
-| `tm_promos_producto(sku)` / `tm_promos_skus(skus)` / `tm_marketing_portada()` / `tm_coleccion(slug)` | público | ficha, tarjetas, portada y colección |
-| `tm_promociones_cotizar(sesion, items, cupon)` | público (con el tope de códigos de cupón por persona y red) | promociones del carrito |
-| `tm_analitica_registrar(eventos)` | público (tope por red) | eventos del navegador |
-| `tm_metricas_negocio(sesion, filtros)` | superadmin | panel ejecutivo |
-| `tm_seller_estadisticas(sesion, filtros)` | seller | estadísticas del comercio |
+| `rym_ajuste_guardar(sesion, clave, valor)` (redefinida) | superadmin; ops o finanzas con `ajustes` | guardar un ajuste (o proponerlo si lleva doble aprobación) |
+| `rym_config_guardar(sesion, campo, valor)` | ídem | ventana de reclamo, ciudad, tarifa fija (doble aprobación) |
+| `rym_ajustes_admin(sesion)` | ídem (lectura) | todo lo de Ajustes |
+| `rym_comision_proponer(sesion, datos)` / `rym_comision_terminar(sesion, id, motivo)` | ídem | comisiones con vigencia |
+| `rym_cambio_decidir(sesion, id, aprobar, nota)` | ídem | segunda aprobación, rechazo o retiro |
+| `rym_moderacion_panel` / `_regla` / `_marca` / `_retirar` | superadmin; ops con `moderar` | reglas y marcas |
+| `rym_moderacion_revisar_publicados(sesion)` | ídem, cuenta real con sesión elevada | una parte de la revisión de lo publicado: `{revisados, marcados, total, lote, terminada}` |
+| `rym_denuncias(sesion, estado)` / `rym_denuncia_resolver(sesion, id, accion, nota)` | ídem | cola de denuncias de productos y comercios; acciones `descartar` (no procede), `duplicada`, `resolver` (procede), `retirar` |
+| `rym_seller_360(sesion, seller)` | superadmin, ops, finanzas | ficha del comercio |
+| `rym_comprador_360(sesion, usuario)` | superadmin, ops | ficha del comprador |
+| `rym_ficha_nota(sesion, entidad, id, texto)` | superadmin, ops, finanzas | notas internas |
+| `rym_sancion_aplicar(sesion, seller, tipo, motivo, datos)` / `rym_sancion_levantar(sesion, id, nota)` | superadmin | sanciones |
+| `rym_niveles_recalcular(sesion)` / `rym_niveles_publicos()` | superadmin / público | niveles |
+| `rym_riesgo_pagos(sesion, pagos)` | superadmin, finanzas y ops con `riesgo` (completo); ops sin el permiso (nivel y retención) | riesgo de pagos (con cuota; recalcula hasta 10) |
+| `rym_riesgo_panel(sesion)` | superadmin, finanzas; ops con `riesgo` | panel de riesgo (sin los umbrales para una cuenta de prueba) |
+| `rym_riesgo_liberar(sesion, pago, nota)` | ídem | liberar una retención |
+| `rym_lista_negra_guardar(sesion, tipo, valor, motivo)` / `rym_lista_negra_quitar(sesion, id, nota)` | ídem | listas negras |
+| `rym_comprador_marcar(sesion, usuario, riesgoso, motivo)` | superadmin, ops | marcar un comprador |
+| `rym_marketing_admin` / `rym_campana_guardar` / `rym_banner_guardar` / `rym_coleccion_guardar` | superadmin; ops con `marketing` | marketing (`imagenes`: si la subida del propósito `marketing` ya está conectada) |
+| `rym_oferta_guardar(sesion, datos)` | seller, precios (las suyas); marketing (de Rico y Más) | ofertas |
+| `rym_cupon_guardar(sesion, datos)` | seller (los suyos); marketing (de Rico y Más) | cupones |
+| `rym_promocion_estado(sesion, tipo, id, activo)` | quien la creó (o su equipo); marketing | activar o desactivar |
+| `rym_seller_promociones(sesion)` | seller, precios | sus ofertas y cupones con su uso |
+| `rym_promos_producto(sku)` / `rym_promos_skus(skus)` / `rym_marketing_portada()` / `rym_coleccion(slug)` | público | ficha, tarjetas, portada y colección |
+| `rym_promociones_cotizar(sesion, items, cupon)` | público (con el tope de códigos de cupón por persona y red) | promociones del carrito |
+| `rym_analitica_registrar(eventos)` | público (tope por red) | eventos del navegador |
+| `rym_metricas_negocio(sesion, filtros)` | superadmin | panel ejecutivo |
+| `rym_seller_estadisticas(sesion, filtros)` | seller | estadísticas del comercio |
 
-Contratos implementados: `tumbo_privado.aplicar_promociones` y
-`tumbo_privado.riesgo_pedido` (los dejó la ola 0). Contratos nuevos para los
-demás: `tumbo_privado.comision_vigente(seller, categoria)`,
-`tumbo_privado.seller_retenido(seller)`, `tumbo_privado.seller_lista_negra(seller)`
-y, para la integración, `tumbo_privado.marketing_puede_subir(yo, entidad)`.
+Contratos implementados: `rym_privado.aplicar_promociones` y
+`rym_privado.riesgo_pedido` (los dejó la ola 0). Contratos nuevos para los
+demás: `rym_privado.comision_vigente(seller, categoria)`,
+`rym_privado.seller_retenido(seller)`, `rym_privado.seller_lista_negra(seller)`
+y, para la integración, `rym_privado.marketing_puede_subir(yo, entidad)`.
 
 Redefinidas desde su última versión, con el mismo comportamiento y mensajes
-para quien las llama: `tm_ajuste_guardar` (de este dominio: ahora también
+para quien las llama: `rym_ajuste_guardar` (de este dominio: ahora también
 Operaciones y Finanzas con `ajustes`, valida, historial y doble aprobación)
-y, de Pagos, `tumbo_privado.retencion_seller` (agrega la sanción y los datos
-de cobro en la lista negra) y `tumbo_privado.pedido_liquidable` (excluye los
-pagos retenidos por riesgo). **No** redefine `tm_archivo_preparar` (ver la
+y, de Pagos, `rym_privado.retencion_seller` (agrega la sanción y los datos
+de cobro en la lista negra) y `rym_privado.pedido_liquidable` (excluye los
+pagos retenidos por riesgo). **No** redefine `rym_archivo_preparar` (ver la
 integración, abajo).
 
 ## Decisiones
 
 - **Disparadores en vez de redefinir el checkout y la moderación.** La
   migración de la integración de la ola 1 (`20261023190000`) redefine
-  `tumbo_privado.checkout_crear`, `moderar_producto` y `archivo_permitido`
+  `rym_privado.checkout_crear`, `moderar_producto` y `archivo_permitido`
   (esta migración nació antes en el orden de los archivos; desde la
   integración de la ola 2 va después).
   Para no pisarlas (ni ser pisado), el cambio mínimo autorizado en el
@@ -308,7 +308,7 @@ integración, abajo).
   ese comercio en el carrito (ni la semilla ni el SQL directo). La regla de
   moderación va en disparadores sobre `productos` (marcado al pasar a
   revisión, bloqueo de la publicación con un prohibido abierto y cierre de
-  las marcas al decidir). `tm_moderar_producto` y el lote no se redefinen.
+  las marcas al decidir). `rym_moderar_producto` y el lote no se redefinen.
 - **Sin claves foráneas** a pedidos, pagos, productos, comercios ni
   usuarios: el reinicio de la demo los vacía y reutiliza sus identificadores;
   la semilla de este dominio limpia lo que cuelga de ellos.
@@ -322,10 +322,10 @@ integración, abajo).
   negra, marcados como ejemplos.
 - **Las cuentas de prueba** (contraseña pública) leen todo lo de la demo y
   nada de personas o comercios reales (les llega «reservado»); no cambian
-  ajustes, comisiones, sanciones, listas negras ni marketing de Tumbo; el
+  ajustes, comisiones, sanciones, listas negras ni marketing de Rico y Más; el
   comercio de prueba sí crea sus ofertas y cupones (los borra el reinicio).
-  En concreto no reciben: los cupones de Tumbo ni los de comercios reales
-  (su código es dinero), las ofertas de Tumbo, las campañas reales ni quién
+  En concreto no reciben: los cupones de Rico y Más ni los de comercios reales
+  (su código es dinero), las ofertas de Rico y Más, las campañas reales ni quién
   del equipo real hizo algo (`firma_visible`); las comisiones negociadas
   con un comercio real ni su historial; el valor de los ajustes privados de
   control (riesgo, moderación, conciliación, reembolsos, cuotas, analítica,
@@ -337,7 +337,7 @@ integración, abajo).
 - **Métricas**: un pedido cuenta como venta desde que su pago se verificó y
   hasta que se cancela; el take rate es la comisión y la tarifa guardadas en
   cada pedido sobre el GMV.
-- **Tabla de denuncias**: Comunicación es dueña de `tumbo.denuncias`
+- **Tabla de denuncias**: Comunicación es dueña de `rym.denuncias`
   (migración `20261024150000`, que se aplica antes). Si no existe (esta rama
   sola) se crea con **su mismo contrato**, columna por columna y
   restricción por restricción: `tipo ('producto' | 'seller' | 'pregunta' |
@@ -346,16 +346,16 @@ integración, abajo).
   'duplicada'), nota, cerrada_por, cerrada_en`. Esta cola atiende las de
   productos y comercios; las de preguntas y reseñas son de la cola de
   contenido de Comunicación. Comprobado aplicando la migración de
-  Comunicación y después esta: `tm_denunciar` crea, aquí se marcan, se
+  Comunicación y después esta: `rym_denunciar` crea, aquí se marcan, se
   atienden y su cierre en cualquiera de las dos colas resuelve la marca.
-- **Precio de referencia**: `tumbo.precio_referencia` guarda desde cuándo
+- **Precio de referencia**: `rym.precio_referencia` guarda desde cuándo
   está a la venta cada producto sin subir su precio (lo lleva un disparador
   sobre productos; al aplicar la migración, lo ya publicado cuenta desde su
   creación o su última subida). La semilla de la demo pone sus productos a
   la venta desde hace 30 días (sus pedidos son de meses atrás).
 - **Menús por permiso fino**: `APP.nav` filtra por rol; este módulo oculta,
   en el mismo pintado, las entradas cuyo permiso la sesión no tiene (los
-  efectivos de `tm_perfil`, guardados unos minutos en la pestaña). Sin
+  efectivos de `rym_perfil`, guardados unos minutos en la pestaña). Sin
   servidor valen los implícitos del rol.
 
 ## Revisión adversarial (17 hallazgos, todos corregidos)
@@ -363,28 +363,28 @@ integración, abajo).
 Cada uno con su prueba en `tools/api-crecimiento.js` (o en
 `tools/e2e-crecimiento.js` el del menú):
 
-- Cuentas de prueba sobre lo real: los cupones y ofertas de Tumbo, las
-  campañas reales y las firmas del equipo real (`tm_marketing_admin`); las
+- Cuentas de prueba sobre lo real: los cupones y ofertas de Rico y Más, las
+  campañas reales y las firmas del equipo real (`rym_marketing_admin`); las
   comisiones negociadas, su historial y el valor de los ajustes privados de
-  control (`tm_ajustes_admin`) y los umbrales (`tm_riesgo_panel`); la
-  analítica de un comercio real (`tm_metricas_negocio`); y las denuncias de
-  personas reales (`tm_denuncias`).
+  control (`rym_ajustes_admin`) y los umbrales (`rym_riesgo_panel`); la
+  analítica de un comercio real (`rym_metricas_negocio`); y las denuncias de
+  personas reales (`rym_denuncias`).
 - Dinero: dos checkouts a la vez ya no gastan más que el presupuesto de un
-  cupón de Tumbo (el registro compara el descuento de todo el pago con lo
+  cupón de Rico y Más (el registro compara el descuento de todo el pago con lo
   cobrado); los niveles, que bajan comisiones, piden la segunda aprobación
   (y su beneficio va hasta 3 puntos); un cambio de beneficio llega a quien
   ya tiene el nivel; el descuento por cantidad respeta el precio mínimo; un
   producto nuevo o en revisión no admite precio tachado.
 - Contratos con otros dominios: esta migración ya no redefine
-  `tm_archivo_preparar` (la rama de marketing queda para la integración) y
-  `tumbo.denuncias` sigue exactamente el contrato de Comunicación
+  `rym_archivo_preparar` (la rama de marketing queda para la integración) y
+  `rym.denuncias` sigue exactamente el contrato de Comunicación
   (comprobado aplicando las dos migraciones en su orden).
 - Escala y abuso: la revisión de lo publicado va por partes, con cuenta
   real y sesión elevada; el riesgo compara con índices, se calcula una vez
-  por pago y `tm_riesgo_pagos` recalcula a lo sumo 10 por llamada (con
+  por pago y `rym_riesgo_pagos` recalcula a lo sumo 10 por llamada (con
   cuota); el tope de códigos de cupón vive en el contrato, así vale también
   en el checkout de Pagos.
-- Permisos: `tm_riesgo_pagos` sin el permiso `riesgo` da solo el nivel; los
+- Permisos: `rym_riesgo_pagos` sin el permiso `riesgo` da solo el nivel; los
   menús de Ajustes, Reglas, Marketing y Riesgo siguen los permisos finos.
 - La lista negra de cuentas bancarias se coteja con las cuentas de cobro de
   los comercios (retiene su liquidación y avisa a Finanzas).
@@ -393,8 +393,8 @@ Cada uno con su prueba en `tools/api-crecimiento.js` (o en
 
 1. Aplicar la migración y **reiniciar la demo** (siembra marketing, cupón y
    listas de ejemplo; recalcula niveles).
-2. Con **pg_cron** corren `tumbo-crecimiento-niveles` (diaria, 05:20 en
-   Caracas) y `tumbo-crecimiento-analitica` (purga diaria). Sin él, el
+2. Con **pg_cron** corren `rym-crecimiento-niveles` (diaria, 05:20 en
+   Caracas) y `rym-crecimiento-analitica` (purga diaria). Sin él, el
    superadministrador recalcula los niveles desde Comercios 360 y la purga
    ocurre de vez en cuando al registrar eventos.
 3. Revisar los ajustes `riesgo`, `moderacion`, `promociones`, `niveles` y
@@ -405,7 +405,7 @@ Cada uno con su prueba en `tools/api-crecimiento.js` (o en
 ## Pendientes y dependencias de terceros
 
 - **Imágenes de marketing**: dependen de Storage (la función
-  `tumbo-archivos` ya las admite) y de que la integración de la ola 2
+  `rym-archivos` ya las admite) y de que la integración de la ola 2
   conecte el propósito a la subida (ver abajo); no hay editor de imágenes:
   se suben hechas (1600 px de ancho).
 - **Cuenta bancaria del pagador**: los métodos de pago del país (Pago Móvil,
@@ -424,12 +424,12 @@ Cada uno con su prueba en `tools/api-crecimiento.js` (o en
 
 ## Integración de la ola 2 (hecho)
 
-En `20261024190000_tumbo_integracion_ola2.sql` y el cliente (ver
+En `20261024190000_rym_integracion_ola2.sql` y el cliente (ver
 [BACKEND.md](../BACKEND.md#integración-de-la-ola-2)):
 
 - **Orden**: esta migración pasó a `20261024160000` (corre después de la
   integración de la ola 1 y de Comunicación, `20261024150000`). Con las dos
-  aplicadas en su orden, `tumbo.denuncias` tiene una sola definición, la de
+  aplicadas en su orden, `rym.denuncias` tiene una sola definición, la de
   Comunicación, más el índice `denuncias_objeto_crec_idx` y los
   disparadores de la marca de este dominio.
 - **Imágenes de marketing**: `archivo_permitido` tiene la rama `marketing`
@@ -437,7 +437,7 @@ En `20261024190000_tumbo_integracion_ola2.sql` y el cliente (ver
   Marketing ofrece la subida.
 - **Tareas**: `tarea_niveles` y `tarea_analitica` están en el catálogo de la
   plataforma (`niveles` y `analitica`, diarias, con sus trabajos
-  `tumbo-crecimiento-*`) y corren por su envoltorio.
+  `rym-crecimiento-*`) y corren por su envoltorio.
 - **Módulos por superficie**: el núcleo (`tm-mod-crecimiento.js`) carga en
   todas; `-tienda` y `-analitica`, en la tienda; `-seller`, en el Seller
   Center y el Backoffice (Marketing usa `TM.crecSeller`); los demás, en el
@@ -451,12 +451,12 @@ En `20261024190000_tumbo_integracion_ola2.sql` y el cliente (ver
   pago (un cupón de un uso por persona, el último presupuesto o los últimos
   usos y una relámpago del primer comercio ya sirven en un checkout de
   varios comercios); el pago recibido tarde (Pagos) comprueba sus reglas;
-  cancelar un pedido devuelve al presupuesto su parte del cupón de Tumbo
+  cancelar un pedido devuelve al presupuesto su parte del cupón de Rico y Más
   (y la compra mínima la cuida `TMPAG`).
 - **Ajustes**: `sitio_url`, `envios` y `funciones_url` son de seguridad
   (solo el superadministrador los propone y otro los aprueba, a un dominio
   autorizado: el que ya tienen o `hosts_<clave>` en
-  `tumbo_privado.secretos`); `reembolsos`, `tasa_bcv`, `conciliacion`,
+  `rym_privado.secretos`); `reembolsos`, `tasa_bcv`, `conciliacion`,
   `riesgo` y `analitica` piden la segunda aprobación (`ajuste_doble`), con
   topes. El editor lo marca («doble aprobación», «solo superadministrador»).
 - **Riesgo**: un comprador de prueba solo se coteja con lo de la demo; a una
@@ -479,26 +479,26 @@ sesión y `APP.nav` con `{permiso}`), Pagos y Catálogo de abajo.
 ## Integración con los demás dominios (informe original)
 
 - **Integración de la ola 2 (archivos)**: Comunicación redefine
-  `tm_archivo_preparar` (con `archivo_permitido_comunicacion`); esta
+  `rym_archivo_preparar` (con `archivo_permitido_comunicacion`); esta
   migración ya no. La integración agrega, en una sola redefinición que
   conserve la de Comunicación, la rama del propósito `marketing`: `or
-  (pr.proposito = 'marketing' and tumbo_privado.marketing_puede_subir(yo,
+  (pr.proposito = 'marketing' and rym_privado.marketing_puede_subir(yo,
   v_entidad))` (o la lleva a `archivo_permitido`, que la integración de la
   ola 1 redefine). En cuanto exista, `marketing_imagenes_listas()` lo detecta
   y Marketing ofrece la subida (la prueba de la API la ejercita sola).
 - **Plataforma / integración**: si se prefiere, llevar los disparadores del
   checkout a `checkout_crear` (llamando a `exigir_interruptores`,
   `comision_carrito`, `registrar_promociones` y `evaluar_riesgo_pago`), y
-  programar `tumbo-crecimiento-*` con su sistema de tareas.
+  programar `rym-crecimiento-*` con su sistema de tareas.
 - **Comunicación**: nada que unificar en la tabla (es la suya); su
-  `tm_denuncia_cerrar` y su cola de contenido conviven con «Reglas y
+  `rym_denuncia_cerrar` y su cola de contenido conviven con «Reglas y
   denuncias» (la marca de moderación se resuelve con cualquiera de los dos
   cierres). Si se quiere una sola cola, la de contenido puede enlazar aquí
   las de productos y comercios.
-- **Cuentas**: que la sesión (`tm_sesion`/`tm_acceder`) traiga los permisos
+- **Cuentas**: que la sesión (`rym_sesion`/`rym_acceder`) traiga los permisos
   efectivos y `APP.nav` acepte `{permiso}`; entonces este módulo deja de
-  pedir `tm_perfil` para el menú.
-- **Pagos**: `tm_checkout_cotizar` podría avisar de una categoría o ciudad
+  pedir `rym_perfil` para el menú.
+- **Pagos**: `rym_checkout_cotizar` podría avisar de una categoría o ciudad
   en pausa antes de confirmar (hoy lo hace la ficha y el rechazo al crear);
   el detalle del pago y la corrida pueden mostrar el riesgo y lo aplicado
   de cada promoción (`promociones_aplicadas`); `checkout_crear` puede
@@ -510,7 +510,7 @@ sesión y `APP.nav` con `{permiso}`), Pagos y Catálogo de abajo.
   la doble aprobación (hoy avisa a Finanzas y retiene la liquidación).
 - **Catálogo**: la calculadora de precios del comercio usa la comisión
   global; puede usar `comision_vigente(seller, categoria)`. Las tarjetas de
-  búsqueda pueden mostrar el precio de oferta con `tm_promos_skus`. Esta
+  búsqueda pueden mostrar el precio de oferta con `rym_promos_skus`. Esta
   migración agrega disparadores sobre `productos` (nombre normalizado y
   precio de referencia) y un índice: si Catálogo vacía la tabla con
   `truncate`, conviene limpiar también `productos_nombres` y
@@ -518,10 +518,10 @@ sesión y `APP.nav` con `{permiso}`), Pagos y Catálogo de abajo.
 - **Suite completa (Plataforma)**: las cuentas demo comparten el tope de 150
   escrituras por cuenta y red cada 10 minutos, y la pasarela local da la
   misma red a todo. Si la parte remota de `verificar-todo.js` cae entera en
-  una ventana, `propietario@sel-014.demo` o `comprador@demo.ve` llegan al
+  una ventana, `propietario@demo.ricoymas` o `comprador@demo.ricoymas` llegan al
   tope y `e2e-pagos.js` (remoto) falla por tiempo (visto una vez; sola pasa
   15 de 15). Conviene que `verificar-todo.js`, con `TM_PGDATABASE`, vacíe
-  `tumbo.cuotas_red` de las cuentas demo entre una suite y otra. Además, la
+  `rym.cuotas_red` de las cuentas demo entre una suite y otra. Además, la
   suite completa se corre sobre una base recién levantada: una segunda
   corrida sobre la misma base falla en `api-catalogo.js` («la cuenta de
   prueba de finanzas no lee los asientos de las cuentas reales»), porque

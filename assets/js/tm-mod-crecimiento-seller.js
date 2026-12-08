@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): Seller Center
+   Rico y Más — Backoffice y crecimiento (ola 2): Seller Center
    -------------------------------------------------------------------------
    · seller/promociones: las ofertas del comercio (precio anterior tachado
      con vigencia, relámpago con unidades contadas y cuenta regresiva,
@@ -38,7 +38,7 @@
   /* =====================================================================
      Promociones
      ===================================================================== */
-  function leerPromos() { return C().datos('promos:seller', function () { return TM.api('tm_seller_promociones', {}); }, 20000); }
+  function leerPromos() { return C().datos('promos:seller', function () { return TM.api('rym_seller_promociones', {}); }, 20000); }
 
   function formOferta(d) {
     var productos = (d.productos || []);
@@ -78,7 +78,7 @@
           (o.tipo === 'relampago' && vivo && Date.parse(o.desde) <= Date.now() ? '<span class="block">quedan ' + C().regresiva(o.hasta) + '</span>' : '')) +
         UI.td('<span class="tm-crec-num">' + C().entero(o.vendidas) + (o.stock_oferta ? ' / ' + C().entero(o.stock_oferta) : '') + '</span>') +
         UI.td(estadoVigencia(o.activa, o.desde, o.hasta, o.activa && o.vigente === false && Date.parse(o.desde) <= Date.now() && Date.parse(o.hasta) > Date.now()) +
-          (o.financia === 'tumbo' ? ' ' + C().chip('la financia Tumbo', 'azul') : '')) +
+          (o.financia === 'rym' ? ' ' + C().chip('la financia Rico y Más', 'azul') : '')) +
         UI.td(o.financia === 'seller' && Date.parse(o.hasta) > Date.now()
           ? btn(o.activa ? 'Desactivar' : 'Activar', { estilo: o.activa ? 'peligro' : 'borde', clase: 'max-sm:w-full', attr: 'data-promo-estado="oferta" data-id="' + o.id + '" data-activo="' + (o.activa ? '0' : '1') + '"' })
           : '', 'text-right');
@@ -183,7 +183,7 @@
         else { datos.precio_oferta_usd = numeroOVacio(v('precio_oferta_usd')); }
         if (datos.tipo === 'relampago') datos.stock_oferta = numeroOVacio(v('stock_oferta'));
         UI.accion(fo.querySelector('[type=submit]'), function () {
-          return C().accion('tm_oferta_guardar', { p_datos: datos }, ['promos']);
+          return C().accion('rym_oferta_guardar', { p_datos: datos }, ['promos']);
         }, function () {
           fo.reset();
           fo.querySelectorAll('input,select').forEach(function (x) { x.defaultValue = x.value; if (x.tagName === 'SELECT') x.dataset.inicial = x.value; });
@@ -200,7 +200,7 @@
           tope_descuento_usd: numeroOVacio(v('tope_descuento_usd')), usos_max: numeroOVacio(v('usos_max')), usos_por_usuario: numeroOVacio(v('usos_por_usuario')) || 1,
           presupuesto_usd: numeroOVacio(v('presupuesto_usd')), descripcion: v('descripcion'), desde: C().isoCaracas(v('desde')), hasta: C().isoCaracas(v('hasta')) };
         UI.accion(fc.querySelector('[type=submit]'), function () {
-          return C().accion('tm_cupon_guardar', { p_datos: datos }, ['promos']);
+          return C().accion('rym_cupon_guardar', { p_datos: datos }, ['promos']);
         }, function () {
           fc.reset();
           fc.querySelectorAll('input,select').forEach(function (x) { x.defaultValue = x.value; if (x.tagName === 'SELECT') x.dataset.inicial = x.value; });
@@ -218,7 +218,7 @@
         var tipo = b.getAttribute('data-promo-estado');
         var hacer = function () {
           UI.accion(b, function () {
-            return C().accion('tm_promocion_estado', { p_tipo: tipo, p_id: Number(b.getAttribute('data-id')), p_activo: activar }, prefijos, opciones);
+            return C().accion('rym_promocion_estado', { p_tipo: tipo, p_id: Number(b.getAttribute('data-id')), p_activo: activar }, prefijos, opciones);
           }, function () { UI.toast(activar ? 'Activado' : 'Desactivado', '', activar ? 'toggle_on' : 'toggle_off'); }, 'No se cambió');
         };
         if (activar) hacer();
@@ -238,7 +238,7 @@
   function claveEstad(f) { return 'estad:' + [f.desde, f.hasta, f.agrupar].join(':'); }
   function leerEstad(f) {
     return C().datos(claveEstad(f), function () {
-      return TM.api('tm_seller_estadisticas', { p_filtros: { desde: f.desde, hasta: f.hasta, agrupar: f.agrupar } });
+      return TM.api('rym_seller_estadisticas', { p_filtros: { desde: f.desde, hasta: f.hasta, agrupar: f.agrupar } });
     }, 60000);
   }
   function etiqueta(g, agrupar) {
@@ -357,7 +357,7 @@
       var texto = C().csv(['Grupo', 'Ventas (USD)', 'Pedidos', 'Visitas'], (d.serie || []).map(function (x) { return [x.grupo, C().decimal(x.gmv_usd), x.ventas, x.vistas]; })) +
         C().csv(['SKU', 'Producto', 'Vistas', 'Visitantes', 'Al carrito', 'Vendidas', 'Conversión (%)'], (d.por_producto || []).map(function (p) {
           return [p.sku, p.nombre, p.vistas, p.visitantes, p.agregados, p.unidades, C().decimal(p.conversion_pct)]; })).replace(/^﻿/, '');
-      C().descargar('tumbo-estadisticas-' + f.desde + '-a-' + f.hasta + '.csv', texto);
+      C().descargar('rym-estadisticas-' + f.desde + '-a-' + f.hasta + '.csv', texto);
       UI.toast('Exportación lista', '', 'download');
     });
   }

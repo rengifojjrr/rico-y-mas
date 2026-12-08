@@ -1,12 +1,12 @@
 /* =========================================================================
-   Tumbo Market — Almacén de estado
+   Rico y Más — Almacén de estado
    -------------------------------------------------------------------------
    Las vistas leen `TM.estado` (síncrono) y cambian datos SOLO con las
    acciones de `TM`, que devuelven promesas. Hay dos motores con la misma API:
 
    · local  (este archivo): todo vive en localStorage. Es el modo sin backend,
      útil sin conexión o mientras no hay proyecto Supabase configurado.
-   · remoto (tm-remoto.js): Supabase. Las acciones son funciones `tm_*` en
+   · remoto (tm-remoto.js): Supabase. Las acciones son funciones `rym_*` en
      Postgres con RLS; este almacén queda como caché de lo que el rol puede ver.
 
    tm-remoto.js reemplaza los métodos de `TM` cuando `TM_CONFIG` trae la URL
@@ -16,9 +16,9 @@
 (function () {
   'use strict';
 
-  var CLAVE = 'tm.beta.v4';
-  var SESION = 'tm.sesion.v4';
-  var MFA = 'tm.mfa.v4';
+  var CLAVE = 'rym.beta.v4';
+  var SESION = 'rym.sesion.v4';
+  var MFA = 'rym.mfa.v4';
 
   /* ---------------------------------------------------------------------
      Estado
@@ -104,7 +104,7 @@
      1); en Bs., el monto guardado al venderse con su tasa congelada. Sin
      esos datos (modo local), productos + envío. */
   function cobradoPedidoUsd(p) {
-    return Math.round((totalPedidoUsd(p) - (p.descuentoUsd || 0) - (p.descuentoTumboUsd || 0) + (p.igtfUsd || 0)) * 100) / 100;
+    return Math.round((totalPedidoUsd(p) - (p.descuentoUsd || 0) - (p.descuentoRymUsd || 0) + (p.igtfUsd || 0)) * 100) / 100;
   }
   function fmtTotalPedido(p) {
     if (p.montoBs != null) return 'Bs. ' + Number(p.montoBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -313,7 +313,7 @@
   /* ---------------------------------------------------------------------
      Flujo del pedido
      ------------------------------------------------------------------- */
-  /* Referencia de pago: las mismas reglas y mensajes que tm_crear_pedido. */
+  /* Referencia de pago: las mismas reglas y mensajes que rym_crear_pedido. */
   function numeroReferencia(ref) {
     return String(ref || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
   }
@@ -759,7 +759,7 @@
       s.observacion = motivo;
     }
     notificar('seller:' + sellerId, {
-      aprobado: 'Tu comercio fue homologado: ya puedes vender en Tumbo',
+      aprobado: 'Tu comercio fue homologado: ya puedes vender en Rico y Más',
       observado: 'Tu expediente tiene observaciones: ' + motivo,
       suspendido: 'Tu comercio fue suspendido: ' + motivo
     }[decision] || 'Tu solicitud fue rechazada: ' + motivo, 'verified_user', null);
@@ -787,10 +787,10 @@
     guardar();
   }
 
-  /* Lo nuevo de la plataforma (funciones tm_* de los módulos) solo existe en
+  /* Lo nuevo de la plataforma (funciones rym_* de los módulos) solo existe en
      el servidor: en modo local se avisa en vez de simularlo. */
   function sinServidor() {
-    var e = new Error('Esta función necesita el servidor de Tumbo.');
+    var e = new Error('Esta función necesita el servidor de Rico y Más.');
     e.error = e.message;
     return Promise.reject(e);
   }

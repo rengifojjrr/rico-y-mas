@@ -86,7 +86,7 @@ function psql(consulta) {
     if (!/SKU-MOT-0777/.test(hoja) || !new RegExp(SEMILLA).test(hoja)) throw new Error('la hoja no trae el pedido: ' + hoja.slice(0, 160));
     await abrir('seller/pedido?id=' + SEMILLA);
     if (!(await p.locator('[data-aceptar]').count())) throw new Error('falta aceptar el pedido');
-    if (!/necesitan el servidor de Tumbo/.test(await texto('[data-acciones-seller]'))) throw new Error('no avisa lo que necesita el servidor');
+    if (!/necesitan el servidor de Rico y Más/.test(await texto('[data-acciones-seller]'))) throw new Error('no avisa lo que necesita el servidor');
     await login('comprador');
     await abrir('tienda/pedido?id=' + SEMILLA);
     if (!(await p.locator('[data-cancelar="directo"]').count())) throw new Error('el comprador no puede cancelar como antes');
@@ -104,7 +104,7 @@ function psql(consulta) {
     await p.locator('[data-promesa-texto]', { hasText: 'a Zulia' }).waitFor({ timeout: 15000 });
     await abrir('tienda/producto?sku=SKU-MOT-0832');
     await p.locator('[data-promesa-texto]', { hasText: 'a Zulia' }).waitFor({ timeout: 15000 });
-    await p.evaluate(() => localStorage.removeItem('tm.envio.estado.v1'));
+    await p.evaluate(() => localStorage.removeItem('rym.envio.estado.v1'));
   });
 
   await pruebaSolo('remoto', 'el seller configura sus envíos: el servidor valida y el modo vacaciones pausa la venta en la ficha', async () => {
@@ -155,7 +155,7 @@ function psql(consulta) {
     const t1 = await texto('[data-promesa-texto]');
     if (!/Envía desde Caracas · llega en \d+(–\d+)? días? hábil(es)? a Zulia/.test(t1) || /1 días/.test(t1)) throw new Error('promesa inesperada: ' + t1);
     if (!/retíralo sin costo en su tienda de Caracas/i.test(await texto('[data-promesa-tienda]'))) throw new Error('el retiro en tienda no aparece aparte');
-    await p.evaluate(() => localStorage.removeItem('tm.envio.estado.v1'));
+    await p.evaluate(() => localStorage.removeItem('rym.envio.estado.v1'));
     await login('seller');
     await abrir('seller/envios');
     await esperar('[data-form-envios]');
@@ -184,7 +184,7 @@ function psql(consulta) {
     await esperar('[data-panel-logistica]');
   });
 
-  await pruebaSolo('remoto', 'aceptar, marcar listo con la referencia de Tumbo e imprimir la etiqueta 10×15 y la hoja de picking', async () => {
+  await pruebaSolo('remoto', 'aceptar, marcar listo con la referencia de Rico y Más e imprimir la etiqueta 10×15 y la hoja de picking', async () => {
     await login('seller');
     await abrir('seller/pedido?id=' + SEMILLA);
     await esperar('[data-destinatario]');
@@ -252,16 +252,16 @@ function psql(consulta) {
   await pruebaSolo('remoto', 'ya aceptado, el comprador pide cancelar y el comercio responde explicando por qué no', async () => {
     await login('comprador');
     nuevo = await p.evaluate(async (casa) => {
-      await TM.api('tm_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 1 });
-      const r = await TM.api('tm_crear_pedido', { p_envio_tipo: 'domicilio', p_direccion_id: casa, p_metodo: 'Pago Móvil',
+      await TM.api('rym_carrito_poner', { p_sku: 'SKU-TEC-0450', p_cant: 1 });
+      const r = await TM.api('rym_crear_pedido', { p_envio_tipo: 'domicilio', p_direccion_id: casa, p_metodo: 'Pago Móvil',
         p_ref: 'PM-' + (100000 + Math.floor(Math.random() * 800000)), p_total_usd: null });
       return Array.isArray(r) ? r[0] : r;
     }, CASA);
     if (!/^TM-\d{4}-\d{5}$/.test(String(nuevo))) throw new Error('no se creó el pedido: ' + nuevo);
     await login('finanzas');
-    await p.evaluate((id) => TM.api('tm_conciliar_pago', { p_id: id }), nuevo);
+    await p.evaluate((id) => TM.api('rym_conciliar_pago', { p_id: id }), nuevo);
     await login('operador');
-    await p.evaluate((id) => TM.api('tm_aceptar_pedido', { p_id: id }), nuevo);
+    await p.evaluate((id) => TM.api('rym_aceptar_pedido', { p_id: id }), nuevo);
     await login('comprador');
     await abrir('tienda/pedido?id=' + nuevo);
     await esperar('[data-cancelar="solicitud"]');
@@ -381,7 +381,7 @@ function psql(consulta) {
   const noLlego = 'con un reclamo «no llegó» abierto nadie confirma la entrega: el comprador no ve «Confirmar recepción» y Operaciones no confirma ni cancela por pérdida';
   if (BD || t.modo !== 'remoto') {
     await pruebaSolo('remoto', noLlego, async () => {
-      psql(`update tumbo.envios set fecha_prometida = tumbo_privado.hoy() - 10 where pedido_id = 'TM-2026-00431'`);
+      psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = 'TM-2026-00431'`);
       await login('comprador');
       await abrir('tienda/pedido?id=TM-2026-00431');
       await esperar('[data-no-llego]');
@@ -403,7 +403,7 @@ function psql(consulta) {
 
   await pruebaSolo('remoto', 'la devolución: el comercio la registra recibida cuando el comprador la envía y el reembolso se habilita tras la inspección', async () => {
     await login('ops');
-    const r = await p.evaluate(() => TM.api('tm_resolver_disputa', { p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null }).then(() => 'ok', (e) => String(e && e.message || e)));
+    const r = await p.evaluate(() => TM.api('rym_resolver_disputa', { p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null }).then(() => 'ok', (e) => String(e && e.message || e)));
     if (r !== 'ok') throw new Error('no se resolvió la disputa: ' + r);
     await login('seller');
     await abrir('seller/pedido?id=TM-2026-00428');

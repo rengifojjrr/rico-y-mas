@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Comunicación y confianza (ola 2): núcleo
+   Rico y Más — Comunicación y confianza (ola 2): núcleo
    -------------------------------------------------------------------------
    · TM.com: ayudantes del dominio que usan las vistas y los ganchos de
      tm-mod-comunicacion-*.js (cargan antes que este archivo, pero usan
@@ -22,7 +22,7 @@
   'use strict';
   var esc = UI.esc, ic = UI.ic, href = UI.href;
   var C = {};
-  var SIN_SERVIDOR = 'Esta función necesita el servidor de Tumbo.';
+  var SIN_SERVIDOR = 'Esta función necesita el servidor de Rico y Más.';
 
   function remoto() { return !TM.requiereServidor(); }
 
@@ -61,7 +61,7 @@
       }
     });
   }
-  /* Una acción: la función tm_*, las lecturas afectadas y (si se pide) la
+  /* Una acción: la función rym_*, las lecturas afectadas y (si se pide) la
      caché general. */
   function accion(nombre, params, prefijos, recargar) {
     return TM.api(nombre, params || {}).then(function (r) {
@@ -221,7 +221,7 @@
   function avisoAntiestafa(compacto) {
     return '<p data-antiestafa class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant' + (compacto ? '' : ' mb-2') + '">' +
       ic('shield', 'text-[16px] mt-0.5 text-tertiary shrink-0') +
-      '<span>Por tu seguridad ocultamos teléfonos, correos, enlaces y números de cuenta. <strong>Nunca pagues por fuera de Tumbo</strong>: fuera de la plataforma no hay Compra Protegida.</span></p>';
+      '<span>Por tu seguridad ocultamos teléfonos, correos, enlaces y números de cuenta. <strong>Nunca pagues por fuera de Rico y Más</strong>: fuera de la plataforma no hay Compra Protegida.</span></p>';
   }
 
   /* Enlaces para enviar a mano: WhatsApp (wa.me) y correo (mailto). */
@@ -324,7 +324,7 @@
   var ARTICULO = { terminos: 'los', privacidad: 'la', contrato_seller: 'el', devoluciones: 'la', compra_protegida: 'la' };
   /* Lo que falta aceptar se recuerda en la pestaña 10 minutos (así no se
      consulta en cada página); aceptar un documento lo olvida. */
-  var CLAVE_LEGAL = 'tm.com.legales.v1';
+  var CLAVE_LEGAL = 'rym.com.legales.v1';
   function legalesGuardados(s) {
     try {
       var g = JSON.parse(sessionStorage.getItem(CLAVE_LEGAL) || 'null');
@@ -335,11 +335,11 @@
     try { sessionStorage.removeItem(CLAVE_LEGAL); } catch (e) { }
     invalidar('legales');
   }
-  /* Los documentos vigentes, lo que falta aceptar y los plazos (tm_legales;
+  /* Los documentos vigentes, lo que falta aceptar y los plazos (rym_legales;
      con o sin sesión). repintar: como en datos(). */
   function legales(s, repintar) {
     return datos('legales', function () {
-      return TM.api('tm_legales', {}).then(function (d) {
+      return TM.api('rym_legales', {}).then(function (d) {
         if (s) {
           try { sessionStorage.setItem(CLAVE_LEGAL, JSON.stringify({ uid: s.uid, t: Date.now(), pendientes: (d && d.pendientes) || [] })); } catch (e) { }
         }
@@ -365,7 +365,7 @@
     return '<div data-legal-pendiente class="max-w-[1280px] mx-auto px-4 pt-3">' +
       aviso('ambar', 'gavel', (nuevos.length ? '<strong>Actualizamos ' + titulos(nuevos) + '.</strong> ' : '') +
         (nunca.length ? '<strong>Falta que aceptes ' + titulos(nunca) + '.</strong> ' : '') +
-        (p.length > 1 ? 'Revísalos y acéptalos' : 'Revísalo y acéptalo') + ' para seguir usando Tumbo con las condiciones vigentes.' +
+        (p.length > 1 ? 'Revísalos y acéptalos' : 'Revísalo y acéptalo') + ' para seguir usando Rico y Más con las condiciones vigentes.' +
         '<span class="flex flex-col items-start mt-1">' + p.map(function (d) {
           return '<a class="tm-tocable underline underline-offset-2 font-semibold" href="' + href('app/ayuda/' + (LEGAL_PAGINA[d.clave] || 'inicio') + '.html') + '">Leer ' + esc(d.titulo) + '</a>';
         }).join('') + '</span>') + '</div>';
@@ -377,7 +377,7 @@
   APP.nav('pie', { texto: 'Centro de ayuda', href: 'app/ayuda/inicio.html', orden: 10 });
   APP.nav('pie', { texto: 'Compra Protegida', href: 'app/ayuda/compra-protegida.html', orden: 20 });
   APP.nav('pie', { texto: 'Devoluciones', href: 'app/ayuda/devoluciones.html', orden: 30 });
-  APP.nav('pie', { texto: 'Vende en Tumbo', href: 'app/ayuda/vendedores.html', orden: 40 });
+  APP.nav('pie', { texto: 'Vende en Rico y Más', href: 'app/ayuda/vendedores.html', orden: 40 });
   APP.nav('pie', { texto: 'Términos', href: 'app/ayuda/terminos.html', orden: 50 });
   APP.nav('pie', { texto: 'Privacidad', href: 'app/ayuda/privacidad.html', orden: 60 });
   APP.nav('pie', { texto: 'Contacto', href: 'app/ayuda/contacto.html', orden: 70 });
@@ -386,7 +386,7 @@
     icono: 'notifications', href: 'app/tienda/notificaciones.html', roles: ['comprador'] });
   APP.nav('cuenta', { id: 'resenas', texto: 'Califica tus compras', descripcion: 'Reseñas verificadas de tus pedidos',
     icono: 'reviews', href: 'app/tienda/resenas.html', roles: ['comprador'] });
-  APP.nav('cuenta', { id: 'soporte', texto: 'Ayuda y soporte', descripcion: 'Tus casos con el equipo de Tumbo',
+  APP.nav('cuenta', { id: 'soporte', texto: 'Ayuda y soporte', descripcion: 'Tus casos con el equipo de Rico y Más',
     icono: 'support_agent', href: 'app/tienda/soporte.html', roles: ['comprador'] });
 
   APP.nav('seller', { vista: 'seller/preguntas', texto: 'Preguntas', icono: 'help', roles: ['seller', 'operador'], orden: 38 });

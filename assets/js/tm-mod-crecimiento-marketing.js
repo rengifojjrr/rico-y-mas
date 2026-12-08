@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): marketing
+   Rico y Más — Backoffice y crecimiento (ola 2): marketing
    -------------------------------------------------------------------------
    admin/marketing (superadministrador u Operaciones con «marketing»):
    · calendario de campañas del mes, con lo que empieza cada día;
@@ -9,7 +9,7 @@
      público «marketing», enlace a una página de la tienda, tono, orden);
    · colecciones destacadas (hasta 24 productos publicados, con su página
      tienda/coleccion?id=);
-   · cupones de Tumbo (con presupuesto) y ofertas que financia Tumbo, junto
+   · cupones de Rico y Más (con presupuesto) y ofertas que financia Rico y Más, junto
      con las de los comercios para tener el panorama completo.
    Guardar exige una cuenta real con sesión elevada; una cuenta de prueba ve
    todo en modo lectura. Sin servidor, TM.requiereServidor().
@@ -30,7 +30,7 @@
 
   var abiertos = {};
   var mes = null;
-  function leer() { return C().datos('marketing', function () { return TM.api('tm_marketing_admin', {}); }, 20000); }
+  function leer() { return C().datos('marketing', function () { return TM.api('rym_marketing_admin', {}); }, 20000); }
   function opcionesCampana(d, actual) {
     return '<option value="">Sin campaña</option>' + (d.campanas || []).map(function (k) {
       return '<option value="' + k.id + '"' + (String(actual || '') === String(k.id) ? ' selected' : '') + '>' + esc(k.nombre) + '</option>';
@@ -76,8 +76,8 @@
     }
     marcar(d.banners, 'view_carousel', function (x) { return 'Banner: ' + x.titulo; });
     marcar(d.colecciones, 'collections_bookmark', function (x) { return 'Colección: ' + x.titulo; });
-    marcar((d.cupones || []).filter(function (c) { return c.financia === 'tumbo'; }), 'confirmation_number', function (x) { return 'Cupón ' + x.codigo; });
-    marcar((d.ofertas || []).filter(function (o) { return o.financia === 'tumbo'; }), 'sell', function (x) { return 'Oferta ' + x.sku; });
+    marcar((d.cupones || []).filter(function (c) { return c.financia === 'rym'; }), 'confirmation_number', function (x) { return 'Cupón ' + x.codigo; });
+    marcar((d.ofertas || []).filter(function (o) { return o.financia === 'rym'; }), 'sell', function (x) { return 'Oferta ' + x.sku; });
     var celdas = [];
     for (var i = 0; i < hueco; i++) celdas.push('<div class="tm-crec-dia"></div>');
     for (var dd = 1; dd <= diasMes; dd++) {
@@ -100,7 +100,7 @@
       '<div class="tm-crec-calendario mb-1">' + ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'].map(function (x) {
         return '<span class="text-center font-label-caps text-label-caps uppercase text-on-surface-variant">' + x + '</span>'; }).join('') + '</div>' +
       '<div class="tm-crec-calendario">' + celdas.join('') + '</div>' +
-      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Las barras son las campañas activas; los iconos marcan el día en que empieza un banner, una colección, un cupón o una oferta de Tumbo.</p>',
+      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Las barras son las campañas activas; los iconos marcan el día en que empieza un banner, una colección, un cupón o una oferta de Rico y Más.</p>',
       'data-calendario');
   }
 
@@ -178,7 +178,7 @@
       }), vacioSeccion('collections_bookmark', 'Sin colecciones', 'Una colección reúne productos con su propia página y sale en la portada.')) + '</div>';
   }
   function formCupon(d) {
-    return '<form data-cupon-tumbo-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+    return '<form data-cupon-rym-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       C().campo('mc-codigo', 'Código', '<input id="mc-codigo" name="codigo" maxlength="24" autocomplete="off" class="' + C().CAMPO + ' uppercase"/>') +
       C().campo('mc-tipo', 'Descuenta', '<select id="mc-tipo" name="tipo" class="' + C().CAMPO + '"><option value="porcentaje">Un porcentaje</option><option value="monto">Un monto en USD</option></select>') +
       C().campo('mc-valor', 'Valor', '<input id="mc-valor" name="valor" type="number" min="0.01" step="0.01" class="' + C().CAMPO + '"/>') +
@@ -195,21 +195,21 @@
   }
   function seccionCupones(d, editable) {
     return C().subtitulo('Cupones') +
-      (editable ? plegable('cupon', 'Nuevo cupón de Tumbo', 'confirmation_number', formCupon(d)) : '') +
+      (editable ? plegable('cupon', 'Nuevo cupón de Rico y Más', 'confirmation_number', formCupon(d)) : '') +
       '<div data-cupones-marketing>' + UI.tabla(['Código', 'Descuento', 'Financia', 'Vigencia', 'Uso', 'Estado', ''], (d.cupones || []).map(function (c) {
         var valor = c.tipo === 'porcentaje' ? C().pct(c.valor) + (c.tope_descuento_usd ? ' (hasta ' + C().usd(c.tope_descuento_usd) + ')' : '') : C().usd(c.valor);
         return UI.td('<strong class="font-data-mono text-data-mono">' + esc(c.codigo) + '</strong>' + (c.descripcion ? '<span class="block text-on-surface-variant">' + esc(c.descripcion) + '</span>' : '')) +
           UI.td(esc(valor) + '<span class="block text-on-surface-variant">mínimo ' + esc(C().usd(c.minimo_usd)) + '</span>') +
-          UI.td(c.financia === 'tumbo' ? C().chip('Tumbo', 'azul') : '<a class="text-secondary hover:underline" href="' + href('app/admin/seller.html?id=' + encodeURIComponent(c.seller_id)) + '">' + esc(c.seller_id) + '</a>') +
+          UI.td(c.financia === 'rym' ? C().chip('Rico y Más', 'azul') : '<a class="text-secondary hover:underline" href="' + href('app/admin/seller.html?id=' + encodeURIComponent(c.seller_id)) + '">' + esc(c.seller_id) + '</a>') +
           UI.td('<span class="font-body-sm text-body-sm">' + S().vigencia(c.desde, c.hasta) + '</span>') +
           UI.td('<span class="tm-crec-num">' + C().entero(c.usos) + (c.usos_max ? ' / ' + C().entero(c.usos_max) : '') + '</span><span class="block text-on-surface-variant">' +
             esc(C().usd(c.gastado_usd)) + (c.presupuesto_usd ? ' de ' + esc(C().usd(c.presupuesto_usd)) : '') + '</span>') +
           UI.td(estado(c.activo, c.desde, c.hasta) + (c.demo ? ' ' + C().chip('De la demo', 'gris') : '')) +
-          UI.td(editable && c.financia === 'tumbo' ? botonEstado('cupon', c, c.activo) : '', 'text-right');
-      }), vacioSeccion('confirmation_number', 'Sin cupones', 'Los cupones de Tumbo se aplican a todo el carrito; los de un comercio, a sus productos.')) + '</div>';
+          UI.td(editable && c.financia === 'rym' ? botonEstado('cupon', c, c.activo) : '', 'text-right');
+      }), vacioSeccion('confirmation_number', 'Sin cupones', 'Los cupones de Rico y Más se aplican a todo el carrito; los de un comercio, a sus productos.')) + '</div>';
   }
   function formOferta(d) {
-    return '<form data-oferta-tumbo-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+    return '<form data-oferta-rym-form class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       C().campo('mo-sku', 'Producto', '<select id="mo-sku" name="sku" class="' + C().CAMPO + '"><option value="">Elige un producto…</option>' +
         (d.productos || []).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.nombre + ' · ' + p.sku + ' · ' + C().usd(p.precio_usd)) + '</option>'; }).join('') + '</select>') +
       C().campo('mo-tipo', 'Tipo', '<select id="mo-tipo" name="tipo" class="' + C().CAMPO + '">' + Object.keys(S().TIPOS_OFERTA).map(function (k) {
@@ -224,17 +224,17 @@
   }
   function seccionOfertas(d, editable) {
     return C().subtitulo('Ofertas') +
-      (editable ? plegable('oferta', 'Nueva oferta que financia Tumbo', 'sell', formOferta(d)) : '') +
+      (editable ? plegable('oferta', 'Nueva oferta que financia Rico y Más', 'sell', formOferta(d)) : '') +
       '<div data-ofertas-marketing>' + UI.tabla(['Producto', 'Oferta', 'Financia', 'Vigencia', 'Vendidas', 'Estado', ''], (d.ofertas || []).map(function (o) {
         var detalle = o.tipo === 'cantidad' ? esc(C().pct(o.descuento_pct)) + ' desde ' + o.cantidad_min
           : '<span class="tm-crec-tachado text-on-surface-variant">' + esc(C().usd(o.precio_referencia_usd)) + '</span> ' + esc(C().usd(o.precio_oferta_usd));
         return UI.td('<strong>' + esc(o.nombre || o.sku) + '</strong><span class="block font-data-mono text-data-mono text-on-surface-variant">' + esc(o.sku) + '</span>') +
           UI.td(esc(S().TIPOS_OFERTA[o.tipo] || o.tipo) + '<span class="block tm-crec-num">' + detalle + '</span>') +
-          UI.td(o.financia === 'tumbo' ? C().chip('Tumbo', 'azul') : esc(o.seller_id)) +
+          UI.td(o.financia === 'rym' ? C().chip('Rico y Más', 'azul') : esc(o.seller_id)) +
           UI.td('<span class="font-body-sm text-body-sm">' + S().vigencia(o.desde, o.hasta) + '</span>') +
           UI.td('<span class="tm-crec-num">' + C().entero(o.vendidas) + (o.stock_oferta ? ' / ' + C().entero(o.stock_oferta) : '') + '</span>') +
           UI.td(estado(o.activa, o.desde, o.hasta) + (o.demo ? ' ' + C().chip('De la demo', 'gris') : '')) +
-          UI.td(editable && o.financia === 'tumbo' ? botonEstado('oferta', o, o.activa) : '', 'text-right');
+          UI.td(editable && o.financia === 'rym' ? botonEstado('oferta', o, o.activa) : '', 'text-right');
       }), vacioSeccion('sell', 'Sin ofertas', 'Las ofertas tachan el precio de lista en la ficha, las colecciones y el carrito.')) + '</div>';
   }
 
@@ -248,7 +248,7 @@
     return t + C().seccion(r, 'marketing', function (d) {
       var editable = !!d.editable;
       return (editable ? '' : '<div data-aviso-demo>' + UI.avisoPrueba('Cuenta de prueba: ves el marketing en modo lectura.',
-          '<p>Publicar en la portada o crear cupones de Tumbo exige una cuenta real con verificación en dos pasos.</p>') + '</div>') +
+          '<p>Publicar en la portada o crear cupones de Rico y Más exige una cuenta real con verificación en dos pasos.</p>') + '</div>') +
         '<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Lo vigente sale en la portada (banners y colecciones), la ficha, el carrito y el checkout.' +
           (editable ? ' Guardar pide la verificación en dos pasos. Las imágenes son públicas: no subas fotos de personas sin su permiso.' : '') + '</p>' +
         calendario(d) + seccionCampanas(d, editable) + seccionBanners(d, editable) + seccionColecciones(d, editable) + seccionCupones(d, editable) + seccionOfertas(d, editable);
@@ -308,7 +308,7 @@
         { k: 'hasta', t: 'Termina', tipo: 'datetime-local', v: C().localCaracas(k ? k.hasta : new Date(Date.now() + 14 * 86400000).toISOString()) },
         { k: 'color', t: 'Color en el calendario', opciones: Object.keys(NOMBRE_COLOR).map(function (c) { return [c, NOMBRE_COLOR[c]]; }), v: k ? k.color : 'azul' }
       ], 'Guardar', function (v) {
-        guardar(null, 'tm_campana_guardar', { id: k ? k.id : null, nombre: v.nombre, descripcion: v.descripcion, desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta), color: v.color },
+        guardar(null, 'rym_campana_guardar', { id: k ? k.id : null, nombre: v.nombre, descripcion: v.descripcion, desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta), color: v.color },
           'Campaña guardada');
       });
     }
@@ -328,7 +328,7 @@
         ev.preventDefault();
         if (fb.querySelector('[data-tm-archivo][aria-busy]')) { UI.toast('Espera', 'La imagen se está subiendo.', 'hourglass_top'); return; }
         var v = valores(fb);
-        guardar(fb.querySelector('[type=submit]'), 'tm_banner_guardar', { id: numero(v.id), titulo: v.titulo, texto: v.texto, enlace: v.enlace, boton: v.boton, tono: v.tono,
+        guardar(fb.querySelector('[type=submit]'), 'rym_banner_guardar', { id: numero(v.id), titulo: v.titulo, texto: v.texto, enlace: v.enlace, boton: v.boton, tono: v.tono,
           imagen: v.imagen || null, orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
           'Banner guardado', function () { limpiar(fb); });
       });
@@ -364,7 +364,7 @@
       fc.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var v = valores(fc);
-        guardar(fc.querySelector('[type=submit]'), 'tm_coleccion_guardar', { id: numero(v.id), slug: v.slug.toLowerCase(), titulo: v.titulo, descripcion: v.descripcion,
+        guardar(fc.querySelector('[type=submit]'), 'rym_coleccion_guardar', { id: numero(v.id), slug: v.slug.toLowerCase(), titulo: v.titulo, descripcion: v.descripcion,
           skus: v.skus.split(/[\s,;]+/).filter(Boolean), orden: numero(v.orden), campana_id: numero(v.campana_id), desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
           'Colección guardada', function () { limpiar(fc); });
       });
@@ -384,19 +384,19 @@
       });
     });
 
-    /* Cupones de Tumbo */
-    var fu = raiz.querySelector('[data-cupon-tumbo-form]');
+    /* Cupones de Rico y Más */
+    var fu = raiz.querySelector('[data-cupon-rym-form]');
     if (fu) fu.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var v = valores(fu);
-      guardar(fu.querySelector('[type=submit]'), 'tm_cupon_guardar', { codigo: v.codigo.toUpperCase(), tipo: v.tipo, valor: numero(v.valor), minimo_usd: numero(v.minimo_usd) || 0,
+      guardar(fu.querySelector('[type=submit]'), 'rym_cupon_guardar', { codigo: v.codigo.toUpperCase(), tipo: v.tipo, valor: numero(v.valor), minimo_usd: numero(v.minimo_usd) || 0,
         tope_descuento_usd: numero(v.tope_descuento_usd), presupuesto_usd: numero(v.presupuesto_usd), usos_max: numero(v.usos_max), usos_por_usuario: numero(v.usos_por_usuario) || 1,
         campana_id: numero(v.campana_id), descripcion: v.descripcion, desde: C().isoCaracas(v.desde), hasta: C().isoCaracas(v.hasta) },
         'Cupón creado', function () { limpiar(fu); });
     });
 
-    /* Ofertas de Tumbo */
-    var fo = raiz.querySelector('[data-oferta-tumbo-form]');
+    /* Ofertas de Rico y Más */
+    var fo = raiz.querySelector('[data-oferta-rym-form]');
     if (fo) {
       var tipo = fo.querySelector('[name=tipo]');
       var mostrar = function () {
@@ -411,7 +411,7 @@
         if (v.tipo === 'cantidad') { datos.cantidad_min = numero(v.cantidad_min); datos.descuento_pct = numero(v.descuento_pct); }
         else datos.precio_oferta_usd = numero(v.precio_oferta_usd);
         if (v.tipo === 'relampago') datos.stock_oferta = numero(v.stock_oferta);
-        guardar(fo.querySelector('[type=submit]'), 'tm_oferta_guardar', datos, 'Oferta creada', function () { limpiar(fo); mostrar(); });
+        guardar(fo.querySelector('[type=submit]'), 'rym_oferta_guardar', datos, 'Oferta creada', function () { limpiar(fo); mostrar(); });
       });
     }
 

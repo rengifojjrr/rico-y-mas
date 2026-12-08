@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Plataforma en el navegador (observabilidad y PWA)
+   Rico y Más — Plataforma en el navegador (observabilidad y PWA)
    -------------------------------------------------------------------------
    Va en todas las páginas justo después de tm-config.js, antes que el resto,
    así ve los errores de todo lo que carga después.
@@ -8,7 +8,7 @@
      rechazadas sin manejar (unhandledrejection), los scripts u hojas que no
      cargan y las RPC que fallan por algo que no es una regla de negocio
      (TM_OBS.rpc, que llama tm-remoto.js: 5xx, PGRST…, errores de SQL o de
-     tiempo) se registran en tm_error_cliente. Sin datos personales: ni la
+     tiempo) se registran en rym_error_cliente. Sin datos personales: ni la
      cuenta ni la consulta de la URL; correos, números largos y fichas se
      quitan aquí y otra vez en el servidor. Como mucho 8 por página, sin
      repetir, y nada sin señal. En modo local (sin servidor) no sale nada.
@@ -24,7 +24,7 @@
   var actual = document.currentScript && document.currentScript.src;
   var RAIZ = actual ? actual.replace(/assets\/js\/tm-plataforma\.js(\?.*)?$/, '') : '';
   var URL_ERRORES = C.supabaseUrl && C.supabaseKey
-    ? String(C.supabaseUrl).replace(/\/+$/, '') + '/rest/v1/rpc/tm_error_cliente' : null;
+    ? String(C.supabaseUrl).replace(/\/+$/, '') + '/rest/v1/rpc/rym_error_cliente' : null;
   var TOPE = 8;
   var enviados = 0;
   var vistos = {};
@@ -115,7 +115,7 @@
   var REGISTRABLE = /^(PGRST|42(?!501)|22|XX|53|54|57|58|08|0A|25|2B|38|39|ILEGIBLE)/;
   window.TM_OBS = {
     rpc: function (nombre, estado, codigo, mensaje) {
-      if (nombre === 'tm_error_cliente') return;
+      if (nombre === 'rym_error_cliente') return;
       var c = String(codigo || '');
       if (!(estado >= 500 || REGISTRABLE.test(c) || (!c && estado >= 400 && estado !== 429))) return;
       enviar({ tipo: 'rpc', rpc: nombre, codigo: /^[0-9A-Z]{1,10}$/.test(c) ? c : String(estado || ''),
@@ -138,7 +138,7 @@
     caja.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9400;display:flex;gap:12px;' +
       'align-items:center;max-width:92vw;padding:10px 14px;border-radius:12px;background:#0b2545;color:#fff;' +
       'font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 4px 20px rgba(11,37,69,.3)';
-    caja.innerHTML = '<span>Hay una versión nueva de Tumbo.</span>' +
+    caja.innerHTML = '<span>Hay una versión nueva de Rico y Más.</span>' +
       '<button type="button" style="min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#0b2545;font-weight:600;cursor:pointer">Actualizar</button>';
     caja.querySelector('button').addEventListener('click', function () { location.reload(); });
     document.body.appendChild(caja);

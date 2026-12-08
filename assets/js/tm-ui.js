@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Componentes de interfaz
+   Rico y Más — Componentes de interfaz
    -------------------------------------------------------------------------
    Un solo lugar define la cabecera de la tienda, el armazón de los paneles,
    las tarjetas, tablas, insignias de estado y avisos. Así todas las pantallas
@@ -477,7 +477,7 @@
   }
 
   /* Verificación en dos pasos para acciones sensibles. Con backend la
-     comprueba el servidor (tm_elevar: TOTP o código de respaldo; en las
+     comprueba el servidor (rym_elevar: TOTP o código de respaldo; en las
      cuentas de prueba, su código público 123456) y la sesión queda elevada
      10 minutos; en modo local es el código de la demo. alCancelar (opcional)
      se llama si se cierra sin verificar. */
@@ -519,7 +519,7 @@
           }
           if (ok.disabled) return;
           ok.disabled = true;
-          TM.api('tm_elevar', { p_codigo: codigo }).then(function (r) {
+          TM.api('rym_elevar', { p_codigo: codigo }).then(function (r) {
             ok.disabled = false;
             if (r && r.ok) listo(); else mal((r && r.error) || 'Código incorrecto.');
           }, function (e) {

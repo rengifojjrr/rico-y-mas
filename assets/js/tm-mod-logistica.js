@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Logística (ola 1): menús y ganchos
+   Rico y Más — Logística (ola 1): menús y ganchos
    -------------------------------------------------------------------------
    · Menús: «Envíos» en el Seller Center; «Operaciones» y «Envíos y tarifas»
      en el Backoffice (superadmin y Operaciones).
@@ -16,7 +16,7 @@
   'use strict';
   var esc = UI.esc, ic = UI.ic, href = UI.href;
   var L = TM.log;
-  var CLAVE_ESTADO = 'tm.envio.estado.v1';
+  var CLAVE_ESTADO = 'rym.envio.estado.v1';
 
   APP.nav('seller', { vista: 'seller/envios', texto: 'Envíos', icono: 'local_shipping', roles: ['seller', 'operador'], orden: 35 });
   APP.nav('admin', { vista: 'admin/operaciones', texto: 'Operaciones', icono: 'monitor_heart', roles: ['superadmin', 'ops'], orden: 35 });
@@ -99,7 +99,7 @@
     if (!L.remoto()) {
       return '<div data-tm-envio-promesa data-sku="' + esc(p.sku) + '" class="mt-3">' +
         '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('local_shipping', 'text-[18px] shrink-0') +
-        '<span>Envía desde ' + esc(vend.ciudad || '') + ' · el plazo de entrega lo calcula el servidor de Tumbo.</span></p></div>';
+        '<span>Envía desde ' + esc(vend.ciudad || '') + ' · el plazo de entrega lo calcula el servidor de Rico y Más.</span></p></div>';
     }
     L.referencias();
     var r = PROMESAS[p.sku + '|' + estadoElegido()];
@@ -121,7 +121,7 @@
     }
     if (c && (Date.now() - c.t < 60000 || c.cargando)) { if (!c.cargando) { pintar(); } return; }
     PROMESAS[clave] = { t: Date.now(), cargando: true, dato: c && c.dato };
-    TM.api('tm_envio_promesa', { p_sku: sku, p_estado: estado || null }).then(function (d) {
+    TM.api('rym_envio_promesa', { p_sku: sku, p_estado: estado || null }).then(function (d) {
       PROMESAS[clave] = { t: Date.now(), dato: d };
       pintar();
     }, function (e) {
@@ -164,7 +164,7 @@
      ------------------------------------------------------------------- */
   APP.gancho('panel.seller', function (ctx) {
     if (!L.remoto()) return '';
-    var c = L.dato('seller:cola', 'tm_envios_cola', {});
+    var c = L.dato('seller:cola', 'rym_envios_cola', {});
     var m = c && c.metricas;
     if (!m) return '';
     /* sin pedidos en el período no hay porcentaje: se dice (antes, un «—» sin explicación) */
@@ -183,7 +183,7 @@
   APP.gancho('panel.admin', function (ctx) {
     if (!L.remoto() || !ctx.sesion || ['superadmin', 'ops'].indexOf(ctx.sesion.rol) < 0) return '';
     var f = { bucket: null, seller: null, responsable: null, q: null };
-    var d = L.dato('ops:panel:' + JSON.stringify(f), 'tm_operaciones_panel', { p_filtros: f });
+    var d = L.dato('ops:panel:' + JSON.stringify(f), 'rym_operaciones_panel', { p_filtros: f });
     if (!d) return '';
     var k = d.conteos || {};
     var rojo = (k.aceptar_vencido || 0) + (k.despacho_vencido || 0) + (k.no_llego || 0);

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Catálogo y comercio (ola 1): Seller Center
+   Rico y Más — Catálogo y comercio (ola 1): Seller Center
    -------------------------------------------------------------------------
    · seller/catalogo: familias de variantes, filtros, edición en línea de
      precio (con el freno de ±30 % y «deshacer» en 5 minutos) y de stock.
@@ -40,7 +40,7 @@
   function confirmaPrecio(e) { return /^Confirma el cambio de precio/.test(UI.mensajeError(e)); }
 
   /* Deshacer el último cambio de precios (5 minutos, en esta pestaña). */
-  var DESHACER = 'tm.cat.deshacer';
+  var DESHACER = 'rym.cat.deshacer';
   function guardarDeshacer(s, lote, texto) {
     try { sessionStorage.setItem(DESHACER, JSON.stringify({ lote: lote, texto: texto, seller: s.sellerId, hasta: Date.now() + 5 * 60000 })); } catch (e) { }
   }
@@ -61,7 +61,7 @@
   function enlazarDeshacer(raiz) {
     raiz.querySelectorAll('[data-deshacer]').forEach(function (b) {
       b.addEventListener('click', function () {
-        UI.accion(b, function () { return C().api('tm_precios_deshacer', { p_lote: b.getAttribute('data-deshacer') }, true); }, function (r) {
+        UI.accion(b, function () { return C().api('rym_precios_deshacer', { p_lote: b.getAttribute('data-deshacer') }, true); }, function (r) {
           try { sessionStorage.removeItem(DESHACER); } catch (e) { }
           var omitidos = (r && r.detalle || []).map(function (x) { return x.sku + ': ' + x.motivo; });
           UI.toast('Cambio deshecho', plural((r && r.restaurados) || 0, 'precio restaurado', 'precios restaurados') +
@@ -76,7 +76,7 @@
   /* Cambio de precio de un SKU con confirmación si supera ±30 %. */
   function cambiarPrecio(s, sku, precio, alFin, alFallar, confirmado) {
     UI.accion(null, function () {
-      return C().api('tm_ajustar_precio', { p_sku: sku, p_precio: Number(precio), p_confirmar: !!confirmado }, true);
+      return C().api('rym_ajustar_precio', { p_sku: sku, p_precio: Number(precio), p_confirmar: !!confirmado }, true);
     }, function (r) {
       if (r && !r.igual) guardarDeshacer(s, r.lote, 'Cambiaste el precio de ' + sku + ' de ' + TM.fmtUsd(Number(r.antes)) + ' a ' + TM.fmtUsd(Number(r.despues)));
       if (alFin) alFin(r);
@@ -519,7 +519,7 @@
       if (!validar(v)) return;
       if (confirmado) v.confirmarPrecio = true;
       UI.accion(boton, function () {
-        return remoto ? TM.api('tm_guardar_producto', { p_datos: v, p_enviar: enviar }, { recargar: true }) : TM.guardarProducto(v, enviar);
+        return remoto ? TM.api('rym_guardar_producto', { p_datos: v, p_enviar: enviar }, { recargar: true }) : TM.guardarProducto(v, enviar);
       }, function (nuevo) {
         FOTOS = null;
         UI.toast(enviar ? 'Enviado a revisión' : 'Borrador guardado', enviar ? nuevo + ' quedó en cola de moderación.' : nuevo, enviar ? 'task_alt' : 'edit');
@@ -761,7 +761,7 @@
     function aplicar(boton, confirmado) {
       var cambios = (PRECIOS.previa || []).map(function (c) { return { sku: c.sku, precio: String(c.despues) }; });
       UI.accion(boton, function () {
-        return C().api('tm_precios_masivo', { p_cambios: cambios, p_confirmar: !!confirmado }, true);
+        return C().api('rym_precios_masivo', { p_cambios: cambios, p_confirmar: !!confirmado }, true);
       }, function (r) {
         if (r && r.errores) {
           UI.toast('No se aplicó ningún cambio', r.errores.slice(0, 3).map(function (x) { return x.sku + ': ' + x.error; }).join(' · '), 'error');
@@ -800,7 +800,7 @@
       i.addEventListener('change', function () {
         var v = i.value.trim();
         UI.accion(null, function () {
-          return C().api('tm_precio_minimo', { p_sku: i.getAttribute('data-minimo'), p_minimo: v === '' ? null : Number(v) }, true);
+          return C().api('rym_precio_minimo', { p_sku: i.getAttribute('data-minimo'), p_minimo: v === '' ? null : Number(v) }, true);
         }, function () { UI.toast('Precio mínimo guardado', i.getAttribute('data-minimo') + (v ? ' → $' + v : ': sin mínimo'), 'sell'); },
         'No se guardó el mínimo', function () { i.value = original; });
       });
@@ -808,7 +808,7 @@
     raiz.querySelectorAll('[data-historial]').forEach(function (b) {
       b.addEventListener('click', function () {
         var sku = b.getAttribute('data-historial');
-        UI.accion(b, function () { return C().api('tm_precio_historial', { p_sku: sku }); }, function (h) {
+        UI.accion(b, function () { return C().api('rym_precio_historial', { p_sku: sku }); }, function (h) {
           var ORIGEN = { ficha: 'Ficha', en_linea: 'En línea', masivo: 'Lote', csv: 'CSV', deshacer: 'Deshecho' };
           /* una lista (no una tabla de 4 columnas): cabe en el diálogo del teléfono */
           UI.modal('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">Historial de precios</h3>' +
@@ -892,7 +892,7 @@
       var sku = panel.getAttribute('data-kardex-panel');
       if (!KARDEX[sku] || !KARDEX[sku].enCurso) {
         KARDEX[sku] = { enCurso: true };
-        C().api('tm_kardex', { p_sku: sku, p_antes: null }).then(function (r) {
+        C().api('rym_kardex', { p_sku: sku, p_antes: null }).then(function (r) {
           KARDEX[sku] = { datos: r.movimientos || [] };
         }, function (e) { KARDEX[sku] = { error: UI.mensajeError(e) }; }).then(function () { TM._avisar('propio'); });
       }
@@ -902,7 +902,7 @@
       i.addEventListener('change', function () {
         var v = i.value.trim();
         UI.accion(null, function () {
-          return C().api('tm_stock_umbral', { p_sku: i.getAttribute('data-umbral'), p_umbral: v === '' ? null : parseInt(v, 10) }, true);
+          return C().api('rym_stock_umbral', { p_sku: i.getAttribute('data-umbral'), p_umbral: v === '' ? null : parseInt(v, 10) }, true);
         }, function () { UI.toast('Umbral guardado', i.getAttribute('data-umbral') + ' → ' + (v || '3 (por omisión)'), 'inventory_2'); },
         'No se guardó el umbral', function () { i.value = original; });
       });
@@ -926,7 +926,7 @@
             if (!cant || (tipo === 'entrada' && cant < 1)) { err.textContent = 'Indica las unidades.'; err.classList.remove('hidden'); return; }
             if (tipo === 'ajuste' && motivo.length < 3) { err.textContent = 'Indica el motivo del ajuste.'; err.classList.remove('hidden'); return; }
             UI.accion(velo.querySelector('[data-ok]'), function () {
-              return C().api('tm_stock_movimiento', { p_sku: sku, p_tipo: tipo, p_cantidad: cant, p_motivo: motivo || null }, true);
+              return C().api('rym_stock_movimiento', { p_sku: sku, p_tipo: tipo, p_cantidad: cant, p_motivo: motivo || null }, true);
             }, function (r) {
               delete KARDEX[sku];
               TM._avisar('propio');
@@ -1012,7 +1012,7 @@
     var c = C().categorias().find(function (x) { return x.id === v || C().norm(x.nombre) === t || C().norm(x.id) === t; });
     return c ? c.id : v;
   }
-  /* Filas del CSV → objetos para tm_importar_productos. */
+  /* Filas del CSV → objetos para rym_importar_productos. */
   function interpretar(filas) {
     if (filas.length < 2) throw new Error('El archivo no tiene filas debajo de la cabecera.');
     var cab = filas[0].map(function (h) { return String(h).trim().toLowerCase(); });
@@ -1115,12 +1115,12 @@
       var cat = raiz.querySelector('[data-plantilla-cat]').value;
       var cab = COLUMNAS.map(function (c) { return c[0]; }).filter(function (c) { return s.rol === 'seller' || c !== 'precio_minimo'; })
         .concat(C().atributosDe(cat).map(function (a) { return 'attr:' + a.clave; }));
-      descargar('tumbo-plantilla-' + cat + '.csv', [cab]);
+      descargar('rym-plantilla-' + cat + '.csv', [cab]);
       UI.toast('Plantilla descargada', 'Complétala y vuelve a subirla aquí.', 'download');
     });
     raiz.querySelector('[data-descargar-precios]').addEventListener('click', function () {
       var cols = ['sku'].concat(s.rol !== 'operador' ? ['precio_usd'] : []).concat(s.rol !== 'precios' ? ['stock'] : []);
-      descargar('tumbo-precio-stock-' + hoy + '.csv', [cols].concat(mios.map(function (p) {
+      descargar('rym-precio-stock-' + hoy + '.csv', [cols].concat(mios.map(function (p) {
         return [p.sku].concat(s.rol !== 'operador' ? [String(p.precioUsd)] : []).concat(s.rol !== 'precios' ? [String(p.stockFis)] : []);
       })));
       UI.toast('Plantilla descargada', 'Cambia solo las columnas de precio o stock.', 'download');
@@ -1138,7 +1138,7 @@
           p.stockMinimo == null ? '' : p.stockMinimo].concat(s.rol === 'seller' ? [p.precioMinimo == null ? '' : p.precioMinimo] : [])
           .concat(claves.map(function (k) { return (p.atributos || {})[k] || ''; }));
       });
-      descargar('tumbo-catalogo-' + s.sellerId + '-' + hoy + '.csv', [cab].concat(filas));
+      descargar('rym-catalogo-' + s.sellerId + '-' + hoy + '.csv', [cab].concat(filas));
       UI.toast('Catálogo exportado', plural(mios.length, 'producto.', 'productos.'), 'table_view');
     });
     var archivo = raiz.querySelector('[data-csv]');
@@ -1160,7 +1160,7 @@
       var modo = (raiz.querySelector('[data-modo]:checked') || {}).value || (s.rol === 'precios' ? 'precio_stock' : 'completo');
       var enviar = !!(raiz.querySelector('[data-enviar-revision]') && raiz.querySelector('[data-enviar-revision]').checked);
       UI.accion(boton, function () {
-        return C().api('tm_importar_productos', { p_filas: CARGA.filas, p_modo: modo, p_enviar: enviar, p_simular: simular, p_confirmar: !!confirmado }, !simular);
+        return C().api('rym_importar_productos', { p_filas: CARGA.filas, p_modo: modo, p_enviar: enviar, p_simular: simular, p_confirmar: !!confirmado }, !simular);
       }, function (r) {
         if (r.requiere_confirmacion && !confirmado) {
           CARGA.resultado = r;
@@ -1180,7 +1180,7 @@
     if (bi) bi.addEventListener('click', function () { correr(bi, false); });
     var be = raiz.querySelector('[data-descargar-errores]');
     if (be) be.addEventListener('click', function () {
-      descargar('tumbo-errores-carga-' + hoy + '.csv', [['linea', 'sku', 'error']].concat(CARGA.resultado.filas.filter(function (f) { return !f.ok; }).map(function (f) {
+      descargar('rym-errores-carga-' + hoy + '.csv', [['linea', 'sku', 'error']].concat(CARGA.resultado.filas.filter(function (f) { return !f.ok; }).map(function (f) {
         return [CARGA.lineas ? CARGA.lineas[f.fila - 1] : f.fila, f.sku || '', f.error];
       })));
     });
@@ -1240,7 +1240,7 @@
           '</dl>' + (C().insignia(x) ? '<p class="mt-1">' + C().insignia(x) + '</p>' : '') + '</div>' +
         '<a class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 rounded-btn border border-outline-variant font-label-md text-label-md hover:border-secondary w-full sm:w-auto" href="' + href('app/tienda/seller.html?id=' + encodeURIComponent(x.id)) + '">' + ic('storefront', 'text-[18px]') + 'Ver mi tienda</a>' +
         (x.observacion ? '<p class="w-full font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2">' + esc(x.observacion) + '</p>' : '') +
-        '<p class="w-full font-body-sm text-body-sm text-on-surface-variant">La insignia «Verificado por Tumbo» aparece solo cuando Tumbo aprueba los cuatro documentos. Si cambias un dato fiscal o reemplazas un documento, vuelve a revisión.</p>' +
+        '<p class="w-full font-body-sm text-body-sm text-on-surface-variant">La insignia «Verificado por Rico y Más» aparece solo cuando Rico y Más aprueba los cuatro documentos. Si cambias un dato fiscal o reemplazas un documento, vuelve a revisión.</p>' +
       '</section>' +
 
       '<div class="grid lg:grid-cols-2 gap-4 mb-4">' +
@@ -1268,7 +1268,7 @@
         '<div class="mt-3">' + btn('Enviar a revisión', { estilo: 'primario', icono: 'send', attr: 'data-enviar-kyc', clase: 'w-full sm:w-auto' }) + '</div>' +
         (C().cuentaDemo(s)
           ? '<p data-privacidad-kyc="prueba" class="mt-2 font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2">Esta es una cuenta de prueba: su contraseña es pública, así que cualquiera que entre con ella, y el superadministrador de prueba, puede ver estos archivos. No subas documentos reales.</p>'
-          : '<p data-privacidad-kyc="real" class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Tus documentos son privados: los ven quienes entran a esta cuenta de seller principal y el superadministrador de Tumbo con su cuenta real y sesión elevada (verificación en dos pasos), con enlaces que vencen a los 5 minutos. Cada consulta del equipo de Tumbo queda en la auditoría.</p>')) +
+          : '<p data-privacidad-kyc="real" class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Tus documentos son privados: los ven quienes entran a esta cuenta de seller principal y el superadministrador de Rico y Más con su cuenta real y sesión elevada (verificación en dos pasos), con enlaces que vencen a los 5 minutos. Cada consulta del equipo de Rico y Más queda en la auditoría.</p>')) +
       '</div>' +
 
       seccion('Tienda pública',
@@ -1297,14 +1297,14 @@
       raiz.querySelectorAll('[data-kyc]').forEach(function (i) { d[i.getAttribute('data-kyc')] = i.value.trim(); });
       var err = raiz.querySelector('[data-kyc-err]');
       err.classList.add('hidden');
-      UI.accion(b, function () { return C().api('tm_kyc_guardar', { p_datos: d }, true); }, function (r) {
+      UI.accion(b, function () { return C().api('rym_kyc_guardar', { p_datos: d }, true); }, function (r) {
         UI.toast('Datos guardados', 'RIF ' + r.rif + ' · ' + r.telefono, 'save');
       }, 'No se guardaron los datos', function (e) { err.textContent = UI.mensajeError(e); err.classList.remove('hidden'); });
     });
     raiz.querySelectorAll('[data-doc-orden]').forEach(function (li) {
       li.addEventListener('tm-archivo', function (ev) {
         var orden = parseInt(li.getAttribute('data-doc-orden'), 10);
-        UI.accion(null, function () { return C().api('tm_kyc_documento', { p_orden: orden, p_archivo: ev.detail.id }, true); }, function () {
+        UI.accion(null, function () { return C().api('rym_kyc_documento', { p_orden: orden, p_archivo: ev.detail.id }, true); }, function () {
           UI.toast('Documento cargado', 'Cuando tengas los cuatro, envía el expediente a revisión.', 'description');
         }, 'No se guardó el documento');
       });
@@ -1322,8 +1322,8 @@
     });
     var be = raiz.querySelector('[data-enviar-kyc]');
     be.addEventListener('click', function () {
-      UI.accion(be, function () { return C().api('tm_kyc_enviar', {}, true); }, function () {
-        UI.toast('Expediente enviado', 'Tumbo revisará tus documentos y te avisará.', 'send');
+      UI.accion(be, function () { return C().api('rym_kyc_enviar', {}, true); }, function () {
+        UI.toast('Expediente enviado', 'Rico y Más revisará tus documentos y te avisará.', 'send');
       }, 'No se envió el expediente');
     });
     raiz.querySelectorAll('[data-imagen-tienda]').forEach(function (caja) {
@@ -1348,7 +1348,7 @@
       raiz.querySelectorAll('[data-tienda]').forEach(function (i) { d[i.getAttribute('data-tienda')] = i.value; });
       if (TIENDA.logo !== undefined) d.logo = TIENDA.logo;
       if (TIENDA.portada !== undefined) d.portada = TIENDA.portada;
-      UI.accion(bt, function () { return C().api('tm_tienda_guardar', { p_datos: d }, true); }, function () {
+      UI.accion(bt, function () { return C().api('rym_tienda_guardar', { p_datos: d }, true); }, function () {
         TIENDA = null;
         UI.toast('Tienda guardada', 'Los cambios ya se ven en tu tienda pública.', 'storefront');
       }, 'No se guardó la tienda');
@@ -1370,7 +1370,7 @@
       '<a class="flex gap-3 rounded-card border border-outline-variant bg-surface-container-lowest p-4 hover:border-secondary" href="' + href('app/seller/comercio.html') + '">' +
         ic(x.kycVerificado ? 'verified' : 'badge', 'text-[24px] ' + (x.kycVerificado ? 'text-tertiary' : 'text-warning') + ' shrink-0') +
         '<span><span class="block font-body-md text-body-md font-bold">Expediente: ' + esc((EXPEDIENTE[x.expediente || 'incompleto'] || EXPEDIENTE.incompleto)[0]) + '</span>' +
-        '<span class="font-body-sm text-body-sm text-on-surface-variant">' + (x.kycVerificado ? 'Tu tienda muestra «Verificado por Tumbo».' : 'Sube tus documentos para ganar la insignia «Verificado por Tumbo».') + '</span></span></a>' +
+        '<span class="font-body-sm text-body-sm text-on-surface-variant">' + (x.kycVerificado ? 'Tu tienda muestra «Verificado por Rico y Más».' : 'Sube tus documentos para ganar la insignia «Verificado por Rico y Más».') + '</span></span></a>' +
       '</section>';
   });
 

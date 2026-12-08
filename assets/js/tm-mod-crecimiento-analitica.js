@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Backoffice y crecimiento (ola 2): analítica de eventos
+   Rico y Más — Backoffice y crecimiento (ola 2): analítica de eventos
    -------------------------------------------------------------------------
    Registra, sin datos personales, lo que hace falta para el embudo y las
    estadísticas del comercio: búsqueda, vista de producto (con la búsqueda o
@@ -7,7 +7,7 @@
    checkout y pago reportado. No manda la sesión ni la cuenta: el
    «visitante» es un número al azar de esta pestaña (sessionStorage) que el
    servidor no vincula con nadie. Respeta «No rastrear» del navegador. Los
-   eventos salen de a lotes (tm_analitica_registrar, con tope por red) y,
+   eventos salen de a lotes (rym_analitica_registrar, con tope por red) y,
    al salir de la página, con keepalive. En modo local no registra nada.
    ========================================================================= */
 (function () {
@@ -15,9 +15,9 @@
   if (TM.requiereServidor()) return;
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1') return;
   var CFG = window.TM_CONFIG || {};
-  var URL_RPC = String(CFG.supabaseUrl || '').replace(/\/+$/, '') + '/rest/v1/rpc/tm_analitica_registrar';
-  var CLAVE_VIS = 'tm.analitica.visitante';
-  var CLAVE_CHK = 'tm.analitica.checkout';
+  var URL_RPC = String(CFG.supabaseUrl || '').replace(/\/+$/, '') + '/rest/v1/rpc/rym_analitica_registrar';
+  var CLAVE_VIS = 'rym.analitica.visitante';
+  var CLAVE_CHK = 'rym.analitica.checkout';
   var cola = [];
   var temporizador = null;
 
@@ -108,9 +108,9 @@
   var apiOriginal = TM.api;
   TM.api = function (nombre) {
     var r = apiOriginal.apply(TM, arguments);
-    if (nombre === 'tm_checkout_crear' || nombre === 'tm_pago_reportar') {
+    if (nombre === 'rym_checkout_crear' || nombre === 'rym_pago_reportar') {
       Promise.resolve(r).then(function () {
-        if (nombre === 'tm_checkout_crear') marcar(CLAVE_CHK, null);
+        if (nombre === 'rym_checkout_crear') marcar(CLAVE_CHK, null);
         else registrar({ tipo: 'pago_reportado' });
       }, function () { });
     }

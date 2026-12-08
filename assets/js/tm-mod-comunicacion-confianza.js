@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Confianza en la tienda (comunicación, ola 2)
+   Rico y Más — Confianza en la tienda (comunicación, ola 2)
    -------------------------------------------------------------------------
    · Ficha del producto (ganchos producto.compra y producto.secciones): la
      reputación calculada del comercio y la Compra Protegida junto al
@@ -11,7 +11,7 @@
      reputación con sus números, reseñas del comercio y «Reportar seller».
    · Checkout (tienda/checkout, tras pintar): enlaces a los términos, la
      política de devoluciones y la Compra Protegida.
-   Las estrellas de tarjetas y ficha salen de tm_cargar con el contrato de
+   Las estrellas de tarjetas y ficha salen de rym_cargar con el contrato de
    Catálogo (reputacion_productos / reputacion_sellers), que ahora cuenta
    solo reseñas reales publicadas.
    ========================================================================= */
@@ -23,7 +23,7 @@
   var MOTIVOS = [
     ['falsificacion', 'Producto falso o réplica'], ['prohibido', 'Producto prohibido o ilegal'],
     ['engano', 'Descripción o fotos engañosas'], ['precio', 'Precio abusivo o engañoso'],
-    ['contacto', 'Pide pagar o hablar por fuera de Tumbo'], ['ofensivo', 'Contenido ofensivo'],
+    ['contacto', 'Pide pagar o hablar por fuera de Rico y Más'], ['ofensivo', 'Contenido ofensivo'],
     ['fraude', 'Posible estafa'], ['otro', 'Otro motivo']
   ];
   var PAGINA_PREGUNTAS = {};
@@ -33,7 +33,7 @@
   }
 
   function reputacion(sellerId) {
-    return C().datos('rep:' + sellerId, function () { return TM.apiPublica('tm_reputacion', { p_seller: sellerId }); }, 300000);
+    return C().datos('rep:' + sellerId, function () { return TM.apiPublica('rym_reputacion', { p_seller: sellerId }); }, 300000);
   }
   function lineaReputacion(rep) {
     if (!rep || rep.error) return '';
@@ -53,7 +53,7 @@
       dato('Reclamos perdidos', rep.reclamos_perdidos_pct == null ? '—' : esc(rep.reclamos_perdidos_pct) + ' %', 'gavel') +
       dato('Cancelaciones', rep.cancelaciones_pct == null ? '—' : esc(rep.cancelaciones_pct) + ' %', 'cancel') +
       dato('Responde en', esc(C().horas(rep.respuesta_preguntas_horas != null ? rep.respuesta_preguntas_horas : rep.respuesta_chat_horas)), 'forum') +
-      '</div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Calculada por Tumbo con las ventas, los despachos, los reclamos, las cancelaciones y las respuestas de los últimos 90 días' +
+      '</div><p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Calculada por Rico y Más con las ventas, los despachos, los reclamos, las cancelaciones y las respuestas de los últimos 90 días' +
       (rep.nivel === 'nuevo' ? ' (con menos de 5 ventas, el comercio todavía es «nuevo»)' : '') + '.</p>';
   }
 
@@ -77,7 +77,7 @@
   function preguntas(sku) {
     var pag = PAGINA_PREGUNTAS[sku] || 1;
     return C().datos(clavePreguntas(sku), function () {
-      return TM.sesion() ? TM.api('tm_preguntas', { p_sku: sku, p_pagina: pag }) : TM.apiPublica('tm_preguntas', { p_sesion: null, p_sku: sku, p_pagina: pag });
+      return TM.sesion() ? TM.api('rym_preguntas', { p_sku: sku, p_pagina: pag }) : TM.apiPublica('rym_preguntas', { p_sesion: null, p_sku: sku, p_pagina: pag });
     }, 30000);
   }
   function bloquePreguntas(p, s) {
@@ -102,7 +102,7 @@
             (q.estado === 'revision' ? ' ' + C().chip('En revisión', 'ambar', 'schedule') : '') + '</p>' +
             (q.respuesta ? '<p class="font-body-sm text-body-sm text-on-surface mt-1"><strong>R:</strong> ' + esc(q.respuesta) +
               ' <span class="text-on-surface-variant">· el comercio, ' + esc(C().hace(q.respondida_en)) + '</span></p>'
-              : q.respuesta_en_revision ? '<p data-respuesta-revision class="font-body-sm text-body-sm text-on-surface-variant mt-1">El comercio respondió; el equipo de Tumbo revisa la respuesta antes de publicarla.</p>'
+              : q.respuesta_en_revision ? '<p data-respuesta-revision class="font-body-sm text-body-sm text-on-surface-variant mt-1">El comercio respondió; el equipo de Rico y Más revisa la respuesta antes de publicarla.</p>'
               : '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Sin respuesta todavía.</p>') +
             '<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">' + esc(C().dia(q.creado)) +
             (s && !q.mia ? ' · <button type="button" data-denunciar="pregunta" data-objeto="' + esc(q.id) + '" class="hover:underline">Reportar</button>' : '') + '</p></li>';
@@ -125,8 +125,8 @@
   function resenas(tipo, id) {
     var pag = PAGINA_RESENAS[tipo + ':' + id] || 1;
     return C().datos(claveResenas(tipo, id), function () {
-      return TM.sesion() ? TM.api('tm_resenas', { p_tipo: tipo, p_id: id, p_pagina: pag })
-        : TM.apiPublica('tm_resenas', { p_sesion: null, p_tipo: tipo, p_id: id, p_pagina: pag });
+      return TM.sesion() ? TM.api('rym_resenas', { p_tipo: tipo, p_id: id, p_pagina: pag })
+        : TM.apiPublica('rym_resenas', { p_sesion: null, p_tipo: tipo, p_id: id, p_pagina: pag });
     }, 60000);
   }
   function barra(n, total) {
@@ -213,8 +213,8 @@
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Detalle (opcional; obligatorio con «Otro motivo»)</span>' +
         '<textarea name="detalle" rows="3" maxlength="1000" class="' + C().CLASE_AREA + '"></textarea></label>',
       'Enviar reporte', function (f) {
-        return TM.api('tm_denunciar', { p_tipo: tipo, p_objeto: objeto, p_motivo: f.motivo.value, p_detalle: f.detalle.value.trim() || null });
-      }, { texto: 'El equipo de Tumbo lo revisa. Tu reporte no se le muestra a nadie más.',
+        return TM.api('rym_denunciar', { p_tipo: tipo, p_objeto: objeto, p_motivo: f.motivo.value, p_detalle: f.detalle.value.trim() || null });
+      }, { texto: 'El equipo de Rico y Más lo revisa. Tu reporte no se le muestra a nadie más.',
         alExito: function () { UI.toast('Reporte enviado', 'Gracias: el equipo lo revisará.', 'flag'); } });
   }
 
@@ -285,7 +285,7 @@
         var texto = area.value.trim();
         if (texto.length < 5) { UI.toast('Escribe tu pregunta', 'Con al menos 5 caracteres.', 'help'); return; }
         UI.accion(f.querySelector('[data-enviar-pregunta]'), function () {
-          return TM.api('tm_pregunta_hacer', { p_sku: sku, p_texto: texto });
+          return TM.api('rym_pregunta_hacer', { p_sku: sku, p_texto: texto });
         }, function (r) {
           area.value = ''; area.defaultValue = '';
           C().invalidar('preg:' + sku);

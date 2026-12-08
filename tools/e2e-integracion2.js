@@ -59,8 +59,8 @@ async function rpc(fn, args) {
   /* Un reembolso parcial del reclamo de la demo (DSP-0098, pedido entregado TM-2026-00428) */
   let parcial = null;
   if (remoto) {
-    const acc = await rpc('tm_acceder', { p_email: 'operaciones@tumbomarket.demo', p_clave: 'demo1234' });
-    const r = await rpc('tm_disputa_resolver', { p_sesion: acc.dato && acc.dato.sesion, p_id: 'DSP-0098',
+    const acc = await rpc('rym_acceder', { p_email: 'operaciones@demo.ricoymas', p_clave: 'demo1234' });
+    const r = await rpc('rym_disputa_resolver', { p_sesion: acc.dato && acc.dato.sesion, p_id: 'DSP-0098',
       p_datos: { decision: 'reembolso_parcial', monto: 5, nota: 'Prueba de la integración de la ola 2.' } });
     parcial = r.ok ? r : null;
     if (!r.ok) console.log(t.rojo('No se pudo resolver DSP-0098 con un reembolso parcial: ' + r.texto.slice(0, 200)));

@@ -13,7 +13,7 @@
  * Contra el sitio publicado (que usa el backend compartido) hay que
  * confirmarlo, porque la prueba reinicia la demo de todos:
  *
- *   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/Marketplace
+ *   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
  *
  * Con backend, la prueba reinicia los datos de la demo (como superadmin).
  *
@@ -52,7 +52,7 @@ const PAGINAS = {
 
   await prueba('login: credenciales inválidas y MFA se rechazan', async () => {
     await p.waitForSelector('[data-lista] button');
-    await p.fill('#ac-correo', 'comprador@demo.ve');
+    await p.fill('#ac-correo', 'comprador@demo.ricoymas');
     await p.fill('#ac-clave', 'mala');
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
     await p.locator('#ac-clave-err:not(.hidden)').waitFor({ timeout: 15000 });

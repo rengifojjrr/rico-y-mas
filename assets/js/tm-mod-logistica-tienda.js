@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Logística (ola 1): pedidos del comprador
+   Rico y Más — Logística (ola 1): pedidos del comprador
    -------------------------------------------------------------------------
    tienda/pedidos y tienda/pedido (reemplazan las vistas originales de
    tm-vistas-tienda.js): además del seguimiento de siempre, el envío con su
@@ -21,7 +21,7 @@
   /* El envío de los pedidos del comprador (en caché). */
   function envios() {
     var L = TM.log;
-    var d = L.dato('comprador:envios', 'tm_envios_cola', {});
+    var d = L.dato('comprador:envios', 'rym_envios_cola', {});
     return (d && d.pedidos) || {};
   }
 
@@ -37,7 +37,7 @@
     var L = TM.log;
     if (!e) return '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">' + esc(p.envio.courier) + (p.guia ? ' · ' + esc(p.guia) : '') + '</p>';
     var partes = [esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))];
-    if (e.guia) partes.push((/^TM-GUIA-/.test(e.guia) ? 'etiqueta Tumbo' : 'guía') + ' <span class="font-data-mono text-data-mono tm-id">' + esc(e.guia) + '</span>');
+    if (e.guia) partes.push((/^TM-GUIA-/.test(e.guia) ? 'etiqueta Rico y Más' : 'guía') + ' <span class="font-data-mono text-data-mono tm-id">' + esc(e.guia) + '</span>');
     var texto = '';
     if (['entregado', 'cerrado'].indexOf(p.estado) >= 0) texto = '';
     else if (p.estado === 'despachado' && e.en_agencia_en) texto = '<strong class="text-tertiary">Listo para retirar en la agencia</strong>';
@@ -137,12 +137,12 @@
       L.fila('Entrega', esc(p.envio.dir)) +
       L.fila('Envío', esc(courierYServicio(e.courier_nombre || p.envio.courier, e.servicio))) +
       (e.cobro_destino ? L.fila('Pago del envío', 'al retirar en la agencia (cobro en destino)') : '') +
-      /* la guía es la del courier; la referencia TM-GUIA-… es la etiqueta de Tumbo que pega el comercio.
+      /* la guía es la del courier; la referencia TM-GUIA-… es la etiqueta de Rico y Más que pega el comercio.
          Con delivery propio o retiro en la tienda no hay courier: sin la fila de la guía. */
       (e.guia || ['propio', 'tienda'].indexOf(e.courier) < 0
-        ? L.fila(/^TM-GUIA-/.test(e.guia || '') ? 'Etiqueta Tumbo' : 'Guía del courier', e.guia ? '<span class="font-data-mono text-data-mono tm-id" data-guia-real>' + esc(e.guia) + '</span>'
+        ? L.fila(/^TM-GUIA-/.test(e.guia || '') ? 'Etiqueta Rico y Más' : 'Guía del courier', e.guia ? '<span class="font-data-mono text-data-mono tm-id" data-guia-real>' + esc(e.guia) + '</span>'
           : (p.estado === 'despachado' ? 'pendiente: el comercio aún no la registra' : 'la da el courier al despachar')) : '') +
-      (e.referencia && e.referencia !== e.guia ? L.fila('Etiqueta Tumbo', '<span class="font-data-mono text-data-mono tm-id">' + esc(e.referencia) + '</span>') : '') +
+      (e.referencia && e.referencia !== e.guia ? L.fila('Etiqueta Rico y Más', '<span class="font-data-mono text-data-mono tm-id">' + esc(e.referencia) + '</span>') : '') +
       (d.tienda && (d.tienda.direccion || d.tienda.horario) ? L.fila('Retiro en', esc([d.tienda.direccion, d.tienda.horario].filter(Boolean).join(' · '))) : '') +
       '</dl>' + promesa +
       (e.guia ? '<p class="mt-2">' + L.rastreo(e) + '</p>' : '') +
@@ -181,7 +181,7 @@
       ' data-devolucion');
   }
 
-  /* La decisión del reclamo. tumbo.disputas guarda un reembolso parcial como
+  /* La decisión del reclamo. rym.disputas guarda un reembolso parcial como
      «reembolso»: con servidor manda la decisión de los reclamos v2
      (TM.disputaResumen, de Comunicación) y, mientras no llega, no se promete
      un reembolso total. */
@@ -203,13 +203,13 @@
   /* Lo que el comprador lee de la línea de tiempo del pedido (también la
      copia sin conexión): sin la contabilidad del comercio («liquidación
      congelada», «fondos elegibles», «Incluido en la liquidación LIQ-…», que
-     no se muestra) y la etiqueta de Tumbo no es la guía del courier (la
+     no se muestra) y la etiqueta de Rico y Más no es la guía del courier (la
      tarjeta del envío decía que no había guía). '' = el evento no se muestra. */
   function textoEvento(t) {
     var x = String(t || '');
     if (/^Incluido en la liquidaci[oó]n\b/i.test(x)) return '';
     if (/^Ventana de reclamo cerrada sin casos/i.test(x)) return 'Terminó el plazo para reclamar: tu compra quedó cerrada';
-    return x.replace(/\bguía (TM-GUIA-[\w-]+)/g, 'etiqueta Tumbo $1').replace(/\s*·\s*(?:liquidaci[oó]n|fondos)\b[^·]*$/i, '');
+    return x.replace(/\bguía (TM-GUIA-[\w-]+)/g, 'etiqueta Rico y Más $1').replace(/\s*·\s*(?:liquidaci[oó]n|fondos)\b[^·]*$/i, '');
   }
   TM.textoEventoComprador = textoEvento;
 
@@ -258,7 +258,7 @@
       return UI.vacio('search_off', 'Pedido no encontrado', 'El pedido no existe o no pertenece a tu cuenta.',
         '<a class="font-label-md text-label-md text-secondary hover:underline" href="' + href('app/tienda/pedidos.html') + '">Ver mis pedidos</a>');
     }
-    var d = L.remoto() ? L.dato('comprador:pedido:' + p.id, 'tm_pedido_envio', { p_id: p.id }) : null;
+    var d = L.remoto() ? L.dato('comprador:pedido:' + p.id, 'rym_pedido_envio', { p_id: p.id }) : null;
     var disp = p.disputaId ? TM.disputa(p.disputaId) : null;
     var pasos = ['pago_por_verificar', 'por_aceptar', 'preparando', 'listo', 'despachado', 'entregado'];
     var idx = pasos.indexOf(p.estado);
@@ -321,7 +321,7 @@
           }).join('') +
           filaImporte('Envío', esc(TM.fmtBs(p.envio.costoUsd, p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') +
           /* lo cobrado (pagos, ola 1): descuentos, IGTF y el total en Bs. guardado al venderse */
-          ((p.descuentoUsd || 0) + (p.descuentoTumboUsd || 0) ? filaImporte('Descuentos', '−' + esc(TM.fmtBs((p.descuentoUsd || 0) + (p.descuentoTumboUsd || 0), p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
+          ((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0) ? filaImporte('Descuentos', '−' + esc(TM.fmtBs((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0), p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           (p.igtfUsd ? filaImporte('IGTF', esc(TM.fmtBs(p.igtfUsd, p.tasa)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           '</div>' +
           filaImporte('Total', esc(TM.fmtTotalPedido(p)), 'font-body-md text-body-md font-bold border-t border-outline-variant mt-2 pt-2') +
@@ -378,7 +378,7 @@
         { accion: solicitud ? 'Enviar solicitud' : 'Cancelar pedido', peligro: true, motivo: 'Motivo (opcional)', cerrar: 'No, mantener el pedido' }, function (motivo) {
           UI.accion(null, function () {
             return TM.cancelarPedido(id, motivo).catch(function (e) {
-              /* el cupón de Tumbo del pago pide una compra mínima que el resto
+              /* el cupón de Rico y Más del pago pide una compra mínima que el resto
                  ya no alcanza: se ofrece cancelar el pago completo */
               var pago = e && e.codigo === 'TMPAG' && /PAG-\d{4}-\d+/.exec(e.error || '');
               if (!pago) throw e;
@@ -404,7 +404,7 @@
         'Abrir reclamo', function (velo) {
           var texto = velo.querySelector('[name=descripcion]').value.trim();
           if (texto.length < 15) return L.falla('Describe el problema con al menos 15 caracteres.');
-          return TM.api('tm_abrir_disputa', { p_pedido: id, p_motivo: 'No llegó', p_descripcion: texto, p_evidencia: [] }, { recargar: true })
+          return TM.api('rym_abrir_disputa', { p_pedido: id, p_motivo: 'No llegó', p_descripcion: texto, p_evidencia: [] }, { recargar: true })
             .then(function (did) { UI.toast('Reclamo ' + did + ' abierto', 'La liquidación del comercio queda congelada mientras Operaciones revisa.', 'gavel'); });
         }, { peligro: true, icono: 'gavel', texto: 'La fecha prometida ya pasó. Al abrir el reclamo, el dinero del comercio queda congelado hasta que Operaciones decida.' });
     });
@@ -413,7 +413,7 @@
       ev.preventDefault();
       var boton = fg.querySelector('button[type=submit]');
       UI.accion(boton, function () {
-        return L.accion('tm_devolucion_guia', { p_id: id, p_courier: fg.querySelector('[name=courier]').value, p_guia: fg.querySelector('[name=guia]').value });
+        return L.accion('rym_devolucion_guia', { p_id: id, p_courier: fg.querySelector('[name=courier]').value, p_guia: fg.querySelector('[name=guia]').value });
       }, function () { UI.toast('Guía registrada', 'El comercio y Operaciones ya saben que el producto va en camino.', 'assignment_return'); }, 'No se registró la guía');
     });
     var rec = raiz.querySelector('[data-recibo]');

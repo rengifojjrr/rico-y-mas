@@ -1,6 +1,6 @@
 # Plan: de beta a plataforma funcional
 
-Este documento guía la construcción de todo lo que le falta a Tumbo Market
+Este documento guía la construcción de todo lo que le falta a Rico y Más
 para operar de verdad (la lista completa por usuario está en la conversación
 de origen y resumida abajo). Se construye en **olas**; cada ola se integra,
 se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
@@ -8,7 +8,7 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
 ## Reglas para todo el trabajo
 
 - **Base compartida, solo agregar.** El backend vive en el proyecto Supabase
-  compartido (`tumbo` y `tumbo_privado`). Las migraciones solo agregan:
+  compartido (`rym` y `rym_privado`). Las migraciones solo agregan:
   `create table`, `alter table … add column`, `create index`,
   `create or replace function`, `insert … on conflict do nothing`. Nada de
   `drop`, `delete`, `update`, `truncate` ni `alter … drop/alter column` en el
@@ -16,13 +16,13 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
   Para cambiar una restricción existente, se agrega una columna o tabla nueva.
 - **Una migración por equipo y ola**, con el número reservado en la tabla de
   abajo. Cada una termina con los `grant execute … to anon, authenticated` de
-  sus funciones `public.tm_*` nuevas **por firma exacta**,
-  `revoke execute on all functions in schema tumbo_privado from public, anon, authenticated`
+  sus funciones `public.rym_*` nuevas **por firma exacta**,
+  `revoke execute on all functions in schema rym_privado from public, anon, authenticated`
   y `notify pgrst, 'reload schema'`. Toda función nueva va con
   `security definer set search_path = ''` y nombres totalmente calificados.
 - **Extensiones que no existen en local** (`pg_cron`, `pg_net`) se usan dentro de
   `do $$ begin if exists (select 1 from pg_extension where extname = '…') then … end if; end $$`.
-  Las tareas programadas llaman a funciones `tumbo_privado.tarea_*()` que las
+  Las tareas programadas llaman a funciones `rym_privado.tarea_*()` que las
   pruebas pueden invocar directamente. `pg_trgm` y `unaccent` sí existen en
   local y en la nube: se crean con `create extension if not exists … with schema extensions`.
 - **El cliente es modular.** Cada dominio tiene su archivo
@@ -33,7 +33,7 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
   (`tm-app.js`, `tm-remoto.js`, `tm-store.js`, `tm-vistas-*.js`) solo se tocan
   en lo que el dueño de la tabla de abajo indica.
 - **Funciones nuevas = solo con servidor.** En modo local (`localStorage`)
-  `TM.api` responde «Esta función necesita el servidor de Tumbo» y las vistas
+  `TM.api` responde «Esta función necesita el servidor de Rico y Más» y las vistas
   nuevas lo muestran con un aviso; el modo local queda como demo sin conexión
   de los flujos originales.
 - **Pruebas por dominio**: `tools/api-<dominio>.js` (permisos y reglas por la
@@ -50,29 +50,29 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
 
 | Pieza | Firma | Dueño de la implementación |
 | --- | --- | --- |
-| Sesión elevada (2FA) | `tumbo_privado.exigir_elevada(p_yo tumbo.usuarios) returns void` (hoy rechaza las cuentas de prueba) | Cuentas |
-| Permiso fino | `tumbo_privado.tiene_permiso(p_yo tumbo.usuarios, p_permiso text) returns boolean` | Cuentas |
-| Cotización de envío | `tumbo_privado.cotizar_envio(p_seller text, p_destino jsonb, p_items jsonb) returns jsonb` | Logística |
-| Promociones y cupones | `tumbo_privado.aplicar_promociones(p_usuario uuid, p_items jsonb, p_cupon text) returns jsonb` | Crecimiento |
-| Riesgo | `tumbo_privado.riesgo_pedido(p_usuario uuid, p_datos jsonb) returns jsonb` | Crecimiento |
-| Reembolso | `tumbo_privado.crear_reembolso(p_pedido text, p_monto_usd numeric, p_motivo text) returns bigint` | Pagos (la ola 0 crea la tabla y la versión básica) |
-| Mensajes salientes | `tumbo_privado.encolar(p_usuario uuid, p_plantilla text, p_datos jsonb) returns void` | Comunicación (la ola 0 crea la bandeja) |
-| Archivos | `tm_archivo_preparar` / `tm_archivo_confirmar` / función `tumbo-archivos` (`subir`, `confirmar`, `ver`, `limpiar`); en el cliente `TM.archivos.subir(...)`; las galerías leen solo lo `listo` y dar de baja es marcar `descartado` | Ola 0 |
-| Ajustes | `tumbo.ajustes` + `tumbo_privado.ajuste(clave)` | Ola 0 (la edición desde el backoffice: Crecimiento) |
+| Sesión elevada (2FA) | `rym_privado.exigir_elevada(p_yo rym.usuarios) returns void` (hoy rechaza las cuentas de prueba) | Cuentas |
+| Permiso fino | `rym_privado.tiene_permiso(p_yo rym.usuarios, p_permiso text) returns boolean` | Cuentas |
+| Cotización de envío | `rym_privado.cotizar_envio(p_seller text, p_destino jsonb, p_items jsonb) returns jsonb` | Logística |
+| Promociones y cupones | `rym_privado.aplicar_promociones(p_usuario uuid, p_items jsonb, p_cupon text) returns jsonb` | Crecimiento |
+| Riesgo | `rym_privado.riesgo_pedido(p_usuario uuid, p_datos jsonb) returns jsonb` | Crecimiento |
+| Reembolso | `rym_privado.crear_reembolso(p_pedido text, p_monto_usd numeric, p_motivo text) returns bigint` | Pagos (la ola 0 crea la tabla y la versión básica) |
+| Mensajes salientes | `rym_privado.encolar(p_usuario uuid, p_plantilla text, p_datos jsonb) returns void` | Comunicación (la ola 0 crea la bandeja) |
+| Archivos | `rym_archivo_preparar` / `rym_archivo_confirmar` / función `rym-archivos` (`subir`, `confirmar`, `ver`, `limpiar`); en el cliente `TM.archivos.subir(...)`; las galerías leen solo lo `listo` y dar de baja es marcar `descartado` | Ola 0 |
+| Ajustes | `rym.ajustes` + `rym_privado.ajuste(clave)` | Ola 0 (la edición desde el backoffice: Crecimiento) |
 
 ## Olas, equipos y migraciones
 
 | Ola | Equipo (dominio) | Migración | Puertos locales (PostgREST / pasarela / sitio) |
 | --- | --- | --- | --- |
-| 0 | Fundaciones | `20261023100000_tumbo_fundaciones.sql` | 54350 / 54351 / 8099 |
-| 1 | Cuentas y seguridad (`cuentas`) | `20261023110000_tumbo_cuentas.sql` | 54360 / 54361 / 8101 |
-| 1 | Catálogo y comercio (`catalogo`) | `20261023120000_tumbo_catalogo.sql` | 54362 / 54363 / 8102 |
-| 1 | Pagos y finanzas (`pagos`) | `20261023130000_tumbo_pagos.sql` | 54364 / 54365 / 8103 |
-| 1 | Logística y operación (`logistica`) | `20261023140000_tumbo_logistica.sql` | 54366 / 54367 / 8104 |
-| 2 | Comunicación y confianza (`comunicacion`) | `20261024150000_tumbo_comunicacion.sql` (nació como `20261023150000`) | 54368 / 54369 / 8105 |
-| 2 | Backoffice y crecimiento (`crecimiento`) | `20261024160000_tumbo_crecimiento.sql` (nació como `20261023160000`) | 54370 / 54371 / 8106 |
-| 2 | Plataforma (`plataforma`) | `20261024170000_tumbo_plataforma.sql` (nació como `20261023170000`) | 54372 / 54373 / 8107 |
-| 2 | Integración de la ola 2 | `20261024190000_tumbo_integracion_ola2.sql` | 54350 / 54351 / 8099 (base `tumbo_integ2`) |
+| 0 | Fundaciones | `20261023100000_rym_fundaciones.sql` | 54350 / 54351 / 8099 |
+| 1 | Cuentas y seguridad (`cuentas`) | `20261023110000_rym_cuentas.sql` | 54360 / 54361 / 8101 |
+| 1 | Catálogo y comercio (`catalogo`) | `20261023120000_rym_catalogo.sql` | 54362 / 54363 / 8102 |
+| 1 | Pagos y finanzas (`pagos`) | `20261023130000_rym_pagos.sql` | 54364 / 54365 / 8103 |
+| 1 | Logística y operación (`logistica`) | `20261023140000_rym_logistica.sql` | 54366 / 54367 / 8104 |
+| 2 | Comunicación y confianza (`comunicacion`) | `20261024150000_rym_comunicacion.sql` (nació como `20261023150000`) | 54368 / 54369 / 8105 |
+| 2 | Backoffice y crecimiento (`crecimiento`) | `20261024160000_rym_crecimiento.sql` (nació como `20261023160000`) | 54370 / 54371 / 8106 |
+| 2 | Plataforma (`plataforma`) | `20261024170000_rym_plataforma.sql` (nació como `20261023170000`) | 54372 / 54373 / 8107 |
+| 2 | Integración de la ola 2 | `20261024190000_rym_integracion_ola2.sql` | 54350 / 54351 / 8099 (base `rym_integ2`) |
 
 Cada equipo levanta su propio entorno local con
 `tools/supabase-local/levantar.sh <base> <puerto-postgrest> <puerto-pasarela>`
@@ -83,7 +83,7 @@ la pasarela) y sirve el sitio con `python3 -m http.server <puerto> --bind 127.0.
 Infraestructura común del cliente (`TM.api`, `APP.nav`, `APP.gancho`, páginas
 por manifiesto, arnés de pruebas), ajustes, columnas de contacto del usuario,
 direcciones completas y destinatario del pedido, archivos (Storage + función
-`tumbo-archivos` + simulación local), bandeja de mensajes salientes,
+`rym-archivos` + simulación local), bandeja de mensajes salientes,
 reembolsos básicos, contratos y librería de códigos QR.
 
 ### Ola 1
@@ -130,8 +130,8 @@ Queda construido por dentro y documentado, pero necesita una cuenta, un
 contrato, un pago o una firma:
 
 - Proyecto Supabase propio y de pago (respaldos, sin pausa a los 7 días) y dominio propio.
-- Proveedor de correo (p. ej. Resend) con dominio verificado → secreto `RESEND_API_KEY`.
-- WhatsApp Business Platform (número, plantillas aprobadas) → secretos `WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID`.
+- Proveedor de correo (p. ej. Resend) con dominio verificado → secreto `RYM_RESEND_API_KEY`.
+- WhatsApp Business Platform (número, plantillas aprobadas) → secretos `RYM_WHATSAPP_TOKEN`, `RYM_WHATSAPP_NUMERO_ID`.
 - Verificación automática de pagos (API bancaria o agregador) y botón de pago C2P.
 - Convenios con couriers para guías por API.
 - Imprenta digital autorizada por el SENIAT para facturas con número de control.
@@ -149,7 +149,7 @@ contrato, un pago o una firma:
 Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
 
 - **Cliente modular.** `TM.api` / `TM.apiPublica` / `TM.requiereServidor()`
-  (en local responden «Esta función necesita el servidor de Tumbo»);
+  (en local responden «Esta función necesita el servidor de Rico y Más»);
   `APP.nav` para `seller`, `admin`, `cuenta` y `pie`; `APP.gancho` /
   `APP.ganchos` con los puntos `producto.galeria`, `producto.compra`,
   `producto.secciones`, `pedido.comprador`, `pedido.seller`,
@@ -157,20 +157,20 @@ Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
   nuevas con el armazón de la tienda; páginas por manifiesto
   (`tools/paginas/*.json`) y carga automática de `assets/js/tm-mod-*.js`.
 - **Archivos.** Propósitos con bucket, tamaño y tipos; permisos por propósito
-  (`tumbo_privado.archivo_permitido`); cuotas; `tm_archivo_preparar` /
-  `tm_archivo_confirmar` / `tm_archivo_acceso` / `tm_archivos_limpiar`;
-  función `supabase/functions/tumbo-archivos` (Deno, sin dependencias), que
+  (`rym_privado.archivo_permitido`); cuotas; `rym_archivo_preparar` /
+  `rym_archivo_confirmar` / `rym_archivo_acceso` / `rym_archivos_limpiar`;
+  función `supabase/functions/rym-archivos` (Deno, sin dependencias), que
   publica lo confirmado y borra lo descartado; `TM.archivos.subir` (siempre
   recodifica las imágenes, sin EXIF: WebP ≤ 1600 px, calidad 0,82,
   orientación aplicada), `ver`, `selector` y `enlazar`. Simulación local de
   Storage y de la función en la pasarela.
-- **Ajustes** (`tumbo.ajustes` con su tipo, `tm_ajustes_publicos`,
-  `tm_ajuste_guardar` con sesión elevada),
+- **Ajustes** (`rym.ajustes` con su tipo, `rym_ajustes_publicos`,
+  `rym_ajuste_guardar` con sesión elevada),
   contacto y verificaciones del usuario, direcciones completas,
   `pedidos.destino`, **bandeja de salida** (13 plantillas, preferencias,
-  `encolar`, `tm_salida_listar`, `tm_salida_marcar`), **reembolsos** (tabla,
+  `encolar`, `rym_salida_listar`, `rym_salida_marcar`), **reembolsos** (tabla,
   `crear_reembolso` en cancelación conciliada, reclamo con reembolso y
-  devolución recibida; `tm_reembolsos`), **contratos** mínimos y **QR**
+  devolución recibida; `rym_reembolsos`), **contratos** mínimos y **QR**
   (`TM.qr`, qrcode-generator 2.0.4, MIT).
 - **Pruebas.** Arnés `tools/e2e-comun.js` (verificar-beta.js lo usa con sus
   24 pruebas intactas), `tools/api-fundaciones.js`, `tools/e2e-fundaciones.js`
@@ -179,7 +179,7 @@ Detalle en [BACKEND.md](BACKEND.md#arquitectura-modular-y-contratos).
 
 Desviaciones y decisiones respecto de lo pedido:
 
-- `tm_salida_marcar` lleva un cuarto parámetro opcional, la nota
+- `rym_salida_marcar` lleva un cuarto parámetro opcional, la nota
   (`(text, bigint, text, text)`). Estados: `manual` = queda para enviarlo a
   mano; `enviado` y `descartado` cierran el mensaje. Los mensajes con códigos
   o enlaces de seguridad solo los lee y los da por enviados el superadmin
@@ -193,12 +193,12 @@ Desviaciones y decisiones respecto de lo pedido:
   a medir con el tamaño real.
 - `encolar` admite además `p_usuario = null` con `p_datos.correo`, para
   invitar a quien aún no tiene cuenta (solo por correo).
-- `tm_archivo_confirmar` devuelve `url_publica` relativa al proyecto
+- `rym_archivo_confirmar` devuelve `url_publica` relativa al proyecto
   (`/storage/v1/object/public/…`); `TM.archivos.subir` la completa con
   `supabaseUrl`. La confirmación pasa por la función (`{accion:
   'confirmar'}`), que es la que puede mover y borrar en Storage.
 - El reembolso es por el total pagado (productos + envío). Se redefinió
-  también `tm_reiniciar_demo` (desde su última definición): los reembolsos se
+  también `rym_reiniciar_demo` (desde su última definición): los reembolsos se
   van con sus pedidos, se borran los mensajes de pedidos, reclamos y
   liquidaciones y todos los archivos se descartan (SKU y números se
   reutilizan; siguen contando en las cuotas hasta que la limpieza borra sus
@@ -207,7 +207,7 @@ Desviaciones y decisiones respecto de lo pedido:
   `assets/js/vendor/qrcode-generator/` con su LICENSE.
 - Se agregó `tools/e2e-fundaciones.js` (12 pruebas con backend, 9 en local).
 - Las RPC de la función salen desde su red: las hace con la clave de
-  servicio y pasa la red del navegador en `x-tumbo-red`, que
+  servicio y pasa la red del navegador en `x-rym-red`, que
   `ip_cliente()` solo cree con esa clave (redefinida desde la migración 6).
   Así los topes por red siguen siendo por persona.
 
@@ -218,17 +218,17 @@ en la bandeja; los mensajes de seguridad se borran al cerrarse; las cuotas
 de MB cuentan lo que de verdad puede subir cada URL, la confirmación las
 vuelve a medir, lo que no coincide se borra al momento y una tarea de
 limpieza borra lo no confirmado y lo huérfano; las fotos públicas esperan en
-`tumbo-espera` hasta confirmarse; la función reenvía la red del navegador;
+`rym-espera` hasta confirmarse; la función reenvía la red del navegador;
 los ajustes tienen tipo fijo; el reinicio descarta todos los archivos sin
 liberar las cuotas; el cliente quita el EXIF de toda imagen y pinta blanco el
 fondo en el respaldo a JPEG; los mosaicos de la cuenta respetan `tel:` y
-`mailto:` (`APP.enlace`); `retirar-tumbo.sql` no se detiene si Storage no
+`mailto:` (`APP.enlace`); `retirar-rym.sql` no se detiene si Storage no
 deja borrar un bucket; `levantar.sh` solo detiene sus propios procesos; y la
 pasarela deduce la base de Storage (o no arranca) en vez de usar `postgres`.
 
 Pendiente para la persona dueña del proyecto: aplicar
-`20261023100000_tumbo_fundaciones.sql` en la nube, desplegar la función con
-`supabase functions deploy tumbo-archivos --no-verify-jwt` y comprobar que el
+`20261023100000_rym_fundaciones.sql` en la nube, desplegar la función con
+`supabase functions deploy rym-archivos --no-verify-jwt` y comprobar que el
 proyecto tiene Storage activo (la migración crea los buckets solo si existe);
 crear su cuenta real de superadministrador (SQL en
 [BACKEND.md](BACKEND.md#ajustes)) para cargar los datos de cobro y de
@@ -260,11 +260,11 @@ pendientes) está en [docs/dominios/](dominios/) y el resumen técnico en
   ficha completa con galería y variantes, categorías con atributos, gestor
   de precios con deshacer y precio mínimo, kardex, carga CSV, favoritos y
   avisos, tienda pública del comercio, KYC con documentos y expediente
-  (insignia «Verificado por Tumbo» honesta), moderación en lote, sin
+  (insignia «Verificado por Rico y Más» honesta), moderación en lote, sin
   valoraciones inventadas.
 - **Pagos y finanzas** ([pagos.md](dominios/pagos.md)): la entidad pago con
   checkout para varios sellers, pago guiado por método, IVA e IGTF, crédito
-  en Tumbo, tasa BCV automática con controles y manual con doble
+  en Rico y Más, tasa BCV automática con controles y manual con doble
   aprobación, conciliación con el estado de cuenta y cola de excepciones,
   vencimiento y pago tardío, reembolsos con destino y doble aprobación,
   cuentas de liquidación con espera de 48 h, liquidaciones con doble
@@ -289,20 +289,20 @@ reputación, vacías hasta las reseñas reales de la ola 2),
 y `exigir_si_real` (Pagos). Siguen en su versión mínima `aplicar_promociones`
 y `riesgo_pedido` (Crecimiento) y el envío real de `encolar` (Comunicación).
 
-**Integración** (migración `20261023190000_tumbo_integracion_ola1.sql`,
+**Integración** (migración `20261023190000_rym_integracion_ola1.sql`,
 pruebas en `tools/api-integracion.js`): ninguna función quedó definida por
 dos migraciones de la ola 1 ni ninguna migración llama a algo que defina
 otra posterior; lo que se unió fue lo que cada equipo le pidió a otro:
 
-- `tm_cargar` (Catálogo) entrega cada pedido por `pedido_lectura_json`: al
+- `rym_cargar` (Catálogo) entrega cada pedido por `pedido_lectura_json`: al
   comercio, con el contrato de Logística (sin destino con el pedido
   cerrado); a las cuentas de prueba del equipo, los de una persona real sin
   su destino. El detalle 360, las etiquetas y el recibo siguen la misma
   regla.
 - Auditoría: las personas de fuera del equipo con cuenta propia figuran por
-  su cuenta (`tumbo_privado.auditar`, como `actor_cuenta`) y las cuentas de
+  su cuenta (`rym_privado.auditar`, como `actor_cuenta`) y las cuentas de
   prueba solo leen los asientos de las cuentas de prueba y del sistema
-  (`tm_auditoria` y `tm_cargar`).
+  (`rym_auditoria` y `rym_cargar`).
 - `archivo_permitido` (ola 0) consulta `kyc_archivo_visible` en la rama
   `kyc`; las RPC de Pagos que leen `sellers_kyc` pasan por
   `expediente_visible`; `baja_impedida` suma el saldo a favor y los
@@ -315,7 +315,7 @@ otra posterior; lo que se unió fue lo que cada equipo le pidió a otro:
   (`TM.fmtTotalPedido`, con descuentos e IGTF) y los Bs. a la tasa del
   pedido; la ficha y las tarjetas ya no prometen una fecha fija; en
   Disputas, la devolución lleva al detalle 360 para la inspección.
-- Pruebas: `api-catalogo.js` despacha con `tm_despachar_guia` e inspecciona
+- Pruebas: `api-catalogo.js` despacha con `rym_despachar_guia` e inspecciona
   la devolución antes de cerrarla; `api-pagos.js` registra con teléfono y
   términos y comprueba el contrato de envío en vez de los montos de la
   versión mínima; las suites que usan cuentas reales les activan la 2FA
@@ -324,7 +324,7 @@ otra posterior; lo que se unió fue lo que cada equipo le pidió a otro:
   cuentas reales activas a los comercios de la semilla (con una, Pagos los
   trata como reales y la demo no los liquida).
 
-**Pruebas del árbol integrado** (base nueva `tumbo_integ`, `verificar-todo.js`,
+**Pruebas del árbol integrado** (base nueva `rym_integ`, `verificar-todo.js`,
 con las correcciones de la revisión: las 21 suites en verde): por la API,
 `verificar-rls` 140 comprobaciones, `api-catalogo` 178, `api-cuentas` 152,
 `api-fundaciones` 124, `api-integracion` 40, `api-logistica` 123 y
@@ -358,7 +358,7 @@ descartó. Lo que se corrigió:
   prueba es real para el dinero y de prueba para la privacidad) y
   `pedido_real` decide en reclamos, devoluciones, ventana, cancelación de
   Operaciones, confirmación de entrega y moderación (`exigir_cuenta_real`,
-  `exigir_si_real`); `tm_cargar` y `tm_pedido_360` entregan lo real con
+  `exigir_si_real`); `rym_cargar` y `rym_pedido_360` entregan lo real con
   `bloqueado` y sin el detalle; la línea de tiempo y los eventos de pagos y
   reembolsos nombran «Comprador»; la URL firmada de un archivo sigue las
   mismas reglas; Operaciones tiene la 2FA obligatoria.
@@ -366,7 +366,7 @@ descartó. Lo que se corrigió:
   banco (`movimientos_banco.reembolso_id`), así no se devuelve dos veces;
   un pago devuelto para corregir conserva su primer reporte y lo cancelado
   después se reembolsa al verificar (`pedidos_del_pago`); la liquidación pasa a
-  `ingreso_envios` el envío que Tumbo retiene; la baja la impide un pago
+  `ingreso_envios` el envío que Rico y Más retiene; la baja la impide un pago
   propio sin verificar.
 - **Reglas**: la ventana de reclamo de un pedido real se cierra sola al
   vencer (`tarea_sla`) y no se adelanta; cancelar por quiebre, daño o falta
@@ -424,7 +424,7 @@ está en [docs/dominios/](dominios/) y el resumen técnico en
 [BACKEND.md](BACKEND.md#lo-nuevo-de-la-ola-2-resumen).
 
 - **Comunicación y confianza** ([comunicacion.md](dominios/comunicacion.md)):
-  envío real de la bandeja por la función `tumbo-envios` (Resend y la API de
+  envío real de la bandeja por la función `rym-envios` (Resend y la API de
   WhatsApp Cloud, con reintentos, idempotencia y sin enviar nunca los
   mensajes de las cuentas de prueba; sin secretos no envía y lo dice) y
   `admin/mensajes` para el envío a mano (`wa.me`, correo, copiar);
@@ -443,13 +443,13 @@ está en [docs/dominios/](dominios/) y el resumen técnico en
   publicado; fichas 360 de comercio y de comprador; sanciones (retener
   fondos, limitar publicaciones) y niveles tipo MercadoLíder; riesgo por
   reglas con retención preventiva y listas negras; marketing (campañas,
-  banners, colecciones, cupones y ofertas de Tumbo y de cada comercio, con
+  banners, colecciones, cupones y ofertas de Rico y Más y de cada comercio, con
   presupuesto y sin tachar precios que no se cobraron); métricas de negocio
   y analítica sin datos personales; estadísticas del comercio.
 - **Plataforma** ([plataforma.md](dominios/plataforma.md)): catálogo de
   tareas programadas con envoltorio que registra cada corrida y programación
   con pg_cron sin duplicar; `admin/sistema`; errores del navegador sin datos
-  personales; `tm_salud`; PWA (manifest, íconos, service worker con versión
+  personales; `rym_salud`; PWA (manifest, íconos, service worker con versión
   y copia sin conexión por sesión); SEO y «Compartir por WhatsApp»;
   accesibilidad con axe-core en 42 páginas; módulos por superficie con un
   presupuesto de peso que la prueba vigila; CI en cada push; respaldo diario
@@ -457,9 +457,9 @@ está en [docs/dominios/](dominios/) y el resumen técnico en
   (`demo_activa` y `TM_CONFIG.demo`).
 
 **Fusión.** Los únicos conflictos fueron los archivos generados
-(`app/**/*.html`, `tumbo-tailwind.css`, `sw.js`, regenerados con
-`generar_paginas.py` y tailwindcss) y `tools/retirar-tumbo.sql` (se suman
-las firmas `tm_*` de los tres dominios, los propósitos `resena`, `soporte`
+(`app/**/*.html`, `rym-tailwind.css`, `sw.js`, regenerados con
+`generar_paginas.py` y tailwindcss) y `tools/retirar-rym.sql` (se suman
+las firmas `rym_*` de los tres dominios, los propósitos `resena`, `soporte`
 y `marketing` en la limpieza de Storage y los trabajos de pg_cron de
 todos).
 
@@ -479,16 +479,16 @@ como «anteriores a la última». Orden final:
 `20261024160000` → `20261024170000` → `20261024190000` (integración de la
 ola 2).
 
-**Integración** (migración `20261024190000_tumbo_integracion_ola2.sql`,
+**Integración** (migración `20261024190000_rym_integracion_ola2.sql`,
 pruebas en `tools/api-integracion2.js` y `tools/e2e-integracion2.js`):
 
 - **Pagos**: contratos `completar_reembolso_total` (lo que falta de lo
   pagado, con el asiento de un reembolso completo: IGTF y descuento de
-  Tumbo) y `crear_reembolso_extra` (por encima de lo pagado, a cargo del
-  comercio con su descuento en la liquidación o de Tumbo en
+  Rico y Más) y `crear_reembolso_extra` (por encima de lo pagado, a cargo del
+  comercio con su descuento en la liquidación o de Rico y Más en
   `devoluciones_envio`). Comunicación los usa para el reembolso total de un
   reclamo y el reintegro del envío de vuelta y ya no escribe en
-  `tumbo.reembolsos`. El panel financiero nombra `devoluciones_envio` y
+  `rym.reembolsos`. El panel financiero nombra `devoluciones_envio` y
   separa y explica lo congelado por el plazo de apelación
   (`congelado_apelacion`, `dias_apelacion`).
 - **Logística**: `devolucion_paga_texto` y el contrato `devolucion_pagador`
@@ -508,10 +508,10 @@ pruebas en `tools/api-integracion2.js` y `tools/e2e-integracion2.js`):
 - **Plataforma**: el catálogo de tareas suma `envios`, `comunicacion`,
   `niveles` y `analitica` con su dominio, descripción y frecuencia (también
   si pg_cron ya las había adoptado); ninguna `tarea_*` queda sin catálogo y
-  todas se corren sin argumentos. `tm_reiniciar_demo` mira `demo_activa`
+  todas se corren sin argumentos. `rym_reiniciar_demo` mira `demo_activa`
   antes que nada (también sin sesión). Los módulos de la ola 2 cargan por
   superficie y el recorte de iconos suma los nuevos.
-- **Crecimiento**: con las dos migraciones en su orden, `tumbo.denuncias`
+- **Crecimiento**: con las dos migraciones en su orden, `rym.denuncias`
   queda con una sola definición (la de Comunicación, columna por columna)
   más su índice y los disparadores de la marca.
 - **CI**: `pruebas.yml` corre `tools/verificar-todo.js`, que descubre todas
@@ -520,7 +520,7 @@ pruebas en `tools/api-integracion2.js` y `tools/e2e-integracion2.js`):
   `verificar-todo.js` vacía entre suite y suite los topes de las cuentas de
   prueba.
 
-**Pruebas del árbol integrado** (base nueva `tumbo_integ2`,
+**Pruebas del árbol integrado** (base nueva `rym_integ2`,
 `verificar-todo.js`: las 33 suites en verde, también después de la revisión
 de la integración, abajo): por la API,
 `verificar-rls` 140 comprobaciones, `api-catalogo` 178, `api-comunicacion`
@@ -534,8 +534,8 @@ de la integración, abajo): por la API,
 `e2e-catalogo` 7, `e2e-comunicacion` 4, `e2e-crecimiento` 4, `e2e-cuentas`
 3, `e2e-fundaciones` 12, `e2e-integracion` 3, `e2e-integracion2` 5,
 `e2e-logistica` 4, `e2e-pagos` 6 y `e2e-plataforma` 19. El simulacro de
-respaldo (`tools/respaldo.sh simulacro tumbo_integ2`) restaura las 133
-tablas con el mismo contenido y las 267 funciones `tm_*`. Las cuatro
+respaldo (`tools/respaldo.sh simulacro rym_integ2`) restaura las 133
+tablas con el mismo contenido y las 267 funciones `rym_*`. Las cuatro
 migraciones nuevas se parten con `partir-migracion.js` en trozos de 35 KB
 como mucho (con `--max 30000`, ninguna sentencia pasa de 30.000 bytes) que
 reproducen el archivo byte a byte, y aplicadas trozo a trozo dan el mismo
@@ -547,10 +547,10 @@ esquema y las mismas funciones que aplicadas enteras.
   cambió en los comentarios que hablaban del orden.
 - Los dos contratos de Pagos y el de Logística los define la migración de
   integración (las de Pagos y Logística ya están cerradas); viven en
-  `tumbo_privado` con el nombre de su dominio.
+  `rym_privado` con el nombre de su dominio.
 - Los disparadores del checkout de Crecimiento no se llevaron a
   `checkout_crear`: funcionan igual en cualquier orden.
-- `tm_reiniciar_demo` con la demo apagada responde «La demo está apagada…»
+- `rym_reiniciar_demo` con la demo apagada responde «La demo está apagada…»
   antes de mirar la sesión.
 - `admin/bandeja` se conserva fuera del menú.
 
@@ -562,15 +562,15 @@ compra a las personas reales quedó como decisión, abajo). Lo que se
 corrigió:
 
 - **Promociones**: el registro del checkout recalcula sin contar el propio
-  pago (`oferta_vendidas` y `cupon_uso` excluyen `tumbo.promo_pago`): un
+  pago (`oferta_vendidas` y `cupon_uso` excluyen `rym.promo_pago`): un
   cupón de un uso por persona, el último presupuesto o una relámpago del
   primer comercio ya no rechazan un checkout de varios comercios. El pago
   recibido tarde no se reactiva si sus unidades relámpago o su cupón los
   tomó otra compra mientras estaba vencido («genera el reembolso»).
   Cancelar un pedido de un pago pendiente devuelve al presupuesto su parte
-  del cupón de Tumbo; si quien cancela es el comprador y el resto ya no
+  del cupón de Rico y Más; si quien cancela es el comprador y el resto ya no
   llega a la compra mínima, se rechaza con el código `TMPAG` y la tienda
-  ofrece cancelar el pago completo (`tm_cancelar_pedido` con el código
+  ofrece cancelar el pago completo (`rym_cancelar_pedido` con el código
   `PAG-…`).
 - **Reclamos**: la apelación que pasa a reembolso total ya no se detiene si
   el descuento del parcial entró en una corrida: se le devuelve al comercio
@@ -579,14 +579,14 @@ corrigió:
   «paga»). Niveles y métricas cuentan un reclamo perdido como la
   reputación (el que el comercio ganó en la apelación no pesa).
 - **Cuentas de prueba del comercio frente a compradores reales**: no leen
-  su chat (`bloqueado`, sin mensajes ni avisos), su reclamo (`tm_disputa` y
-  `tm_cargar` bloqueados), su evidencia ni los adjuntos del chat, y no
+  su chat (`bloqueado`, sin mensajes ni avisos), su reclamo (`rym_disputa` y
+  `rym_cargar` bloqueados), su evidencia ni los adjuntos del chat, y no
   responden, escriben ni apelan su reclamo ni responden sus preguntas y
   reseñas: el fallo automático a favor de la persona sigue su curso.
 - **Ajustes**: `sitio_url`, `envios` y `funciones_url` solo los propone y
   los aprueba un superadministrador, con doble aprobación y a un dominio
   autorizado (el que ya tienen, que fija la persona dueña por SQL, o uno de
-  la lista `hosts_<clave>` en `tumbo_privado.secretos`); `reembolsos`,
+  la lista `hosts_<clave>` en `rym_privado.secretos`); `reembolsos`,
   `tasa_bcv` (con su fuente autorizada), `conciliacion`, `riesgo` y
   `analitica` piden la segunda aprobación, con topes (doble aprobación de
   reembolsos desde 5.000 USD como mucho, variación automática de la tasa
@@ -626,12 +626,12 @@ Decisiones de la revisión:
   prueba, solo con la de la demo.
 
 **Lo que depende de terceros** (además de lo de la ola 1): Resend con el
-dominio verificado (`RESEND_API_KEY`, `RESEND_DE`); WhatsApp Business de
-Meta (`WHATSAPP_TOKEN`, `WHATSAPP_NUMERO_ID` y la aprobación de las 19
+dominio verificado (`RYM_RESEND_API_KEY`, `RYM_RESEND_DE`); WhatsApp Business de
+Meta (`RYM_WHATSAPP_TOKEN`, `RYM_WHATSAPP_NUMERO_ID` y la aprobación de las 19
 plantillas); pg_cron y pg_net; la revisión legal de los textos del centro de
 ayuda; un canal de contacto público; proyecto de pago con respaldos
 (PITR) y los secretos `SUPABASE_DB_URL` y `RESPALDO_CLAVE`; dominio propio
-(robots, sitemap y enlaces); un monitor externo contra `tm_salud`; listas
+(robots, sitemap y enlaces); un monitor externo contra `rym_salud`; listas
 negras compartidas y verificación de identidad o por SMS (sin proveedor).
 
 **Pendiente** (técnico):
@@ -641,9 +641,9 @@ negras compartidas y verificación de identidad o por SMS (sin proveedor).
 - Un solo ajuste para la URL de las funciones (hoy `funciones_url` de la
   plataforma y `envios.funcion_url` de Comunicación).
 - La sesión con los permisos efectivos y `APP.nav` con `{permiso}`
-  (Crecimiento pide hoy `tm_perfil` para el menú); el gancho
+  (Crecimiento pide hoy `rym_perfil` para el menú); el gancho
   `seller.secciones` en la tienda del comercio (Catálogo).
-- Las recomendaciones de rendimiento de `tm_cargar` (Catálogo) y el `h1`
+- Las recomendaciones de rendimiento de `rym_cargar` (Catálogo) y el `h1`
   del checkout (Pagos), de la plataforma.
 - Vistas previas por producto en WhatsApp (una función que sirva el HTML
   con su Open Graph).
@@ -652,14 +652,14 @@ Ya en la nube (24/10/2026): `20261024150000`, `20261024160000`,
 `20261024170000` y `20261024190000`, después de las de la ola 1 y en ese
 orden (en trozos de sentencias completas con
 `tools/supabase-local/partir-migracion.js --max 30000`, cada migración
-verificada con la huella md5 de su archivo); la función `tumbo-envios`
+verificada con la huella md5 de su archivo); la función `rym-envios`
 desplegada sin verificación de JWT (responde 401 sin credenciales); y el
 sitio publicado en GitHub Pages.
 
 Pendiente para la persona dueña del proyecto: los secretos de
-`tumbo-envios` (Resend y WhatsApp) y los ajustes `funciones_url` y
+`rym-envios` (Resend y WhatsApp) y los ajustes `funciones_url` y
 `envios.funcion_url` (las tareas ya quedaron programadas con pg_cron: 12
-trabajos «tumbo-*» envueltos, sin ninguna tarea sin su función); dar los
+trabajos «rym-*» envueltos, sin ninguna tarea sin su función); dar los
 permisos `marketing` y `riesgo` a quien
 corresponda; los secretos del respaldo en GitHub; y correr las suites contra
 la nube con `TM_NUBE=1` y `TM_SUPERADMIN`. Paso a paso en

@@ -4,7 +4,7 @@
 -- Réplica mínima de lo que un proyecto Supabase trae por base: roles de la
 -- API (son del clúster; se crean si faltan), esquema `extensions` con
 -- pgcrypto, privilegios por omisión del esquema public y un esquema `storage`
--- con las columnas de storage.buckets y storage.objects que usa Tumbo (la
+-- con las columnas de storage.buckets y storage.objects que usa Rico y Más (la
 -- pasarela local hace de servicio de Storage). Solo para pruebas locales.
 do $$
 begin

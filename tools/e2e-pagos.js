@@ -3,7 +3,7 @@
  * Pruebas en navegador de la ola 1 · Pagos y finanzas: checkout con un
  * pago para varios sellers, pago guiado (reporte, corrección y
  * conciliación), estado de cuenta del banco, reembolsos con su destino,
- * crédito en Tumbo, liquidaciones con cuenta del seller, panel financiero,
+ * crédito en Rico y Más, liquidaciones con cuenta del seller, panel financiero,
  * exportaciones, recibo no fiscal y tasa congelada en los pedidos.
  *
  *   node tools/e2e-pagos.js [urlBase]          # mismas variables que verificar-beta.js
@@ -19,7 +19,7 @@ const C2 = require('./cuentas-comun');
 /* Con TM_PGDATABASE (solo en local) se crea una cuenta real de Finanzas: las
    cuentas de prueba no importan estados de cuenta del banco real. */
 const BD = process.env.TM_PGDATABASE || '';
-const REAL_FIN = { email: 'finanzas-e2e-pruebas@tumbo-local.ve', clave: 'clave-real-e2e-1' };
+const REAL_FIN = { email: 'finanzas-e2e-pruebas@rym-local.test', clave: 'clave-real-e2e-1' };
 /* su verificación en dos pasos (Cuentas: finanzas la tiene obligatoria para
    lo que pasa por exigir_elevada): 20 bytes conocidos, en base32 para el TOTP */
 const REAL_FIN_HEX = '3132333435363738393031323334353637383930';
@@ -303,7 +303,7 @@ function psql(consulta) {
     await esperar('[data-reembolso]');
     const tarjetas = p.locator('[data-reembolso]');
     if (await tarjetas.count() < 2) throw new Error('se esperaban 2 reembolsos');
-    /* el primero, a crédito en Tumbo */
+    /* el primero, a crédito en Rico y Más */
     const r1 = tarjetas.nth(0);
     await r1.locator('input[value=credito]').check();
     await r1.locator('[data-guardar-destino]').click();
@@ -338,7 +338,7 @@ function psql(consulta) {
     await abrir('tienda/checkout');
     await esperar('[name=usar-credito]');
     await p.locator('[name=usar-credito]').check();
-    await p.waitForFunction(() => /Crédito en Tumbo/.test(document.querySelector('[data-chk-resumen]').innerText), null, { timeout: 15000 });
+    await p.waitForFunction(() => /Crédito en Rico y Más/.test(document.querySelector('[data-chk-resumen]').innerText), null, { timeout: 15000 });
     await p.evaluate(() => TM.carritoQuitar('SKU-MOT-0832'));
   });
 
@@ -353,17 +353,17 @@ function psql(consulta) {
     await esperar('[data-aviso-prueba]');
     if (!/cuenta real del equipo/.test(await texto('[data-aviso-prueba]'))) throw new Error('la cuenta de prueba no ve el aviso');
     if (!BD) return;   /* sin una cuenta real no se puede importar (lo de arriba basta) */
-    psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+    psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
           values ('${REAL_FIN.email}', extensions.crypt('${REAL_FIN.clave}', extensions.gen_salt('bf', 4)), 'Finanzas E2E', 'finanzas')
           on conflict (email) do update set rol = 'finanzas', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
-          delete from tumbo.intentos_seguridad where tipo = '2fa' and clave = (select id::text from tumbo.usuarios where email = '${REAL_FIN.email}');
-          delete from tumbo.usuarios_2fa where usuario_id = (select id from tumbo.usuarios where email = '${REAL_FIN.email}');
-          insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-          select id, tumbo_privado.cifrar_2fa(decode('${REAL_FIN_HEX}', 'hex')), true, now() from tumbo.usuarios where email = '${REAL_FIN.email}'`);
+          delete from rym.intentos_seguridad where tipo = '2fa' and clave = (select id::text from rym.usuarios where email = '${REAL_FIN.email}');
+          delete from rym.usuarios_2fa where usuario_id = (select id from rym.usuarios where email = '${REAL_FIN.email}');
+          insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+          select id, rym_privado.cifrar_2fa(decode('${REAL_FIN_HEX}', 'hex')), true, now() from rym.usuarios where email = '${REAL_FIN.email}'`);
     await loginReal(REAL_FIN.email, REAL_FIN.clave, REAL_FIN_TOTP);
     /* la sesión nace elevada (el acceso pidió el código); se le quita para ver
        que la acción pide el código y se repite sola (TM.api, integración) */
-    psql(`update tumbo.sesiones set elevada_hasta = null where usuario_id = (select id from tumbo.usuarios where email = '${REAL_FIN.email}')`);
+    psql(`update rym.sesiones set elevada_hasta = null where usuario_id = (select id from rym.usuarios where email = '${REAL_FIN.email}')`);
     await abrir('admin/conciliacion?tab=banco');
     await esperar('#imp-banco');
     if (await p.locator('[data-aviso-prueba]').count()) throw new Error('la cuenta real ve el aviso de las cuentas de prueba');
@@ -443,7 +443,7 @@ function psql(consulta) {
     await esperar('[data-estado-cuenta]');
     if (!/Liquidación pagada/.test(await texto('[data-estado-cuenta]'))) throw new Error('el estado de cuenta no tiene la liquidación');
     const [edc] = await Promise.all([p.waitForEvent('download'), p.locator('[data-edc-csv]').click()]);
-    if (!/^tumbo-estado-de-cuenta-SEL-014/.test(edc.suggestedFilename())) throw new Error('nombre del CSV: ' + edc.suggestedFilename());
+    if (!/^rym-estado-de-cuenta-SEL-014/.test(edc.suggestedFilename())) throw new Error('nombre del CSV: ' + edc.suggestedFilename());
   });
 
   await pruebaSolo('remoto', 'cuenta de liquidación y tasa manual: las cuentas de prueba no tienen sesión elevada', async () => {
@@ -487,7 +487,7 @@ function psql(consulta) {
     await esperar('text=Saldos por cuenta');
     if (!/· cuadra/.test(await texto())) throw new Error('el libro mayor no cuadra');
     const [d] = await Promise.all([p.waitForEvent('download'), p.locator('[data-exportar="pagos"]').click()]);
-    if (!/^tumbo-pagos-\d{4}-\d{2}-\d{2}-a-\d{4}-\d{2}-\d{2}\.csv$/.test(d.suggestedFilename())) throw new Error('nombre: ' + d.suggestedFilename());
+    if (!/^rym-pagos-\d{4}-\d{2}-\d{2}-a-\d{4}-\d{2}-\d{2}\.csv$/.test(d.suggestedFilename())) throw new Error('nombre: ' + d.suggestedFilename());
     const c = fs.readFileSync(await d.path(), 'utf8');
     if (!c.startsWith('\ufeffPago;Creado;Estado;Método;Moneda;Referencia')) throw new Error('CSV inesperado: ' + c.slice(0, 120));
     await aviso('Exportación lista');

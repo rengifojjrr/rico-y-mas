@@ -1,15 +1,15 @@
 /* =========================================================================
-   Tumbo Market — Motor remoto (Supabase)
+   Rico y Más — Motor remoto (Supabase)
    -------------------------------------------------------------------------
    Se activa cuando `TM_CONFIG` trae la URL y la clave publicable del
-   proyecto. Sustituye las acciones de `TM` por las funciones `tm_*` de
+   proyecto. Sustituye las acciones de `TM` por las funciones `rym_*` de
    Postgres y mantiene `TM.estado` como caché de lo que el rol puede ver. Las
    vistas no cambian: leen la misma forma de datos que el modo local.
 
-   · Identidad: Tumbo tiene sus propias cuentas y sesiones (no usa Supabase
+   · Identidad: Rico y Más tiene sus propias cuentas y sesiones (no usa Supabase
      Auth). El token de sesión vive en este navegador y viaja como parámetro
      de cada función; el servidor guarda solo su hash.
-   · Lectura: `tm_cargar` devuelve de una vez todo lo que el rol puede ver.
+   · Lectura: `rym_cargar` devuelve de una vez todo lo que el rol puede ver.
      Se recarga al iniciar y tras cada acción (los volúmenes de la beta son
      pequeños; así nunca hay datos a medias).
    · Escritura: siempre por funciones; el servidor valida rol, propiedad y
@@ -27,9 +27,9 @@
   if (!C.supabaseUrl || !C.supabaseKey) return;
   var API = String(C.supabaseUrl).replace(/\/+$/, '') + '/rest/v1/rpc/';
 
-  var SESION = 'tm.sesion.remota.v1';
-  var INVITADO = 'tm.carrito.invitado.v1';
-  var MFA = 'tm.mfa.v4';
+  var SESION = 'rym.sesion.remota.v1';
+  var INVITADO = 'rym.carrito.invitado.v1';
+  var MFA = 'rym.mfa.v4';
   var sesionActual = null;            /* { uid, email, nombre, rol, sellerId, mfa } */
   var promesaSesion = null;
   var promesaDatos = null;
@@ -139,7 +139,7 @@
   function cargarSesion() {
     var t = token();
     if (!t) { sesionActual = null; return Promise.resolve(null); }
-    return llamar('tm_sesion', { p_sesion: t }).then(function (u) {
+    return llamar('rym_sesion', { p_sesion: t }).then(function (u) {
       if (!u) { olvidarSesion(); return null; }
       sesionActual = perfil(u);
       return sesionActual;
@@ -170,18 +170,18 @@
     promesaSesion = Promise.resolve(sesionActual);
     var inv = invitado();
     if (sesionActual.rol !== 'comprador' || !inv.length) return sesionActual;
-    return llamar('tm_fusionar_carrito', { p_sesion: respuesta.sesion, p_items: inv })
+    return llamar('rym_fusionar_carrito', { p_sesion: respuesta.sesion, p_items: inv })
       .then(function () { escribir(INVITADO, null); }, function () { /* el carrito de invitado se conserva */ })
       .then(function () { return sesionActual; });
   }
 
   function acceder(email, clave) {
-    return llamar('tm_acceder', { p_email: String(email || '').trim().toLowerCase(), p_clave: clave || '' }).then(entrar);
+    return llamar('rym_acceder', { p_email: String(email || '').trim().toLowerCase(), p_clave: clave || '' }).then(entrar);
   }
 
   function acceder2fa(codigo) {
     if (!desafio2fa) return Promise.reject({ error: 'La verificación venció: vuelve a iniciar sesión.' });
-    return llamar('tm_acceder_2fa', { p_desafio: desafio2fa, p_codigo: String(codigo || '').trim() }).then(entrar);
+    return llamar('rym_acceder_2fa', { p_desafio: desafio2fa, p_codigo: String(codigo || '').trim() }).then(entrar);
   }
 
   /* extra = { telefono, terminos }: el registro de la web (teléfono opcional
@@ -189,7 +189,7 @@
   function registrar(nombre, email, clave, extra) {
     var p = { p_email: email, p_clave: clave, p_nombre: nombre };
     if (extra) { p.p_telefono = extra.telefono || null; p.p_terminos = extra.terminos || null; }
-    return llamar('tm_registrar', p).then(entrar);
+    return llamar('rym_registrar', p).then(entrar);
   }
 
   function cerrarSesion() {
@@ -197,17 +197,17 @@
     olvidarSesion();
     promesaSesion = Promise.resolve(null);
     if (!t) return Promise.resolve();
-    return llamar('tm_salir', { p_sesion: t }).then(function () { }, function () { });
+    return llamar('rym_salir', { p_sesion: t }).then(function () { }, function () { });
   }
 
   /* El paso de la demo (cuentas de prueba con MFA) lo verifica el servidor
-     (tm_elevar acepta su código público). Las cuentas con TOTP real lo
+     (rym_elevar acepta su código público). Las cuentas con TOTP real lo
      completan antes de tener sesión (acceder2fa), así que nunca quedan
      pendientes. Promesa: true, o { error } si el código no vale. */
   function confirmarMfa(codigo) {
     if (!sesionActual) return Promise.resolve(false);
     var uid = sesionActual.uid;
-    return llamar('tm_elevar', { p_sesion: token(), p_codigo: String(codigo || '').trim() }).then(function (r) {
+    return llamar('rym_elevar', { p_sesion: token(), p_codigo: String(codigo || '').trim() }).then(function (r) {
       if (!r || !r.ok) throw { error: (r && r.error) || 'Código incorrecto.' };
       escribir(MFA, uid);
       return true;
@@ -320,7 +320,7 @@
         timeline: (r.pedido_eventos || []).map(function (t) { return { fecha: fecha(t.fecha), actor: conRol(t.actor), texto: t.texto, icono: t.icono }; }),
         /* pagos (ola 1): su pago y lo cobrado al venderse (tasa congelada) */
         pagoId: r.pago_id || null, montoBs: num(r.monto_bs), comisionPct: num(r.comision_pct), tarifaUsd: num(r.tarifa_usd),
-        descuentoUsd: num(r.descuento_usd) || 0, descuentoTumboUsd: num(r.descuento_tumbo_usd) || 0, ivaUsd: num(r.iva_usd) || 0,
+        descuentoUsd: num(r.descuento_usd) || 0, descuentoRymUsd: num(r.descuento_rym_usd) || 0, ivaUsd: num(r.iva_usd) || 0,
         igtfUsd: num(r.igtf_usd) || 0, exentoUsd: num(r.exento_usd) || 0, creditoUsd: num(r.credito_usd) || 0, envioDias: r.envio_dias || null,
         destino: r.destino || null, pagoVence: r.pago_vence || null, vencido: !!r.vencido_el
       };
@@ -404,7 +404,7 @@
     /* En el sondeo, si nada cambió el servidor solo lo confirma. */
     var params = { p_sesion: token() };
     if (origen === 'externo' && huellaServidor && !propioPendiente) params.p_huella = huellaServidor;
-    var carga = llamar('tm_cargar', params).then(function (d) {
+    var carga = llamar('rym_cargar', params).then(function (d) {
       /* adelantada por otra recarga: el resultado lo decide la más nueva */
       if (turno !== turnoCarga) return cargaVigente;
       var aviso = heredado ? 'propio' : origen;
@@ -500,7 +500,7 @@
   }
 
   function poner(sku, cant) {
-    if (esComprador()) return rpc('tm_carrito_poner', { p_sku: sku, p_cant: cant });
+    if (esComprador()) return rpc('rym_carrito_poner', { p_sku: sku, p_cant: cant });
     var lista = invitado().filter(function (i) { return i.sku !== sku; });
     lista.push({ sku: sku, cant: cant });
     aplicarInvitado(lista);
@@ -527,7 +527,7 @@
 
   function carritoQuitar(sku) {
     return Promise.resolve().then(function () {
-      if (esComprador()) return rpc('tm_carrito_quitar', { p_sku: sku });
+      if (esComprador()) return rpc('rym_carrito_quitar', { p_sku: sku });
       aplicarInvitado(invitado().filter(function (i) { return i.sku !== sku; }));
     });
   }
@@ -537,7 +537,7 @@
   function marcarNotificacionesLeidas() {
     TM.estado.notificaciones.forEach(function (n) { n.leida = true; });
     /* sin repintar: el panel recién abierto debe seguir abierto */
-    return llamar('tm_marcar_notificaciones_leidas', { p_sesion: token() }).then(function () { }, function () { });
+    return llamar('rym_marcar_notificaciones_leidas', { p_sesion: token() }).then(function () { }, function () { });
   }
 
   function guardarProducto(d, enviar) {
@@ -550,14 +550,14 @@
       p.precioUsd = isNaN(precio) ? String(d.precioUsd) : String(Math.round(precio * 100) / 100);
     }
     if (d.stockFis !== undefined) p.stockFis = String(d.stockFis).trim();
-    return rpc('tm_guardar_producto', { p_datos: p, p_enviar: !!enviar });
+    return rpc('rym_guardar_producto', { p_datos: p, p_enviar: !!enviar });
   }
 
   /* Conciliación masiva: cada pago se valida por separado en el servidor. */
   function conciliarPagos(ids) {
     var t = token();
     return Promise.all(ids.map(function (id) {
-      return llamar('tm_conciliar_pago', { p_sesion: t, p_id: id }).then(function () { return null; }, function (e) { return e; });
+      return llamar('rym_conciliar_pago', { p_sesion: t, p_id: id }).then(function () { return null; }, function (e) { return e; });
     })).then(function (errores) {
       /* como rpc: si la recarga falla, cuenta lo que pasó con los pagos */
       function fin() {
@@ -571,22 +571,22 @@
   /* ---------------------------------------------------------------------
      API de los módulos (tm-mod-*.js)
      ------------------------------------------------------------------- */
-  /* Cualquier función tm_* con la sesión actual. Con opciones.recargar, la
+  /* Cualquier función rym_* con la sesión actual. Con opciones.recargar, la
      caché se recarga después (como las acciones de arriba). Los errores
      llegan como { error } con el mensaje del servidor.
      Sesión elevada (Cuentas, ola 1): si el servidor responde que falta
      (TMELV, de exigir_elevada), se pide el código de verificación en dos
-     pasos (UI.pedir2fa, que lo comprueba con tm_elevar) y la llamada se
+     pasos (UI.pedir2fa, que lo comprueba con rym_elevar) y la llamada se
      repite una vez. Así lo piden todas las acciones que pasan por
      exigir_elevada (dinero, KYC, envíos, ajustes) sin código propio en
      cada módulo. El texto del aviso: opciones.accion o el que fija
      TM.cuentas.conElevacion. */
   function api(nombre, params, opciones) {
-    if (!/^tm_[a-z0-9_]+$/.test(String(nombre))) return Promise.reject({ error: 'Función desconocida.' });
+    if (!/^rym_[a-z0-9_]+$/.test(String(nombre))) return Promise.reject({ error: 'Función desconocida.' });
     var accion = (opciones && opciones.accion) || T.accionElevada || 'Esta acción';
     function una() { return llamar(nombre, Object.assign({ p_sesion: token() }, params || {})); }
     var llamada = una().catch(function (e) {
-      if (!e || e.codigo !== 'TMELV' || nombre === 'tm_elevar' || !window.UI || !UI.pedir2fa) throw e;
+      if (!e || e.codigo !== 'TMELV' || nombre === 'rym_elevar' || !window.UI || !UI.pedir2fa) throw e;
       return new Promise(function (ok, mal) {
         UI.pedir2fa(accion, function () { una().then(ok, mal); }, function () {
           mal({ error: 'No se hizo: falta confirmar el código de verificación en dos pasos.', codigo: 'cancelado' });
@@ -600,7 +600,7 @@
   }
   /* Sin sesión: lecturas públicas (ajustes, catálogo…). */
   function apiPublica(nombre, params) {
-    if (!/^tm_[a-z0-9_]+$/.test(String(nombre))) return Promise.reject({ error: 'Función desconocida.' });
+    if (!/^rym_[a-z0-9_]+$/.test(String(nombre))) return Promise.reject({ error: 'Función desconocida.' });
     return llamar(nombre, params || {});
   }
 
@@ -626,13 +626,13 @@
   /* Para los módulos que hablan con otras piezas del proyecto (p. ej. la
      función de archivos): el token de sesión de este navegador. */
   T._sesionToken = token;
-  T.reiniciarDemo = function () { return rpc('tm_reiniciar_demo', {}, 'Reiniciar la demo'); };
+  T.reiniciarDemo = function () { return rpc('rym_reiniciar_demo', {}, 'Reiniciar la demo'); };
 
   T.misNotificaciones = misNotificaciones;
   /* Historial completo de auditoría (200 por página, del más nuevo al más
      antiguo): la caché trae solo las ventanas recientes. */
   T.auditoria = function (antesId, texto) {
-    return llamar('tm_auditoria', { p_sesion: token(), p_antes: antesId || null, p_texto: texto || null })
+    return llamar('rym_auditoria', { p_sesion: token(), p_antes: antesId || null, p_texto: texto || null })
       .then(function (r) { return { eventos: ((r && r.eventos) || []).map(evento), siguiente: r ? r.siguiente : null }; });
   };
   T.marcarNotificacionesLeidas = marcarNotificacionesLeidas;
@@ -649,49 +649,49 @@
   T.crearPedido = function (d) {
     var subtotal = d.totalUsd != null ? Number(d.totalUsd)
       : carrito().reduce(function (t, i) { return t + TM.producto(i.sku).precioUsd * i.cant; }, 0);
-    return rpc('tm_crear_pedido', {
+    return rpc('rym_crear_pedido', {
       p_envio_tipo: d.tipo, p_direccion_id: d.tipo === 'agencia' ? null : (d.direccionId || null),
       p_metodo: d.metodo, p_ref: d.ref, p_total_usd: Math.round(subtotal * 100) / 100
     });
   };
-  T.conciliarPago = function (id) { return rpc('tm_conciliar_pago', { p_id: id }, 'Conciliar el pago'); };
+  T.conciliarPago = function (id) { return rpc('rym_conciliar_pago', { p_id: id }, 'Conciliar el pago'); };
   T.conciliarPagos = conciliarPagos;
-  T.rechazarPago = function (id, motivo) { return rpc('tm_rechazar_pago', { p_id: id, p_motivo: motivo || null }, 'Rechazar el pago'); };
-  T.aceptarPedido = function (id) { return rpc('tm_aceptar_pedido', { p_id: id }); };
-  T.marcarListo = function (id, peso) { return rpc('tm_marcar_listo', { p_id: id, p_peso: parseFloat(peso) || null }); };
-  T.despachar = function (id) { return rpc('tm_despachar', { p_id: id }); };
-  T.confirmarEntrega = function (id) { return rpc('tm_confirmar_entrega', { p_id: id }); };
-  T.cancelarPedido = function (id, motivo) { return rpc('tm_cancelar_pedido', { p_id: id, p_motivo: motivo || null }); };
-  T.cerrarVentana = function (id) { return rpc('tm_cerrar_ventana', { p_id: id }, 'Cerrar la ventana de reclamo'); };
+  T.rechazarPago = function (id, motivo) { return rpc('rym_rechazar_pago', { p_id: id, p_motivo: motivo || null }, 'Rechazar el pago'); };
+  T.aceptarPedido = function (id) { return rpc('rym_aceptar_pedido', { p_id: id }); };
+  T.marcarListo = function (id, peso) { return rpc('rym_marcar_listo', { p_id: id, p_peso: parseFloat(peso) || null }); };
+  T.despachar = function (id) { return rpc('rym_despachar', { p_id: id }); };
+  T.confirmarEntrega = function (id) { return rpc('rym_confirmar_entrega', { p_id: id }); };
+  T.cancelarPedido = function (id, motivo) { return rpc('rym_cancelar_pedido', { p_id: id, p_motivo: motivo || null }); };
+  T.cerrarVentana = function (id) { return rpc('rym_cerrar_ventana', { p_id: id }, 'Cerrar la ventana de reclamo'); };
 
   T.abrirDisputa = function (pedidoId, d) {
-    return rpc('tm_abrir_disputa', { p_pedido: pedidoId, p_motivo: d.motivo, p_descripcion: d.descripcion, p_evidencia: d.evidencia || [] });
+    return rpc('rym_abrir_disputa', { p_pedido: pedidoId, p_motivo: d.motivo, p_descripcion: d.descripcion, p_evidencia: d.evidencia || [] });
   };
   T.responderDisputa = function (id, texto, evidencia) {
-    return rpc('tm_responder_disputa', { p_id: id, p_texto: texto, p_evidencia: evidencia || [] });
+    return rpc('rym_responder_disputa', { p_id: id, p_texto: texto, p_evidencia: evidencia || [] });
   };
   T.resolverDisputa = function (id, decision, nota) {
-    return rpc('tm_resolver_disputa', { p_id: id, p_decision: decision, p_nota: nota || null }, 'Resolver el reclamo');
+    return rpc('rym_resolver_disputa', { p_id: id, p_decision: decision, p_nota: nota || null }, 'Resolver el reclamo');
   };
-  T.cerrarDevolucion = function (id, recibida) { return rpc('tm_cerrar_devolucion', { p_id: id, p_recibida: !!recibida }, 'Cerrar la devolución'); };
+  T.cerrarDevolucion = function (id, recibida) { return rpc('rym_cerrar_devolucion', { p_id: id, p_recibida: !!recibida }, 'Cerrar la devolución'); };
   /* La corrida liquida exactamente los pedidos que se mostraron. */
   T.ejecutarLiquidacion = function (sellerId, pedidos) {
-    return rpc('tm_ejecutar_liquidacion', { p_seller: sellerId, p_pedidos: pedidos || [] }, 'Preparar la liquidación');
+    return rpc('rym_ejecutar_liquidacion', { p_seller: sellerId, p_pedidos: pedidos || [] }, 'Preparar la liquidación');
   };
 
   T.guardarProducto = guardarProducto;
   T.ajustarProducto = function (sku, campo, valor) {
     var v = Number(valor);
-    return rpc('tm_ajustar_producto', { p_sku: sku, p_campo: campo, p_valor: (String(valor).trim() === '' || isNaN(v)) ? null : v });
+    return rpc('rym_ajustar_producto', { p_sku: sku, p_campo: campo, p_valor: (String(valor).trim() === '' || isNaN(v)) ? null : v });
   };
-  T.pausarProducto = function (sku, pausar) { return rpc('tm_pausar_producto', { p_sku: sku, p_pausar: !!pausar }); };
+  T.pausarProducto = function (sku, pausar) { return rpc('rym_pausar_producto', { p_sku: sku, p_pausar: !!pausar }); };
   T.moderarProducto = function (sku, aprobar, motivo) {
-    return rpc('tm_moderar_producto', { p_sku: sku, p_aprobar: !!aprobar, p_motivo: motivo || null });
+    return rpc('rym_moderar_producto', { p_sku: sku, p_aprobar: !!aprobar, p_motivo: motivo || null });
   };
   T.decidirKyc = function (id, decision, motivo) {
-    return rpc('tm_decidir_kyc', { p_seller: id, p_decision: decision, p_motivo: motivo || null }, 'Decidir la homologación');
+    return rpc('rym_decidir_kyc', { p_seller: id, p_decision: decision, p_motivo: motivo || null }, 'Decidir la homologación');
   };
 
-  T.agregarDireccion = function (d) { return rpc('tm_direccion_agregar', { p_datos: d }); };
-  T.quitarDireccion = function (id) { return rpc('tm_direccion_quitar', { p_id: id }); };
+  T.agregarDireccion = function (d) { return rpc('rym_direccion_agregar', { p_datos: d }); };
+  T.quitarDireccion = function (id) { return rpc('rym_direccion_quitar', { p_id: id }); };
 })();

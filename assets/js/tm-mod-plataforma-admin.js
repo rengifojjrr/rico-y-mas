@@ -1,12 +1,12 @@
 /* =========================================================================
-   Tumbo Market — Plataforma (ola 2): admin/sistema
+   Rico y Más — Plataforma (ola 2): admin/sistema
    -------------------------------------------------------------------------
    Solo en el Backoffice (lo dice tools/generar_paginas.py). Para la
    superadministración (una cuenta de prueba, cuya contraseña es pública,
    lo lee sin el detalle: el servidor no le manda el resultado ni el error
    de las corridas, los errores de los navegadores ni quién del equipo
    corrió una tarea; d.detalle === false):
-   · las tareas programadas: cada tumbo_privado.tarea_* con su horario, si
+   · las tareas programadas: cada rym_privado.tarea_* con su horario, si
      pg_cron la tiene programada (y con el registro de corridas), su última
      corrida, sus errores y «Correr ahora»; «Programar tareas» las programa
      con pg_cron sin duplicar las que ya programó cada dominio (las dos
@@ -164,7 +164,7 @@
       var cron = t.cron && t.cron.ultima ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">Programada: ' + esc({ succeeded: 'terminó bien', failed: 'falló', running: 'corriendo' }[t.cron.ultima.estado] || t.cron.ultima.estado) + ' ' + esc(hace(t.cron.ultima.inicio)) + '</span>' : '';
       /* cinco columnas (el dominio va con la tarea y las corridas de 24 h con la última): a 1280 px la tabla cabe */
       var dominio = String(t.dominio || '');
-      return td('<span class="block font-semibold" title="' + esc('tumbo_privado.' + t.funcion + '()') + '">' + esc(nombreTarea(t.tarea)) + '</span>' +
+      return td('<span class="block font-semibold" title="' + esc('rym_privado.' + t.funcion + '()') + '">' + esc(nombreTarea(t.tarea)) + '</span>' +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant"><span class="font-data-mono text-[12px]">' + esc(t.tarea) + '</span>' +
             (dominio ? ' · ' + esc(dominio.charAt(0).toUpperCase() + dominio.slice(1)) : '') + '</span>' +
           '<span class="block mt-0.5 font-body-sm text-body-sm text-on-surface-variant break-words">' + esc(descripcionTarea(t.descripcion)) + '</span>', 'sm:min-w-[16rem]') +
@@ -176,10 +176,10 @@
     var extra = '';
     if ((d.sin_catalogo || []).length) {
       extra += aviso('ambar', 'help', 'Funciones de tarea sin catálogo (de un dominio nuevo): <span class="font-data-mono">' +
-        d.sin_catalogo.map(esc).join(', ') + '</span>. Agrégalas a tumbo.tareas_programadas con su horario, o prográmalas como «tumbo-…» y pulsa «Programar tareas».');
+        d.sin_catalogo.map(esc).join(', ') + '</span>. Agrégalas a rym.tareas_programadas con su horario, o prográmalas como «rym-…» y pulsa «Programar tareas».');
     }
     if ((d.otros_trabajos || []).length) {
-      extra += aviso('ambar', 'help', 'Trabajos de pg_cron «tumbo-…» que no son de ninguna tarea del catálogo: ' +
+      extra += aviso('ambar', 'help', 'Trabajos de pg_cron «rym-…» que no son de ninguna tarea del catálogo: ' +
         d.otros_trabajos.map(function (o) { return '<span class="font-data-mono">' + esc(o.trabajo) + '</span> (' + esc(o.horario || '') + ')'; }).join(', ') + '.');
     }
     return extra + UI.tabla(['Tarea', 'Horario', 'Estado', 'Última corrida', ''], filas, null, { tarjetas: 'lg' });
@@ -246,7 +246,7 @@
     var nombres = { listo: 'Listos', pendiente: 'Por confirmar', descartado: 'Descartados (por borrar)' };
     var PROPOSITOS = { kyc: 'Expedientes KYC', perfil: 'Perfil de las tiendas', producto: 'Fotos de productos', marketing: 'Marketing', comprobante: 'Comprobantes de pago',
       guia: 'Guías de envío', entrega: 'Pruebas de entrega', evidencia: 'Evidencia de reclamos', chat: 'Mensajes', liquidacion: 'Comprobantes de liquidación', soporte: 'Soporte' };
-    var BUCKETS = { 'tumbo-publico': 'Públicos (fotos y logos)', 'tumbo-privado': 'Privados (documentos y comprobantes)' };
+    var BUCKETS = { 'rym-publico': 'Públicos (fotos y logos)', 'rym-privado': 'Privados (documentos y comprobantes)' };
     var archivos = (al.archivos || []).map(function (a) {
       return td(esc(PROPOSITOS[a.proposito] || a.proposito)) + td(esc(nombres[a.estado] || a.estado)) + td(n(a.archivos)) + td('<span class="tm-num">' + mb(a.bytes) + '</span>');
     });
@@ -269,7 +269,7 @@
       return item(esc(nombre), '≈ ' + n(t.filas) + ' filas', mb(t.bytes), 'Tabla ' + t.tabla);
     });
     var c = al.cuotas || {};
-    return '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Base de datos de Tumbo: <strong>' + mb(al.base_bytes) + '</strong>' +
+    return '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Base de datos de Rico y Más: <strong>' + mb(al.base_bytes) + '</strong>' +
       (c.mb_por_seller ? ' · cuotas: ' + n(c.mb_por_seller) + ' MB por comercio, ' + n(c.mb_por_usuario) + ' MB por cuenta sin comercio y ' + n(c.archivos_por_dia) + ' archivos por día' : '') + '.</p>' +
       /* una columna en el teléfono (sin grid-cols-1, los hijos crecían con sus tablas y la página se alejaba) */
       '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
@@ -301,7 +301,7 @@
       '</div>' +
       seccion('Errores recientes', 'bug_report', bloqueErrores(d)) +
       seccion('Almacenamiento', 'database', bloqueAlmacenamiento(d)) +
-      '<p class="font-body-sm text-body-sm text-on-surface-variant">Leído el ' + esc(fecha(d.hora)) + '. Para vigilar el sitio desde fuera hay una consulta pública de salud, sin datos de nadie (<span class="font-data-mono">tm_salud</span>).</p>';
+      '<p class="font-body-sm text-body-sm text-on-surface-variant">Leído el ' + esc(fecha(d.hora)) + '. Para vigilar el sitio desde fuera hay una consulta pública de salud, sin datos de nadie (<span class="font-data-mono">rym_salud</span>).</p>';
   }
 
   function vSistema(q, s) {
@@ -310,7 +310,7 @@
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Tareas programadas, tasa, bandeja, errores y almacenamiento.</p></div>' +
       (TM.requiereServidor() ? '' : btn('Actualizar', { icono: 'refresh', attr: 'data-actualizar' })) + '</div>';
     if (TM.requiereServidor()) {
-      return titulo + aviso('azul', 'cloud_off', 'Esta función necesita el servidor de Tumbo: en la demo sin conexión no hay tareas programadas ni registro de errores.');
+      return titulo + aviso('azul', 'cloud_off', 'Esta función necesita el servidor de Rico y Más: en la demo sin conexión no hay tareas programadas ni registro de errores.');
     }
     return titulo + '<div data-sistema>' + contenido(s) + '</div>';
   }
@@ -326,7 +326,7 @@
     function cargar() {
       if (estado.cargando) return;
       estado.cargando = true;
-      TM.api('tm_sistema', {}).then(function (d) { estado.datos = d; estado.error = null; },
+      TM.api('rym_sistema', {}).then(function (d) { estado.datos = d; estado.error = null; },
         function (e) { estado.error = UI.mensajeError(e); })
         .then(function () { estado.cargando = false; pintar(); });
     }
@@ -334,7 +334,7 @@
       caja.querySelectorAll('[data-correr]').forEach(function (b) {
         b.addEventListener('click', function () {
           var tarea = b.getAttribute('data-correr');
-          UI.accion(b, function () { return TM.api('tm_tarea_correr', { p_tarea: tarea }, { accion: 'Correr la tarea «' + tarea + '»' }); }, function (r) {
+          UI.accion(b, function () { return TM.api('rym_tarea_correr', { p_tarea: tarea }, { accion: 'Correr la tarea «' + tarea + '»' }); }, function (r) {
             if (r && r.ok) UI.toast('Tarea «' + tarea + '» terminada', (r.ms != null ? r.ms + ' ms · ' : '') + resumenJson(r.resultado), 'task_alt');
             else UI.toast('La tarea «' + tarea + '» falló', (r && r.error) || '', 'error');
             cargar();
@@ -343,7 +343,7 @@
       });
       var prog = caja.querySelector('[data-programar]');
       if (prog) prog.addEventListener('click', function () {
-        UI.accion(prog, function () { return TM.api('tm_tareas_programar', {}, { accion: 'Programar las tareas' }); }, function (r) {
+        UI.accion(prog, function () { return TM.api('rym_tareas_programar', {}, { accion: 'Programar las tareas' }); }, function (r) {
           if (r && r.pg_cron) UI.toast('Tareas programadas', (r.tareas || []).length + ' revisadas con pg_cron', 'event_repeat');
           else UI.toast('Sin pg_cron', (r && r.mensaje) || 'Este proyecto no tiene pg_cron.', 'info');
           cargar();

@@ -1,4 +1,4 @@
-# Backend de Tumbo Market (Supabase)
+# Backend de Rico y Más (Supabase)
 
 La beta funciona en dos modos con la **misma interfaz y las mismas pantallas**:
 
@@ -12,89 +12,89 @@ una nube; en modo local, **DEMO**.
 
 ## Dónde vive: aislado dentro de un proyecto compartido
 
-Tumbo se aloja en el proyecto Supabase **cotizaciones-interactivas**, que
+Rico y Más se aloja en el proyecto Supabase **cotizaciones-interactivas**, que
 también usan otras aplicaciones. Está montado para que **nadie más lo vea** y
 para **no tocar nada** de lo que ya hay:
 
-- **Esquema propio y oculto.** Los datos están en el esquema `tumbo`
-  (ayudantes y semilla en `tumbo_privado`). La API no expone esos esquemas y
+- **Esquema propio y oculto.** Los datos están en el esquema `rym`
+  (ayudantes y semilla en `rym_privado`). La API no expone esos esquemas y
   los roles `anon` y `authenticated` no tienen ni permiso de uso: no se pueden
   leer ni listar por `/rest/v1`, por GraphQL ni desde el panel de otra app.
-- **Cuentas propias.** Tumbo no usa Supabase Auth: tiene `tumbo.usuarios`
-  (contraseñas con bcrypt) y `tumbo.sesiones` (token aleatorio de 32 bytes; en
+- **Cuentas propias.** Rico y Más no usa Supabase Auth: tiene `rym.usuarios`
+  (contraseñas con bcrypt) y `rym.sesiones` (token aleatorio de 32 bytes; en
   la base solo su SHA-256). Así:
   - no crea filas en `auth.users`, por lo que no dispara los disparadores de
     alta de las otras aplicaciones;
-  - las cuentas demo de Tumbo (con contraseña pública) **no sirven** para
+  - las cuentas demo de Rico y Más (con contraseña pública) **no sirven** para
     entrar en ninguna otra aplicación del proyecto;
-  - los usuarios de las otras aplicaciones no tienen cuenta en Tumbo.
-- **Una sola puerta.** Lo único visible son las funciones `public.tm_*`. Cada
+  - los usuarios de las otras aplicaciones no tienen cuenta en Rico y Más.
+- **Una sola puerta.** Lo único visible son las funciones `public.rym_*`. Cada
   una recibe el token de sesión, valida rol, propiedad y estado, y responde
-  solo con lo que ese rol puede ver. La función de archivos `tumbo-archivos`
-  y los buckets `tumbo-publico`, `tumbo-espera` y `tumbo-privado` de Storage
+  solo con lo que ese rol puede ver. La función de archivos `rym-archivos`
+  y los buckets `rym-publico`, `rym-espera` y `rym-privado` de Storage
   también pasan por ellas: quién sube o ve cada archivo lo deciden las
-  `tm_archivo_*`.
+  `rym_archivo_*`.
 
-Para quitar Tumbo del proyecto basta con ejecutar
-[`tools/retirar-tumbo.sql`](../tools/retirar-tumbo.sql). Antes de borrar
-comprueba que los esquemas son los de Tumbo y que ningún objeto de otra
+Para quitar Rico y Más del proyecto basta con ejecutar
+[`tools/retirar-rym.sql`](../tools/retirar-rym.sql). Antes de borrar
+comprueba que los esquemas son los de Rico y Más y que ningún objeto de otra
 aplicación depende de ellos (si algo no cuadra, se detiene sin tocar nada);
-después borra los dos esquemas y las funciones `public.tm_*` **por firma
+después borra los dos esquemas y las funciones `public.rym_*` **por firma
 exacta** (una función de otra aplicación con el mismo nombre no se toca), y
-de los buckets de Tumbo sus archivos (el bucket, solo si queda vacío; donde
+de los buckets de Rico y Más sus archivos (el bucket, solo si queda vacío; donde
 Storage no deja borrar por SQL, avisa para vaciarlo desde el panel; ningún
-otro bucket se toca). La función `tumbo-archivos` se borra desde el panel o
-con `supabase functions delete tumbo-archivos`. La
-primera migración usa `create schema tumbo` sin `if not exists`: si el nombre
+otro bucket se toca). La función `rym-archivos` se borra desde el panel o
+con `supabase functions delete rym-archivos`. La
+primera migración usa `create schema rym` sin `if not exists`: si el nombre
 ya estuviera ocupado por otra aplicación, falla en vez de adueñarse de él.
 
 Las migraciones solo agregan sobre la base compartida (el conector de
 Supabase pide confirmación humana para borrar o reescribir). Por eso, desde
-la migración 6, `tumbo.cuotas` y los índices `tumbo.pedidos_ref_idx` y
-`tumbo.pedidos_ref_clave_idx` (y su columna `ref_clave`) quedaron sin uso; se
+la migración 6, `rym.cuotas` y los índices `rym.pedidos_ref_idx` y
+`rym.pedidos_ref_clave_idx` (y su columna `ref_clave`) quedaron sin uso; se
 pueden borrar a mano cuando convenga.
 
-Los avisos del *Security Advisor* de Supabase sobre Tumbo son esperados:
-«RLS sin políticas» en `tumbo.*` (nadie lee filas directamente, a propósito)
-y «función `SECURITY DEFINER` ejecutable por `anon`» en `public.tm_*` (es la
-API: cada función valida la sesión de Tumbo que recibe).
+Los avisos del *Security Advisor* de Supabase sobre Rico y Más son esperados:
+«RLS sin políticas» en `rym.*` (nadie lee filas directamente, a propósito)
+y «función `SECURITY DEFINER` ejecutable por `anon`» en `public.rym_*` (es la
+API: cada función valida la sesión de Rico y Más que recibe).
 
 ## Piezas
 
 ```
 supabase/migrations/
-  20261022170000_tumbo_esquema.sql     esquemas, tablas, auditoría inmutable, IDs, RLS de respaldo
-  20261022170100_tumbo_nucleo.sql      sesiones, ayudantes y lectura por rol (tm_cargar)
-  20261022170200_tumbo_funciones.sql   operaciones de negocio tm_*
-  20261022170300_tumbo_semilla.sql     datos de la demo, reinicio y privilegios
-  20261022170400_tumbo_endurecimiento.sql  topes, vencimientos, devoluciones y lectura acotada
-  20261022170500_tumbo_ajustes.sql     topes por red, auditoría completa, referencia única y sin interbloqueos
-  20261022170600_tumbo_cuentas_demo.sql  cuentas demo compartidas, colas de trabajo y auditoría por tramos
-  20261022170700_tumbo_topes_demo.sql  topes de las cuentas demo sin bloqueos cruzados
-  20261022170800_tumbo_acceso_demo.sql  acceso a las cuentas demo sin coste de bcrypt
-  20261023100000_tumbo_fundaciones.sql  ola 0: ajustes, archivos, bandeja de salida, reembolsos y contratos
-  20261023105000_tumbo_semilla_extensible.sql  reinicio de la demo extensible por dominio (sembrar_ext_<dominio>)
-  20261023110000_tumbo_cuentas.sql     ola 1: cuentas y seguridad (2FA TOTP, sesiones, invitaciones, permisos, direcciones)
-  20261023120000_tumbo_catalogo.sql    ola 1: catálogo y comercio (búsqueda, ficha, variantes, precios, kardex, CSV, KYC)
-  20261023130000_tumbo_pagos.sql       ola 1: pagos y finanzas (pago, checkout, conciliación, reembolsos, tasa, liquidaciones, libro mayor)
-  20261023140000_tumbo_logistica.sql   ola 1: logística y operación (cotización, envíos, guías, SLA, devoluciones, 360)
-  20261023190000_tumbo_integracion_ola1.sql  integración de la ola 1: lo que cada dominio le pidió a otro
-  20261024150000_tumbo_comunicacion.sql  ola 2: comunicación y confianza (envíos, chat, preguntas, reseñas, legales, reclamos v2, denuncias, soporte)
-  20261024160000_tumbo_crecimiento.sql   ola 2: backoffice y crecimiento (ajustes, comisiones, moderación, riesgo, marketing, métricas)
-  20261024170000_tumbo_plataforma.sql    ola 2: plataforma (tareas programadas, observabilidad, admin/sistema, demo_activa)
-  20261024190000_tumbo_integracion_ola2.sql  integración de la ola 2: lo que cada dominio le pidió a otro
-supabase/functions/tumbo-archivos/     función (Deno) que firma subidas y descargas de Storage, publica lo confirmado y borra lo descartado
-supabase/functions/tumbo-envios/       función (Deno) que envía la bandeja de salida por Resend y la API de WhatsApp (si tiene los secretos)
+  20261022170000_rym_esquema.sql     esquemas, tablas, auditoría inmutable, IDs, RLS de respaldo
+  20261022170100_rym_nucleo.sql      sesiones, ayudantes y lectura por rol (rym_cargar)
+  20261022170200_rym_funciones.sql   operaciones de negocio rym_*
+  20261022170300_rym_semilla.sql     datos de la demo, reinicio y privilegios
+  20261022170400_rym_endurecimiento.sql  topes, vencimientos, devoluciones y lectura acotada
+  20261022170500_rym_ajustes.sql     topes por red, auditoría completa, referencia única y sin interbloqueos
+  20261022170600_rym_cuentas_demo.sql  cuentas demo compartidas, colas de trabajo y auditoría por tramos
+  20261022170700_rym_topes_demo.sql  topes de las cuentas demo sin bloqueos cruzados
+  20261022170800_rym_acceso_demo.sql  acceso a las cuentas demo sin coste de bcrypt
+  20261023100000_rym_fundaciones.sql  ola 0: ajustes, archivos, bandeja de salida, reembolsos y contratos
+  20261023105000_rym_semilla_extensible.sql  reinicio de la demo extensible por dominio (sembrar_ext_<dominio>)
+  20261023110000_rym_cuentas.sql     ola 1: cuentas y seguridad (2FA TOTP, sesiones, invitaciones, permisos, direcciones)
+  20261023120000_rym_catalogo.sql    ola 1: catálogo y comercio (búsqueda, ficha, variantes, precios, kardex, CSV, KYC)
+  20261023130000_rym_pagos.sql       ola 1: pagos y finanzas (pago, checkout, conciliación, reembolsos, tasa, liquidaciones, libro mayor)
+  20261023140000_rym_logistica.sql   ola 1: logística y operación (cotización, envíos, guías, SLA, devoluciones, 360)
+  20261023190000_rym_integracion_ola1.sql  integración de la ola 1: lo que cada dominio le pidió a otro
+  20261024150000_rym_comunicacion.sql  ola 2: comunicación y confianza (envíos, chat, preguntas, reseñas, legales, reclamos v2, denuncias, soporte)
+  20261024160000_rym_crecimiento.sql   ola 2: backoffice y crecimiento (ajustes, comisiones, moderación, riesgo, marketing, métricas)
+  20261024170000_rym_plataforma.sql    ola 2: plataforma (tareas programadas, observabilidad, admin/sistema, demo_activa)
+  20261024190000_rym_integracion_ola2.sql  integración de la ola 2: lo que cada dominio le pidió a otro
+supabase/functions/rym-archivos/     función (Deno) que firma subidas y descargas de Storage, publica lo confirmado y borra lo descartado
+supabase/functions/rym-envios/       función (Deno) que envía la bandeja de salida por Resend y la API de WhatsApp (si tiene los secretos)
 assets/js/tm-config.js                 URL y clave publicable del proyecto
 assets/js/tm-plataforma.js             errores del navegador y service worker (antes que todo lo demás)
-assets/js/tm-remoto.js                 motor remoto: llama a /rest/v1/rpc/tm_* con fetch (sin librerías)
+assets/js/tm-remoto.js                 motor remoto: llama a /rest/v1/rpc/rym_* con fetch (sin librerías)
 assets/js/tm-mod-*.js                  módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística, comunicación, crecimiento, plataforma)
 sw.js · manifest.webmanifest           PWA: el service worker y el manifiesto (los genera tools/generar_paginas.py)
 docs/dominios/*.md                     cada dominio de las olas 1 y 2 por dentro (índice abajo)
 docs/PRODUCCION.md                     puesta en producción: lo que falta y depende de la persona dueña del proyecto
 .github/workflows/                     CI en cada push (pruebas.yml) y respaldo diario cifrado (respaldo.yml)
 tools/respaldo.sh                      volcado, restauración y simulacro del respaldo
-tools/retirar-tumbo.sql                quita Tumbo del proyecto sin tocar nada más
+tools/retirar-rym.sql                quita Rico y Más del proyecto sin tocar nada más
 tools/supabase-local/                  Postgres + PostgREST + Storage y función simulados, en local
 tools/verificar-rls.js                 permisos rol por rol contra la API
 tools/api-*.js                         reglas y permisos de cada dominio por la API
@@ -106,9 +106,9 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
 
 ## Modelo de seguridad
 
-1. **Identidad**: `tm_acceder(correo, clave)` devuelve un token de sesión que
+1. **Identidad**: `rym_acceder(correo, clave)` devuelve un token de sesión que
    vive 7 días (se renueva con el uso, con tope de 30) y se invalida con
-   `tm_salir`. Tras 8 intentos fallidos desde una misma conexión en 15
+   `rym_salir`. Tras 8 intentos fallidos desde una misma conexión en 15
    minutos, esa conexión queda frenada para esa cuenta (quien ataca desde su
    red no bloquea al dueño en la suya). Hay además topes por conexión y por
    cuenta, y este último no frena al dueño en una red desde la que entró o se
@@ -126,7 +126,7 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    hogar— y una IPv4 escrita como IPv6 cuenta como la IPv4. Un registro desde
    la web **siempre** nace `comprador` (el rol nunca viene del navegador) y
    tiene freno por conexión y un techo global.
-2. **Lectura**: `tm_cargar(sesión)` devuelve de una vez lo que el rol puede ver:
+2. **Lectura**: `rym_cargar(sesión)` devuelve de una vez lo que el rol puede ver:
 
    | Rol | Ve |
    | --- | --- |
@@ -154,10 +154,10 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    auditoría llega en tres ventanas que no se tapan entre sí —decisiones del
    equipo y del sistema (300), acciones de comercios y compradores (150) e
    inicios de sesión (50)— y el historial completo se busca y se pagina con
-   `tm_auditoria`, que recorre tramos de 20.000 eventos por llamada (nunca la
+   `rym_auditoria`, que recorre tramos de 20.000 eventos por llamada (nunca la
    tabla entera) y devuelve el cursor para seguir. Los vencimientos de pago
    dejan un solo asiento por tanda, con hasta 50 pedidos y su referencia.
-3. **Escritura**: cada cambio pasa por una función `tm_*` (`SECURITY DEFINER`,
+3. **Escritura**: cada cambio pasa por una función `rym_*` (`SECURITY DEFINER`,
    `search_path` vacío) que, en una sola transacción:
    - exige el rol y la propiedad del recurso (un pedido ajeno responde «no
      encontrado»);
@@ -219,7 +219,7 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    Postgres, con el secreto cifrado y códigos de respaldo; obligatorio para
    superadmin, finanzas, Operaciones y el seller principal en lo sensible. Lo que no
    admite marcha atrás pide **sesión elevada**
-   (`tumbo_privado.exigir_elevada`: el código confirmado en los últimos 10
+   (`rym_privado.exigir_elevada`: el código confirmado en los últimos 10
    minutos), que rechaza siempre a las cuentas de prueba —su contraseña y su
    código `123456` son públicos—: con ellas nadie cambia ajustes, decide un
    KYC, mueve dinero de una persona o un comercio real ni edita la
@@ -232,43 +232,43 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
    Tampoco **actúan** sobre ellas: una cuenta de prueba del equipo no
    resuelve el reclamo, cierra la devolución o la ventana, cancela, confirma
    la entrega ni modera los productos de una persona o un comercio real
-   (`tumbo_privado.exigir_cuenta_real` y `exigir_si_real`); esos pedidos,
+   (`rym_privado.exigir_cuenta_real` y `exigir_si_real`); esos pedidos,
    reclamos y comercios le llegan con `bloqueado` y sin el detalle.
 9. **Defensa en profundidad**: RLS activo y sin políticas en todas las tablas
-   de `tumbo`; aunque alguien expusiera el esquema por error, ninguna fila
+   de `rym`; aunque alguien expusiera el esquema por error, ninguna fila
    sería legible.
 
 ## API
 
 | Función | Quién | Efecto |
 | --- | --- | --- |
-| `tm_acceder(email, clave)` · `tm_registrar(email, clave, nombre, teléfono, términos)` · `tm_salir` · `tm_sesion` | cualquiera | sesión (con la 2FA activa, `tm_acceder` devuelve el desafío y `tm_acceder_2fa` la abre; el registro exige la versión vigente de los términos) |
-| `tm_cargar(sesión, huella)` | cualquiera | la caché del rol (visitante sin sesión); con la huella de la última respuesta, `sin_cambios` si nada cambió |
-| `tm_auditoria(sesión, antes, texto)` | superadmin, finanzas | historial completo de auditoría por tramos: `{eventos, siguiente}` (hasta 200 por llamada), con búsqueda |
-| `tm_carrito_poner` · `tm_carrito_quitar` · `tm_fusionar_carrito` · `tm_direccion_agregar` · `tm_direccion_quitar` | comprador | carrito y direcciones |
-| `tm_crear_pedido(tipo, dirección, método, ref, total)` | comprador | el checkout de antes, sobre el pago de la ola 1 (nace reportado); el nuevo es `tm_checkout_cotizar` / `tm_checkout_crear` |
-| `tm_conciliar_pago` · `tm_rechazar_pago` | superadmin, finanzas | sobre el pago completo: por aceptar, o cancelado con la reserva liberada; el de una persona real, con sesión elevada |
-| `tm_aceptar_pedido` · `tm_marcar_listo` · `tm_despachar` | seller, operador | preparación y salida; el despacho descuenta el stock (con courier, la guía es obligatoria: `tm_despachar_guia`) |
-| `tm_confirmar_entrega` | comprador (ops y superadmin, con la foto de la prueba: `tm_entrega_confirmar`) | abre la ventana de reclamo, fondos retenidos; no con un reclamo abierto |
-| `tm_cancelar_pedido` | comprador | antes de que el comercio acepte, al momento (libera la reserva); ya aceptado, como solicitud al comercio |
-| `tm_abrir_disputa` · `tm_responder_disputa` · `tm_resolver_disputa` | comprador · seller · superadmin y ops | reclamo con fondos congelados hasta la decisión (la de un pedido real, una cuenta real con sesión elevada) |
-| `tm_cerrar_devolucion(pedido, recibida)` | superadmin, ops | devolución recibida (reembolso, y stock si llegó apta: después de la inspección) o no (fondos al seller) |
-| `tm_cerrar_ventana` | superadmin, finanzas | adelanta el cierre de la ventana de reclamo en la demo; la de un pedido real solo se cierra al vencer (sola, en `tarea_sla`, o a mano con sesión elevada) |
-| `tm_ejecutar_liquidacion(seller, pedidos)` | superadmin, finanzas | fondos elegibles → **prepara** la corrida (la aprueba otra persona y se paga después; la de un comercio real, con sesión elevada) |
-| `tm_guardar_producto` · `tm_pausar_producto` | seller, operador | alta, edición, revisión, pausa |
-| `tm_ajustar_producto` | precio: seller, precios · stock: seller, operador | edición en línea |
-| `tm_moderar_producto` · `tm_decidir_kyc` | superadmin (el KYC, con sesión elevada) | publicación y homologación |
-| `tm_marcar_notificaciones_leidas` | con sesión | lectura individual de avisos |
-| `tm_reiniciar_demo` | superadmin (si hay datos de personas o comercios reales, solo una cuenta real con sesión elevada); con el ajuste `demo_activa = false`, nadie | vuelve los datos de negocio a la semilla (cuentas, ajustes, auditoría y las direcciones de las personas reales se conservan; los reembolsos y los mensajes de pedidos se van con ellos y todos los archivos se descartan); la auditoría dice qué datos reales borró |
-| `tm_ajustes_publicos()` | cualquiera | los ajustes públicos `{clave: valor}` (interruptores, aviso de incidencia, soporte, datos de cobro) |
-| `tm_ajuste_guardar(sesión, clave, valor)` | superadmin con sesión elevada (nunca una cuenta de prueba) | cambia un ajuste existente con su tipo (null solo en los vaciables); auditado con el valor anterior y el nuevo |
-| `tm_archivo_preparar(sesión, propósito, entidad, tipo, bytes, nombre)` | según el propósito | valida permisos, tipo, tamaño y cuotas, y registra la subida: `{id, bucket, ruta}` |
-| `tm_archivo_confirmar(sesión, id)` | quien preparó (por la función) | comprueba en Storage tamaño, tipo y cuota: `{estado: 'listo', id, url_publica}`, `{estado: 'mover', …}` (foto pública por pasar al bucket público) o `{estado: 'descartado', error, borrar}` |
-| `tm_archivo_acceso(sesión, id)` | según el propósito (los públicos, cualquiera) | `{bucket, ruta, …}` para firmar la descarga; un archivo ajeno responde «no encontrado» |
-| `tm_archivos_limpiar()` | solo la clave de servicio (la función) | descarta lo no confirmado a tiempo y devuelve los objetos por borrar en Storage |
-| `tm_salida_listar(sesión, estado, antes)` | superadmin, ops (las cuentas de prueba, solo los mensajes de cuentas de prueba) | bandeja de mensajes salientes, 50 por página: `{mensajes, siguiente}` (la vista sencilla `admin/bandeja`; la completa, con filtros y el envío automático, es `tm_mensajes` de Comunicación en `admin/mensajes`) |
-| `tm_salida_marcar(sesión, id, estado, nota)` | superadmin, ops | `manual`, `enviado` o `descartado`; al cerrar un mensaje de seguridad se borra su código o enlace; auditado |
-| `tm_reembolsos(sesión)` | comprador (los suyos), finanzas, superadmin | reembolsos creados por cancelaciones, reclamos y devoluciones |
+| `rym_acceder(email, clave)` · `rym_registrar(email, clave, nombre, teléfono, términos)` · `rym_salir` · `rym_sesion` | cualquiera | sesión (con la 2FA activa, `rym_acceder` devuelve el desafío y `rym_acceder_2fa` la abre; el registro exige la versión vigente de los términos) |
+| `rym_cargar(sesión, huella)` | cualquiera | la caché del rol (visitante sin sesión); con la huella de la última respuesta, `sin_cambios` si nada cambió |
+| `rym_auditoria(sesión, antes, texto)` | superadmin, finanzas | historial completo de auditoría por tramos: `{eventos, siguiente}` (hasta 200 por llamada), con búsqueda |
+| `rym_carrito_poner` · `rym_carrito_quitar` · `rym_fusionar_carrito` · `rym_direccion_agregar` · `rym_direccion_quitar` | comprador | carrito y direcciones |
+| `rym_crear_pedido(tipo, dirección, método, ref, total)` | comprador | el checkout de antes, sobre el pago de la ola 1 (nace reportado); el nuevo es `rym_checkout_cotizar` / `rym_checkout_crear` |
+| `rym_conciliar_pago` · `rym_rechazar_pago` | superadmin, finanzas | sobre el pago completo: por aceptar, o cancelado con la reserva liberada; el de una persona real, con sesión elevada |
+| `rym_aceptar_pedido` · `rym_marcar_listo` · `rym_despachar` | seller, operador | preparación y salida; el despacho descuenta el stock (con courier, la guía es obligatoria: `rym_despachar_guia`) |
+| `rym_confirmar_entrega` | comprador (ops y superadmin, con la foto de la prueba: `rym_entrega_confirmar`) | abre la ventana de reclamo, fondos retenidos; no con un reclamo abierto |
+| `rym_cancelar_pedido` | comprador | antes de que el comercio acepte, al momento (libera la reserva); ya aceptado, como solicitud al comercio |
+| `rym_abrir_disputa` · `rym_responder_disputa` · `rym_resolver_disputa` | comprador · seller · superadmin y ops | reclamo con fondos congelados hasta la decisión (la de un pedido real, una cuenta real con sesión elevada) |
+| `rym_cerrar_devolucion(pedido, recibida)` | superadmin, ops | devolución recibida (reembolso, y stock si llegó apta: después de la inspección) o no (fondos al seller) |
+| `rym_cerrar_ventana` | superadmin, finanzas | adelanta el cierre de la ventana de reclamo en la demo; la de un pedido real solo se cierra al vencer (sola, en `tarea_sla`, o a mano con sesión elevada) |
+| `rym_ejecutar_liquidacion(seller, pedidos)` | superadmin, finanzas | fondos elegibles → **prepara** la corrida (la aprueba otra persona y se paga después; la de un comercio real, con sesión elevada) |
+| `rym_guardar_producto` · `rym_pausar_producto` | seller, operador | alta, edición, revisión, pausa |
+| `rym_ajustar_producto` | precio: seller, precios · stock: seller, operador | edición en línea |
+| `rym_moderar_producto` · `rym_decidir_kyc` | superadmin (el KYC, con sesión elevada) | publicación y homologación |
+| `rym_marcar_notificaciones_leidas` | con sesión | lectura individual de avisos |
+| `rym_reiniciar_demo` | superadmin (si hay datos de personas o comercios reales, solo una cuenta real con sesión elevada); con el ajuste `demo_activa = false`, nadie | vuelve los datos de negocio a la semilla (cuentas, ajustes, auditoría y las direcciones de las personas reales se conservan; los reembolsos y los mensajes de pedidos se van con ellos y todos los archivos se descartan); la auditoría dice qué datos reales borró |
+| `rym_ajustes_publicos()` | cualquiera | los ajustes públicos `{clave: valor}` (interruptores, aviso de incidencia, soporte, datos de cobro) |
+| `rym_ajuste_guardar(sesión, clave, valor)` | superadmin con sesión elevada (nunca una cuenta de prueba) | cambia un ajuste existente con su tipo (null solo en los vaciables); auditado con el valor anterior y el nuevo |
+| `rym_archivo_preparar(sesión, propósito, entidad, tipo, bytes, nombre)` | según el propósito | valida permisos, tipo, tamaño y cuotas, y registra la subida: `{id, bucket, ruta}` |
+| `rym_archivo_confirmar(sesión, id)` | quien preparó (por la función) | comprueba en Storage tamaño, tipo y cuota: `{estado: 'listo', id, url_publica}`, `{estado: 'mover', …}` (foto pública por pasar al bucket público) o `{estado: 'descartado', error, borrar}` |
+| `rym_archivo_acceso(sesión, id)` | según el propósito (los públicos, cualquiera) | `{bucket, ruta, …}` para firmar la descarga; un archivo ajeno responde «no encontrado» |
+| `rym_archivos_limpiar()` | solo la clave de servicio (la función) | descarta lo no confirmado a tiempo y devuelve los objetos por borrar en Storage |
+| `rym_salida_listar(sesión, estado, antes)` | superadmin, ops (las cuentas de prueba, solo los mensajes de cuentas de prueba) | bandeja de mensajes salientes, 50 por página: `{mensajes, siguiente}` (la vista sencilla `admin/bandeja`; la completa, con filtros y el envío automático, es `rym_mensajes` de Comunicación en `admin/mensajes`) |
+| `rym_salida_marcar(sesión, id, estado, nota)` | superadmin, ops | `manual`, `enviado` o `descartado`; al cerrar un mensaje de seguridad se borra su código o enlace; auditado |
+| `rym_reembolsos(sesión)` | comprador (los suyos), finanzas, superadmin | reembolsos creados por cancelaciones, reclamos y devoluciones |
 
 ### Lo nuevo de la ola 1 (resumen)
 
@@ -276,49 +276,49 @@ Cada dominio documenta su API completa, sus reglas y sus decisiones:
 
 | Dominio | Documento | Funciones nuevas (resumen) |
 | --- | --- | --- |
-| Cuentas y seguridad | [dominios/cuentas.md](dominios/cuentas.md) | `tm_acceder_2fa`, `tm_elevar`, `tm_perfil` / `_guardar`, `tm_clave_cambiar` / `_recuperar` / `_enlace` / `_restablecer`, `tm_verificacion_enviar` / `_confirmar`, `tm_sesiones` / `tm_sesion_cerrar` / `tm_sesiones_cerrar_otras`, `tm_2fa_iniciar` / `_confirmar` / `_desactivar` / `_respaldo`, `tm_cuenta_eliminar`, `tm_invitar` / `tm_invitaciones` / `tm_invitacion_revocar` / `_ver` / `_aceptar`, `tm_equipo` / `_quitar`, `tm_permisos` / `tm_permiso_asignar`, `tm_admin_usuarios` / `tm_admin_usuario` / `tm_admin_bloquear` / `tm_admin_sesiones_cerrar` / `tm_admin_recuperacion` / `tm_admin_rol` / `tm_admin_2fa_quitar` / `tm_admin_baja`, `tm_direccion_editar` / `_predeterminada` |
-| Catálogo y comercio | [dominios/catalogo.md](dominios/catalogo.md) | `tm_buscar`, `tm_busquedas_sin_resultado`, `tm_favorito`, `tm_alerta`, `tm_ajustar_precio`, `tm_precios_masivo` / `_deshacer`, `tm_precio_minimo`, `tm_precio_historial`, `tm_stock_movimiento` / `_umbral`, `tm_kardex`, `tm_importar_productos`, `tm_moderar_lote`, `tm_kyc_guardar` / `_documento` / `_enviar` / `_revisar` / `_archivo`, `tm_tienda_guardar` |
-| Pagos y finanzas | [dominios/pagos.md](dominios/pagos.md) | `tm_tasa_vigente`, `tm_metodos_pago`, `tm_checkout_cotizar` / `_crear`, `tm_pago_ver` / `_reportar` / `_corregir` / `_tardio`, `tm_pagos_mios`, `tm_pagos_cola`, `tm_conciliacion_formatos` / `_formato_guardar` / `_importar` / `_movimientos` / `_resolver`, `tm_reembolso_destino`, `tm_credito`, `tm_reembolsos_gestion`, `tm_reembolso_procesar`, `tm_tasas` / `tm_tasa_proponer` / `_decidir`, `tm_metodo_pago_guardar`, `tm_cuentas_liquidacion` / `tm_cuenta_liquidacion_guardar` / `_verificar` / `_anular`, `tm_liquidacion_aprobar` / `_pagar` / `_fallar` / `_anular`, `tm_liquidaciones_corridas` / `_lote`, `tm_ajuste_seller`, `tm_retencion_seller`, `tm_libro_mayor`, `tm_finanzas_resumen` / `_exportar`, `tm_seller_estado_cuenta`, `tm_pedido_recibo` |
-| Logística y operación | [dominios/logistica.md](dominios/logistica.md) | `tm_envio_referencias`, `tm_envio_promesa`, `tm_envio_config` / `_guardar`, `tm_envios_cola`, `tm_pedido_envio`, `tm_envio_etiquetas`, `tm_envio_metricas`, `tm_despachar_guia` / `tm_despachar_lote`, `tm_envio_en_agencia`, `tm_incidencia_reportar` / `_registrar` / `_resolver`, `tm_cancelar_seller`, `tm_cancelacion_responder`, `tm_cancelar_ops`, `tm_entrega_confirmar`, `tm_devolucion_instrucciones` / `_guia` / `_inspeccionar`, `tm_operaciones_panel`, `tm_pedido_360`, `tm_operaciones_asignar`, `tm_nota_interna`, `tm_logistica_admin`, `tm_courier_guardar`, `tm_tarifa_guardar`, `tm_oficina_guardar`, `tm_zona_estado`, `tm_feriado_guardar`, `tm_logistica_plazos_guardar`, `tm_sla_revisar` |
+| Cuentas y seguridad | [dominios/cuentas.md](dominios/cuentas.md) | `rym_acceder_2fa`, `rym_elevar`, `rym_perfil` / `_guardar`, `rym_clave_cambiar` / `_recuperar` / `_enlace` / `_restablecer`, `rym_verificacion_enviar` / `_confirmar`, `rym_sesiones` / `rym_sesion_cerrar` / `rym_sesiones_cerrar_otras`, `rym_2fa_iniciar` / `_confirmar` / `_desactivar` / `_respaldo`, `rym_cuenta_eliminar`, `rym_invitar` / `rym_invitaciones` / `rym_invitacion_revocar` / `_ver` / `_aceptar`, `rym_equipo` / `_quitar`, `rym_permisos` / `rym_permiso_asignar`, `rym_admin_usuarios` / `rym_admin_usuario` / `rym_admin_bloquear` / `rym_admin_sesiones_cerrar` / `rym_admin_recuperacion` / `rym_admin_rol` / `rym_admin_2fa_quitar` / `rym_admin_baja`, `rym_direccion_editar` / `_predeterminada` |
+| Catálogo y comercio | [dominios/catalogo.md](dominios/catalogo.md) | `rym_buscar`, `rym_busquedas_sin_resultado`, `rym_favorito`, `rym_alerta`, `rym_ajustar_precio`, `rym_precios_masivo` / `_deshacer`, `rym_precio_minimo`, `rym_precio_historial`, `rym_stock_movimiento` / `_umbral`, `rym_kardex`, `rym_importar_productos`, `rym_moderar_lote`, `rym_kyc_guardar` / `_documento` / `_enviar` / `_revisar` / `_archivo`, `rym_tienda_guardar` |
+| Pagos y finanzas | [dominios/pagos.md](dominios/pagos.md) | `rym_tasa_vigente`, `rym_metodos_pago`, `rym_checkout_cotizar` / `_crear`, `rym_pago_ver` / `_reportar` / `_corregir` / `_tardio`, `rym_pagos_mios`, `rym_pagos_cola`, `rym_conciliacion_formatos` / `_formato_guardar` / `_importar` / `_movimientos` / `_resolver`, `rym_reembolso_destino`, `rym_credito`, `rym_reembolsos_gestion`, `rym_reembolso_procesar`, `rym_tasas` / `rym_tasa_proponer` / `_decidir`, `rym_metodo_pago_guardar`, `rym_cuentas_liquidacion` / `rym_cuenta_liquidacion_guardar` / `_verificar` / `_anular`, `rym_liquidacion_aprobar` / `_pagar` / `_fallar` / `_anular`, `rym_liquidaciones_corridas` / `_lote`, `rym_ajuste_seller`, `rym_retencion_seller`, `rym_libro_mayor`, `rym_finanzas_resumen` / `_exportar`, `rym_seller_estado_cuenta`, `rym_pedido_recibo` |
+| Logística y operación | [dominios/logistica.md](dominios/logistica.md) | `rym_envio_referencias`, `rym_envio_promesa`, `rym_envio_config` / `_guardar`, `rym_envios_cola`, `rym_pedido_envio`, `rym_envio_etiquetas`, `rym_envio_metricas`, `rym_despachar_guia` / `rym_despachar_lote`, `rym_envio_en_agencia`, `rym_incidencia_reportar` / `_registrar` / `_resolver`, `rym_cancelar_seller`, `rym_cancelacion_responder`, `rym_cancelar_ops`, `rym_entrega_confirmar`, `rym_devolucion_instrucciones` / `_guia` / `_inspeccionar`, `rym_operaciones_panel`, `rym_pedido_360`, `rym_operaciones_asignar`, `rym_nota_interna`, `rym_logistica_admin`, `rym_courier_guardar`, `rym_tarifa_guardar`, `rym_oficina_guardar`, `rym_zona_estado`, `rym_feriado_guardar`, `rym_logistica_plazos_guardar`, `rym_sla_revisar` |
 
 ### Lo nuevo de la ola 2 (resumen)
 
 | Dominio | Documento | Funciones nuevas (resumen) |
 | --- | --- | --- |
-| Comunicación y confianza | [dominios/comunicacion.md](dominios/comunicacion.md) | `tm_mensajes`, `tm_envios_estado`, `tm_mensaje_reintentar`, `tm_whatsapp_plantilla_guardar`, `tm_envios_autorizar` / `_tomar` / `_resultado` / `_reporte` (solo la función `tumbo-envios`), `tm_avisos` / `_guardar`, `tm_whatsapp_consentimiento`, `tm_chat` / `_enviar` / `_pendientes`, `tm_preguntas` / `tm_pregunta_hacer` / `_responder` / `tm_preguntas_seller`, `tm_respuesta_rapida_guardar`, `tm_reputacion`, `tm_resenas` / `_pendientes` / `_seller` / `tm_resena_crear` / `_responder`, `tm_legales` / `tm_legal_aceptar` / `_publicar` / `_texto_publicado`, `tm_denunciar`, `tm_contenido_cola` / `_moderar`, `tm_denuncia_cerrar`, `tm_ticket_crear` / `tm_tickets` / `tm_ticket` / `_responder` / `_gestionar`, `tm_soporte_macro_guardar`, `tm_disputa` / `tm_disputas_resumen` / `tm_disputa_mensaje` / `_solicitar` / `_resolver` / `_apelar` / `_apelacion_resolver` / `_envio_vuelta` / `_envio_vuelta_resolver`, `tm_comunicacion_revisar` |
-| Backoffice y crecimiento | [dominios/crecimiento.md](dominios/crecimiento.md) | `tm_ajustes_admin`, `tm_config_guardar`, `tm_cambio_decidir`, `tm_comision_proponer` / `_terminar`, `tm_moderacion_panel` / `_regla` / `_marca` / `_retirar` / `_revisar_publicados`, `tm_denuncias` / `tm_denuncia_resolver`, `tm_seller_360`, `tm_comprador_360`, `tm_ficha_nota`, `tm_sancion_aplicar` / `_levantar`, `tm_niveles_recalcular` / `_publicos`, `tm_riesgo_pagos` / `_panel` / `_liberar`, `tm_lista_negra_guardar` / `_quitar`, `tm_comprador_marcar`, `tm_marketing_admin` / `tm_campana_guardar` / `tm_banner_guardar` / `tm_coleccion_guardar`, `tm_oferta_guardar`, `tm_cupon_guardar`, `tm_promocion_estado`, `tm_seller_promociones`, `tm_promos_producto` / `_skus`, `tm_marketing_portada`, `tm_coleccion`, `tm_promociones_cotizar`, `tm_analitica_registrar`, `tm_metricas_negocio`, `tm_seller_estadisticas` (y `tm_ajuste_guardar` redefinida) |
-| Plataforma | [dominios/plataforma.md](dominios/plataforma.md) | `tm_salud`, `tm_error_cliente`, `tm_sistema`, `tm_tarea_correr`, `tm_tareas_programar` |
+| Comunicación y confianza | [dominios/comunicacion.md](dominios/comunicacion.md) | `rym_mensajes`, `rym_envios_estado`, `rym_mensaje_reintentar`, `rym_whatsapp_plantilla_guardar`, `rym_envios_autorizar` / `_tomar` / `_resultado` / `_reporte` (solo la función `rym-envios`), `rym_avisos` / `_guardar`, `rym_whatsapp_consentimiento`, `rym_chat` / `_enviar` / `_pendientes`, `rym_preguntas` / `rym_pregunta_hacer` / `_responder` / `rym_preguntas_seller`, `rym_respuesta_rapida_guardar`, `rym_reputacion`, `rym_resenas` / `_pendientes` / `_seller` / `rym_resena_crear` / `_responder`, `rym_legales` / `rym_legal_aceptar` / `_publicar` / `_texto_publicado`, `rym_denunciar`, `rym_contenido_cola` / `_moderar`, `rym_denuncia_cerrar`, `rym_ticket_crear` / `rym_tickets` / `rym_ticket` / `_responder` / `_gestionar`, `rym_soporte_macro_guardar`, `rym_disputa` / `rym_disputas_resumen` / `rym_disputa_mensaje` / `_solicitar` / `_resolver` / `_apelar` / `_apelacion_resolver` / `_envio_vuelta` / `_envio_vuelta_resolver`, `rym_comunicacion_revisar` |
+| Backoffice y crecimiento | [dominios/crecimiento.md](dominios/crecimiento.md) | `rym_ajustes_admin`, `rym_config_guardar`, `rym_cambio_decidir`, `rym_comision_proponer` / `_terminar`, `rym_moderacion_panel` / `_regla` / `_marca` / `_retirar` / `_revisar_publicados`, `rym_denuncias` / `rym_denuncia_resolver`, `rym_seller_360`, `rym_comprador_360`, `rym_ficha_nota`, `rym_sancion_aplicar` / `_levantar`, `rym_niveles_recalcular` / `_publicos`, `rym_riesgo_pagos` / `_panel` / `_liberar`, `rym_lista_negra_guardar` / `_quitar`, `rym_comprador_marcar`, `rym_marketing_admin` / `rym_campana_guardar` / `rym_banner_guardar` / `rym_coleccion_guardar`, `rym_oferta_guardar`, `rym_cupon_guardar`, `rym_promocion_estado`, `rym_seller_promociones`, `rym_promos_producto` / `_skus`, `rym_marketing_portada`, `rym_coleccion`, `rym_promociones_cotizar`, `rym_analitica_registrar`, `rym_metricas_negocio`, `rym_seller_estadisticas` (y `rym_ajuste_guardar` redefinida) |
+| Plataforma | [dominios/plataforma.md](dominios/plataforma.md) | `rym_salud`, `rym_error_cliente`, `rym_sistema`, `rym_tarea_correr`, `rym_tareas_programar` |
 
 Contratos que estrenó la ola 2: `aplicar_promociones` y `riesgo_pedido`
 (Crecimiento, que dejó la ola 0), `comision_vigente`, `seller_retenido`,
 `seller_lista_negra` y `marketing_puede_subir` (Crecimiento), el envío real
 de `encolar` y `archivo_permitido_comunicacion` (Comunicación) y
 `correr_tarea` / `programar_tareas` (Plataforma: cualquier
-`tumbo_privado.tarea_*()` sin argumentos corre con su registro). Puesta en
+`rym_privado.tarea_*()` sin argumentos corre con su registro). Puesta en
 producción paso a paso: [PRODUCCION.md](PRODUCCION.md).
 
 ### Integración de la ola 1
 
-La migración `20261023190000_tumbo_integracion_ola1.sql` une lo que cada
-equipo le pidió a otro (no agrega funciones `public.tm_*`):
+La migración `20261023190000_rym_integracion_ola1.sql` une lo que cada
+equipo le pidió a otro (no agrega funciones `public.rym_*`):
 
 - **Auditoría**: las personas de fuera del equipo (comprador, comercio y su
   equipo) con cuenta propia figuran por su cuenta (`cuenta <id> (rol)`, como
   `actor_cuenta` de Cuentas), así su nombre no queda en un registro
   inmutable; el equipo interno firma con su nombre. Una cuenta de prueba solo
-  lee los asientos de las cuentas de prueba y del sistema (`tm_auditoria` y
-  las ventanas de `tm_cargar`, las de esta en los últimos 20.000 asientos).
-- **Destino del pedido según quién mira** (`tumbo_privado.pedido_lectura_json`):
-  `tm_cargar` y el recibo entregan al comercio sus pedidos cerrados sin el
+  lee los asientos de las cuentas de prueba y del sistema (`rym_auditoria` y
+  las ventanas de `rym_cargar`, las de esta en los últimos 20.000 asientos).
+- **Destino del pedido según quién mira** (`rym_privado.pedido_lectura_json`):
+  `rym_cargar` y el recibo entregan al comercio sus pedidos cerrados sin el
   destino (contrato `pedido_comercio_json` de Logística) y a las cuentas de
   prueba del equipo los de una persona real sin el destino (solo ciudad y
   estado); el detalle 360 y las etiquetas, también (el destinatario
   enmascarado, `destinatario_visible`).
 - **Archivos KYC**: `archivo_permitido` consulta `kyc_archivo_visible`
   (Catálogo), así la URL firmada de un documento pide lo mismo que
-  `tm_kyc_archivo`.
+  `rym_kyc_archivo`.
 - **Baja de la cuenta**: también la impiden el saldo a favor (crédito en
-  Tumbo) y los reembolsos sin enviar que no cuelgan de un pedido.
+  Rico y Más) y los reembolsos sin enviar que no cuelgan de un pedido.
 - **Pagos y el KYC**: las RPC de Pagos que leen `sellers_kyc` (cuentas de
   liquidación, corridas, libro de ventas, recibo) no entregan el RIF de un
   comercio real a una cuenta de prueba (`expediente_visible`).
@@ -343,7 +343,7 @@ Lo que corrigió la revisión de la integración, en la misma migración:
   `pedido_real` (comprador o comercio real) decide. Resolver reclamos,
   cerrar devoluciones y ventanas, cancelar como Operaciones, confirmar la
   entrega y moderar productos piden una cuenta real (con sesión elevada si
-  el pedido es real); `tm_cargar` y `tm_pedido_360` entregan esos reclamos,
+  el pedido es real); `rym_cargar` y `rym_pedido_360` entregan esos reclamos,
   comercios y pedidos con `bloqueado` y sin notas, evidencias, fotos ni
   responsables, y la línea de tiempo nombra «Comprador», no a la persona.
   Operaciones tiene la 2FA obligatoria.
@@ -352,7 +352,7 @@ Lo que corrigió la revisión de la integración, en la misma migración:
 - **Dinero**: un pago reportado y vencido que llega tarde queda atado al
   movimiento del banco (`movimientos_banco.reembolso_id`), así no se
   reembolsa dos veces ni se acepta como tardío uno ya devuelto; la
-  liquidación pasa a `ingreso_envios` el envío que Tumbo cobró y retiene;
+  liquidación pasa a `ingreso_envios` el envío que Rico y Más cobró y retiene;
   la baja la impide también un pago propio sin verificar.
 - **Stock**: cancelar por quiebre, daño o falta de stock baja también el
   físico y lo registra en el kardex.
@@ -382,30 +382,30 @@ y van después de ella (`20261024150000`..`170000`; nacieron como
 pero ninguna redefine algo que defina `190000` ni la necesita al aplicarse:
 aplicadas en los dos órdenes dan el mismo esquema, las mismas funciones con
 sus permisos y los mismos datos). La migración
-`20261024190000_tumbo_integracion_ola2.sql` une lo que cada equipo le pidió
-a otro (no agrega funciones `public.tm_*`; ver
+`20261024190000_rym_integracion_ola2.sql` une lo que cada equipo le pidió
+a otro (no agrega funciones `public.rym_*`; ver
 [PLAN-PRODUCCION.md](PLAN-PRODUCCION.md#ola-2-lo-construido)):
 
 - **Pagos**: los contratos `completar_reembolso_total(pedido, motivo, por)`
   (lo que falta de lo pagado, con el asiento de un reembolso completo: IGTF
-  y descuento de Tumbo) y `crear_reembolso_extra(pedido, monto, motivo,
+  y descuento de Rico y Más) y `crear_reembolso_extra(pedido, monto, motivo,
   cargo, por)` (por encima de lo pagado, a cargo del comercio —su descuento
-  en la liquidación— o de Tumbo —`devoluciones_envio`—). Comunicación los usa
+  en la liquidación— o de Rico y Más —`devoluciones_envio`—). Comunicación los usa
   para el reembolso total de un reclamo y el reintegro del envío de vuelta;
-  ya no escribe en `tumbo.reembolsos`. `tm_finanzas_resumen` suma
+  ya no escribe en `rym.reembolsos`. `rym_finanzas_resumen` suma
   `congelado_apelacion` y `dias_apelacion`.
 - **Logística**: `devolucion_paga_texto(paga)` y el contrato
   `devolucion_pagador(pedido, paga)` (quién paga el envío de vuelta y su
   frase en las instrucciones), que usa la resolución de los reclamos v2.
 - **Archivos**: `archivo_permitido` admite el propósito `marketing` de
   Crecimiento (`marketing_puede_subir`) y `tarea_archivos` reconoce los
-  huérfanos de todos los propósitos de `tumbo.archivo_propositos`.
+  huérfanos de todos los propósitos de `rym.archivo_propositos`.
 - **Cuentas**: la baja borra también el consentimiento de WhatsApp y las
   lecturas del chat y deja sin texto ni adjuntos los casos de soporte
   (conserva las aceptaciones legales).
 - **Plataforma**: el catálogo de tareas suma `envios` y `comunicacion`
   (Comunicación) y `niveles` y `analitica` (Crecimiento) —también si pg_cron
-  ya los había adoptado como «Sin asignar»— y `tm_reiniciar_demo` mira
+  ya los había adoptado como «Sin asignar»— y `rym_reiniciar_demo` mira
   `demo_activa` antes que nada.
 - **En el navegador**: cada módulo de la ola 2 carga solo en su superficie
   (`MODULOS_SUPERFICIE` de `generar_paginas.py`), el recorte de iconos suma
@@ -418,38 +418,38 @@ a otro (no agrega funciones `public.tm_*`; ver
 #### Revisión de la integración
 
 Lo que corrigió la revisión, en la sección 7 de la misma migración (cada
-función parte de su última definición; no hay funciones `public.tm_*`
+función parte de su última definición; no hay funciones `public.rym_*`
 nuevas):
 
 - **Promociones**: `oferta_vendidas` y `cupon_uso` no cuentan el pago que
-  `registrar_promociones` está registrando (`tumbo.promo_pago`, solo
+  `registrar_promociones` está registrando (`rym.promo_pago`, solo
   mientras recalcula), así un checkout de varios comercios no se cuenta a
-  sí mismo; `tm_pago_tardio` comprueba las reglas de las promociones del
+  sí mismo; `rym_pago_tardio` comprueba las reglas de las promociones del
   pago antes de reactivarlo; `pago_cupon_cancelado` (desde
   `pedido_sincroniza_pago`) devuelve al presupuesto la parte del cupón de
-  Tumbo del pedido cancelado o, si el comprador deja el resto bajo la
-  compra mínima, rechaza con `TMPAG`; `tm_cancelar_pedido` acepta el código
+  Rico y Más del pedido cancelado o, si el comprador deja el resto bajo la
+  compra mínima, rechaza con `TMPAG`; `rym_cancelar_pedido` acepta el código
   del pago (`PAG-…`) para cancelar todos sus pedidos por pagar.
-- **Reclamos**: `tm_disputa_apelacion_resolver` devuelve con un ajuste a
+- **Reclamos**: `rym_disputa_apelacion_resolver` devuelve con un ajuste a
   favor el descuento del parcial que ya entró en una corrida y usa
-  `devolucion_pagador`; `metricas_nivel` y `tm_metricas_negocio` cuentan los
+  `devolucion_pagador`; `metricas_nivel` y `rym_metricas_negocio` cuentan los
   perdidos como `reputacion_comercio`.
 - **Cuentas de prueba del comercio y compradores reales**: `chat_acceso`
-  (y `tm_chat`, `tm_chat_pendientes`), `tm_disputa`, `tm_cargar` y
-  `archivo_permitido` (evidencia y chat) bloquean; `tm_responder_disputa`,
-  `tm_disputa_mensaje`, `tm_disputa_apelar`, `tm_pregunta_responder` y
-  `tm_resena_responder` exigen una cuenta real (`exigir_cuenta_real`).
+  (y `rym_chat`, `rym_chat_pendientes`), `rym_disputa`, `rym_cargar` y
+  `archivo_permitido` (evidencia y chat) bloquean; `rym_responder_disputa`,
+  `rym_disputa_mensaje`, `rym_disputa_apelar`, `rym_pregunta_responder` y
+  `rym_resena_responder` exigen una cuenta real (`exigir_cuenta_real`).
 - **Ajustes**: `ajuste_seguridad`, `ajuste_doble`, `host_https` y
-  `host_permitido` (dominio actual o `tumbo_privado.secretos`
+  `host_permitido` (dominio actual o `rym_privado.secretos`
   `hosts_<clave>`); `validar_ajuste` (direcciones y topes),
-  `tm_ajuste_guardar`, `tm_cambio_decidir` y `tm_ajustes_admin` (`doble`,
+  `rym_ajuste_guardar`, `rym_cambio_decidir` y `rym_ajustes_admin` (`doble`,
   `seguridad`).
 - **Riesgo**: `riesgo_pedido` y `reembolso_destino_lista_negra` comparan a
   un comprador de prueba solo con lo de la demo; `seller_lista_negra(seller,
-  solo_demo)` para lo que ve una cuenta de prueba (`tm_riesgo_panel`,
-  `tm_seller_360`); `tm_comprador_360` da las listas solo con «riesgo».
-- **Analítica**: `tm_analitica_registrar` con techo diario (100.000) y de
-  filas (un millón); `tm_metricas_negocio` con `reservado` para la demo.
+  solo_demo)` para lo que ve una cuenta de prueba (`rym_riesgo_panel`,
+  `rym_seller_360`); `rym_comprador_360` da las listas solo con «riesgo».
+- **Analítica**: `rym_analitica_registrar` con techo diario (100.000) y de
+  filas (un millón); `rym_metricas_negocio` con `reservado` para la demo.
 - **Antiestafa**: `ocultar_contacto` con NFKC y la I, la l o la barra como 1.
 - **Cliente**: `index.html` (vuelta al centro de ayuda, enlaces legales),
   `APP.puedeAbrir`, cabecera de la tienda para usuarios de panel, frase sin
@@ -471,7 +471,7 @@ crece en sus propias piezas, sin tocar las de los demás:
   - llama al servidor con `TM.api(nombre, params, {recargar})` (con la sesión;
     `recargar: true` vuelve a pedir la caché después) o `TM.apiPublica(nombre,
     params)` (sin sesión). En modo local ambas responden «Esta función
-    necesita el servidor de Tumbo» y `TM.requiereServidor()` es `true`: lo
+    necesita el servidor de Rico y Más» y `TM.requiereServidor()` es `true`: lo
     nuevo no se simula en el navegador;
   - registra sus vistas (`APP.registrar`) y declara sus páginas en
     `tools/paginas/<dominio>.json` ([formato](../tools/paginas/README.md));
@@ -491,20 +491,20 @@ crece en sus propias piezas, sin tocar las de los demás:
   Utilidades comunes: `TM.qr(texto, tamaño)` → SVG (qrcode-generator, MIT,
   en `assets/js/vendor/`) y `TM.archivos` (abajo).
 - **Servidor.** Una migración por equipo y ola, que solo agrega, termina con
-  los permisos por firma exacta de sus `tm_*` nuevas. Los equipos se hablan
-  por contratos en `tumbo_privado` (no invocables desde la API), que la ola 0
+  los permisos por firma exacta de sus `rym_*` nuevas. Los equipos se hablan
+  por contratos en `rym_privado` (no invocables desde la API), que la ola 0
   dejó en su versión mínima y las olas 1 y 2 completaron:
 
   | Contrato | Hoy | Lo completa |
   | --- | --- | --- |
   | `exigir_elevada(yo)` | **ola 1 (Cuentas)**: rechaza las cuentas de prueba; con la 2FA activa exige el código confirmado hace menos de 10 minutos (`TMELV`); superadmin, finanzas y el seller principal la necesitan activa | — |
-  | `tiene_permiso(yo, permiso)` | **ola 1 (Cuentas)**: superadmin, implícito del rol o asignado (catálogo en `tumbo.permisos`) | Cada dominio al consultarlo (hoy solo lo usa Cuentas: `usuarios`) |
+  | `tiene_permiso(yo, permiso)` | **ola 1 (Cuentas)**: superadmin, implícito del rol o asignado (catálogo en `rym.permisos`) | Cada dominio al consultarlo (hoy solo lo usa Cuentas: `usuarios`) |
   | `cotizar_envio(seller, destino, items)` | **ola 1 (Logística)**: couriers, zonas, tarifas de referencia, delivery propio, retiro en tienda, cobro en destino, envío gratis y promesa en días hábiles; ordenadas para que la primera sea la de omisión | — |
-  | `aplicar_promociones(usuario, items, cupón)` | **ola 2 (Crecimiento)**: la mejor oferta vigente de cada línea y el cupón del comercio o de Tumbo, con vigencia, mínimo, usos, presupuesto y tope de códigos probados | — |
+  | `aplicar_promociones(usuario, items, cupón)` | **ola 2 (Crecimiento)**: la mejor oferta vigente de cada línea y el cupón del comercio o de Rico y Más, con vigencia, mínimo, usos, presupuesto y tope de códigos probados | — |
   | `riesgo_pedido(usuario, datos)` | **ola 2 (Crecimiento)**: puntos por regla (hasta 100), nivel y motivos; listas negras | — |
   | `crear_reembolso(pedido, monto_usd, motivo)` | **ola 1 (Pagos)**: tope de lo pagado contando todos los reembolsos del pedido, IGTF, libro mayor y aviso al comprador; desde la integración de la ola 2, con `completar_reembolso_total` y `crear_reembolso_extra` | — |
-  | `encolar(usuario, plantilla, datos)` | **ola 2 (Comunicación)**: preferencias, consentimiento de WhatsApp, enlaces absolutos y variables de la plantilla aprobada; lo envía la función `tumbo-envios` | — |
-  | `ajuste(clave)` | lee `tumbo.ajustes`; **ola 2 (Crecimiento)**: edición con validación, historial y doble aprobación (`admin/ajustes`) | — |
+  | `encolar(usuario, plantilla, datos)` | **ola 2 (Comunicación)**: preferencias, consentimiento de WhatsApp, enlaces absolutos y variables de la plantilla aprobada; lo envía la función `rym-envios` | — |
+  | `ajuste(clave)` | lee `rym.ajustes`; **ola 2 (Crecimiento)**: edición con validación, historial y doble aprobación (`admin/ajustes`) | — |
 
   Contratos nuevos de la ola 1 entre dominios: `actor_cuenta(u)` y
   `baja_impedida(usuario)` (Cuentas), `expediente_visible(yo, seller)`,
@@ -520,9 +520,9 @@ crece en sus propias piezas, sin tocar las de los demás:
 
 ### Ajustes
 
-`tumbo.ajustes` guarda la configuración de la plataforma como JSON. Los
-marcados como públicos los lee cualquiera con `tm_ajustes_publicos()`; el
-resto solo el servidor (`tumbo_privado.ajuste`). La semilla deja todo lo que
+`rym.ajustes` guarda la configuración de la plataforma como JSON. Los
+marcados como públicos los lee cualquiera con `rym_ajustes_publicos()`; el
+resto solo el servidor (`rym_privado.ajuste`). La semilla deja todo lo que
 depende de la persona dueña del proyecto **marcado como pendiente**, nunca con
 datos inventados:
 
@@ -535,7 +535,7 @@ datos inventados:
 | `cuotas_archivos` | no | conjunto | 100 archivos por usuario y día, 300 MB por comercio y 300 MB por cuenta sin comercio |
 
 Solo los cambia un superadministrador con sesión elevada
-(`tm_ajuste_guardar` pasa por `exigir_elevada`): **las cuentas de prueba no**,
+(`rym_ajuste_guardar` pasa por `exigir_elevada`): **las cuentas de prueba no**,
 porque su contraseña es pública y cualquiera podría poner sus propios datos
 de cobro o un aviso falso en la tienda. Cada ajuste tiene su tipo en la
 tabla (columna `tipo`, que también impone una restricción) y solo los
@@ -545,7 +545,7 @@ del equipo con la verificación en dos pasos activa. La primera se crea con
 una invitación de puesta en marcha (ola 1, Cuentas), desde el SQL Editor:
 
 ```sql
-select tumbo_privado.invitacion_inicial('dueña@dominio.com');
+select rym_privado.invitacion_inicial('dueña@dominio.com');
 ```
 
 Devuelve el enlace (vence en 7 días): al abrirlo se fijan el nombre y la
@@ -560,9 +560,9 @@ Los ajustes nuevos de la ola 1 (`sitio_url`, `terminos_version`,
 
 Fotos de productos, documentos KYC, comprobantes, evidencias, guías… viven en
 Supabase Storage, en tres buckets que crea la migración (solo si el proyecto
-tiene Storage): `tumbo-publico` (público, imágenes de hasta 5 MB),
-`tumbo-espera` (privado, imágenes de hasta 5 MB: ahí esperan las fotos
-públicas hasta confirmarse) y `tumbo-privado` (privado, hasta 15 MB). Cada
+tiene Storage): `rym-publico` (público, imágenes de hasta 5 MB),
+`rym-espera` (privado, imágenes de hasta 5 MB: ahí esperan las fotos
+públicas hasta confirmarse) y `rym-privado` (privado, hasta 15 MB). Cada
 archivo tiene un **propósito** que fija su bucket, su tamaño, sus tipos y
 quién lo sube o lo ve:
 
@@ -585,20 +585,20 @@ El recorrido de una subida:
    con fondo blanco donde el navegador no codifica WebP—, lado mayor de
    1600 px como máximo, calidad 0,82 y la orientación de la foto aplicada
    (con `comprimir: false`, su tamaño y su formato, calidad 0,92);
-2. la función `tumbo-archivos` llama a `tm_archivo_preparar`, que valida
+2. la función `rym-archivos` llama a `rym_archivo_preparar`, que valida
    permisos, tipo, tamaño y cuotas y decide la ruta
    (`<propósito>/<seller o usuario>/<uuid>.<ext>`), y pide a Storage una URL
    de subida firmada para esa ruta (no sobrescribe); las fotos públicas se
-   suben a `tumbo-espera`;
+   suben a `rym-espera`;
 3. el navegador sube con `PUT` a esa URL;
 4. el navegador confirma por la función (`{accion: 'confirmar'}`):
-   `tm_archivo_confirmar` busca el objeto en `storage.objects` y lo deja
+   `rym_archivo_confirmar` busca el objeto en `storage.objects` y lo deja
    «listo» solo si su tamaño y su tipo reales están autorizados y caben en la
    cuota. Si no, lo descarta y la función borra el objeto al momento; si es
-   una foto pública, la función la mueve a `tumbo-publico` y vuelve a
+   una foto pública, la función la mueve a `rym-publico` y vuelve a
    confirmar. Nada sin confirmar se sirve en público.
 
-Para ver un archivo privado, la función llama a `tm_archivo_acceso` y firma
+Para ver un archivo privado, la función llama a `rym_archivo_acceso` y firma
 una URL de descarga de 5 minutos (`TM.archivos.ver(id)`). Cuotas contra el
 abuso del almacenamiento compartido (ajuste `cuotas_archivos`): archivos por
 usuario y día —en las cuentas demo, por usuario y red, con un respaldo por
@@ -608,7 +608,7 @@ tamaño; cada subida pendiente, mientras su URL vale (dos horas), por lo que
 esa URL deja subir —el límite de su bucket—, no por lo que declara; y lo que
 siga en Storage sin confirmar, por su tamaño real hasta que la limpieza lo
 borre. **Limpieza**: Supabase no deja borrar objetos por SQL, así que
-`tumbo_privado.tarea_archivos()` decide y la función borra por la API de
+`rym_privado.tarea_archivos()` decide y la función borra por la API de
 Storage: descarta las subidas que no se confirmaron a tiempo y borra los
 objetos descartados y los que quedaron sin fila. La función la corre sola,
 como mucho una vez por minuto, mientras recibe subidas, y con
@@ -620,43 +620,43 @@ en el móvil, tomar foto; vista previa, progreso y quitar) que se activa solo
 tras cada pintado.
 
 La función **se despliega sin verificación de JWT**, porque autentica con la
-sesión de Tumbo (cabecera `x-tumbo-sesion`), no con Supabase Auth:
+sesión de Rico y Más (cabecera `x-rym-sesion`), no con Supabase Auth:
 
 ```bash
-supabase functions deploy tumbo-archivos --no-verify-jwt
+supabase functions deploy rym-archivos --no-verify-jwt
 ```
 
 Usa las variables que Supabase da a toda función (`SUPABASE_URL` y
 `SUPABASE_SERVICE_ROLE_KEY`); la clave de servicio nunca sale del servidor.
 Sus llamadas a la API salen desde la red de la función, así que las hace con
 la clave de servicio y pasa la conexión del navegador en la cabecera
-`x-tumbo-red`: `tumbo_privado.ip_cliente()` solo la cree con esa clave (con
+`x-rym-red`: `rym_privado.ip_cliente()` solo la cree con esa clave (con
 la publicable se ignora), y así los topes por red —escrituras y archivos de
-las cuentas demo— siguen siendo por persona. `tm_archivo_confirmar` lee
+las cuentas demo— siguen siendo por persona. `rym_archivo_confirmar` lee
 `storage.objects` con los privilegios del dueño de las funciones
 (`postgres`, que en Supabase no pasa por RLS). Al reiniciar la demo todos
 los archivos se descartan (cuelgan de SKU y de números de pedido, reclamo y
 liquidación que se vuelven a usar) y la limpieza borra sus objetos; hasta
 entonces siguen contando en las cuotas, así que reiniciar no abre espacio.
-`tools/retirar-tumbo.sql` reconoce los objetos de Tumbo por su ruta.
+`tools/retirar-rym.sql` reconoce los objetos de Rico y Más por su ruta.
 
 ### Bandeja de mensajes salientes
 
-`tumbo.plantillas` tiene, por clave y canal (correo, WhatsApp, SMS), el
+`rym.plantillas` tiene, por clave y canal (correo, WhatsApp, SMS), el
 asunto y el cuerpo con `{{variables}}`: bienvenida, verificación de correo y
 de teléfono, recuperación de contraseña, invitación, pago confirmado, pedido
 despachado, listo para retiro, pago por vencer, pedido por aceptar (seller),
 reclamo actualizado, reembolso enviado y liquidación pagada.
-`tumbo_privado.encolar(usuario, plantilla, datos)` rellena cada canal en un
+`rym_privado.encolar(usuario, plantilla, datos)` rellena cada canal en un
 solo recorrido (en el correo, los datos escapados para HTML; en los demás,
 sin caracteres de control), manda el correo a la cuenta y WhatsApp/SMS solo
-si tiene teléfono, respeta `tumbo.preferencias_aviso` (salvo códigos,
+si tiene teléfono, respeta `rym.preferencias_aviso` (salvo códigos,
 recuperación e invitaciones) y deja el mensaje `pendiente` en
-`tumbo.salida`. Desde la ola 2 lo envía la función `tumbo-envios` (Resend
+`rym.salida`. Desde la ola 2 lo envía la función `rym-envios` (Resend
 y WhatsApp, con sus secretos; ver
 [dominios/comunicacion.md](dominios/comunicacion.md)) y lo demás queda para
 el envío a mano en `admin/mensajes`. Operaciones y el superadministrador ven la bandeja
-(`tm_salida_listar`) y la marcan a mano (`tm_salida_marcar`: `manual`,
+(`rym_salida_listar`) y la marcan a mano (`rym_salida_marcar`: `manual`,
 `enviado` o `descartado`, con nota y auditoría); los mensajes con códigos o
 enlaces de seguridad solo los lee y los da por enviados el superadministrador
 con su cuenta real, y al cerrarlos se borra su código o enlace (no quedan
@@ -668,33 +668,33 @@ seguridad.
 ### Reembolsos
 
 Cancelar un pedido ya conciliado, resolver un reclamo con reembolso o
-recibir una devolución crean un registro en `tumbo.reembolsos` (productos +
+recibir una devolución crean un registro en `rym.reembolsos` (productos +
 envío, en bolívares con la tasa del pedido, estado `pendiente`) y avisan a
 Finanzas, en vez de solo avisar. El comprador ve los de sus pedidos y
-Finanzas todos con `tm_reembolsos`. Desde la ola 1, Pagos los gestiona
+Finanzas todos con `rym_reembolsos`. Desde la ola 1, Pagos los gestiona
 (destino elegido por el comprador, doble aprobación, envío, crédito en
-Tumbo y libro mayor: [dominios/pagos.md](dominios/pagos.md)).
+Rico y Más y libro mayor: [dominios/pagos.md](dominios/pagos.md)).
 
 ### Contacto, direcciones y destino
 
-`tumbo.usuarios` suma teléfono, cédula, correo y teléfono verificados y último
+`rym.usuarios` suma teléfono, cédula, correo y teléfono verificados y último
 acceso (el perfil del navegador lleva el teléfono y las verificaciones, no la
-cédula); `tumbo.direcciones` suma estado, parroquia, referencia y los datos
-del destinatario (cédula y teléfono), y `tumbo.pedidos.destino` guarda la
+cédula); `rym.direcciones` suma estado, parroquia, referencia y los datos
+del destinatario (cédula y teléfono), y `rym.pedidos.destino` guarda la
 foto de la dirección al crear el pedido (desde la ola 1, el checkout de
 Pagos, con la opción de envío elegida). Quién ve ese destino lo decide
 `pedido_lectura_json` (ver «Integración de la ola 1»).
 
 ## Cambios de otros usuarios
 
-Mientras la pestaña está a la vista, la app vuelve a pedir `tm_cargar` cada
+Mientras la pestaña está a la vista, la app vuelve a pedir `rym_cargar` cada
 20 segundos con su propia sesión (y la huella de lo que ya tiene: si nada
 cambió, el servidor no repite la descarga) y se repinta solo si algo cambió —
 salvo que la persona esté escribiendo, tenga un formulario a medio llenar, un
 modal o un menú abierto: entonces espera a su próxima acción. Si la sesión
 cambió (venció, se cerró o se abrió otra cuenta en otra pestaña), la página
 se vuelve a montar con la identidad real. No se usa un canal público de
-Realtime: en un proyecto compartido delataría la actividad de Tumbo.
+Realtime: en un proyecto compartido delataría la actividad de Rico y Más.
 
 ## Desplegar o actualizar
 
@@ -709,15 +709,15 @@ Realtime: en un proyecto compartido delataría la actividad de Tumbo.
    sembrar pagos, libro mayor, cuentas de liquidación, envíos, marketing y
    niveles.
 2. Habilitar **pg_cron** y **pg_net** si el proyecto los ofrece: las
-   migraciones programan solas las tareas (`tumbo-pagos-*`, `tumbo-sla`,
-   `tumbo-envios`, `tumbo-comunicacion`, `tumbo-crecimiento-*`,
-   `tumbo-almacenamiento`, `tumbo-mantenimiento`), siempre por el envoltorio
+   migraciones programan solas las tareas (`rym-pagos-*`, `rym-sla`,
+   `rym-envios`, `rym-comunicacion`, `rym-crecimiento-*`,
+   `rym-almacenamiento`, `rym-mantenimiento`), siempre por el envoltorio
    de la plataforma (`admin/sistema` → «Programar tareas» las vuelve a
    revisar). Sin ellas todo funciona, pero la tasa se carga a mano y los
    plazos se revisan con «Revisar SLA ahora» o desde `admin/sistema`.
 3. Desplegar las funciones sin verificación de JWT:
-   `supabase functions deploy tumbo-archivos --no-verify-jwt` y
-   `supabase functions deploy tumbo-envios --no-verify-jwt` (con sus
+   `supabase functions deploy rym-archivos --no-verify-jwt` y
+   `supabase functions deploy rym-envios --no-verify-jwt` (con sus
    secretos, ver [dominios/comunicacion.md](dominios/comunicacion.md#dependencias-de-terceros)),
    y cargar los ajustes `funciones_url` y `envios.funcion_url`.
 4. Poner la **Project URL** y la **publishable key** en
@@ -729,7 +729,7 @@ Realtime: en un proyecto compartido delataría la actividad de Tumbo.
    ```bash
    NODE_USE_ENV_PROXY=1 TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/verificar-rls.js
    NODE_USE_ENV_PROXY=1 TM_NUBE=1 TM_SUPERADMIN=correo:contraseña:CLAVE_MANUAL TM_SUPABASE_URL=… TM_SUPABASE_KEY=… node tools/api-fundaciones.js
-   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/Marketplace
+   TM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
    ```
 
    (`TM_SUPERADMIN` es una cuenta real del equipo con rol superadmin y la
@@ -752,7 +752,7 @@ Realtime: en un proyecto compartido delataría la actividad de Tumbo.
    GitHub (o su API, con la cuenta de la persona) la vuelve a lanzar.
 
 > El proyecto usa el plan gratuito: si pasa 7 días sin actividad, Supabase lo
-> pausa. Si la beta muestra «No pudimos cargar Tumbo», hay que reactivarlo
+> pausa. Si la beta muestra «No pudimos cargar Rico y Más», hay que reactivarlo
 > desde el panel de Supabase.
 
 ## Probar en local sin la nube
@@ -763,10 +763,10 @@ ola 0:
 
 ```bash
 npm ci                                                     # playwright y axe-core (las pruebas en navegador)
-tools/supabase-local/levantar.sh tumbo_integ2 54350 54351  # Postgres + base + migraciones + PostgREST + pasarela
+tools/supabase-local/levantar.sh rym_integ2 54350 54351  # Postgres + base + migraciones + PostgREST + pasarela
 python3 -m http.server 8099 --bind 127.0.0.1               # el sitio
 K=$(node tools/supabase-local/pasarela.js --clave)
-TM_PGDATABASE=tumbo_integ2 TM_SUPABASE_URL=http://127.0.0.1:54351 \
+TM_PGDATABASE=rym_integ2 TM_SUPABASE_URL=http://127.0.0.1:54351 \
   TM_SUPABASE_KEY=$K node tools/verificar-todo.js http://localhost:8099   # todo: API, navegador con backend y en local
 tools/supabase-local/levantar.sh parar 54350 54351    # detiene lo que levantó
 PGDATABASE=… tools/supabase-local/reaplicar.sh        # vuelve a aplicar las migraciones desde cero
@@ -780,12 +780,12 @@ arranque de lo que levanta y solo detiene un proceso si sigue siendo ese
 PostgREST o esa pasarela (tras un reinicio de la máquina los PID se
 reutilizan). La pasarela hace también de **Storage** (URL firmadas de subida
 y de descarga, objetos públicos, mover y borrar; los archivos se guardan en
-`~/.cache/tumbo-supabase/storage/<base>` y su fila de `storage.objects` se
+`~/.cache/rym-supabase/storage/<base>` y su fila de `storage.objects` se
 escribe con psql, en la base `PGDATABASE`: si falta, la deduce de la
 configuración del PostgREST de `PGRST_PORT`, y si no puede, no arranca) y de
-la **función `tumbo-archivos`**, con la misma lógica que la real: sus RPC
+la **función `rym-archivos`**, con la misma lógica que la real: sus RPC
 salen con la clave de servicio desde una «red de la función» fija
-(`FUNCION_IP`) y con la del navegador en `x-tumbo-red`. `TM_PGDATABASE`
+(`FUNCION_IP`) y con la del navegador en `x-rym-red`. `TM_PGDATABASE`
 habilita en `tools/api-*.js` las comprobaciones por SQL (contratos internos,
 lo que queda en Storage, los topes por red desde otras direcciones de
 127.0.0.0/8 y las herramientas locales) y crea cuentas reales de pruebas
@@ -801,7 +801,7 @@ local, vacía esos topes de las cuentas de prueba entre suite y suite. La CI
 stack, corre `verificar-todo.js` y el simulacro de respaldo
 (`tools/respaldo.sh simulacro`).
 `tools/supabase-local/iniciar.sh` sigue levantando el stack completo
-original (con Auth, que Tumbo no usa).
+original (con Auth, que Rico y Más no usa).
 
 El stack local usa el binario oficial de PostgREST y reproduce los roles y
 tiempos límite del proyecto. La pasarela pone `cf-connecting-ip` con la

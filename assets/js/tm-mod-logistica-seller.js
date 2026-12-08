@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Logística (ola 1): Seller Center
+   Rico y Más — Logística (ola 1): Seller Center
    -------------------------------------------------------------------------
    · seller/pedidos (reemplaza la original): colas por estado con la cuenta
      regresiva real para aceptar (24 h) y para despachar (según los días de
@@ -25,7 +25,7 @@
   }
   function misPedidos(s) { return TM.estado.pedidos.filter(function (p) { return p.sellerId === s.sellerId; }); }
   function cola() {
-    var d = TM.log.dato('seller:cola', 'tm_envios_cola', {});
+    var d = TM.log.dato('seller:cola', 'rym_envios_cola', {});
     return d || null;
   }
 
@@ -51,10 +51,10 @@
       }).join('') + '</div></section>';
   }
 
-  /* La referencia de Tumbo (TM-GUIA-…) no es la guía del courier: en la
+  /* La referencia de Rico y Más (TM-GUIA-…) no es la guía del courier: en la
      línea de tiempo se llama como en la tarjeta de entrega y en la etiqueta. */
   function textoLinea(t) {
-    return String(t || '').replace(/\b(?:guía|etiqueta) (TM-GUIA-\d+)/i, 'referencia Tumbo $1');
+    return String(t || '').replace(/\b(?:guía|etiqueta) (TM-GUIA-\d+)/i, 'referencia Rico y Más $1');
   }
 
   /* El plazo que corre para un pedido en la cola. */
@@ -151,7 +151,7 @@
           (activa === 'listo' ? btn('Despachar seleccionados', { estilo: 'exito', icono: 'local_shipping', attr: 'data-lote-despachar disabled', clase: 'col-span-2' }) : '') +
         '</div></div>' : '') +
       (!L.remoto() && (activa === 'preparando' || activa === 'listo') && lista.length
-        ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La hoja de picking, las etiquetas y el despacho por lotes necesitan el servidor de Tumbo.</p>' : '') +
+        ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">La hoja de picking, las etiquetas y el despacho por lotes necesitan el servidor de Rico y Más.</p>' : '') +
       /* en la tableta, el estado va bajo el ID y «Gestionar» es el propio ID (un enlace): la tabla cabe sin deslizar */
       UI.tabla(cabeceras, filas, UI.vacio('package_2', 'Nada en esta pestaña', 'Cuando lleguen pedidos con este estado aparecerán aquí.'), { desdeLg: [2, 6] });
   }
@@ -199,7 +199,7 @@
         return { id: f.getAttribute('data-lote-fila'), courier: f.querySelector('[data-lote-courier]').value, guia: f.querySelector('[data-lote-guia]').value.trim() };
       });
       var foto = (velo.querySelector('[name=foto]') || {}).value || null;
-      return L.accion('tm_despachar_lote', { p_lote: lote, p_foto: foto || null }).then(function (r) {
+      return L.accion('rym_despachar_lote', { p_lote: lote, p_foto: foto || null }).then(function (r) {
         var bien = r.filter(function (x) { return x.ok; }).length;
         var mal = r.filter(function (x) { return !x.ok; });
         if (mal.length) {
@@ -275,7 +275,7 @@
       return UI.vacio('search_off', 'Pedido no encontrado', 'El pedido no existe o pertenece a otro comercio.');
     }
     var clave = 'seller:pedido:' + p.id;
-    var d = L.remoto() ? L.dato(clave, 'tm_pedido_envio', { p_id: p.id }) : null;
+    var d = L.remoto() ? L.dato(clave, 'rym_pedido_envio', { p_id: p.id }) : null;
     var e = (d && d.envio) || null;
     var pasoAceptar = p.estado === 'por_aceptar';
     var pasoPreparar = p.estado === 'preparando';
@@ -345,9 +345,9 @@
           '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Entrega</h2>' +
           (e ? '<dl class="mb-2">' + L.fila('Envío', esc([e.courier_nombre || p.envio.courier, e.servicio].filter(Boolean).join(' · '))) +
               (e.cobro_destino ? L.fila('Pago del envío', 'cobro en destino') : '') +
-              /* la referencia es de Tumbo (va en la etiqueta); la guía la da el courier al recibir el paquete */
+              /* la referencia es de Rico y Más (va en la etiqueta); la guía la da el courier al recibir el paquete */
               L.fila('Referencia', e.referencia ? '<span class="font-data-mono text-data-mono">' + esc(e.referencia) + '</span>' +
-                  '<span class="block font-body-sm text-body-sm text-on-surface-variant">de Tumbo · va en la etiqueta</span>'
+                  '<span class="block font-body-sm text-body-sm text-on-surface-variant">de Rico y Más · va en la etiqueta</span>'
                 : '<span class="text-on-surface-variant">Se genera al marcar listo</span>') +
               L.fila('Guía', e.guia ? '<span class="font-data-mono text-data-mono">' + esc(e.guia) + '</span>'
                 : e.courier === 'tienda' ? '<span class="text-on-surface-variant">No aplica: retiro en tu tienda</span>'
@@ -356,7 +356,7 @@
               L.fila('Entrega prometida', e.fecha_prometida ? 'hasta el ' + esc(L.fecha(e.fecha_prometida)) : '') + '</dl>' +
               (e.guia ? '<p class="mb-2">' + L.rastreo(e) + '</p>' : '') +
               '<h3 class="font-label-caps text-label-caps uppercase text-on-surface-variant mt-3 mb-1">Destinatario</h3>' + L.destinatario(d.destinatario)
-            /* con servidor, el destinatario llega con tm_pedido_envio (solo con el pedido activo) */
+            /* con servidor, el destinatario llega con rym_pedido_envio (solo con el pedido activo) */
             : L.remoto() ? L.cargandoHtml('Cargando el envío…')
             : '<p class="font-body-sm text-body-sm"><strong>' + (p.envio.tipo === 'agencia' ? 'Retiro en agencia' : 'Domicilio') + '</strong></p>' +
               '<p class="font-body-sm text-body-sm text-on-surface-variant">' + esc(p.envio.dir) + '</p>' +
@@ -366,7 +366,7 @@
         '<section class="order-2 lg:order-none min-w-0 rounded-card border border-outline-variant bg-surface-container-lowest p-4 space-y-2" data-acciones-seller>' +
           '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Acciones</h2>' +
           (acciones || '<p class="font-body-sm text-body-sm text-on-surface-variant">No hay acciones pendientes en este estado.</p>') +
-          (!L.remoto() ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Incidencias, guía real con foto, etiquetas y cancelación por falta de stock necesitan el servidor de Tumbo.</p>' : '') +
+          (!L.remoto() ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Incidencias, guía real con foto, etiquetas y cancelación por falta de stock necesitan el servidor de Rico y Más.</p>' : '') +
         '</section></div></div>';
   }
 
@@ -418,7 +418,7 @@
         guia: fd.querySelector('[name=guia]') ? fd.querySelector('[name=guia]').value.trim() : '',
         foto: (fd.querySelector('[name=foto]') || {}).value || null
       };
-      UI.accion(boton, function () { return L.accion('tm_despachar_guia', { p_id: id, p_datos: datos }); }, function (r) {
+      UI.accion(boton, function () { return L.accion('rym_despachar_guia', { p_id: id, p_datos: datos }); }, function (r) {
         UI.toast('Entregado al courier', 'El comprador ya ve ' + (r && r.guia ? 'la guía ' + r.guia : 'que va en camino') + '.', 'local_shipping');
       }, 'No se pudo despachar', function (e) { err.textContent = UI.mensajeError(e); err.classList.remove('hidden'); });
     });
@@ -430,7 +430,7 @@
           aprobar ? 'Aprobar y cancelar' : 'Enviar respuesta', function (velo) {
             var nota = velo.querySelector('[name=nota]').value.trim();
             if (!aprobar && nota.length < 5) return L.falla('Explícale al comprador por qué no se puede cancelar (al menos 5 caracteres).');
-            return L.accion('tm_cancelacion_responder', { p_id: id, p_aprobar: aprobar, p_nota: nota || null }).then(function () {
+            return L.accion('rym_cancelacion_responder', { p_id: id, p_aprobar: aprobar, p_nota: nota || null }).then(function () {
               UI.toast(aprobar ? 'Pedido cancelado' : 'Respuesta enviada', aprobar ? 'El stock se liberó y el reembolso quedó en cola.' : 'El comprador ya ve tu respuesta.', aprobar ? 'cancel' : 'send');
             });
           }, { peligro: aprobar, texto: aprobar ? 'El pedido se cancela, se libera el stock y el reembolso queda en cola. No cuenta como cancelación tuya.' : null });
@@ -447,7 +447,7 @@
         'Reportar', function (velo) {
           var det = velo.querySelector('[name=detalle]').value.trim();
           if (det.length < 5) return L.falla('Cuenta qué pasó con al menos 5 caracteres.');
-          return L.accion('tm_incidencia_reportar', { p_id: id, p_tipo: velo.querySelector('[name=tipo]').value, p_detalle: det }).then(function () {
+          return L.accion('rym_incidencia_reportar', { p_id: id, p_tipo: velo.querySelector('[name=tipo]').value, p_detalle: det }).then(function () {
             UI.toast('Incidencia reportada', 'Operaciones ya la ve en su panel.', 'report');
           });
         }, { icono: 'report' });
@@ -456,7 +456,7 @@
       b.addEventListener('click', function () {
         L.modalFormulario('Resolver la incidencia', L.campo('Cómo se resolvió', '<textarea name="nota" rows="2" maxlength="500" class="' + L.CLASE_AREA + '"></textarea>'),
           'Marcar resuelta', function (velo) {
-            return L.accion('tm_incidencia_resolver', { p_incidencia: Number(b.getAttribute('data-resolver-incidencia')), p_nota: velo.querySelector('[name=nota]').value.trim() })
+            return L.accion('rym_incidencia_resolver', { p_incidencia: Number(b.getAttribute('data-resolver-incidencia')), p_nota: velo.querySelector('[name=nota]').value.trim() })
               .then(function () { UI.toast('Incidencia resuelta', '', 'task_alt'); });
           });
       });
@@ -468,14 +468,14 @@
           '<option value="producto_danado">Producto dañado en el almacén</option><option value="no_cubre_destino">No envío a ese destino</option></select>') +
         L.campo('Detalle (opcional)', '<textarea name="detalle" rows="2" maxlength="300" class="' + L.CLASE_AREA + '"></textarea>'),
         'Cancelar pedido', function (velo) {
-          return L.accion('tm_cancelar_seller', { p_id: id, p_motivo: velo.querySelector('[name=motivo]').value, p_detalle: velo.querySelector('[name=detalle]').value.trim() || null })
+          return L.accion('rym_cancelar_seller', { p_id: id, p_motivo: velo.querySelector('[name=motivo]').value, p_detalle: velo.querySelector('[name=detalle]').value.trim() || null })
             .then(function () { UI.toast('Pedido cancelado', 'Se liberó el stock y el reembolso del comprador quedó en cola.', 'cancel'); });
         }, { peligro: true, icono: 'cancel', texto: 'El comprador recibe el reembolso y la cancelación cuenta en tus métricas de cumplimiento.' });
     });
     var ag = raiz.querySelector('[data-en-agencia]');
     if (ag) ag.addEventListener('click', function () {
       UI.confirmar('El paquete llegó a la agencia', 'Le avisaremos al comprador que puede retirarlo con su cédula.', { accion: 'Avisar al comprador' }, function () {
-        UI.accion(ag, function () { return L.accion('tm_envio_en_agencia', { p_id: id, p_oficina: null }); }, function () {
+        UI.accion(ag, function () { return L.accion('rym_envio_en_agencia', { p_id: id, p_oficina: null }); }, function () {
           UI.toast('Aviso enviado', 'El comprador ya sabe que puede retirarlo.', 'storefront');
         }, 'No se envió el aviso');
       });
@@ -498,7 +498,7 @@
       TM.archivos.selector({ proposito: 'entrega', entidad: id, texto: 'Foto de la inspección', nombre: 'foto', ayuda: 'Opcional.' }),
       'Registrar inspección', function (velo) {
         if (velo.querySelector('[data-tm-archivo][aria-busy]')) return L.falla('Espera a que termine de subir la foto.');
-        return L.accion('tm_devolucion_inspeccionar', { p_id: id, p_resultado: velo.querySelector('[name=resultado]').value,
+        return L.accion('rym_devolucion_inspeccionar', { p_id: id, p_resultado: velo.querySelector('[name=resultado]').value,
           p_nota: velo.querySelector('[name=nota]').value.trim() || null, p_foto: (velo.querySelector('[name=foto]') || {}).value || null })
           .then(function () { UI.toast('Inspección registrada', 'Operaciones cierra la devolución y decide el reembolso.', 'fact_check'); });
       }, { icono: 'fact_check' });
@@ -535,7 +535,7 @@
     var L = TM.log;
     var cab = titulo('Configuración de envíos');
     if (!L.remoto()) return cab + L.avisoServidor('Aquí configuras desde dónde envías, qué couriers aceptas, tu delivery propio, el retiro en tienda, el envío gratis y el modo vacaciones.');
-    var d = L.dato('seller:envios', 'tm_envio_config', {});
+    var d = L.dato('seller:envios', 'rym_envio_config', {});
     if (L.error('seller:envios')) return cab + L.errorHtml(L.error('seller:envios'));
     if (!d) return cab + L.cargandoHtml('Cargando tu configuración…');
     var c = d.config || {};
@@ -625,7 +625,7 @@
         retiro_tienda: ch('retiro_tienda'), retiro_direccion: v('retiro_direccion') || null, retiro_horario: v('retiro_horario') || null,
         vacaciones: ch('vacaciones'), vacaciones_hasta: v('vacaciones_hasta') || null, vacaciones_mensaje: v('vacaciones_mensaje') || null
       };
-      UI.accion(f.querySelector('[data-guardar-envios]'), function () { return L.accion('tm_envio_config_guardar', { p_datos: datos }); }, function () {
+      UI.accion(f.querySelector('[data-guardar-envios]'), function () { return L.accion('rym_envio_config_guardar', { p_datos: datos }); }, function () {
         UI.toast('Configuración guardada', 'Los compradores ya ven tus nuevas opciones y plazos.', 'local_shipping');
       }, 'No se guardó la configuración', function (e) { err.textContent = UI.mensajeError(e); err.classList.remove('hidden'); });
     });

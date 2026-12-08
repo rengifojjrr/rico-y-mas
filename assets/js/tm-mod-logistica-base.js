@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Logística y operación (ola 1): base del módulo
+   Rico y Más — Logística y operación (ola 1): base del módulo
    -------------------------------------------------------------------------
    TM.log reúne lo que comparten las vistas de logística (que viven en
    tm-mod-logistica-ops.js, -seller.js y -tienda.js; los menús y los ganchos,
@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   var esc = UI.esc, ic = UI.ic;
-  var SIN_SERVIDOR = 'Esta función necesita el servidor de Tumbo.';
+  var SIN_SERVIDOR = 'Esta función necesita el servidor de Rico y Más.';
 
   function remoto() { return TM.modo === 'remoto' && !TM.requiereServidor(); }
 
@@ -70,7 +70,7 @@
     if (refs || !remoto()) return refs;
     if (!pidiendoRefs) {
       pidiendoRefs = true;
-      TM.apiPublica('tm_envio_referencias', {}).then(function (d) { refs = d; TM._avisar('externo'); },
+      TM.apiPublica('rym_envio_referencias', {}).then(function (d) { refs = d; TM._avisar('externo'); },
         function () { pidiendoRefs = false; });
     }
     return null;
@@ -370,10 +370,10 @@
   function etiquetaHtml(e) {
     var d = e.destinatario || {};
     var qr = '';
-    try { qr = TM.qr('TUMBO|' + e.id + '|' + (e.referencia || '') + (e.guia ? '|' + e.guia : ''), 132); } catch (x) { qr = ''; }
+    try { qr = TM.qr('RYM|' + e.id + '|' + (e.referencia || '') + (e.guia ? '|' + e.guia : ''), 132); } catch (x) { qr = ''; }
     return '<article class="tm-etiqueta" data-etiqueta="' + esc(e.id) + '">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:3mm">' +
-        '<div><div style="font-weight:800;font-size:15pt">Tumbo Market</div>' +
+        '<div><div style="font-weight:800;font-size:15pt">Rico y Más</div>' +
         '<div>' + esc(e.servicio || '') + (e.courier ? ' · <strong>' + esc(e.courier) + '</strong>' : '') + '</div>' +
         (e.cobro_destino ? '<div><strong>COBRO EN DESTINO</strong></div>' : '') + '</div>' +
         '<div style="flex:none">' + qr + '</div></div>' +
@@ -389,7 +389,7 @@
         '<div>' + esc([(e.remitente || {}).ciudad, (e.remitente || {}).estado].filter(Boolean).join(', ')) + '</div></div>' +
       '<div class="tm-et-borde" style="display:grid;grid-template-columns:1fr 1fr;gap:1mm 3mm;font-size:10pt">' +
         '<div>Pedido</div><div class="tm-et-mono"><strong>' + esc(e.id) + '</strong></div>' +
-        '<div>Referencia Tumbo</div><div class="tm-et-mono">' + esc(e.referencia || '—') + '</div>' +
+        '<div>Referencia Rico y Más</div><div class="tm-et-mono">' + esc(e.referencia || '—') + '</div>' +
         '<div>Guía del courier</div><div class="tm-et-mono">' + esc(e.guia || '(la da el courier)') + '</div>' +
         '<div>Bultos · peso</div><div>' + esc(String(e.unidades || 1)) + ' u. · ' + (e.peso_kg ? esc(String(e.peso_kg)) + ' kg' : '—') + '</div>' +
         (e.fecha_prometida ? '<div>Entregar antes de</div><div>' + esc(fecha(e.fecha_prometida, true)) + '</div>' : '') +
@@ -450,12 +450,12 @@
     }
     if (!remoto()) return cabSin + avisoServidor('Las etiquetas llevan los datos del destinatario, que solo entrega el servidor.');
     var clave = 'etiquetas:' + ids.join(',');
-    var d = dato(clave, 'tm_envio_etiquetas', { p_ids: ids }, 600000);
+    var d = dato(clave, 'rym_envio_etiquetas', { p_ids: ids }, 600000);
     if (error(clave)) return cabSin + errorHtml(error(clave));
     if (!d) return cabSin + cargandoHtml('Preparando las etiquetas…');
     if (!d.length) return cabSin + UI.vacio('print', 'Sin etiquetas que imprimir', 'La etiqueta se genera cuando el comercio prepara el pedido.');
     return cab + '<p data-no-imprimir class="font-body-sm text-body-sm text-on-surface-variant mb-4">Formato 10×15 cm (impresora térmica o papel recortado). ' +
-      'El QR identifica el pedido y su referencia de Tumbo; la guía es la que entrega el courier al recibir el paquete.</p>' +
+      'El QR identifica el pedido y su referencia de Rico y Más; la guía es la que entrega el courier al recibir el paquete.</p>' +
       d.map(etiquetaHtml).join('');
   }
   function despuesImprimir(raiz, q) {

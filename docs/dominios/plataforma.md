@@ -1,11 +1,11 @@
 # Plataforma (ola 2)
 
-Migración: [`supabase/migrations/20261024170000_tumbo_plataforma.sql`](../../supabase/migrations/20261024170000_tumbo_plataforma.sql) (nació como `20261023170000`)
+Migración: [`supabase/migrations/20261024170000_rym_plataforma.sql`](../../supabase/migrations/20261024170000_rym_plataforma.sql) (nació como `20261023170000`)
 · Cliente: `assets/js/tm-plataforma.js` (observabilidad y PWA, en todas las
 páginas, antes que el resto), `assets/js/tm-mod-plataforma.js` (SEO,
 compartir y copia sin conexión), `assets/js/tm-mod-plataforma-admin.js`
 (`admin/sistema`, solo en el Backoffice), el cliente común (`tm-app.js`,
-`tm-ui.js`, `tm.css`), `sw.js`, `manifest.webmanifest`, `sin-conexion.html`,
+`tm-ui.js`, `rym.css`), `sw.js`, `manifest.webmanifest`, `sin-conexion.html`,
 `sitemap.xml` y `robots.txt` · Generador: `tools/generar_paginas.py` (páginas,
 service worker, sitemap y robots) · Páginas:
 [`tools/paginas/plataforma.json`](../../tools/paginas/plataforma.json) ·
@@ -19,39 +19,39 @@ No redefine ninguna función de negocio.
 
 | Quién | Qué cambia |
 | --- | --- |
-| Visitante y comprador | La tienda se instala como app en Android («Instalar la app de Tumbo» en el pie, o el menú del navegador) y abre sin señal: las páginas de la tienda quedan guardadas y, sin conexión o con el servidor caído, se ve la última copia de «Mis pedidos» y del carrito de **esa** sesión. «Compartir por WhatsApp» en la ficha y en la tienda del comercio, con el precio en bolívares del día. Las páginas cargan bastante menos (ver Rendimiento) y se usan con teclado y lector de pantalla. |
+| Visitante y comprador | La tienda se instala como app en Android («Instalar la app de Rico y Más» en el pie, o el menú del navegador) y abre sin señal: las páginas de la tienda quedan guardadas y, sin conexión o con el servidor caído, se ve la última copia de «Mis pedidos» y del carrito de **esa** sesión. «Compartir por WhatsApp» en la ficha y en la tienda del comercio, con el precio en bolívares del día. Las páginas cargan bastante menos (ver Rendimiento) y se usan con teclado y lector de pantalla. |
 | Comercio, Operaciones, Finanzas | Lo mismo en el Seller Center y el Backoffice: menos peso, diálogos y menús accesibles, menú lateral del móvil que no atrapa el foco. |
 | Superadministración | `admin/sistema`: cada tarea programada (horario, si pg_cron la tiene, su última corrida y sus errores), «Correr ahora» y «Programar tareas» (con cuenta real y sesión elevada), la tasa BCV, la bandeja de salida, los errores recientes del navegador y de las tareas, y el uso del almacenamiento. Un aviso en la campana cuando una tarea programada falla. |
-| Equipo técnico | CI en cada push, respaldo diario cifrado con simulacro de restauración, `tm_salud()` para un monitor externo, errores del navegador sin datos personales. |
+| Equipo técnico | CI en cada push, respaldo diario cifrado con simulacro de restauración, `rym_salud()` para un monitor externo, errores del navegador sin datos personales. |
 
 Las cuentas de prueba (contraseña pública) leen `admin/sistema` **sin el
 detalle** (`detalle: false`): el estado, los horarios y los conteos de cada
 tarea y cuántos errores hubo por tipo, pero no el resultado ni el error de
 las corridas (pueden nombrar comercios reales o los totales del libro), ni el
 mensaje de pg_cron, ni los errores de los navegadores de las personas, ni
-quién del equipo real corrió una tarea (les llega «Equipo de Tumbo»), como
+quién del equipo real corrió una tarea (les llega «Equipo de Rico y Más»), como
 `auditoria_visible` en la auditoría. No corren ni programan tareas.
 
 ## Tareas programadas
 
-**Inventario** (`tumbo.tareas_programadas`, sembrado por
+**Inventario** (`rym.tareas_programadas`, sembrado por
 `catalogo_tareas_base()`; el reinicio de la demo repone lo que falte):
 
 | Tarea | Función | Trabajo de pg_cron | Horario (UTC) | Dominio |
 | --- | --- | --- | --- | --- |
-| `pagos` | `tarea_pagos()` | `tumbo-pagos-vencimientos` | `*/10 * * * *` | Pagos |
-| `tasa` | `tarea_tasa()` | `tumbo-pagos-tasa` | `7 */3 * * *` | Pagos |
-| `tasa_respuesta` | `tarea_tasa_procesar()` | `tumbo-pagos-tasa-respuesta` | `9 */3 * * *` | Pagos |
-| `liquidaciones` | `tarea_liquidaciones()` | `tumbo-pagos-liquidaciones` | `0 12 * * 1` (lunes 8:00 en Caracas) | Pagos |
-| `cierre_diario` | `tarea_cierre_diario()` | `tumbo-pagos-cierre` | `15 4 * * *` (00:15 en Caracas) | Pagos |
-| `sla` | `tarea_sla()` | `tumbo-sla` | `*/15 * * * *` | Logística |
-| `almacenamiento` | `tarea_almacenamiento()` | `tumbo-almacenamiento` | `23 * * * *` | Plataforma |
-| `mantenimiento` | `tarea_mantenimiento()` | `tumbo-mantenimiento` | `41 7 * * *` | Plataforma |
-| `archivos` | `tarea_archivos()` | — (la corre la función `tumbo-archivos`) | — | Fundaciones |
+| `pagos` | `tarea_pagos()` | `rym-pagos-vencimientos` | `*/10 * * * *` | Pagos |
+| `tasa` | `tarea_tasa()` | `rym-pagos-tasa` | `7 */3 * * *` | Pagos |
+| `tasa_respuesta` | `tarea_tasa_procesar()` | `rym-pagos-tasa-respuesta` | `9 */3 * * *` | Pagos |
+| `liquidaciones` | `tarea_liquidaciones()` | `rym-pagos-liquidaciones` | `0 12 * * 1` (lunes 8:00 en Caracas) | Pagos |
+| `cierre_diario` | `tarea_cierre_diario()` | `rym-pagos-cierre` | `15 4 * * *` (00:15 en Caracas) | Pagos |
+| `sla` | `tarea_sla()` | `rym-sla` | `*/15 * * * *` | Logística |
+| `almacenamiento` | `tarea_almacenamiento()` | `rym-almacenamiento` | `23 * * * *` | Plataforma |
+| `mantenimiento` | `tarea_mantenimiento()` | `rym-mantenimiento` | `41 7 * * *` | Plataforma |
+| `archivos` | `tarea_archivos()` | — (la corre la función `rym-archivos`) | — | Fundaciones |
 
-**El envoltorio** `tumbo_privado.correr_tarea(tarea, origen, por, por_id)`
+**El envoltorio** `rym_privado.correr_tarea(tarea, origen, por, por_id)`
 corre la función de la tarea en un bloque propio y escribe la corrida en
-`tumbo.tareas_ejecuciones` (inicio, fin, ok, resultado o error, origen
+`rym.tareas_ejecuciones` (inicio, fin, ok, resultado o error, origen
 `programada`/`manual`/`prueba` y quién la corrió a mano: nombre y cuenta):
 
 - si la tarea falla se deshace **solo su trabajo** y queda el error (con el
@@ -66,21 +66,21 @@ La fila se escribe al terminar, en la misma transacción que la tarea: si la
 transacción entera muere (tiempo límite, reinicio de la base) no hay fila,
 pero `admin/sistema` también muestra lo que dice `cron.job_run_details`.
 
-**Programación** (`tumbo_privado.programar_tareas()`, que la migración corre
+**Programación** (`rym_privado.programar_tareas()`, que la migración corre
 si existe pg_cron y que `admin/sistema` vuelve a correr con «Programar
 tareas»):
 
 - un trabajo que ya programó su dominio (el nombre del catálogo, o un
-  «tumbo-…» cuya orden llama a la función) **se reutiliza con su nombre y su
+  «rym-…» cuya orden llama a la función) **se reutiliza con su nombre y su
   horario**: solo cambia la orden por el envoltorio (`cron.alter_job`; sin
   él, se vuelve a programar con el mismo nombre; si su nombre no es el del
-  catálogo, el catálogo toma el suyo); los demás trabajos «tumbo-…» que
+  catálogo, el catálogo toma el suyo); los demás trabajos «rym-…» que
   corren lo mismo y los **sin nombre** (`cron.schedule` de dos argumentos,
   programados a mano) se quitan; un trabajo sin nombre **nunca** queda en
   lugar del suyo (no se vería en `admin/sistema`); los de otras aplicaciones
   (otro nombre) no se tocan;
-- un trabajo «tumbo-…» de un dominio nuevo cuya orden es
-  `select tumbo_privado.tarea_x()` se **adopta** en el catálogo (dominio «Sin
+- un trabajo «rym-…» de un dominio nuevo cuya orden es
+  `select rym_privado.tarea_x()` se **adopta** en el catálogo (dominio «Sin
   asignar») y pasa por el envoltorio;
 - lo que falta se programa con el nombre y el horario del catálogo;
 - repetirla no cambia nada. Sin pg_cron lo dice y no falla.
@@ -94,19 +94,19 @@ sin registro (pg_cron la corre sin el envoltorio), pausada, la corre su
 función (archivos) y falta la función. También lista las funciones
 `tarea_*` que nadie catalogó (las que se pueden correr sin argumentos; el
 ayudante del envoltorio se llama `es_tarea_invocable` para no contarse) y los
-trabajos «tumbo-…» sin tarea.
+trabajos «rym-…» sin tarea.
 
 **Tareas propias**:
 
 - `tarea_almacenamiento()`: con pg_net y el ajuste privado nuevo
   `funciones_url` (`https://<ref>.supabase.co/functions/v1`, vacío hasta que
-  la persona dueña lo cargue) le pide a la función `tumbo-archivos`
+  la persona dueña lo cargue) le pide a la función `rym-archivos`
   `{accion: 'limpiar'}`, que decide con `tarea_archivos` y borra en Storage.
   Sin ellos hace lo que Postgres puede solo (descartar las subidas que no se
   confirmaron) y dice qué falta.
 - `tarea_mantenimiento()`: borra los errores del navegador sin verse en 30
   días, las corridas de más de 60, los contadores de topes de más de un día
-  y, con pg_cron, el detalle de las corridas de los trabajos «tumbo-…» de más
+  y, con pg_cron, el detalle de las corridas de los trabajos «rym-…» de más
   de 14 días (pg_cron no lo purga solo).
 
 ## Observabilidad
@@ -118,22 +118,22 @@ trabajos «tumbo-…» sin tarea.
   existe—, SQL 42… salvo 42501, 22…, 57… de tiempo, 53/54 de recursos y las
   respuestas ilegibles); no se registran los mensajes de negocio (P0001), la
   sesión vencida, la sesión elevada ni los choques de concurrencia. Se
-  envían a `tm_error_cliente`: como mucho 8 por página, sin repetir, nada sin
+  envían a `rym_error_cliente`: como mucho 8 por página, sin repetir, nada sin
   señal ni en modo local.
 - **Sin datos personales**: no se guarda la cuenta ni la red; el navegador
-  limpia y el servidor **vuelve a limpiar** (`tumbo_privado.texto_error`):
+  limpia y el servidor **vuelve a limpiar** (`rym_privado.texto_error`):
   correos → `[correo]`, números de 7 o más cifras → `[número]`, cadenas de
   32 o más caracteres → `[ficha]`, URL sin consulta ni fragmento; la página
   y el archivo, solo su ruta. Se guarda el navegador como «Chrome en Android»
   (`dispositivo` de Cuentas), la vista, el rol, el modo y la versión del sitio.
 - **Topes**: 20 por red cada 10 minutos y 600 en total cada 10 minutos
-  (`tumbo.topes_plataforma`); un error repetido suma «veces» en su fila (una
+  (`rym.topes_plataforma`); un error repetido suma «veces» en su fila (una
   por huella); como mucho 5.000 filas (entra la nueva, salen las vistas hace
-  más tiempo); 30 días. `tm_error_cliente` siempre responde 200 (un aviso de
+  más tiempo); 30 días. `rym_error_cliente` siempre responde 200 (un aviso de
   error nunca produce otro error en la consola).
-- **`tm_salud()`**: pública, `{ok, hora, version}`. No dice nada de la
+- **`rym_salud()`**: pública, `{ok, hora, version}`. No dice nada de la
   actividad (el proyecto es compartido). Para un monitor externo (UptimeRobot,
-  Better Stack…): `POST /rest/v1/rpc/tm_salud` con la clave publicable.
+  Better Stack…): `POST /rest/v1/rpc/rym_salud` con la clave publicable.
 
 ## PWA
 
@@ -149,10 +149,10 @@ trabajos «tumbo-…» sin tarea.
   POST), así que nunca sirve datos de una sesión a otra. Al instalarse guarda
   el armazón de la tienda (sus páginas, el núcleo y sus módulos, fuentes e
   íconos); lo demás, la primera vez que se pide. Todo vive en la caché
-  `tumbo-<versión>`: la versión es la huella de todo lo que puede guardar
+  `rym-<versión>`: la versión es la huella de todo lo que puede guardar
   (menos `tm-config.js`), así que cualquier cambio de un archivo, regenerado,
   instala un service worker nuevo (que borra las cachés viejas y avisa «Hay
-  una versión nueva de Tumbo»).
+  una versión nueva de Rico y Más»).
   - **`tm-config.js` va primero a la red** (`RED_PRIMERO`): la copia guardada
     solo se usa sin señal o si la red tarda más de 4 s. Cambiar la dirección
     del backend (puesta en marcha, restauración en un proyecto nuevo) no
@@ -168,7 +168,7 @@ trabajos «tumbo-…» sin tarea.
   cantidad y total) — **sin direcciones, teléfonos ni nombres de personas** —
   con la firma de su sesión. Solo se muestra con esa misma sesión; otra sesión
   (otra persona en el mismo teléfono) no la ve y la borra; cerrar sesión la
-  borra (evento `tumbo:salir` de `tm-app.js`).
+  borra (evento `rym:salir` de `tm-app.js`).
 
 ## SEO y compartir
 
@@ -188,7 +188,7 @@ trabajos «tumbo-…» sin tarea.
 - `sitemap.xml` (las páginas estáticas indexables) y `robots.txt` (aparta
   Seller Center, Backoffice, acceso y carpetas del repositorio) con la
   dirección de `TM_SITIO_URL` o la del ajuste `sitio_url`
-  (`https://rengifojjrr.github.io/Marketplace`). Con el sitio en una
+  (`https://rengifojjrr.github.io/rico-y-mas`). Con el sitio en una
   subcarpeta de GitHub Pages los buscadores no leen ese `robots.txt` (solo el
   de la raíz del dominio): manda la etiqueta `robots` de cada página.
 - «Compartir por WhatsApp» (`wa.me`): en la ficha (gancho `producto.compra`)
@@ -257,16 +257,16 @@ archivos, lo comprime GitHub Pages):
   Backoffice ≤ 450; y la tienda no puede pedir módulos `-admin`, `-seller`
   ni `-ops`.
 
-**Recomendaciones para `tm_cargar` (es de Catálogo)**, medidas con la demo
+**Recomendaciones para `rym_cargar` (es de Catálogo)**, medidas con la demo
 (local): visitante 16 KB (3 KB con gzip), comprador 28 KB, comercio 29 KB,
 Operaciones 28 KB, Finanzas 77 KB y superadministración 85 KB (12 KB con
 gzip), en 10–45 ms.
 
 1. Sacar la **auditoría** (`eventos`: 50 KB, el 60 % de lo que reciben
-   Finanzas y la superadministración) de `tm_cargar` y pedirla solo en
-   `admin/auditoria` con `tm_auditoria` (que ya pagina).
+   Finanzas y la superadministración) de `rym_cargar` y pedirla solo en
+   `admin/auditoria` con `rym_auditoria` (que ya pagina).
 2. El **árbol de categorías y atributos** (`catalogo`, 10 KB) viaja en cada
-   carga de cada rol: servirlo con su propia huella (`tm_catalogo_base(huella)`)
+   carga de cada rol: servirlo con su propia huella (`rym_catalogo_base(huella)`)
    y guardarlo en el navegador.
 3. Pasar la **superficie** (`p_superficie`: tienda, seller, admin) para no
    mandar el catálogo público completo al Backoffice ni los documentos KYC a
@@ -293,8 +293,8 @@ correr desde aquí.)
 
 `.github/workflows/respaldo.yml`, todos los días a las 03:17 de Caracas (y a
 mano): con el secreto `SUPABASE_DB_URL` corre `tools/respaldo.sh volcar`
-(pg_dump 17 de tumbo y tumbo_privado con datos y privilegios, el SQL de las
-funciones `public.tm_*` con sus permisos, los buckets de Tumbo y un
+(pg_dump 17 de rym y rym_privado con datos y privilegios, el SQL de las
+funciones `public.rym_*` con sus permisos, los buckets de Rico y Más y un
 manifiesto con, por tabla, sus filas y la huella de su contenido, tomados de
 la misma foto de la base que el volcado), lo cifra con **AES-256** (gpg, frase en
 `RESPALDO_CLAVE`) y lo guarda como artefacto 30 días. Sin `SUPABASE_DB_URL`
@@ -318,13 +318,13 @@ no guarda nada sin cifrar. Restaurar y el simulacro: [docs/PRODUCCION.md](../PRO
 
 | Función | Quién | Efecto |
 | --- | --- | --- |
-| `tm_salud()` | cualquiera | `{ok, hora, version}` |
-| `tm_error_cliente(p_datos)` | cualquiera (sin sesión) | registra un error del navegador o una RPC fallida, saneado y con topes: `{ok}` o `{ok: false, motivo}` (siempre 200) |
-| `tm_sistema(sesión)` | superadmin (la cuenta de prueba, sin el detalle) | estado de las tareas, extensiones, tasa, bandeja, errores y almacenamiento; `detalle: false` con una cuenta de prueba (sin resultados ni errores de las corridas, sin mensajes de pg_cron ni errores de los navegadores, «Equipo de Tumbo» en lugar del nombre de una cuenta real; `errores.por_tipo` con los conteos) |
-| `tm_tarea_correr(sesión, tarea)` | superadmin con sesión elevada | corre una tarea manual del catálogo (una vez por minuto; auditada) |
-| `tm_tareas_programar(sesión)` | superadmin con sesión elevada | `programar_tareas()` (auditada) |
+| `rym_salud()` | cualquiera | `{ok, hora, version}` |
+| `rym_error_cliente(p_datos)` | cualquiera (sin sesión) | registra un error del navegador o una RPC fallida, saneado y con topes: `{ok}` o `{ok: false, motivo}` (siempre 200) |
+| `rym_sistema(sesión)` | superadmin (la cuenta de prueba, sin el detalle) | estado de las tareas, extensiones, tasa, bandeja, errores y almacenamiento; `detalle: false` con una cuenta de prueba (sin resultados ni errores de las corridas, sin mensajes de pg_cron ni errores de los navegadores, «Equipo de Rico y Más» en lugar del nombre de una cuenta real; `errores.por_tipo` con los conteos) |
+| `rym_tarea_correr(sesión, tarea)` | superadmin con sesión elevada | corre una tarea manual del catálogo (una vez por minuto; auditada) |
+| `rym_tareas_programar(sesión)` | superadmin con sesión elevada | `programar_tareas()` (auditada) |
 
-Internas (`tumbo_privado`): `correr_tarea`, `programar_tareas`,
+Internas (`rym_privado`): `correr_tarea`, `programar_tareas`,
 `catalogo_tareas_base`, `es_tarea_invocable`, `tarea_almacenamiento`,
 `tarea_mantenimiento`, `texto_error`, `ruta_error`, `tope_plataforma` y
 `sembrar_ext_plataforma`. Tablas: `tareas_programadas`, `tareas_ejecuciones`,
@@ -334,10 +334,10 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
 
 ## Para los demás dominios
 
-- **Una tarea nueva**: `tumbo_privado.tarea_<nombre>()` sin argumentos
-  obligatorios y, si la programas en tu migración, con nombre `tumbo-…` y la
-  orden `select tumbo_privado.tarea_<nombre>()`: la plataforma la adopta y la
-  envuelve sola. Mejor aún, una fila en `tumbo.tareas_programadas` (en la
+- **Una tarea nueva**: `rym_privado.tarea_<nombre>()` sin argumentos
+  obligatorios y, si la programas en tu migración, con nombre `rym-…` y la
+  orden `select rym_privado.tarea_<nombre>()`: la plataforma la adopta y la
+  envuelve sola. Mejor aún, una fila en `rym.tareas_programadas` (en la
   integración, porque tu migración corre antes que la de la plataforma) con
   su descripción y `cada_min`.
 - **Una página nueva**: en `tools/paginas/<dominio>.json` como siempre; las
@@ -355,7 +355,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   todo menos `tm-config.js`; la CI lo comprueba). Si se olvida, el service
   worker igual revalida en segundo plano y la visita siguiente trae el nuevo.
 - `APP.accesibilidad(raiz)`, `APP.meta(datos)`, `UI.enfocables(caja)`, el
-  evento `tumbo:salir` (antes de cerrar sesión) y el gancho `sin.conexion`
+  evento `rym:salir` (antes de cerrar sesión) y el gancho `sin.conexion`
   (lo que una vista puede mostrar sin servidor) están a disposición.
 
 ## Cambios en archivos compartidos (mínimos)
@@ -369,7 +369,7 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   worker (`serviceWorkers: 'block'`): cambian `tm-config.js` con
   `ctx.route` y lo que sirve un service worker no pasa por ahí;
   `e2e-plataforma.js` prueba el suyo con un servidor propio.
-- `tools/retirar-tumbo.sql`: las cinco firmas nuevas.
+- `tools/retirar-rym.sql`: las cinco firmas nuevas.
 - `assets/js/tm-mod-logistica-ops.js` y `assets/js/tm-vistas-admin.js`: solo
   `aria-label` (ver Accesibilidad).
 - `assets/fuentes/`: Inter en un archivo, iconos recortados de verdad
@@ -405,13 +405,13 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
     cuentas de prueba del acceso, los textos y la insignia de «beta» y, con
     servidor, «Reiniciar datos de la demo» del menú de la cuenta (en modo
     local sigue: reinicia la copia de ese navegador);
-  - en el servidor, el ajuste `demo_activa = false` (con `tm_ajuste_guardar`
+  - en el servidor, el ajuste `demo_activa = false` (con `rym_ajuste_guardar`
     y la sesión elevada, o por SQL) rechaza el reinicio para todos, también
     para una cuenta real con sesión elevada: lo frena
-    `sembrar_ext_plataforma` (que `tm_reiniciar_demo` llama por
+    `sembrar_ext_plataforma` (que `rym_reiniciar_demo` llama por
     `sembrar_extensiones(false)`) y el error deshace la transacción entera,
     también lo que el reinicio ya había vaciado. Lo ideal es que
-    `tm_reiniciar_demo` lo mire al principio (pedido a la integración: no es
+    `rym_reiniciar_demo` lo mire al principio (pedido a la integración: no es
     de la plataforma);
   - cerrar las cuentas de prueba y suspender los comercios de la semilla:
     [docs/PRODUCCION.md](../PRODUCCION.md#apagar-la-demo-cuando-se-lance).
@@ -430,11 +430,11 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
   tarea que falla, un solo aviso, cualquier tipo de resultado, función que
   falta, corrida omitida si la anterior sigue); pg_cron simulado (envuelve
   sin cambiar nombre ni horario, programa lo que falta, quita duplicados de
-  Tumbo y los trabajos sin nombre sin que reemplacen al del dominio, no toca
+  Rico y Más y los trabajos sin nombre sin que reemplacen al del dominio, no toca
   lo ajeno, adopta lo nuevo, repetir no cambia nada); una
   cuenta real corre una tarea (corrida y auditoría, una vez por minuto, no
   las externas); mantenimiento y almacenamiento; funciones sin catálogo; el
-  reinicio; permisos; y que `retirar-tumbo.sql` conoce **todas** las `tm_*`
+  reinicio; permisos; y que `retirar-rym.sql` conoce **todas** las `rym_*`
   de la base.
 - `tools/e2e-plataforma.js` (21 pruebas con backend, 19 en local): lo
   generado al día; robots, títulos, Open Graph, sitemap y robots.txt; la
@@ -455,14 +455,14 @@ null) y `demo_activa` (sí o no, `true`; ver «Interruptor de la demo»).
 - `tools/respaldo.sh simulacro <base>`: vuelca, restaura en una base nueva
   como la de un proyecto Supabase, compara filas y huella del contenido de
   cada tabla (88) y las secuencias, comprueba que la huella detecta una fila
-  cambiada (un espacio de más), cuenta las 177 funciones `tm_*`, entra con
+  cambiada (un espacio de más), cuenta las 177 funciones `rym_*`, entra con
   una cuenta y comprueba que la auditoría sigue siendo inmutable.
 
 ## Integración de la ola 2 (hecho)
 
-En `20261024190000_tumbo_integracion_ola2.sql` y el cliente:
+En `20261024190000_rym_integracion_ola2.sql` y el cliente:
 
-- `tm_reiniciar_demo` mira `demo_activa` antes que nada (también sin
+- `rym_reiniciar_demo` mira `demo_activa` antes que nada (también sin
   sesión): ya no depende de que `sembrar_ext_plataforma` lo frene al final.
 - El catálogo de tareas (`catalogo_tareas_base`) suma `envios` y
   `comunicacion` (Comunicación) y `niveles` y `analitica` (Crecimiento), con
@@ -495,5 +495,5 @@ vistas que la persona no abre.
   dirección final y `TM_SITIO_URL` al generar).
 - Vistas previas por producto en WhatsApp/Facebook: una función que sirva el
   HTML con el Open Graph del producto (no hecha).
-- Un monitor externo apuntando a `tm_salud` (servicio de terceros).
-- Las recomendaciones de `tm_cargar` (Catálogo) y el `h1` del checkout (Pagos).
+- Un monitor externo apuntando a `rym_salud` (servicio de terceros).
+- Las recomendaciones de `rym_cargar` (Catálogo) y el `h1` del checkout (Pagos).

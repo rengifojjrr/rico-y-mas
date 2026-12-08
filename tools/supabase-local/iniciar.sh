@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # =========================================================================
-# Tumbo Market — Supabase mínimo en local (sin Docker)
+# Rico y Más — Supabase mínimo en local (sin Docker)
 # -------------------------------------------------------------------------
 # Levanta lo justo para probar el backend real de la beta:
 #   Postgres 16 (:54322) + GoTrue/Auth (:54331) + PostgREST (:54330)
 #   + pasarela con la forma de URL de Supabase (:54321), que hace también de
-#   Storage y de la función tumbo-archivos
+#   Storage y de la función rym-archivos
 # (para un entorno por equipo, con su base y sus puertos: levantar.sh)
 # y aplica supabase/migrations. Requiere postgresql-16 instalado y node.
 #
@@ -20,9 +20,9 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-CACHE="${TM_STACK:-$HOME/.cache/tumbo-supabase}"
+CACHE="${TM_STACK:-$HOME/.cache/rym-supabase}"
 PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
-DATOS="${TM_PGDATA:-/var/lib/postgresql/tumbo}"
+DATOS="${TM_PGDATA:-/var/lib/postgresql/rym}"
 SECRETO="local-only-secret-for-tests-0123456789abcdef"
 V_PGRST="v12.2.3"
 V_AUTH="v2.180.0"
@@ -56,7 +56,7 @@ if [ ! -f "$DATOS/PG_VERSION" ]; then
   NUEVO=1
 fi
 if ! su postgres -c "$PG_BIN/pg_ctl -D $DATOS status" >/dev/null 2>&1; then
-  su postgres -c "$PG_BIN/pg_ctl -D $DATOS -l $DATOS/../tumbo.log -o '-p 54322 -k /tmp' start" >/dev/null
+  su postgres -c "$PG_BIN/pg_ctl -D $DATOS -l $DATOS/../rym.log -o '-p 54322 -k /tmp' start" >/dev/null
   sleep 2
 fi
 PSQL=(psql -h /tmp -p 54322 -U postgres -v ON_ERROR_STOP=1 -q)
@@ -64,7 +64,7 @@ if [ "$NUEVO" = 1 ]; then
   "${PSQL[@]}" -f "$RAIZ/tools/supabase-local/bootstrap.sql" 2>/dev/null
 fi
 # Storage mínimo y lo demás que un proyecto trae por base (idempotente; los
-# buckets de Tumbo los crea la migración de fundaciones: TM_REAPLICAR=1)
+# buckets de Rico y Más los crea la migración de fundaciones: TM_REAPLICAR=1)
 PGOPTIONS="-c client_min_messages=warning" "${PSQL[@]}" -d postgres -f "$RAIZ/tools/supabase-local/base.sql" >/dev/null
 
 # --- Auth (crea el esquema auth con sus propias migraciones) ---------------
@@ -90,7 +90,7 @@ if ! curl -sf http://127.0.0.1:54331/health >/dev/null; then
   (cd "$CACHE/gotrue" && set -a && . "$CACHE/gotrue.env" && set +a && nohup ./auth serve > "$CACHE/gotrue.log" 2>&1 &)
 fi
 
-# --- Esquema de Tumbo -------------------------------------------------------
+# --- Esquema de Rico y Más -------------------------------------------------------
 if [ "$NUEVO" = 1 ] || [ "${TM_REAPLICAR:-0}" = 1 ]; then
   "$RAIZ/tools/supabase-local/reaplicar.sh"
 fi

@@ -20,7 +20,7 @@ const { iniciar } = require('./e2e-comun');
 const C = require('./cuentas-comun');
 
 const BD = process.env.TM_PGDATABASE || '';
-const SA = { email: 'superadmin-e2e@tumbo-local.ve', clave: 'clave-superadmin-e2e-1' };
+const SA = { email: 'superadmin-e2e@rym-local.test', clave: 'clave-superadmin-e2e-1' };
 const SELLO = Date.now().toString(36);
 
 function psql(consulta) {
@@ -76,8 +76,8 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   }
   /* En local todo el navegador sale de 127.0.0.1: el tope de 5 recuperaciones
      por red cada 15 minutos se alcanza al repetir la suite. */
-  const liberarTopeRecuperacion = () => { if (conBD) psql(`delete from tumbo.intentos_seguridad where tipo = 'recuperar' and red = '127.0.0.1'`); };
-  const ultimoMensaje = (plantilla, destino) => psql(`select cuerpo || '¦' || coalesce(enlace, '') from tumbo.salida
+  const liberarTopeRecuperacion = () => { if (conBD) psql(`delete from rym.intentos_seguridad where tipo = 'recuperar' and red = '127.0.0.1'`); };
+  const ultimoMensaje = (plantilla, destino) => psql(`select cuerpo || '¦' || coalesce(enlace, '') from rym.salida
     where plantilla = ${lit(plantilla)} and destino = ${lit(destino)} order by id desc limit 1`);
 
   /* ================= Modo local ================= */
@@ -86,12 +86,12 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await abrir('tienda/cuenta');
     const main = await p.locator('#raiz main').innerText();
     if (!/Mis pedidos/.test(main) || !/Seguridad/.test(main)) throw new Error('faltan los mosaicos');
-    if (!/necesita el servidor de Tumbo/.test(main)) throw new Error('no avisa que necesita el servidor');
+    if (!/necesita el servidor de Rico y Más/.test(main)) throw new Error('no avisa que necesita el servidor');
     await login('superadmin');
     await abrir('admin/usuarios');
-    if (!/necesita el servidor de Tumbo/.test(await p.locator('#raiz main').innerText())) throw new Error('admin/usuarios no avisa');
+    if (!/necesita el servidor de Rico y Más/.test(await p.locator('#raiz main').innerText())) throw new Error('admin/usuarios no avisa');
     await abrir('acceso/clave?token=' + 'a'.repeat(64));
-    if (!/necesita el servidor de Tumbo/.test(await p.locator('#raiz main').innerText())) throw new Error('acceso/clave no avisa');
+    if (!/necesita el servidor de Rico y Más/.test(await p.locator('#raiz main').innerText())) throw new Error('acceso/clave no avisa');
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
     await p.fill('#rc-correo', 'alguien@correo-demo.ve');
@@ -165,7 +165,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   const B = { email: 'e2e-' + SELLO + '@correo-demo.ve', clave: 'clave-e2e-uno' };
   await pruebaSolo('remoto', 'registro con teléfono opcional y los términos con su versión', async () => {
     /* en local todas las suites registran desde 127.0.0.1 (tope de 10 cada 10 minutos por red) */
-    if (conBD) psql(`delete from tumbo.intentos_acceso where tipo = 'registro' and ip = '127.0.0.1'`);
+    if (conBD) psql(`delete from rym.intentos_acceso where tipo = 'registro' and ip = '127.0.0.1'`);
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => TM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
@@ -332,7 +332,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     const t1 = await p.locator('#raiz main').innerText();
     if (!/Casa/.test(t1) || !/\+584245553344/.test(t1)) throw new Error('el checkout no muestra la dirección: ' + t1.slice(0, 300));
     /* una dirección más nueva marcada como predeterminada pasa a ser la propuesta (la libreta lo promete) */
-    const idTaller = await p.evaluate(() => TM.api('tm_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas',
+    const idTaller = await p.evaluate(() => TM.api('rym_direccion_agregar', { p_datos: { nombre: 'Taller', destinatario: 'Elena Pruebas',
       telefono_destinatario: '+584245553344', estado: 'Zulia', ciudad: 'Maracaibo', municipio: 'San Francisco', linea: 'Calle 1, galpón 4', predeterminada: true } }, { recargar: true }));
     await abrir('tienda/checkout');
     const marcada = await p.locator('input[name=dir]:checked').getAttribute('value');
@@ -355,7 +355,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.locator('#ac-codigo').waitFor({ state: 'visible', timeout: 15000 });
     if (!/app de autenticación/.test(await p.locator('[data-mfa-texto]').innerText())) throw new Error('no mostró el paso real');
     await p.locator('form[data-paso=mfa] [data-ir=credenciales]').click();
-    await p.fill('#ac-correo', 'superadmin@tumbomarket.demo');
+    await p.fill('#ac-correo', 'superadmin@demo.ricoymas');
     await p.fill('#ac-clave', 'demo1234');
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
     await p.locator('#ac-codigo').waitFor({ state: 'visible', timeout: 15000 });
@@ -387,11 +387,11 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   let saRespaldo = [];
   let correoOps = null;
   await soloBD('superadmin real: activa la 2FA en Mi cuenta (su rol la exige)', async () => {
-    psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+    psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
           values (${lit(SA.email)}, extensions.crypt(${lit(SA.clave)}, extensions.gen_salt('bf', 4)), 'Admin E2E', 'superadmin')
           on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, bloqueado = false, clave_hash = excluded.clave_hash;
-          delete from tumbo.usuarios_2fa where usuario_id = (select id from tumbo.usuarios where email = ${lit(SA.email)});
-          delete from tumbo.intentos_seguridad where clave = (select id::text from tumbo.usuarios where email = ${lit(SA.email)})`);
+          delete from rym.usuarios_2fa where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)});
+          delete from rym.intentos_seguridad where clave = (select id::text from rym.usuarios where email = ${lit(SA.email)})`);
     await entrarCon(SA.email, SA.clave);
     await abrir('admin/panel');
     if (!/Activa la verificación en dos pasos/.test(await p.locator('#raiz main').innerText())) throw new Error('el panel no avisa de la 2FA');
@@ -428,8 +428,8 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   });
 
   await soloBD('con la sesión elevada vencida, la acción pide el código y se repite sola', async () => {
-    psql(`update tumbo.sesiones set elevada_hasta = now() - interval '1 minute'
-          where usuario_id = (select id from tumbo.usuarios where email = ${lit(SA.email)})`);
+    psql(`update rym.sesiones set elevada_hasta = now() - interval '1 minute'
+          where usuario_id = (select id from rym.usuarios where email = ${lit(SA.email)})`);
     await p.locator('[data-ficha] [data-f="recuperacion"]').click();
     await p.locator('.tm-modal [data-codigo]').waitFor({ timeout: 15000 });
     if (!/app de autenticación/.test(await p.locator('.tm-modal').last().innerText())) throw new Error('el modal no explica el código real');
@@ -457,7 +457,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.evaluate(() => TM.cerrarSesion());
     await abrir('acceso/invitacion?token=' + token);
     await p.locator('[data-form-invitacion]').waitFor({ timeout: 15000 });
-    if (!/te invitó a sumarte al equipo de Tumbo Market como operaciones/.test(await p.locator('#raiz main').innerText())) throw new Error('la invitación no dice quién y como qué');
+    if (!/te invitó a sumarte al equipo de Rico y Más como operaciones/.test(await p.locator('#raiz main').innerText())) throw new Error('la invitación no dice quién y como qué');
     await p.fill('[data-form-invitacion] [name=nombre]', 'Olga Operaciones');
     await p.fill('[data-form-invitacion] [name=clave]', 'clave-ops-e2e-1');
     await p.fill('[data-form-invitacion] [name=repetir]', 'clave-ops-e2e-1');
@@ -512,7 +512,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.locator('.tm-modal [data-ok]').click();
     await aviso('Cuenta dada de baja');
     await p.waitForFunction(() => /Eliminada/.test(document.querySelector('[data-ficha]').innerText), null, { timeout: 15000 });
-    if (psql(`select (not activo and eliminado_el is not null and email like 'eliminada-%')::text from tumbo.usuarios where id = ${lit(id)}`) !== 'true') throw new Error('la cuenta no quedó anonimizada');
+    if (psql(`select (not activo and eliminado_el is not null and email like 'eliminada-%')::text from rym.usuarios where id = ${lit(id)}`) !== 'true') throw new Error('la cuenta no quedó anonimizada');
     await p.locator('.tm-modal [data-cerrar]').last().click();
   });
 

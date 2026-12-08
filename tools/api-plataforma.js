@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
  * Pruebas por la API de la plataforma (migración
- * 20261024170000_tumbo_plataforma.sql).
+ * 20261024170000_rym_plataforma.sql).
  *
  *   TM_SUPABASE_URL=… TM_SUPABASE_KEY=… [TM_PGDATABASE=…] node tools/api-plataforma.js
  *
- * Por la API: tm_salud es pública y mínima; tm_error_cliente acepta un
+ * Por la API: rym_salud es pública y mínima; rym_error_cliente acepta un
  * error sin sesión, rechaza lo que no es un error y nunca responde con un
- * error HTTP; tm_sistema es de la superadministración (una cuenta de
+ * error HTTP; rym_sistema es de la superadministración (una cuenta de
  * prueba la lee sin el detalle: ni resultados ni errores de las corridas,
  * ni los errores de los navegadores, ni el nombre de la cuenta real que
  * corrió una tarea; un comprador o un visitante no la leen); correr y
@@ -23,7 +23,7 @@
  *   · la programación con pg_cron (simulado dentro de una transacción que
  *     se deshace): envuelve los trabajos de cada dominio sin cambiarles el
  *     nombre ni el horario, programa los que faltan, adopta los de un
- *     dominio nuevo, quita los duplicados de Tumbo (también los sin nombre,
+ *     dominio nuevo, quita los duplicados de Rico y Más (también los sin nombre,
  *     que nunca quedan en lugar del suyo), no toca los ajenos y repetirla
  *     no cambia nada;
  *   · una cuenta real con sesión elevada corre una tarea (corrida y
@@ -35,8 +35,8 @@
  *   · las funciones tarea_* sin catálogo: solo las que el envoltorio puede
  *     correr (ningún ayudante);
  *   · las tareas propias (mantenimiento y almacenamiento), el reinicio de la
- *     demo y los permisos (tm_* nuevas y tumbo_privado) y que
- *     retirar-tumbo.sql conoce todas las tm_* de la base.
+ *     demo y los permisos (rym_* nuevas y rym_privado) y que
+ *     retirar-rym.sql conoce todas las rym_* de la base.
  * Sin TM_PGDATABASE lo informa como omitido. Reinicia la demo al terminar.
  */
 const fs = require('fs');
@@ -59,9 +59,9 @@ const RAIZ = path.join(__dirname, '..');
 const verde = (s) => `\x1b[32m${s}\x1b[0m`;
 const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
 const amarillo = (s) => `\x1b[33m${s}\x1b[0m`;
-const DEMO = { comprador: 'comprador@demo.ve', superadmin: 'superadmin@tumbomarket.demo', finanzas: 'finanzas@tumbomarket.demo' };
+const DEMO = { comprador: 'comprador@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas' };
 const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
-const REAL = 'plataforma-pruebas@tumbo-local.ve';
+const REAL = 'plataforma-pruebas@rym-local.test';
 
 async function rpc(fn, args) {
   const r = await fetch(`${URL_BASE}/rest/v1/rpc/${fn}`, { method: 'POST', headers: CAB, body: JSON.stringify(args || {}) });
@@ -92,7 +92,7 @@ function rpcDesde(ip, fn, args) {
   });
 }
 async function sesion(email) {
-  const r = await rpc('tm_acceder', { p_email: email, p_clave: 'demo1234' });
+  const r = await rpc('rym_acceder', { p_email: email, p_clave: 'demo1234' });
   if (!r.ok || !r.dato || !r.dato.sesion) throw new Error('acceso falló para ' + email + ': ' + r.texto);
   return r.dato.sesion;
 }
@@ -135,31 +135,31 @@ const CRON_SIMULADO = `
   for (const [rol, email] of Object.entries(DEMO)) s[rol] = await sesion(email);
 
   /* ================= Salud ================= */
-  const salud = await rpc('tm_salud', {});
+  const salud = await rpc('rym_salud', {});
   ok(salud.ok && salud.dato && salud.dato.ok === true && salud.dato.hora && salud.dato.version &&
      Object.keys(salud.dato).sort().join(',') === 'hora,ok,version',
-  'tm_salud es pública y mínima (ok, hora y versión: nada de la actividad)', salud.texto);
+  'rym_salud es pública y mínima (ok, hora y versión: nada de la actividad)', salud.texto);
 
   /* ================= Errores del navegador ================= */
   const marca = 'prueba-' + Date.now().toString(36);
-  const e1 = await rpc('tm_error_cliente', { p_datos: { tipo: 'error', mensaje: 'TypeError: ' + marca + ' no es una función', fuente: '/assets/js/tm-x.js',
+  const e1 = await rpc('rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'TypeError: ' + marca + ' no es una función', fuente: '/assets/js/tm-x.js',
     linea: 10, columna: 4, pagina: '/app/tienda/inicio.html', vista: 'tienda/inicio', rol: 'visitante', modo: 'remoto', version: 'abc123' } });
-  ok(e1.ok && e1.dato && e1.dato.ok === true, 'tm_error_cliente guarda un error sin sesión', e1.texto);
+  ok(e1.ok && e1.dato && e1.dato.ok === true, 'rym_error_cliente guarda un error sin sesión', e1.texto);
   const malos = await Promise.all([
-    rpc('tm_error_cliente', { p_datos: { tipo: 'otro', mensaje: 'x' } }),
-    rpc('tm_error_cliente', { p_datos: { tipo: 'error', mensaje: '   ' } }),
-    rpc('tm_error_cliente', { p_datos: 'texto' }),
-    rpc('tm_error_cliente', { p_datos: { tipo: 'error', mensaje: 'x'.repeat(20000) } })]);
+    rpc('rym_error_cliente', { p_datos: { tipo: 'otro', mensaje: 'x' } }),
+    rpc('rym_error_cliente', { p_datos: { tipo: 'error', mensaje: '   ' } }),
+    rpc('rym_error_cliente', { p_datos: 'texto' }),
+    rpc('rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'x'.repeat(20000) } })]);
   ok(malos.every((r) => r.status === 200 && r.dato && r.dato.ok === false),
     'lo que no es un error se descarta con 200 (un aviso de error nunca produce otro error)', malos.map((r) => r.status + ' ' + r.texto).join(' | '));
 
   /* ================= Sistema: quién lo ve ================= */
-  const sinSesion = await rpc('tm_sistema', { p_sesion: null });
-  const comprador = await rpc('tm_sistema', { p_sesion: s.comprador });
-  const finanzas = await rpc('tm_sistema', { p_sesion: s.finanzas });
+  const sinSesion = await rpc('rym_sistema', { p_sesion: null });
+  const comprador = await rpc('rym_sistema', { p_sesion: s.comprador });
+  const finanzas = await rpc('rym_sistema', { p_sesion: s.finanzas });
   ok(!sinSesion.ok && !comprador.ok && !finanzas.ok && /expiró|sesión/i.test(sinSesion.texto) && /rol no permite/.test(comprador.texto),
-    'tm_sistema no es para visitantes, compradores ni finanzas', [sinSesion.texto, comprador.texto, finanzas.texto].join(' | '));
-  const sis = await rpc('tm_sistema', { p_sesion: s.superadmin });
+    'rym_sistema no es para visitantes, compradores ni finanzas', [sinSesion.texto, comprador.texto, finanzas.texto].join(' | '));
+  const sis = await rpc('rym_sistema', { p_sesion: s.superadmin });
   const d = sis.dato || {};
   const tareas = (d.tareas || []).map((t) => t.tarea);
   ok(sis.ok && ['pagos', 'tasa', 'tasa_respuesta', 'liquidaciones', 'cierre_diario', 'sla', 'almacenamiento', 'mantenimiento', 'archivos']
@@ -170,7 +170,7 @@ const CRON_SIMULADO = `
     'el ayudante del envoltorio no aparece como una tarea sin catálogo', JSON.stringify(d.sin_catalogo));
   const archivos = (d.tareas || []).find((t) => t.tarea === 'archivos') || {};
   const sla = (d.tareas || []).find((t) => t.tarea === 'sla') || {};
-  ok(archivos.estado === 'externa' && archivos.manual === false && sla.trabajo === 'tumbo-sla' && sla.horario === '*/15 * * * *' &&
+  ok(archivos.estado === 'externa' && archivos.manual === false && sla.trabajo === 'rym-sla' && sla.horario === '*/15 * * * *' &&
      (LOCAL ? sla.estado === 'sin_pg_cron' || sla.estado === 'error' : true),
   'cada tarea dice su trabajo, su horario y su estado (en local, sin pg_cron)', JSON.stringify([archivos.estado, sla.estado, sla.horario]));
   const errDemo = d.errores || {};
@@ -182,9 +182,9 @@ const CRON_SIMULADO = `
   JSON.stringify(d.errores).slice(0, 300));
 
   /* ================= Acciones: solo cuentas reales ================= */
-  const correrDemo = await rpc('tm_tarea_correr', { p_sesion: s.superadmin, p_tarea: 'sla' });
-  const programarDemo = await rpc('tm_tareas_programar', { p_sesion: s.superadmin });
-  const correrComprador = await rpc('tm_tarea_correr', { p_sesion: s.comprador, p_tarea: 'sla' });
+  const correrDemo = await rpc('rym_tarea_correr', { p_sesion: s.superadmin, p_tarea: 'sla' });
+  const programarDemo = await rpc('rym_tareas_programar', { p_sesion: s.superadmin });
+  const correrComprador = await rpc('rym_tarea_correr', { p_sesion: s.comprador, p_tarea: 'sla' });
   ok(!correrDemo.ok && !programarDemo.ok && /cuentas de prueba/.test(correrDemo.texto) && /cuentas de prueba/.test(programarDemo.texto) &&
      !correrComprador.ok && /rol no permite/.test(correrComprador.texto),
   'correr o programar tareas no lo hace una cuenta de prueba (sesión elevada) ni un comprador', [correrDemo.texto, programarDemo.texto, correrComprador.texto].join(' | '));
@@ -193,7 +193,7 @@ const CRON_SIMULADO = `
     for (const t of ['el texto de los errores llega sin datos personales y los repetidos suman «veces»',
       'tope de errores por red, techo global y máximo de filas', 'el envoltorio registra cada corrida y deshace la tarea que falla',
       'la programación con pg_cron (simulado) envuelve, adopta y no duplica', 'una cuenta real corre una tarea a mano (una vez por minuto)',
-      'tareas de mantenimiento y almacenamiento', 'el reinicio, los permisos y retirar-tumbo.sql']) omitida(t);
+      'tareas de mantenimiento y almacenamiento', 'el reinicio, los permisos y retirar-rym.sql']) omitida(t);
     console.log('');
     if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
     console.log(verde('✓ Plataforma: lo que se puede comprobar sin TM_PGDATABASE está en verde.'));
@@ -202,14 +202,14 @@ const CRON_SIMULADO = `
 
   /* ================= Limpieza del texto y repetidos ================= */
   const sucio = 'Error de ana.perez@correo.com al pagar con 0414-555.12.34 ficha ' + 'a1b2'.repeat(16) +
-    ' en https://tumbo.example/app/tienda/pago.html?pago=PAG-123&ref=99887766 ' + marca;
+    ' en https://rym.example/app/tienda/pago.html?pago=PAG-123&ref=99887766 ' + marca;
   const ip = '127.0.0.' + (20 + Math.floor(Math.random() * 200));
   const datosSucios = { tipo: 'promesa', mensaje: sucio, pila: 'at pagar (' + 'https://x.ve/assets/js/a.js?v=1:3:9)',
-    pagina: 'https://tumbo.example/app/tienda/pago.html?pago=PAG-123', fuente: 'https://tumbo.example/assets/js/a.js?v=1', rol: 'comprador' };
-  const r1 = await rpcDesde(ip, 'tm_error_cliente', { p_datos: datosSucios });
-  await rpcDesde(ip, 'tm_error_cliente', { p_datos: datosSucios });
+    pagina: 'https://rym.example/app/tienda/pago.html?pago=PAG-123', fuente: 'https://rym.example/assets/js/a.js?v=1', rol: 'comprador' };
+  const r1 = await rpcDesde(ip, 'rym_error_cliente', { p_datos: datosSucios });
+  await rpcDesde(ip, 'rym_error_cliente', { p_datos: datosSucios });
   const fila = psql(`select json_build_object('mensaje', mensaje, 'pila', pila, 'pagina', pagina, 'fuente', fuente, 'veces', veces, 'navegador', navegador)
-                     from tumbo.errores_cliente where tipo = 'promesa' and mensaje like ${lit('%' + marca)}`);
+                     from rym.errores_cliente where tipo = 'promesa' and mensaje like ${lit('%' + marca)}`);
   let f = {};
   try { f = JSON.parse(fila || '{}'); } catch (e) { }
   ok(r1.ok && f.mensaje && !/@|0414|555|a1b2a1b2|PAG-123|99887766/.test(f.mensaje + f.pila + f.pagina + f.fuente) &&
@@ -217,7 +217,7 @@ const CRON_SIMULADO = `
      f.pagina === '/app/tienda/pago.html' && f.fuente === '/assets/js/a.js',
   'el servidor quita correos, números largos, fichas y la consulta de las URL (aunque el navegador no lo haga)', fila);
   ok(f.veces === 2 && f.navegador === 'Chrome en Android', 'un error repetido suma «veces» en la misma fila y guarda el navegador, no la red', fila);
-  ok(psql(`select count(*) from information_schema.columns where table_schema = 'tumbo' and table_name = 'errores_cliente'
+  ok(psql(`select count(*) from information_schema.columns where table_schema = 'rym' and table_name = 'errores_cliente'
            and column_name in ('red', 'ip', 'usuario_id', 'sesion', 'email')`) === '0',
   'la tabla de errores no tiene columnas de la red ni de la cuenta');
 
@@ -226,149 +226,149 @@ const CRON_SIMULADO = `
   const enVentana = (Date.now() / 1000) % 600;
   if (enVentana > 585) await esperar((601 - enVentana) * 1000);
   const ipT = '127.0.0.' + (20 + Math.floor(Math.random() * 200));
-  psql(`delete from tumbo.topes_plataforma where red in (${lit(ipT)}, '*')`);
+  psql(`delete from rym.topes_plataforma where red in (${lit(ipT)}, '*')`);
   const lote = [];
   for (let i = 0; i < 21; i++) {
-    lote.push(await rpcDesde(ipT, 'tm_error_cliente', { p_datos: { tipo: 'error', mensaje: 'tope ' + i + ' ' + marca } }));
+    lote.push(await rpcDesde(ipT, 'rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'tope ' + i + ' ' + marca } }));
   }
-  const otraRed = await rpcDesde(ipT.replace(/\.\d+$/, '.' + (ipT.endsWith('.250') ? 251 : 250)), 'tm_error_cliente',
+  const otraRed = await rpcDesde(ipT.replace(/\.\d+$/, '.' + (ipT.endsWith('.250') ? 251 : 250)), 'rym_error_cliente',
     { p_datos: { tipo: 'error', mensaje: 'otra red ' + marca } });
   ok(lote.slice(0, 20).every((r) => r.dato && r.dato.ok) && lote[20].status === 200 && lote[20].dato && lote[20].dato.motivo === 'tope' &&
      otraRed.dato && otraRed.dato.ok,
   'una red registra 20 errores cada 10 minutos (el siguiente se descarta con 200) y no frena a otra red', lote[20].texto + ' | ' + otraRed.texto);
-  psql(`insert into tumbo.topes_plataforma (red, tipo, ventana, n) values ('*', 'errores', date_bin('10 minutes', now(), timestamptz '2000-01-01'), 600)
+  psql(`insert into rym.topes_plataforma (red, tipo, ventana, n) values ('*', 'errores', date_bin('10 minutes', now(), timestamptz '2000-01-01'), 600)
         on conflict (red, tipo, ventana) do update set n = 600`);
-  const techo = await rpcDesde('127.0.0.249', 'tm_error_cliente', { p_datos: { tipo: 'error', mensaje: 'techo ' + marca } });
-  psql(`delete from tumbo.topes_plataforma where red in (${lit(ipT)}, '*', '127.0.0.249', '127.0.0.250', '127.0.0.251')`);
+  const techo = await rpcDesde('127.0.0.249', 'rym_error_cliente', { p_datos: { tipo: 'error', mensaje: 'techo ' + marca } });
+  psql(`delete from rym.topes_plataforma where red in (${lit(ipT)}, '*', '127.0.0.249', '127.0.0.250', '127.0.0.251')`);
   ok(techo.dato && techo.dato.motivo === 'tope', 'con 600 errores en 10 minutos (todas las redes) se dejan de guardar', techo.texto);
   /* máximo de filas: con 5.000, entra la nueva y salen las vistas hace más tiempo */
   const cap = psql(`begin;
-    insert into tumbo.errores_cliente (huella, tipo, mensaje, ultimo)
-      select md5('relleno' || g), 'error', 'relleno ' || g, now() - interval '20 days' from generate_series(1, 5000 - (select count(*) from tumbo.errores_cliente)) g;
+    insert into rym.errores_cliente (huella, tipo, mensaje, ultimo)
+      select md5('relleno' || g), 'error', 'relleno ' || g, now() - interval '20 days' from generate_series(1, 5000 - (select count(*) from rym.errores_cliente)) g;
     set local request.headers = '{"cf-connecting-ip": "127.0.0.248"}';
-    select public.tm_error_cliente('{"tipo": "error", "mensaje": "nuevo con la tabla llena ${marca}"}'::jsonb) ->> 'ok';
-    select count(*) || ' ' || count(*) filter (where mensaje like 'nuevo con la tabla llena%') from tumbo.errores_cliente;
+    select public.rym_error_cliente('{"tipo": "error", "mensaje": "nuevo con la tabla llena ${marca}"}'::jsonb) ->> 'ok';
+    select count(*) || ' ' || count(*) filter (where mensaje like 'nuevo con la tabla llena%') from rym.errores_cliente;
     rollback;`).split('\n').pop();
   ok(/^\d+ 1$/.test(cap) && Number(cap.split(' ')[0]) <= 5000, 'la tabla de errores no pasa de 5.000 filas (entra la nueva, sale la más vieja)', cap);
 
   /* ================= Envoltorio de las tareas ================= */
   const env = psql(`begin;
-    create table tumbo.prueba_plataforma (n int);
-    create function tumbo_privado.tarea_prueba_falla() returns jsonb language plpgsql as $f$
-    begin insert into tumbo.prueba_plataforma values (1); raise exception 'Falló para ana@correo.com con la cuenta 01020304050607'; end $f$;
-    create function tumbo_privado.tarea_prueba_bien() returns integer language sql as $f$ select 7 $f$;
-    insert into tumbo.tareas_programadas (tarea, funcion, dominio, descripcion) values
+    create table rym.prueba_plataforma (n int);
+    create function rym_privado.tarea_prueba_falla() returns jsonb language plpgsql as $f$
+    begin insert into rym.prueba_plataforma values (1); raise exception 'Falló para ana@correo.com con la cuenta 01020304050607'; end $f$;
+    create function rym_privado.tarea_prueba_bien() returns integer language sql as $f$ select 7 $f$;
+    insert into rym.tareas_programadas (tarea, funcion, dominio, descripcion) values
       ('prueba_falla', 'tarea_prueba_falla', 'Pruebas', 'falla'), ('prueba_bien', 'tarea_prueba_bien', 'Pruebas', 'bien'),
       ('prueba_falta', 'tarea_prueba_falta', 'Pruebas', 'sin función');
-    select tumbo_privado.correr_tarea('prueba_falla', 'programada') ->> 'ok';
-    select tumbo_privado.correr_tarea('prueba_falla', 'programada') ->> 'ok';
-    select (select count(*) from tumbo.prueba_plataforma) || '|' ||
-           (select count(*) from tumbo.tareas_ejecuciones where tarea = 'prueba_falla' and not ok) || '|' ||
-           (select error from tumbo.tareas_ejecuciones where tarea = 'prueba_falla' order by id desc limit 1) || '|' ||
-           (select count(*) from tumbo.notificaciones where para = 'rol:superadmin' and texto like '%prueba_falla%');
-    select (tumbo_privado.correr_tarea('prueba_bien', 'prueba') -> 'resultado')::text || '|' ||
-           (tumbo_privado.correr_tarea('prueba_falta', 'prueba') ->> 'error');
+    select rym_privado.correr_tarea('prueba_falla', 'programada') ->> 'ok';
+    select rym_privado.correr_tarea('prueba_falla', 'programada') ->> 'ok';
+    select (select count(*) from rym.prueba_plataforma) || '|' ||
+           (select count(*) from rym.tareas_ejecuciones where tarea = 'prueba_falla' and not ok) || '|' ||
+           (select error from rym.tareas_ejecuciones where tarea = 'prueba_falla' order by id desc limit 1) || '|' ||
+           (select count(*) from rym.notificaciones where para = 'rol:superadmin' and texto like '%prueba_falla%');
+    select (rym_privado.correr_tarea('prueba_bien', 'prueba') -> 'resultado')::text || '|' ||
+           (rym_privado.correr_tarea('prueba_falta', 'prueba') ->> 'error');
     rollback;`).split('\n');
   const [hechas, fallidas, error, avisos] = (env[2] || '').split('|');
   ok(hechas === '0' && fallidas === '2' && /Falló para \[correo\] con la cuenta \[número\]/.test(error) && !/ana@|0102/.test(error) && avisos === '1',
     'una tarea que falla: se deshace su trabajo, queda el error (sin datos personales) y la superadministración recibe un solo aviso', env.join(' / '));
-  ok(/^7\|La función tumbo_privado\.tarea_prueba_falta\(\) no existe/.test(env[3] || ''),
+  ok(/^7\|La función rym_privado\.tarea_prueba_falta\(\) no existe/.test(env[3] || ''),
     'el envoltorio guarda el resultado de cualquier tipo y dice cuándo falta la función', env[3]);
   /* dos corridas a la vez: la segunda se registra como omitida */
   const bloqueo = spawn('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres', '-d', BD, '-X', '-q',
-    '-c', "select pg_advisory_lock(hashtextextended('tumbo:correr_tarea:mantenimiento', 0)); select pg_sleep(4);"]);
+    '-c', "select pg_advisory_lock(hashtextextended('rym:correr_tarea:mantenimiento', 0)); select pg_sleep(4);"]);
   await esperar(1200);
-  const doble = psql(`select tumbo_privado.correr_tarea('mantenimiento', 'prueba') -> 'resultado' ->> 'omitida'`);
+  const doble = psql(`select rym_privado.correr_tarea('mantenimiento', 'prueba') -> 'resultado' ->> 'omitida'`);
   await new Promise((fin) => bloqueo.on('exit', fin));
   ok(/en curso/.test(doble), 'si la corrida anterior de una tarea sigue en curso, la nueva se registra como omitida', doble);
 
   /* ================= pg_cron (simulado) ================= */
   const cron = psql(`begin;
     ${CRON_SIMULADO}
-    select cron.schedule('tumbo-pagos-vencimientos', '*/10 * * * *', 'select tumbo_privado.tarea_pagos()');
-    select cron.schedule('tumbo-pagos-tasa', '5 */2 * * *', 'select tumbo_privado.tarea_tasa()');
-    select cron.schedule('tumbo-sla', '*/15 * * * *', 'select tumbo_privado.tarea_sla()');
-    select cron.schedule('tumbo-sla-copia', '*/5 * * * *', 'select tumbo_privado.tarea_sla()');
-    create function tumbo_privado.tarea_prueba_dominio() returns jsonb language sql as $f$ select '{"listo": true}'::jsonb $f$;
-    select cron.schedule('tumbo-comunicacion-envios', '*/2 * * * *', 'SELECT tumbo_privado.tarea_prueba_dominio();');
-    select cron.schedule('otra-app', '* * * * *', 'select tumbo_privado.tarea_sla()');
+    select cron.schedule('rym-pagos-vencimientos', '*/10 * * * *', 'select rym_privado.tarea_pagos()');
+    select cron.schedule('rym-pagos-tasa', '5 */2 * * *', 'select rym_privado.tarea_tasa()');
+    select cron.schedule('rym-sla', '*/15 * * * *', 'select rym_privado.tarea_sla()');
+    select cron.schedule('rym-sla-copia', '*/5 * * * *', 'select rym_privado.tarea_sla()');
+    create function rym_privado.tarea_prueba_dominio() returns jsonb language sql as $f$ select '{"listo": true}'::jsonb $f$;
+    select cron.schedule('rym-comunicacion-envios', '*/2 * * * *', 'SELECT rym_privado.tarea_prueba_dominio();');
+    select cron.schedule('otra-app', '* * * * *', 'select rym_privado.tarea_sla()');
     -- programados a mano y sin nombre (cron.schedule de dos argumentos): uno junto al del dominio, otro solo
-    select cron.schedule('*/30 * * * *', 'select tumbo_privado.tarea_pagos()');
-    select cron.schedule('*/20 * * * *', 'select tumbo_privado.tarea_mantenimiento()');
+    select cron.schedule('*/30 * * * *', 'select rym_privado.tarea_pagos()');
+    select cron.schedule('*/20 * * * *', 'select rym_privado.tarea_mantenimiento()');
     select '#sinnombre=' || (select string_agg(x ->> 'tarea' || ':' || (x ->> 'horario'), ',' order by x ->> 'tarea')
-                             from jsonb_array_elements(tumbo_privado.programar_tareas() -> 'tareas') x where x ->> 'accion' = 'sin nombre quitada');
+                             from jsonb_array_elements(rym_privado.programar_tareas() -> 'tareas') x where x ->> 'accion' = 'sin nombre quitada');
     select string_agg(jobname || '=' || schedule || '=' || command, E'\\n' order by jobname) from cron.job;
-    select '#adoptada=' || (select count(*) from tumbo.tareas_programadas where funcion = 'tarea_prueba_dominio' and trabajo = 'tumbo-comunicacion-envios');
-    select '#otra=' || coalesce((select string_agg(x ->> 'accion', ',') from jsonb_array_elements(tumbo_privado.programar_tareas() -> 'tareas') x
+    select '#adoptada=' || (select count(*) from rym.tareas_programadas where funcion = 'tarea_prueba_dominio' and trabajo = 'rym-comunicacion-envios');
+    select '#otra=' || coalesce((select string_agg(x ->> 'accion', ',') from jsonb_array_elements(rym_privado.programar_tareas() -> 'tareas') x
                                  where x ->> 'accion' <> 'al día'), '');
     select '#total=' || (select count(*) from cron.job) || ' sin nombre ' || (select count(*) from cron.job where jobname is null);
     select '#sistema=' || (select string_agg((t ->> 'tarea') || ':' || (t ->> 'estado') || ':' || (t ->> 'programada'), ',' order by t ->> 'tarea')
-                           from jsonb_array_elements(public.tm_sistema(${lit(s.superadmin)}) -> 'tareas') t
+                           from jsonb_array_elements(public.rym_sistema(${lit(s.superadmin)}) -> 'tareas') t
                            where t ->> 'tarea' in ('pagos', 'mantenimiento'));
     rollback;`);
   const trabajos = {};
   cron.split('\n').filter((l) => /^[a-z-]+=/.test(l)).forEach((l) => { const [n, h, c] = l.split('='); trabajos[n] = { h, c }; });
   const extras = {};
   cron.split('\n').filter((l) => l.startsWith('#')).forEach((l) => { const i = l.indexOf('='); extras[l.slice(1, i)] = l.slice(i + 1); });
-  ok(trabajos['tumbo-pagos-vencimientos'] && trabajos['tumbo-pagos-vencimientos'].c === "select tumbo_privado.correr_tarea('pagos')" &&
-     trabajos['tumbo-pagos-tasa'] && trabajos['tumbo-pagos-tasa'].h === '5 */2 * * *' && trabajos['tumbo-pagos-tasa'].c === "select tumbo_privado.correr_tarea('tasa')" &&
-     trabajos['tumbo-sla'] && trabajos['tumbo-sla'].c === "select tumbo_privado.correr_tarea('sla')",
+  ok(trabajos['rym-pagos-vencimientos'] && trabajos['rym-pagos-vencimientos'].c === "select rym_privado.correr_tarea('pagos')" &&
+     trabajos['rym-pagos-tasa'] && trabajos['rym-pagos-tasa'].h === '5 */2 * * *' && trabajos['rym-pagos-tasa'].c === "select rym_privado.correr_tarea('tasa')" &&
+     trabajos['rym-sla'] && trabajos['rym-sla'].c === "select rym_privado.correr_tarea('sla')",
   'pg_cron: los trabajos que ya programó cada dominio pasan por el envoltorio con su mismo nombre y su horario', cron.slice(0, 400));
-  ok(trabajos['tumbo-almacenamiento'] && trabajos['tumbo-mantenimiento'] && trabajos['tumbo-pagos-liquidaciones'] &&
-     trabajos['tumbo-pagos-cierre'] && trabajos['tumbo-pagos-tasa-respuesta'] && !trabajos['tumbo-sla-copia'] &&
+  ok(trabajos['rym-almacenamiento'] && trabajos['rym-mantenimiento'] && trabajos['rym-pagos-liquidaciones'] &&
+     trabajos['rym-pagos-cierre'] && trabajos['rym-pagos-tasa-respuesta'] && !trabajos['rym-sla-copia'] &&
      !Object.keys(trabajos).some((k) => /archivos/.test(k)),
-  'pg_cron: programa las que faltan, quita el duplicado de Tumbo y no programa la que corre su función (archivos)', Object.keys(trabajos).join(', '));
-  ok(trabajos['otra-app'] && trabajos['otra-app'].c === 'select tumbo_privado.tarea_sla()',
-    'pg_cron: el trabajo de otra aplicación (sin «tumbo-») no se toca', JSON.stringify(trabajos['otra-app']));
-  ok(trabajos['tumbo-comunicacion-envios'] && trabajos['tumbo-comunicacion-envios'].c === "select tumbo_privado.correr_tarea('prueba_dominio')" &&
-     extras.adoptada === '1', 'pg_cron: el trabajo «tumbo-…» de un dominio nuevo se adopta en el catálogo y pasa por el envoltorio', JSON.stringify(extras) + ' ' + JSON.stringify(trabajos['tumbo-comunicacion-envios']));
-  ok(extras.sinnombre === 'mantenimiento:*/20 * * * *,pagos:*/30 * * * *' &&
-     trabajos['tumbo-pagos-vencimientos'] && trabajos['tumbo-pagos-vencimientos'].h === '*/10 * * * *' &&
-     trabajos['tumbo-mantenimiento'] && trabajos['tumbo-mantenimiento'].h === '41 7 * * *' &&
-     trabajos['tumbo-mantenimiento'].c === "select tumbo_privado.correr_tarea('mantenimiento')" &&
+  'pg_cron: programa las que faltan, quita el duplicado de Rico y Más y no programa la que corre su función (archivos)', Object.keys(trabajos).join(', '));
+  ok(trabajos['otra-app'] && trabajos['otra-app'].c === 'select rym_privado.tarea_sla()',
+    'pg_cron: el trabajo de otra aplicación (sin «rym-») no se toca', JSON.stringify(trabajos['otra-app']));
+  ok(trabajos['rym-comunicacion-envios'] && trabajos['rym-comunicacion-envios'].c === "select rym_privado.correr_tarea('prueba_dominio')" &&
+     extras.adoptada === '1', 'pg_cron: el trabajo «rym-…» de un dominio nuevo se adopta en el catálogo y pasa por el envoltorio', JSON.stringify(extras) + ' ' + JSON.stringify(trabajos['rym-comunicacion-envios']));
+  ok(extras.sinnombre === '' &&
+     trabajos['rym-pagos-vencimientos'] && trabajos['rym-pagos-vencimientos'].h === '*/10 * * * *' &&
+     trabajos['rym-mantenimiento'] && trabajos['rym-mantenimiento'].h === '41 7 * * *' &&
+     trabajos['rym-mantenimiento'].c === "select rym_privado.correr_tarea('mantenimiento')" &&
      /^mantenimiento:(al_dia|atrasada):true,pagos:(al_dia|atrasada):true$/.test(extras.sistema),
-  'pg_cron: un trabajo sin nombre que corre lo mismo se quita (nunca reemplaza al del dominio): queda el «tumbo-…» con su horario y admin/sistema lo ve programado',
-  JSON.stringify(extras) + ' ' + JSON.stringify([trabajos['tumbo-pagos-vencimientos'], trabajos['tumbo-mantenimiento']]));
-  ok(extras.otra === '' && extras.total === Object.keys(trabajos).length + ' sin nombre 0',
+  'pg_cron: un trabajo sin nombre no se toca (pg_cron es compartido: solo se quitan los «rym-…», por nombre) ni reemplaza al del dominio: queda el «rym-…» con su horario y admin/sistema lo ve programado',
+  JSON.stringify(extras) + ' ' + JSON.stringify([trabajos['rym-pagos-vencimientos'], trabajos['rym-mantenimiento']]));
+  ok(extras.otra === '' && extras.total === Object.keys(trabajos).length + ' sin nombre 2',
     'pg_cron: programar otra vez no cambia nada (ni duplica)', JSON.stringify(extras));
-  const sinCron = psql(`select tumbo_privado.programar_tareas() ->> 'pg_cron'`);
+  const sinCron = psql(`select rym_privado.programar_tareas() ->> 'pg_cron'`);
   ok(sinCron === 'false', 'sin pg_cron, programar lo dice y no falla', sinCron);
 
   /* ================= Una cuenta real corre una tarea ================= */
-  const real = psql(`insert into tumbo.usuarios (email, clave_hash, nombre, rol)
+  const real = psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
       values (${lit(REAL)}, extensions.crypt(encode(extensions.gen_random_bytes(18), 'hex'), extensions.gen_salt('bf', 4)), 'Dueña Plataforma', 'superadmin')
       on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, bloqueado = false;
-    insert into tumbo.usuarios_2fa (usuario_id, secreto, activo, activado)
-      select id, tumbo_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from tumbo.usuarios where email = ${lit(REAL)}
+    insert into rym.usuarios_2fa (usuario_id, secreto, activo, activado)
+      select id, rym_privado.cifrar_2fa(extensions.gen_random_bytes(20)), true, now() from rym.usuarios where email = ${lit(REAL)}
       on conflict (usuario_id) do update set activo = true;
-    delete from tumbo.tareas_ejecuciones where origen = 'manual' and tarea in ('sla', 'archivos');
-    select tumbo_privado.abrir_sesion(id) from tumbo.usuarios where email = ${lit(REAL)};
-    update tumbo.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from tumbo.usuarios where email = ${lit(REAL)});`)
+    delete from rym.tareas_ejecuciones where origen = 'manual' and tarea in ('sla', 'archivos');
+    select rym_privado.abrir_sesion(id) from rym.usuarios where email = ${lit(REAL)};
+    update rym.sesiones set elevada_hasta = now() + interval '10 minutes' where usuario_id = (select id from rym.usuarios where email = ${lit(REAL)});`)
     .split('\n').map((l) => l.trim()).find((l) => /^[0-9a-f]{64}$/.test(l));
   try {
-    const c1 = await rpc('tm_tarea_correr', { p_sesion: real, p_tarea: 'sla' });
-    const c2 = await rpc('tm_tarea_correr', { p_sesion: real, p_tarea: 'sla' });
-    const c3 = await rpc('tm_tarea_correr', { p_sesion: real, p_tarea: 'archivos' });
-    const c4 = await rpc('tm_tarea_correr', { p_sesion: real, p_tarea: 'no_existe' });
-    const reg = psql(`select origen || '|' || por || '|' || ok from tumbo.tareas_ejecuciones where tarea = 'sla' and origen = 'manual' order by id desc limit 1`);
-    const aud = psql(`select count(*) from tumbo.auditoria where accion = 'Tarea ejecutada a mano' and detalle like 'sla%' and fecha > now() - interval '1 minute'`);
+    const c1 = await rpc('rym_tarea_correr', { p_sesion: real, p_tarea: 'sla' });
+    const c2 = await rpc('rym_tarea_correr', { p_sesion: real, p_tarea: 'sla' });
+    const c3 = await rpc('rym_tarea_correr', { p_sesion: real, p_tarea: 'archivos' });
+    const c4 = await rpc('rym_tarea_correr', { p_sesion: real, p_tarea: 'no_existe' });
+    const reg = psql(`select origen || '|' || por || '|' || ok from rym.tareas_ejecuciones where tarea = 'sla' and origen = 'manual' order by id desc limit 1`);
+    const aud = psql(`select count(*) from rym.auditoria where accion = 'Tarea ejecutada a mano' and detalle like 'sla%' and fecha > now() - interval '1 minute'`);
     ok(c1.ok && c1.dato && c1.dato.ok === true && c1.dato.resultado && reg === 'manual|Dueña Plataforma|true' && Number(aud) >= 1,
       'una cuenta real con sesión elevada corre una tarea: queda la corrida (a mano, con su nombre) y la auditoría', c1.texto + ' / ' + reg + ' / ' + aud);
     ok(!c2.ok && /menos de un minuto/.test(c2.texto) && !c3.ok && /no se puede correr/.test(c3.texto) && !c4.ok,
       'la misma tarea a mano una vez por minuto; las que no son manuales (archivos) o no existen, no', [c2.texto, c3.texto, c4.texto].join(' | '));
-    const prog = await rpc('tm_tareas_programar', { p_sesion: real });
+    const prog = await rpc('rym_tareas_programar', { p_sesion: real });
     ok(prog.ok && prog.dato && prog.dato.pg_cron === false && /pg_cron/.test(prog.dato.mensaje),
       'programar las tareas sin pg_cron lo dice (y queda en la auditoría)', prog.texto);
 
     /* lo que ve cada una en admin/sistema (la cuenta de prueba tiene la contraseña pública) */
-    psql(`update tumbo.errores_cliente set ultimo = now() where mensaje like ${lit('TypeError: ' + marca + '%')}`);
-    const sisDemo = await rpc('tm_sistema', { p_sesion: s.superadmin });
-    const sisReal = await rpc('tm_sistema', { p_sesion: real });
+    psql(`update rym.errores_cliente set ultimo = now() where mensaje like ${lit('TypeError: ' + marca + '%')}`);
+    const sisDemo = await rpc('rym_sistema', { p_sesion: s.superadmin });
+    const sisReal = await rpc('rym_sistema', { p_sesion: real });
     const slaDemo = ((sisDemo.dato || {}).tareas || []).find((t) => t.tarea === 'sla') || {};
     const slaReal = ((sisReal.dato || {}).tareas || []).find((t) => t.tarea === 'sla') || {};
-    ok(sisDemo.ok && slaDemo.ultima && slaDemo.ultima.origen === 'manual' && slaDemo.ultima.por === 'Equipo de Tumbo' &&
+    ok(sisDemo.ok && slaDemo.ultima && slaDemo.ultima.origen === 'manual' && slaDemo.ultima.por === 'Equipo de Rico y Más' &&
        slaDemo.ultima.resultado == null && !sisDemo.texto.includes('Dueña Plataforma'),
-    'la cuenta de prueba no recibe el nombre de la cuenta real que corrió la tarea («Equipo de Tumbo») ni su resultado', JSON.stringify(slaDemo.ultima));
+    'la cuenta de prueba no recibe el nombre de la cuenta real que corrió la tarea («Equipo de Rico y Más») ni su resultado', JSON.stringify(slaDemo.ultima));
     const mio = (((sisReal.dato || {}).errores || {}).recientes || []).find((x) => x.mensaje && x.mensaje.startsWith('TypeError: ' + marca));
     ok(sisReal.ok && sisReal.dato.detalle === true && slaReal.ultima && slaReal.ultima.por === 'Dueña Plataforma' && slaReal.ultima.resultado != null &&
        mio && !('huella' in mio) && mio.vista === 'tienda/inicio' && mio.version === 'abc123' && mio.rol === 'visitante',
@@ -376,89 +376,89 @@ const CRON_SIMULADO = `
     JSON.stringify([slaReal.ultima, mio]).slice(0, 300));
     const cronMsg = psql(`begin;
       ${CRON_SIMULADO}
-      select cron.schedule('tumbo-sla', '*/15 * * * *', 'select tumbo_privado.correr_tarea(''sla'')');
+      select cron.schedule('rym-sla', '*/15 * * * *', 'select rym_privado.correr_tarea(''sla'')');
       insert into cron.job_run_details (jobid, status, return_message, start_time, end_time)
-        select jobid, 'failed', 'ERROR: falló para ana@correo.com con la cuenta 01020304050607', now(), now() from cron.job where jobname = 'tumbo-sla';
+        select jobid, 'failed', 'ERROR: falló para ana@correo.com con la cuenta 01020304050607', now(), now() from cron.job where jobname = 'rym-sla';
       select coalesce(t -> 'cron' -> 'ultima' ->> 'estado', '') || '|' || coalesce(t -> 'cron' -> 'ultima' ->> 'mensaje', '<nulo>')
-      from jsonb_array_elements(public.tm_sistema(${lit(s.superadmin)}) -> 'tareas') t where t ->> 'tarea' = 'sla';
+      from jsonb_array_elements(public.rym_sistema(${lit(s.superadmin)}) -> 'tareas') t where t ->> 'tarea' = 'sla';
       select coalesce(t -> 'cron' -> 'ultima' ->> 'estado', '') || '|' || coalesce(t -> 'cron' -> 'ultima' ->> 'mensaje', '<nulo>')
-      from jsonb_array_elements(public.tm_sistema(${lit(real)}) -> 'tareas') t where t ->> 'tarea' = 'sla';
+      from jsonb_array_elements(public.rym_sistema(${lit(real)}) -> 'tareas') t where t ->> 'tarea' = 'sla';
       rollback;`).split('\n').slice(-2);
     ok(cronMsg[0] === 'failed|<nulo>' && /^failed\|ERROR: falló para \[correo\] con la cuenta \[número\]$/.test(cronMsg[1]),
       'el mensaje de pg_cron: la cuenta de prueba ve solo el estado; la real, el mensaje sin datos personales', cronMsg.join(' / '));
 
     /* la demo apagada en el servidor: el reinicio se rechaza para todos */
-    const pedidosAntes = psql(`select count(*) from tumbo.pedidos`);
-    const apagar = await rpc('tm_ajuste_guardar', { p_sesion: real, p_clave: 'demo_activa', p_valor: false });
-    const reinReal = await rpc('tm_reiniciar_demo', { p_sesion: real });
-    const reinDemo = await rpc('tm_reiniciar_demo', { p_sesion: s.superadmin });
-    const pedidosDespues = psql(`select count(*) from tumbo.pedidos`);
+    const pedidosAntes = psql(`select count(*) from rym.pedidos`);
+    const apagar = await rpc('rym_ajuste_guardar', { p_sesion: real, p_clave: 'demo_activa', p_valor: false });
+    const reinReal = await rpc('rym_reiniciar_demo', { p_sesion: real });
+    const reinDemo = await rpc('rym_reiniciar_demo', { p_sesion: s.superadmin });
+    const pedidosDespues = psql(`select count(*) from rym.pedidos`);
     ok(apagar.ok && !reinReal.ok && /demo está apagada/.test(reinReal.texto) && !reinDemo.ok && Number(pedidosAntes) > 0 && pedidosAntes === pedidosDespues,
       'con la demo apagada (demo_activa = false) nadie reinicia la demo, ni una cuenta real con sesión elevada, y no se borra nada',
       [apagar.texto, reinReal.texto, reinDemo.texto, pedidosAntes + '→' + pedidosDespues].join(' | ').slice(0, 400));
   } finally {
-    psql(`update tumbo.ajustes set valor = 'true' where clave = 'demo_activa';
-          delete from tumbo.sesiones where usuario_id = (select id from tumbo.usuarios where email = ${lit(REAL)});
-          update tumbo.usuarios set activo = false where email = ${lit(REAL)};`);
+    psql(`update rym.ajustes set valor = 'true' where clave = 'demo_activa';
+          delete from rym.sesiones where usuario_id = (select id from rym.usuarios where email = ${lit(REAL)});
+          update rym.usuarios set activo = false where email = ${lit(REAL)};`);
   }
 
   /* ================= Tareas propias ================= */
   const mant = psql(`begin;
-    insert into tumbo.errores_cliente (huella, tipo, mensaje, ultimo) values (md5('viejo-${marca}'), 'error', 'viejo', now() - interval '31 days'),
+    insert into rym.errores_cliente (huella, tipo, mensaje, ultimo) values (md5('viejo-${marca}'), 'error', 'viejo', now() - interval '31 days'),
                                                                              (md5('nuevo-${marca}'), 'error', 'nuevo', now());
-    insert into tumbo.tareas_ejecuciones (tarea, inicio, fin, ok, origen) values ('sla', now() - interval '61 days', now() - interval '61 days', true, 'prueba');
-    select (tumbo_privado.tarea_mantenimiento() ->> 'errores')::int >= 1;
-    select (select count(*) from tumbo.errores_cliente where huella = md5('viejo-${marca}')) || '|' ||
-           (select count(*) from tumbo.errores_cliente where huella = md5('nuevo-${marca}')) || '|' ||
-           (select count(*) from tumbo.tareas_ejecuciones where inicio < now() - interval '60 days');
+    insert into rym.tareas_ejecuciones (tarea, inicio, fin, ok, origen) values ('sla', now() - interval '61 days', now() - interval '61 days', true, 'prueba');
+    select (rym_privado.tarea_mantenimiento() ->> 'errores')::int >= 1;
+    select (select count(*) from rym.errores_cliente where huella = md5('viejo-${marca}')) || '|' ||
+           (select count(*) from rym.errores_cliente where huella = md5('nuevo-${marca}')) || '|' ||
+           (select count(*) from rym.tareas_ejecuciones where inicio < now() - interval '60 days');
     rollback;`).split('\n');
-  ok(mant[0] === 't' && mant[1] === '0|1|0', 'tumbo-mantenimiento purga los errores de más de 30 días y las corridas de más de 60 (y deja lo reciente)', mant.join(' / '));
+  ok(mant[0] === 't' && mant[1] === '0|1|0', 'rym-mantenimiento purga los errores de más de 30 días y las corridas de más de 60 (y deja lo reciente)', mant.join(' / '));
   const alm = psql(`begin;
-    select tumbo_privado.tarea_almacenamiento() ->> 'pendiente';
-    update tumbo.ajustes set valor = '"https://proyecto.supabase.co/functions/v1"' where clave = 'funciones_url';
-    select tumbo_privado.tarea_almacenamiento() ->> 'pendiente';
+    select rym_privado.tarea_almacenamiento() ->> 'pendiente';
+    update rym.ajustes set valor = '"https://proyecto.supabase.co/functions/v1"' where clave = 'funciones_url';
+    select rym_privado.tarea_almacenamiento() ->> 'pendiente';
     rollback;`).split('\n');
   ok(/falta el ajuste funciones_url/.test(alm[0]) && /sin pg_net/.test(alm[1]),
-    'tumbo-almacenamiento dice qué le falta para borrar en Storage (la URL de las funciones o pg_net) y hace lo que puede por SQL', alm.join(' / '));
+    'rym-almacenamiento dice qué le falta para borrar en Storage (la URL de las funciones o pg_net) y hace lo que puede por SQL', alm.join(' / '));
 
   /* ================= Funciones sin catálogo ================= */
-  psql(`create or replace function tumbo_privado.tarea_prueba_huerfana() returns integer language sql as $f$ select 1 $f$;
-        create or replace function tumbo_privado.tarea_prueba_ayudante(p_n integer) returns integer language sql as $f$ select p_n $f$;`);
-  const huerfana = await rpc('tm_sistema', { p_sesion: s.superadmin });
+  psql(`create or replace function rym_privado.tarea_prueba_huerfana() returns integer language sql as $f$ select 1 $f$;
+        create or replace function rym_privado.tarea_prueba_ayudante(p_n integer) returns integer language sql as $f$ select p_n $f$;`);
+  const huerfana = await rpc('rym_sistema', { p_sesion: s.superadmin });
   const esperadas = psql(`select coalesce(string_agg(distinct p.proname, ',' order by p.proname), '') from pg_proc p
-                          where p.pronamespace = 'tumbo_privado'::regnamespace and p.proname like 'tarea\\_%' and p.pronargs = p.pronargdefaults
-                            and p.proname not in (select funcion from tumbo.tareas_programadas)`);
-  psql(`drop function tumbo_privado.tarea_prueba_huerfana(); drop function tumbo_privado.tarea_prueba_ayudante(integer);`);
+                          where p.pronamespace = 'rym_privado'::regnamespace and p.proname like 'tarea\\_%' and p.pronargs = p.pronargdefaults
+                            and p.proname not in (select funcion from rym.tareas_programadas)`);
+  psql(`drop function rym_privado.tarea_prueba_huerfana(); drop function rym_privado.tarea_prueba_ayudante(integer);`);
   const sinCat = (huerfana.dato && huerfana.dato.sin_catalogo) || [];
   ok(huerfana.ok && sinCat.includes('tarea_prueba_huerfana') && !sinCat.includes('tarea_prueba_ayudante') && sinCat.join(',') === esperadas,
     'admin/sistema muestra las funciones tarea_* que nadie catalogó (de un dominio nuevo), no los ayudantes con argumentos', JSON.stringify(sinCat) + ' / ' + esperadas);
-  ok(psql(`select count(*) from pg_proc where pronamespace = 'tumbo_privado'::regnamespace and proname like 'tarea\\_%' and pronargs > pronargdefaults`) === '0',
+  ok(psql(`select count(*) from pg_proc where pronamespace = 'rym_privado'::regnamespace and proname like 'tarea\\_%' and pronargs > pronargdefaults`) === '0',
     'ninguna función tarea_* de la base pide argumentos (todas las corre el envoltorio)');
 
   /* ================= Reinicio, permisos y retiro ================= */
-  psql(`insert into tumbo.tareas_ejecuciones (tarea, inicio, fin, ok, origen) values ('sla', now(), now(), true, 'prueba');
-        delete from tumbo.tareas_programadas where tarea = 'mantenimiento';`);
+  psql(`insert into rym.tareas_ejecuciones (tarea, inicio, fin, ok, origen) values ('sla', now(), now(), true, 'prueba');
+        delete from rym.tareas_programadas where tarea = 'mantenimiento';`);
   const rr = await R.reiniciar(rpc, s.superadmin);
-  const tras = psql(`select (select count(*) from tumbo.tareas_programadas where tarea = 'mantenimiento') || '|' ||
-                            (select count(*) from tumbo.tareas_ejecuciones where origen = 'prueba') || '|' ||
-                            (select count(*) from tumbo.tareas_ejecuciones where origen = 'manual') || '|' ||
-                            (select count(*) from tumbo.topes_plataforma)`);
+  const tras = psql(`select (select count(*) from rym.tareas_programadas where tarea = 'mantenimiento') || '|' ||
+                            (select count(*) from rym.tareas_ejecuciones where origen = 'prueba') || '|' ||
+                            (select count(*) from rym.tareas_ejecuciones where origen = 'manual') || '|' ||
+                            (select count(*) from rym.topes_plataforma)`);
   const [catalogo, pruebas, manuales] = tras.split('|');
   ok(rr.ok && catalogo === '1' && pruebas === '0' && Number(manuales) >= 1,
     'el reinicio de la demo repone el catálogo de tareas y borra las corridas de prueba, no el historial', rr.texto + ' / ' + tras);
   const permisos = psql(`select string_agg(f || '=' || has_function_privilege('anon', f, 'execute'), ',' order by f) from unnest(array[
-      'public.tm_salud()', 'public.tm_error_cliente(jsonb)', 'public.tm_sistema(text)', 'public.tm_tarea_correr(text,text)',
-      'public.tm_tareas_programar(text)']) f;
-    select count(*) from pg_proc p where p.pronamespace = 'tumbo_privado'::regnamespace and has_function_privilege('anon', p.oid, 'execute');`).split('\n');
+      'public.rym_salud()', 'public.rym_error_cliente(jsonb)', 'public.rym_sistema(text)', 'public.rym_tarea_correr(text,text)',
+      'public.rym_tareas_programar(text)']) f;
+    select count(*) from pg_proc p where p.pronamespace = 'rym_privado'::regnamespace and has_function_privilege('anon', p.oid, 'execute');`).split('\n');
   ok(!/=false/.test(permisos[0]) && permisos[1] === '0',
-    'la API expone las cinco tm_* nuevas y nada de tumbo_privado', permisos.join(' / '));
-  /* las firmas de retirar-tumbo.sql, resueltas por la base: ninguna tm_* queda fuera */
-  const firmas = (fs.readFileSync(path.join(RAIZ, 'tools', 'retirar-tumbo.sql'), 'utf8').match(/'public\.tm_[a-z0-9_]+\([^)]*\)'/g) || []);
+    'la API expone las cinco rym_* nuevas y nada de rym_privado', permisos.join(' / '));
+  /* las firmas de retirar-rym.sql, resueltas por la base: ninguna rym_* queda fuera */
+  const firmas = (fs.readFileSync(path.join(RAIZ, 'tools', 'retirar-rym.sql'), 'utf8').match(/'public\.rym_[a-z0-9_]+\([^)]*\)'/g) || []);
   const faltan = psql(`select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p
-                       where p.pronamespace = 'public'::regnamespace and p.proname like 'tm\\_%'
+                       where p.pronamespace = 'public'::regnamespace and p.proname like 'rym\\_%'
                          and p.oid not in (select to_regprocedure(f) from unnest(array[${firmas.join(', ')}]::text[]) f where to_regprocedure(f) is not null)`)
     .split(', ').filter(Boolean);
-  ok(!faltan.length, 'retirar-tumbo.sql conoce todas las funciones tm_* de la base (no quedaría ninguna huérfana)', faltan.join(', '));
+  ok(!faltan.length, 'retirar-rym.sql conoce todas las funciones rym_* de la base (no quedaría ninguna huérfana)', faltan.join(', '));
 
   console.log('');
   if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Servidor estático para la beta de Tumbo Market.
+"""Servidor estático para la beta de Rico y Más.
 
     python3 serve.py [puerto]      # por defecto 8000
 
@@ -26,7 +26,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 with socketserver.TCPServer(('', PUERTO), Handler) as httpd:
-    print('Tumbo Market beta → http://localhost:%d' % PUERTO)
+    print('Rico y Más beta → http://localhost:%d' % PUERTO)
     print('Ctrl+C para detener.')
     try:
         httpd.serve_forever()

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Reclamos y disputas v2 (comunicación, ola 2)
+   Rico y Más — Reclamos y disputas v2 (comunicación, ola 2)
    -------------------------------------------------------------------------
    Reescribe tres vistas que antes vivían en tm-vistas-*.js:
    · tienda/reclamo?id=<pedido>: el asistente para abrir el reclamo (como
@@ -8,7 +8,7 @@
      respuesta (como antes) y el expediente de cada uno (?id=DSP-…);
    · admin/disputas: la decisión guiada (como antes, con plantillas y quién
      paga el envío de vuelta) y el expediente completo (?id=DSP-…).
-   El expediente (tm_disputa): mensajes entre las tres partes con evidencia
+   El expediente (rym_disputa): mensajes entre las tres partes con evidencia
    real (TM.archivos, propósito «evidencia»), solicitudes de evidencia con
    plazo, el plazo de 72 h del comercio (si no responde, fallo automático a
    favor del comprador), la decisión (con reembolso parcial y quién paga la
@@ -31,15 +31,15 @@
     reembolso: 'Reembolso total al comprador', reembolso_parcial: 'Reembolso parcial', devolucion: 'Devolución del producto',
     liberar: 'Cerrado a favor del comercio'
   };
-  var PAGA = { seller: 'el comercio', comprador: 'el comprador', tumbo: 'Tumbo' };
-  var LADO = { comprador: ['Comprador', 'azul'], comercio: ['Comercio', 'verde'], tumbo: ['Operaciones', 'ambar'], sistema: ['Tumbo', 'gris'] };
+  var PAGA = { seller: 'el comercio', comprador: 'el comprador', rym: 'Rico y Más' };
+  var LADO = { comprador: ['Comprador', 'azul'], comercio: ['Comercio', 'verde'], rym: ['Operaciones', 'ambar'], sistema: ['Rico y Más', 'gris'] };
 
   function claveDisputa(id) { return 'disp:' + id; }
   function leerDisputa(id) {
-    return C().datos(claveDisputa(id), function () { return TM.api('tm_disputa', { p_id: id }); }, 15000);
+    return C().datos(claveDisputa(id), function () { return TM.api('rym_disputa', { p_id: id }); }, 15000);
   }
   function resumen() {
-    return C().datos('disp:resumen', function () { return TM.api('tm_disputas_resumen', {}); }, 30000);
+    return C().datos('disp:resumen', function () { return TM.api('rym_disputas_resumen', {}); }, 30000);
   }
   /* Para otras vistas (p. ej. el pedido del comprador, de Logística): la
      decisión v2 de un reclamo (reembolso_parcial, reembolso_usd…) o null
@@ -85,7 +85,7 @@
   function formMensaje(d) {
     if (!d.acciones || !d.acciones.mensaje) return '';
     return '<form data-mensaje-expediente="' + esc(d.id) + '" class="mt-3">' +
-      '<label class="block font-label-md text-label-md mb-1" for="msg-' + esc(d.id) + '">' + (d.lado === 'comprador' ? 'Escribe en el expediente (lo leen el comercio y el equipo de Tumbo)'
+      '<label class="block font-label-md text-label-md mb-1" for="msg-' + esc(d.id) + '">' + (d.lado === 'comprador' ? 'Escribe en el expediente (lo leen el comercio y el equipo de Rico y Más)'
         : 'Escribe en el expediente (lo leen el comprador, el comercio y Operaciones)') + '</label>' +
       '<textarea id="msg-' + esc(d.id) + '" name="texto" rows="3" maxlength="2000" class="' + C().CLASE_AREA + '" placeholder="Cuenta lo que pasó y adjunta tus fotos, videos o documentos…"></textarea>' +
       C().adjuntos('disp:' + d.id, { proposito: 'evidencia', entidad: d.id, max: 10, texto: 'Adjuntar evidencia' }) +
@@ -171,14 +171,14 @@
     return h;
   }
 
-  /* El envío de vuelta de una devolución que paga el comercio o Tumbo: el
+  /* El envío de vuelta de una devolución que paga el comercio o Rico y Más: el
      comprador lo reporta con el recibo y Operaciones lo reintegra cuando la
      devolución se cierra con su reembolso. */
   function bs(v) { return 'Bs. ' + Number(v || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function envioVueltaHtml(d) {
     var e = d.envio_vuelta;
     if (!e) return '';
-    var quien = e.paga === 'seller' ? 'el comercio' : 'Tumbo';
+    var quien = e.paga === 'seller' ? 'el comercio' : 'Rico y Más';
     var estados = { reportado: ['Reportado: Operaciones lo revisa', 'ambar'], reintegrado: ['Reintegrado', 'verde'], rechazado: ['No se reintegró', 'rojo'] };
     var est = estados[e.estado];
     return '<div data-envio-vuelta class="rounded-btn border border-outline-variant p-3 mb-3">' +
@@ -204,13 +204,13 @@
       (dv.paga ? ' · el envío de vuelta lo paga ' + esc(PAGA[dv.paga] || dv.paga) : '') +
       (dv.inspeccion ? ' · inspección: ' + esc({ apto: 'llegó apto', danado: 'llegó dañado', incompleto: 'llegó incompleto' }[dv.inspeccion] || dv.inspeccion) : '') +
       (d.lado === 'comprador' && dv.estado !== 'cerrada' ? '. Las instrucciones y la guía de vuelta están en <a class="underline" href="' + href('app/tienda/pedido.html?id=' + encodeURIComponent(d.pedido)) + '">tu pedido</a>.' : '') +
-      (d.lado === 'tumbo' ? '. La inspección y el cierre, en el <a class="underline" href="' + href('app/admin/pedido.html?id=' + encodeURIComponent(d.pedido)) + '">detalle del pedido</a>.' : ''), ' data-devolucion-expediente');
+      (d.lado === 'rym' ? '. La inspección y el cierre, en el <a class="underline" href="' + href('app/admin/pedido.html?id=' + encodeURIComponent(d.pedido)) + '">detalle del pedido</a>.' : ''), ' data-devolucion-expediente');
   }
 
   /* el reclamo de una persona real ante la cuenta de prueba del comercio
      (contraseña pública): ni el detalle ni la respuesta */
   var BLOQUEADO_COMERCIO = 'Es el reclamo de una persona real: lo lee y lo responde una cuenta real de tu comercio ' +
-    '(las cuentas de prueba solo actúan sobre los datos de la demo). Si nadie responde a tiempo, Tumbo lo resuelve a favor del comprador.';
+    '(las cuentas de prueba solo actúan sobre los datos de la demo). Si nadie responde a tiempo, Rico y Más lo resuelve a favor del comprador.';
 
   function expediente(d, s) {
     if (d.bloqueado) {
@@ -231,21 +231,21 @@
           /* un dato por línea (antes una frase con «·» que se partía y dejaba separadores sueltos) */
           '<ul class="mt-2 space-y-0.5 font-body-sm text-body-sm text-on-surface-variant">' +
           '<li>Pedido <a class="text-secondary hover:underline tm-id" href="' +
-          href('app/' + (d.lado === 'comercio' ? 'seller' : d.lado === 'tumbo' ? 'admin' : 'tienda') + '/pedido.html?id=' + encodeURIComponent(d.pedido)) + '">' + esc(d.pedido) + '</a>' +
+          href('app/' + (d.lado === 'comercio' ? 'seller' : d.lado === 'rym' ? 'admin' : 'tienda') + '/pedido.html?id=' + encodeURIComponent(d.pedido)) + '">' + esc(d.pedido) + '</a>' +
           (d.comercio ? ' de ' + esc(d.comercio) : '') + '</li>' +
           '<li>Pagado: <span class="tm-num">' + esc(C().usd(d.pagado_usd != null ? d.pagado_usd : d.total_usd)) + '</span></li>' +
           (d.congelado ? '<li>Fondos del comercio congelados' + (d.retenido_hasta ? ' hasta el ' + esc(C().dia(d.retenido_hasta)) : '') + '</li>' : '') + '</ul>') +
         (d.respuesta ? C().tarjeta('Respuesta del comercio', '<p class="font-body-sm text-body-sm text-on-surface whitespace-pre-line">' + esc(d.respuesta.texto) + '</p>' +
           C().listaArchivos(d.respuesta.evidencia) + '<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">' + esc(C().fecha(d.respuesta.fecha)) + '</p>') : '') +
-        accionesTumbo(d) +
+        accionesRym(d) +
       '</aside></div>';
   }
 
   /* =====================================================================
      Acciones del equipo en el expediente
      ===================================================================== */
-  function accionesTumbo(d) {
-    if (d.lado !== 'tumbo' || !d.acciones) return '';
+  function accionesRym(d) {
+    if (d.lado !== 'rym' || !d.acciones) return '';
     var a = d.acciones;
     var h = '';
     if (a.resolver) {
@@ -278,7 +278,7 @@
       '<input name="monto" type="number" min="0.01" step="0.01" max="' + esc(topeParcial(d)) + '" class="' + C().CLASE_INPUT + '"/></label>' +
       '<label class="block" data-campo-paga><span class="block font-label-md text-label-md mb-1">Envío de vuelta (devolución)</span><select name="paga" class="' + C().CLASE_INPUT + '">' +
       '<option value="">Según el motivo (lo decide Logística)</option><option value="seller">Lo paga el comercio</option><option value="comprador">Lo paga el comprador</option>' +
-      '<option value="tumbo">Lo paga Tumbo</option></select></label>';
+      '<option value="rym">Lo paga Rico y Más</option></select></label>';
   }
   function enlazarCamposDecision(velo) {
     var sel = velo.querySelector('[name=decision]');
@@ -306,7 +306,7 @@
       'La decisión les llega al comprador, al comercio y a Finanzas; cada parte puede apelar una vez con evidencia nueva. ' +
       'Si se cierra a favor del comercio o con un reembolso parcial, los fondos siguen retenidos durante el plazo de apelación del comprador.</p>',
       'Resolver', function (f) {
-        return TM.api('tm_disputa_resolver', { p_id: d.id, p_datos: {
+        return TM.api('rym_disputa_resolver', { p_id: d.id, p_datos: {
           decision: f.decision.value, monto: f.decision.value === 'reembolso_parcial' ? f.monto.value : null,
           paga: f.decision.value === 'devolucion' ? (f.paga.value || null) : null,
           nota: f.nota.value.trim() || null, plantilla: f.plantilla ? (f.plantilla.value || null) : null } }, { accion: 'Resolver el reclamo' });
@@ -335,7 +335,7 @@
       'placeholder="Por ejemplo: una foto del producto con el empaque y la etiqueta de la guía."></textarea></label>' +
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Plazo (horas)</span><input name="horas" type="number" min="12" max="168" value="48" class="' + C().CLASE_INPUT + '"/></label>',
       'Pedir evidencia', function (f) {
-        return TM.api('tm_disputa_solicitar', { p_id: d.id, p_para: f.para.value, p_texto: f.texto.value.trim(), p_horas: Number(f.horas.value) || 48 });
+        return TM.api('rym_disputa_solicitar', { p_id: d.id, p_para: f.para.value, p_texto: f.texto.value.trim(), p_horas: Number(f.horas.value) || 48 });
       }, { alExito: function () { invalidarTodo(d.id); UI.toast('Evidencia pedida', 'Le avisamos con el plazo.', 'photo_camera'); TM._avisar('propio'); } });
   }
 
@@ -346,20 +346,20 @@
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Adjunta al menos un archivo nuevo (subido ahora):</p>' +
       C().adjuntos('apel:' + d.id, { proposito: 'evidencia', entidad: d.id, max: 10, texto: 'Adjuntar evidencia nueva' }),
       'Apelar', function (f) {
-        return TM.api('tm_disputa_apelar', { p_id: d.id, p_motivo: f.motivo.value.trim(), p_evidencia: C().adjuntosDe('apel:' + d.id) });
+        return TM.api('rym_disputa_apelar', { p_id: d.id, p_motivo: f.motivo.value.trim(), p_evidencia: C().adjuntosDe('apel:' + d.id) });
       }, { texto: 'Cada parte apela una sola vez. La revisa otra persona del equipo y su decisión es definitiva.',
         alExito: function () { C().limpiarAdjuntos('apel:' + d.id); invalidarTodo(d.id); TM.refrescar(); UI.toast('Apelación enviada', 'Otra persona del equipo la revisa.', 'gavel'); } });
   }
 
   /* Revisión de las apelaciones: confirmar o modificar a favor de una parte
      que apeló (si apelaron las dos, se elige cuál). A favor del comprador,
-     la decisión nueva; a favor del comercio, la compensación de Tumbo. */
+     la decisión nueva; a favor del comercio, la compensación de Rico y Más. */
   function revisarApelacion(d) {
     var lados = (d.apelacion && d.apelacion.de) || [];
     var ambos = lados.length > 1;
     var costo = d.resolucion && d.resolucion.reembolso_usd != null ? d.resolucion.reembolso_usd : d.reembolso_total_usd;
     var bloqueComprador = '<div data-modificar data-favor="comprador">' + campoDecision(d, 'reembolso', d.resolucion && d.resolucion.decision === 'liberar') + '</div>';
-    var bloqueComercio = '<label class="block" data-modificar data-favor="comercio"><span class="block font-label-md text-label-md mb-1">Compensación de Tumbo al comercio (USD, hasta ' +
+    var bloqueComercio = '<label class="block" data-modificar data-favor="comercio"><span class="block font-label-md text-label-md mb-1">Compensación de Rico y Más al comercio (USD, hasta ' +
       esc(C().usd(costo)) + ')</span><input name="compensacion" type="number" min="0.01" step="0.01" class="' + C().CLASE_INPUT + '"/></label>';
     C().formulario('Revisar la apelación · ' + d.id,
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Resultado</span><select name="resultado" class="' + C().CLASE_INPUT + '">' +
@@ -380,7 +380,7 @@
             datos.paga = f.decision.value === 'devolucion' ? (f.paga.value || null) : null;
           } else datos.monto = f.compensacion.value;
         }
-        return TM.api('tm_disputa_apelacion_resolver', { p_id: d.id, p_datos: datos }, { accion: 'Revisar la apelación' });
+        return TM.api('rym_disputa_apelacion_resolver', { p_id: d.id, p_datos: datos }, { accion: 'Revisar la apelación' });
       }, { alAbrir: function (velo) {
         var r = velo.querySelector('[name=resultado]');
         var af = velo.querySelector('[name=a_favor]');
@@ -405,7 +405,7 @@
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Adjunta el recibo de la agencia (foto o PDF):</p>' +
       C().adjuntos('vuelta:' + d.id, { proposito: 'evidencia', entidad: d.id, max: 5, texto: 'Adjuntar el recibo' }),
       'Reportar', function (f) {
-        return TM.api('tm_disputa_envio_vuelta', { p_id: d.id, p_monto_bs: Number(f.monto.value), p_recibo: C().adjuntosDe('vuelta:' + d.id) });
+        return TM.api('rym_disputa_envio_vuelta', { p_id: d.id, p_monto_bs: Number(f.monto.value), p_recibo: C().adjuntosDe('vuelta:' + d.id) });
       }, { texto: 'Operaciones revisa el recibo y, cuando la devolución se cierra con su reembolso, te reintegra el envío como otro reembolso.',
         alExito: function () { C().limpiarAdjuntos('vuelta:' + d.id); invalidarTodo(d.id); UI.toast('Envío de vuelta reportado', 'Operaciones revisa el recibo.', 'local_shipping'); TM._avisar('propio'); } });
   }
@@ -414,7 +414,7 @@
     var e = d.envio_vuelta || {};
     C().formulario('Envío de vuelta · ' + d.id,
       '<p class="font-body-sm text-body-sm text-on-surface">El comprador reportó ' + esc(bs(e.bs)) + ' (unos ' + esc(C().usd(e.usd)) + '). Lo paga ' +
-        (e.paga === 'seller' ? 'el comercio (se descuenta de su próxima liquidación)' : 'Tumbo') + '.</p>' + C().listaArchivos(e.recibo) +
+        (e.paga === 'seller' ? 'el comercio (se descuenta de su próxima liquidación)' : 'Rico y Más') + '.</p>' + C().listaArchivos(e.recibo) +
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Decisión</span><select name="aprobar" class="' + C().CLASE_INPUT + '">' +
         '<option value="1">Reintegrar</option><option value="0">No reintegrar</option></select></label>' +
       '<label class="block" data-campo-reintegro><span class="block font-label-md text-label-md mb-1">Reintegro (USD, hasta ' + esc(C().usd(e.usd)) + ')</span>' +
@@ -423,7 +423,7 @@
         '<textarea name="nota" rows="2" maxlength="500" class="' + C().CLASE_AREA + '"></textarea></label>',
       'Guardar', function (f) {
         var aprobar = f.aprobar.value === '1';
-        return TM.api('tm_disputa_envio_vuelta_resolver', { p_id: d.id, p_datos: { aprobar: aprobar, monto_usd: aprobar ? f.monto.value : null,
+        return TM.api('rym_disputa_envio_vuelta_resolver', { p_id: d.id, p_datos: { aprobar: aprobar, monto_usd: aprobar ? f.monto.value : null,
           nota: f.nota.value.trim() || null } }, { accion: 'Reintegrar el envío de vuelta' });
       }, { texto: 'El reintegro se crea cuando la devolución ya se cerró con su reembolso; Finanzas lo envía al destino que elija el comprador.',
         alAbrir: function (velo) {
@@ -442,7 +442,7 @@
         var texto = area.value.trim();
         if (texto.length < 2) { UI.toast('Escribe tu mensaje', '', 'forum'); return; }
         UI.accion(f.querySelector('[data-enviar-expediente]'), function () {
-          return TM.api('tm_disputa_mensaje', { p_id: id, p_texto: texto, p_adjuntos: C().adjuntosDe('disp:' + id) });
+          return TM.api('rym_disputa_mensaje', { p_id: id, p_texto: texto, p_adjuntos: C().adjuntosDe('disp:' + id) });
         }, function () {
           area.value = ''; area.defaultValue = '';
           C().limpiarAdjuntos('disp:' + id);
@@ -532,7 +532,7 @@
           '<input type="radio" name="pref" value="reembolso" checked class="text-secondary focus:ring-secondary/40"/><span class="font-body-sm text-body-sm">Reembolso total</span></label>' +
         '<label class="flex items-center gap-2 p-2.5 rounded-btn border border-outline-variant cursor-pointer has-[:checked]:border-secondary has-[:checked]:bg-secondary-container/30">' +
           '<input type="radio" name="pref" value="reemplazo" class="text-secondary focus:ring-secondary/40"/><span class="font-body-sm text-body-sm">Reemplazo del producto</span></label>' +
-        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Al enviar, el dinero del comercio queda <strong>congelado</strong> hasta que el equipo de Tumbo decida. ' +
+        '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Al enviar, el dinero del comercio queda <strong>congelado</strong> hasta que el equipo de Rico y Más decida. ' +
         (TM.modo === 'remoto' ? 'El comercio tiene <strong>' + esc(horasRespuesta(s)) + '</strong> para responder; si no responde, el reclamo se resuelve a tu favor con el reembolso total. ' : '') +
         'Tu preferencia orienta el caso, pero la decisión final la toma el equipo. ' +
         '<a class="text-secondary hover:underline" href="' + href('app/ayuda/compra-protegida.html') + '">Cómo funciona la Compra Protegida</a></p>' +
@@ -805,7 +805,7 @@
         '<input data-monto type="number" min="0.01" step="0.01" class="' + C().CLASE_INPUT + '"/></label>' : '') +
       (decision === 'devolucion' ? '<label class="block"><span class="block font-label-md text-label-md mb-1">Envío de vuelta</span><select data-paga class="' + C().CLASE_INPUT + '">' +
         '<option value="">Según el motivo (lo decide Logística)</option><option value="seller">Lo paga el comercio</option><option value="comprador">Lo paga el comprador</option>' +
-        '<option value="tumbo">Lo paga Tumbo</option></select></label>' : '') +
+        '<option value="rym">Lo paga Rico y Más</option></select></label>' : '') +
       '<label class="block"><span class="block font-label-md text-label-md mb-1">Nota de la resolución (opcional)</span>' +
       '<textarea data-motivo rows="2" class="' + C().CLASE_AREA + '"></textarea></label>' +
       '<p data-error-decision class="hidden font-body-sm text-body-sm text-error"></p></div>' +
@@ -828,7 +828,7 @@
             monto: velo.querySelector('[data-monto]') ? velo.querySelector('[data-monto]').value : null,
             paga: velo.querySelector('[data-paga]') ? (velo.querySelector('[data-paga]').value || null) : null };
           UI.accion(ok, function () {
-            return TM.api('tm_disputa_resolver', { p_id: id, p_datos: datos }, { accion: 'Resolver el reclamo' });
+            return TM.api('rym_disputa_resolver', { p_id: id, p_datos: datos }, { accion: 'Resolver el reclamo' });
           }, function () {
             cerrar();
             invalidarTodo(id);
@@ -850,7 +850,7 @@
     });
     var rp = raiz.querySelector('[data-revisar-plazos]');
     if (rp) rp.addEventListener('click', function () {
-      UI.accion(rp, function () { return TM.api('tm_comunicacion_revisar', {}); }, function (r) {
+      UI.accion(rp, function () { return TM.api('rym_comunicacion_revisar', {}); }, function (r) {
         invalidarTodo();
         TM.refrescar();
         UI.toast('Plazos revisados', (r.fallos_automaticos || 0) + ' fallos automáticos, ' + (r.recordatorios || 0) + ' recordatorios, ' +

@@ -1,5 +1,5 @@
 /* =========================================================================
-   Tumbo Market — Códigos QR
+   Rico y Más — Códigos QR
    -------------------------------------------------------------------------
    TM.qr(texto, tamaño) → SVG (texto) listo para insertar en una vista: guías,
    retiro en agencia, configuración del segundo factor, etc.
