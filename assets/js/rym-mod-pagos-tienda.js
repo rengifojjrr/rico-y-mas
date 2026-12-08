@@ -1382,26 +1382,24 @@
   /* =====================================================================
      Pagos, reembolsos y crédito
      ===================================================================== */
-  var DESTINOS = [['pago_movil', 'Pago Móvil', 'En dólares'], ['zelle', 'Zelle', 'En dólares'],
+  /* El reembolso vuelve por Zelle o queda como crédito para la próxima
+     compra (no hay pago por teléfono: es de otro país). */
+  var DESTINOS = [['zelle', 'Zelle', 'En dólares, a tu cuenta'],
     ['credito', 'Crédito en Rico y Más', 'Para tu próxima compra']];
 
   function formularioDestino(r) {
     var d = r.destino || {};
-    var tipo = d.tipo || 'pago_movil';
+    var tipo = d.tipo === 'credito' ? 'credito' : 'zelle';
     /* lo guardado llega enmascarado (••••0101): solo se precarga el banco */
     var claro = !d.resumen;
     var val = function (k) { return claro ? (d[k] || '') : ''; };
     return '<div data-destino-form="' + r.id + '" class="mt-3 rounded-btn border border-outline-variant p-3">' +
       '<p class="font-label-md text-label-md text-on-surface mb-2">¿Dónde quieres recibirlo?</p>' +
-      '<div class="grid sm:grid-cols-3 gap-2 mb-3">' + DESTINOS.map(function (o) {
+      '<div class="grid sm:grid-cols-2 gap-2 mb-3">' + DESTINOS.map(function (o) {
         return '<label class="flex items-start gap-2 px-3 py-2 rounded-btn border border-outline-variant cursor-pointer has-[:checked]:border-secondary has-[:checked]:bg-secondary-container/30">' +
           '<input type="radio" name="dest-' + r.id + '" value="' + o[0] + '"' + (tipo === o[0] ? ' checked' : '') + ' class="mt-1 text-primary focus:ring-primary/40"/>' +
           '<span><span class="block font-body-sm text-body-sm font-bold">' + o[1] + '</span><span class="font-body-sm text-body-sm text-on-surface-variant">' + o[2] + '</span></span></label>';
       }).join('') + '</div>' +
-      '<div data-campos="pago_movil" class="grid sm:grid-cols-3 gap-3"' + (tipo === 'pago_movil' ? '' : ' hidden') + '>' +
-        '<div><label class="' + ETIQUETA + '" for="rd-banco-' + r.id + '">Banco</label><select id="rd-banco-' + r.id + '" data-c="banco" class="' + CAMPO + '">' + P().opcionesBancos(d.banco) + '</select></div>' +
-        campo('rd-tel-' + r.id, 'Teléfono afiliado', 'data-c="telefono" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="+1 305 555 0123" value="' + esc(val('telefono')) + '"') +
-        campo('rd-ced-' + r.id, 'Documento de identidad del titular', 'data-c="cedula" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Ej.: 85010112345" value="' + esc(val('cedula')) + '"') + '</div>' +
       '<div data-campos="zelle" class="grid sm:grid-cols-2 gap-3"' + (tipo === 'zelle' ? '' : ' hidden') + '>' +
         campo('rd-correo-' + r.id, 'Correo de Zelle', 'data-c="correo" type="email" maxlength="120" value="' + esc(val('correo')) + '"') +
         campo('rd-tit-' + r.id, 'Titular', 'data-c="titular" maxlength="80" value="' + esc(val('titular')) + '"') + '</div>' +
@@ -1412,7 +1410,7 @@
   }
 
   function tarjetaReembolso(r) {
-    var dest = r.destino ? (r.destino.tipo === 'pago_movil' ? 'Pago Móvil ' + (r.destino.banco_nombre || '') + ' · ' + (r.destino.telefono || '')
+    var dest = r.destino ? (r.destino.tipo === 'pago_movil' ? 'Pago por teléfono ' + (r.destino.banco_nombre || '') + ' · ' + (r.destino.telefono || '')
       : r.destino.tipo === 'zelle' ? 'Zelle · ' + (r.destino.correo || '') : 'Crédito en Rico y Más') : null;
     return '<article data-reembolso="' + r.id + '" class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 min-w-0">' +
       '<div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1"><span class="font-data-mono text-data-mono rym-id">R-' + r.id + '</span>' +

@@ -105,7 +105,7 @@
   function vConciliacionLocal() {
     var cola = RYM.estado.pedidos.filter(function (p) { return p.estado === 'pago_por_verificar'; });
     var filas = cola.map(function (p) {
-      return td(mono(p.ref || '—')) + td(mono(p.id)) + td(esc(p.metodo || 'Pago Móvil')) +
+      return td(mono(p.ref || '—')) + td(mono(p.id)) + td(esc(p.metodo || '—')) +
         td(mono(RYM.fmtTotalPedido(p))) +
         td('<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">' + ic('account_balance', 'text-[16px]') + 'cotejar en el banco</span>') +
         td('<div class="flex gap-2 justify-end">' +
@@ -605,7 +605,7 @@
   function textoCuenta(c) {
     if (!c) return null;
     var num = c.tipo === 'cuenta' ? (c.numero ? '…' + String(c.numero).slice(-4) : '') : (c.telefono || '');
-    return (c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago Móvil') + ' · ' + (c.banco_nombre || c.banco) + ' ' + num + ' · ' + c.titular + ' (' + c.rif + ')' +
+    return (c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago por teléfono') + ' · ' + (c.banco_nombre || c.banco) + ' ' + num + ' · ' + c.titular + ' (' + c.rif + ')' +
       (c.ficticia ? ' · cuenta ficticia de la demo' : '') + (c.oculta ? ' · datos ocultos a las cuentas de prueba' : '');
   }
   var COMERCIO_REAL = 'Es un comercio real: lo liquida una cuenta real del equipo con verificación en dos pasos.';
@@ -708,7 +708,7 @@
       UI.tabla(['Seller', 'Cuenta', 'Titular e identificación fiscal', 'Registrada', ''], d.cuentas_por_verificar.map(function (c) {
         var coincide = c.rif && c.rif_comercio && String(c.rif).replace(/-/g, '') === String(c.rif_comercio).replace(/-/g, '').toUpperCase();
         return td(esc(c.seller) + '<span class="block">' + mono(c.seller_id) + '</span>') +
-          td(esc(c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago Móvil') + '<span class="block">' + esc(c.banco_nombre || c.banco) + ' · ' + mono(c.numero || c.telefono || '') + '</span>') +
+          td(esc(c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago por teléfono') + '<span class="block">' + esc(c.banco_nombre || c.banco) + ' · ' + mono(c.numero || c.telefono || '') + '</span>') +
           td(esc(c.titular) + '<span class="block">' + mono(c.rif) + ' ' + (coincide ? '<span class="text-tertiary">= la del comercio</span>'
             : '<span class="text-error">≠ la del comercio (' + esc(c.rif_comercio || 'sin registrar') + ')</span>') + '</span>') +
           td(esc(P().fecha(c.creado)) + '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(c.creado_por || '') + '</span>') +
@@ -856,7 +856,7 @@
           ['Liquidación', 'Comercio', 'Seller', 'Titular', 'Identificación fiscal', 'Banco', 'Tipo', 'Cuenta o teléfono', 'Monto USD', 'Concepto', 'Nota'],
           filas.map(function (f) {
             var c = f.cuenta || {};
-            return [f.liquidacion, f.comercio, f.seller, c.titular, c.rif, c.banco + ' ' + (c.banco_nombre || ''), c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago Móvil',
+            return [f.liquidacion, f.comercio, f.seller, c.titular, c.rif, c.banco + ' ' + (c.banco_nombre || ''), c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') : 'Pago por teléfono',
               c.numero || c.telefono || '', Number(f.monto_usd), f.concepto,
               c.ficticia ? 'CUENTA FICTICIA DE LA DEMO: no transferir' : c.oculta ? 'Datos ocultos a las cuentas de prueba' : ''];
           })));
@@ -1063,8 +1063,8 @@
 
   function textoDestino(d) {
     if (!d) return null;
-    if (d.oculto) return (d.tipo === 'pago_movil' ? 'Pago Móvil' : d.tipo === 'zelle' ? 'Zelle' : 'Crédito') + ' (datos ocultos a las cuentas de prueba)';
-    if (d.tipo === 'pago_movil') return 'Pago Móvil · ' + (d.banco_nombre || d.banco) + ' · ' + d.telefono + ' · ' + d.cedula;
+    if (d.oculto) return (d.tipo === 'pago_movil' ? 'Pago por teléfono' : d.tipo === 'zelle' ? 'Zelle' : 'Crédito') + ' (datos ocultos a las cuentas de prueba)';
+    if (d.tipo === 'pago_movil') return 'Pago por teléfono · ' + (d.banco_nombre || d.banco) + ' · ' + d.telefono + ' · ' + d.cedula;
     if (d.tipo === 'zelle') return 'Zelle · ' + d.correo + ' · ' + d.titular;
     return 'Crédito en Rico y Más';
   }
@@ -1148,7 +1148,7 @@
         if (accionR === 'enviar' && b.hasAttribute('data-credito')) {
           UI.confirmar('Acreditar R-' + id + ' en Rico y Más', 'El monto pasa al crédito en Rico y Más del comprador (no sale dinero del banco).', { accion: 'Acreditar' }, function () { ejecutar({}); });
         } else if (accionR === 'enviar') {
-          formularioModal('Registrar el envío de R-' + id, 'Escribe la referencia de la transferencia o del Pago Móvil (o el código de Zelle).',
+          formularioModal('Registrar el envío de R-' + id, 'Escribe la referencia de la transferencia o el código de confirmación de Zelle.',
             [{ k: 'referencia', t: 'Referencia', attr: 'maxlength="40" autocomplete="off"' }], 'Registrar envío', function (v, boton, cerrar) {
               ejecutar({ referencia: v.referencia }, boton, cerrar);
             });

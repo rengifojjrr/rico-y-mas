@@ -487,8 +487,8 @@
   P.csv = csv; P.descargar = descargar; P.exportar = exportar;
   P.botonCopiar = botonCopiar;
   P.metodos = metodos; P.tasaVigente = tasaVigente; P.textoTasa = textoTasa;
-  /* El nombre de un método de pago para personas («pago_movil» → «Pago Móvil»). */
-  var NOMBRE_METODO = { pago_movil: 'Pago Móvil', transferencia: 'Transferencia', zelle: 'Zelle', usdt: 'USDT (Binance Pay)',
+  /* El nombre de un método de pago para personas («zelle» → «Zelle»). */
+  var NOMBRE_METODO = { pago_movil: 'Pago por teléfono', transferencia: 'Transferencia', zelle: 'Zelle', usdt: 'USDT (Binance Pay)',
     efectivo: 'Efectivo en dólares', credito: 'Crédito en Rico y Más' };
   P.nombreMetodo = function (id) { return NOMBRE_METODO[id] || String(id || ''); };
   P.productosPedido = productosPedido; P.pagadoPedido = pagadoPedido; P.netoSeller = netoSeller;

@@ -39,7 +39,7 @@
      ------------------------------------------------------------------- */
   function textoCuenta(c) {
     return (c.tipo === 'cuenta' ? 'Cuenta ' + (c.tipo_cuenta || '') + ' ' + (c.banco_nombre || c.banco) + ' ' + (c.numero || '')
-      : 'Pago Móvil ' + (c.banco_nombre || c.banco) + ' · ' + (c.telefono || '')) + ' · ' + c.titular + ' (' + c.rif + ')' +
+      : 'Pago por teléfono (de otra versión) ' + (c.banco_nombre || c.banco) + ' · ' + (c.telefono || '')) + ' · ' + c.titular + ' (' + c.rif + ')' +
       (c.ficticia ? ' · cuenta ficticia de la demo' : '') + (c.oculta ? ' · datos ocultos a las cuentas de prueba' : '');
   }
   function botonAnular(c) {
@@ -52,17 +52,16 @@
       return '<option value="' + esc(b.codigo) + '">' + esc(b.nombre) + ' (' + esc(b.codigo) + ')</option>';
     }).join('');
     return '<div data-cuenta-form class="mt-3">' +
-      '<div class="flex flex-wrap gap-2 mb-3">' +
-        '<label class="flex items-center gap-2 px-3 py-2 rounded-btn border border-outline-variant cursor-pointer has-[:checked]:border-secondary"><input type="radio" name="cl-tipo" value="cuenta" checked class="text-secondary focus:ring-secondary/40"/>Cuenta bancaria</label>' +
-        '<label class="flex items-center gap-2 px-3 py-2 rounded-btn border border-outline-variant cursor-pointer has-[:checked]:border-secondary"><input type="radio" name="cl-tipo" value="pago_movil" class="text-secondary focus:ring-secondary/40"/>Pago Móvil</label>' +
-      '</div>' +
+      /* Rico y Más paga al comercio por transferencia a una cuenta bancaria
+         (en Cuba o, por ACH, en EE. UU.): no hay pago por teléfono. */
+      '<input type="radio" name="cl-tipo" value="cuenta" checked hidden/>' +
       '<div class="grid sm:grid-cols-2 gap-3">' +
         '<div><label class="' + ETIQUETA + '" for="cl-banco">Banco</label><select id="cl-banco" class="' + CAMPO + '">' + opciones + '</select></div>' +
         '<div><label class="' + ETIQUETA + '" for="cl-titular">Titular (razón social del comercio)</label><input id="cl-titular" maxlength="120" value="' + esc(se.nombre || '') + '" class="' + CAMPO + '"/></div>' +
         '<div><label class="' + ETIQUETA + '" for="cl-rif">Identificación fiscal del titular</label><input id="cl-rif" maxlength="20" value="' + esc(se.rif || '') + '" placeholder="Ej.: 01234567890" class="' + CAMPO + '"/></div>' +
-        '<div data-cl="cuenta"><label class="' + ETIQUETA + '" for="cl-numero">Número de cuenta (20 dígitos)</label><input id="cl-numero" inputmode="numeric" maxlength="24" class="' + CAMPO + ' font-data-mono"/></div>' +
+        '<div data-cl="cuenta"><label class="' + ETIQUETA + '" for="cl-numero">Número de cuenta</label><input id="cl-numero" inputmode="numeric" maxlength="34" aria-describedby="cl-numero-ayuda" class="' + CAMPO + ' font-data-mono"/>' +
+          '<p id="cl-numero-ayuda" class="mt-1 font-body-sm text-body-sm text-on-surface-variant">En Cuba, los 16 dígitos de la cuenta; en EE. UU., el número de la cuenta ACH.</p></div>' +
         '<div data-cl="cuenta"><label class="' + ETIQUETA + '" for="cl-tipo-cuenta">Tipo de cuenta</label><select id="cl-tipo-cuenta" class="' + CAMPO + '"><option value="corriente">Corriente</option><option value="ahorro">Ahorro</option></select></div>' +
-        '<div data-cl="pago_movil" hidden><label class="' + ETIQUETA + '" for="cl-telefono">Teléfono afiliado</label><input id="cl-telefono" inputmode="tel" maxlength="16" placeholder="+1 305 555 0123" class="' + CAMPO + '"/></div>' +
       '</div>' +
       '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">El titular debe ser el comercio (la misma identificación fiscal de tu expediente): Finanzas lo verifica antes de pagarte. ' +
         'Por seguridad, el cambio exige sesión elevada (verificación en dos pasos), se avisa por correo y WhatsApp a las personas dueñas del comercio y, si ya tenías una cuenta, la nueva rige 48 horas después de registrarla: mientras tanto la puedes anular.</p>' +
@@ -250,7 +249,7 @@
         var tipo = form.querySelector('[name=cl-tipo]:checked').value;
         var datos = { tipo: tipo, banco: v('cl-banco'), titular: v('cl-titular'), rif: v('cl-rif') };
         if (tipo === 'cuenta') { datos.numero = v('cl-numero'); datos.tipo_cuenta = v('cl-tipo-cuenta'); }
-        else datos.telefono = v('cl-telefono');
+        else datos.telefono = null;
         P().confirmarElevada('Registrar la cuenta de liquidación', 'Finanzas la verifica antes de usarla y avisamos a las personas dueñas del comercio.', true, function () {
           UI.accion(b, function () { return P().accion('rym_cuenta_liquidacion_guardar', { p_datos: datos }, ['cuentas']); }, function () {
             UI.toast('Cuenta registrada', 'Finanzas la verifica antes de usarla para pagarte.', 'account_balance');
