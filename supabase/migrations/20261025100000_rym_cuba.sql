@@ -1418,10 +1418,15 @@ begin
   cross join (values ('regular'), ('pesado'), ('refrigerado')) t (tipo)
   where exists (select 1 from rym.sellers where id = 'SEL-014')
   on conflict do nothing;
+  -- el bodegón express: solo su municipio, en el día
+  insert into rym.coberturas (seller_id, provincia_id, municipio_id, tipo)
+  select 'SEL-022', 'HAB', 'HAB-plaza-de-la-revolucion', 'express'
+  where exists (select 1 from rym.sellers where id = 'SEL-022')
+  on conflict do nothing;
   -- los demás comercios de la demo: todo el país en envío regular
   insert into rym.coberturas (seller_id, provincia_id, tipo)
   select s.id, p.id, 'regular' from rym.sellers s cross join rym.provincias p
-  where s.id <> 'SEL-014' and not rym_privado.seller_real(s.id)
+  where s.id not in ('SEL-014', 'SEL-022') and not rym_privado.seller_real(s.id)
   on conflict do nothing;
 end $$;
 
