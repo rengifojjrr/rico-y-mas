@@ -476,7 +476,173 @@
         btn('Guardar borrador', { icono: 'edit', attr: 'data-borrador', clase: 'w-full sm:w-auto' }) +
         btn('Enviar a revisión', { estilo: 'primario', icono: 'task_alt', attr: 'data-enviar', clase: 'w-full sm:w-auto' }) + '</div>' +
       '<p class="font-body-sm text-body-sm text-on-surface-variant">Al enviarlo, Moderación lo revisa; si lo aprueba, ' +
-        (p && (p.estado === 'pausado' || p.volverAPausa) ? 'seguirá pausado hasta que lo reanudes.' : 'aparece publicado en la tienda.') + '</p></div>';
+        (p && (p.estado === 'pausado' || p.volverAPausa) ? 'seguirá pausado hasta que lo reanudes.' : 'aparece publicado en la tienda.') + '</p>' +
+      (p ? htmlDetallesCuba(p) + (puedeSerCombo(p, hijos) ? htmlCombo(p, s) : '') : '') + '</div>';
+  }
+
+  /* --- Cuba: detalles que no pasan por moderación y el contenido del combo --- */
+  var COMBO = null; /* { sku, items: [{ sku, cant }] } mientras se edita */
+  var UNIDADES = [['', 'Sin contenido neto'], ['g', 'g'], ['kg', 'kg'], ['lb', 'lb'], ['oz', 'oz'], ['ml', 'ml'], ['L', 'L'], ['u', 'unidades']];
+  function hoyIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function puedeSerCombo(p, hijos) {
+    return !p.padreSku && !(hijos || []).length && (p.esCombo || C().raizDe(p.categoria) === 'combos');
+  }
+  function det(nombre, clave, valor, tipo, extra, ayuda) {
+    return '<label class="block"><span class="block font-label-md text-label-md text-on-surface mb-1">' + nombre + '</span>' +
+      '<input data-det="' + clave + '" type="' + tipo + '" ' + (extra || '') + ' value="' + esc(valor == null ? '' : valor) + '" class="' + campoClase + '"/>' +
+      (ayuda ? '<span class="block font-body-sm text-body-sm text-on-surface-variant mt-1">' + ayuda + '</span>' : '') + '</label>';
+  }
+  function marcaDet(nombre, clave, valor, ayuda) {
+    return '<label class="flex items-start gap-3 min-h-[44px] py-1 cursor-pointer"><input data-det="' + clave + '" type="checkbox"' + (valor ? ' checked' : '') +
+      ' class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-secondary"/><span><span class="block font-label-md text-label-md">' + nombre + '</span>' +
+      '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + ayuda + '</span></span></label>';
+  }
+  function htmlDetallesCuba(p) {
+    var tipos = [['regular', 'Regular (seco)'], ['pesado', 'Pesado (bultos grandes)'], ['refrigerado', 'Refrigerado (cadena de frío)'], ['express', 'Express (mismo día, zonas cercanas)']];
+    return seccion('Detalles para Cuba',
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Se guardan al momento y no pasan por moderación. El tipo de envío decide a qué municipios llega y cuánto tarda.</p>' +
+      '<div class="grid sm:grid-cols-2 gap-4">' +
+        '<label class="block"><span class="block font-label-md text-label-md text-on-surface mb-1">Tipo de envío</span><select data-det="tipo_envio" class="' + campoClase + '">' +
+          tipos.map(function (t) { return '<option value="' + t[0] + '"' + ((p.tipoEnvio || 'regular') === t[0] ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') + '</select></label>' +
+        det('Máximo por pedido', 'tope_pedido', p.topePedido, 'number', 'inputmode="numeric" min="1" max="99"', 'De 1 a 99; vacío, sin tope propio (la tienda deja hasta 10).') +
+        (p.esCombo ? '' :
+          det('Precio anterior (USD)', 'precio_anterior_usd', p.precioAnteriorUsd, 'number', 'inputmode="decimal" min="0" step="0.01"',
+            'Para mostrarlo tachado como oferta: mayor que el precio de hoy (' + esc(RYM.fmtUsd(p.precioUsd)) + '). Vacío, sin oferta.')) +
+        det('La oferta termina', 'oferta_hasta', p.ofertaHasta, 'date', 'min="' + hoyIso() + '"', 'Opcional. Vacío, la oferta no caduca.') +
+        '<div class="grid grid-cols-[1fr_auto] gap-2 items-start">' +
+          det('Contenido neto', 'contenido_neto', p.contenidoNeto, 'number', 'inputmode="decimal" min="0" step="any"', 'Con él la tienda muestra el precio por kilo o por litro.') +
+          '<label class="block"><span class="block font-label-md text-label-md text-on-surface mb-1">Unidad</span><select data-det="contenido_unidad" class="' + campoClase + '">' +
+            UNIDADES.map(function (u) { return '<option value="' + u[0] + '"' + ((p.contenidoUnidad || '') === u[0] ? ' selected' : '') + '>' + esc(u[1]) + '</option>'; }).join('') + '</select></label>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mt-3 grid sm:grid-cols-2 gap-x-4">' +
+        marcaDet('Envío gratis', 'envio_gratis', p.envioGratis, 'Si todo el paquete del comercio lo tiene, no se cobra el envío.') +
+        marcaDet('Marca Rico y Más', 'marca_propia', p.marcaPropia, 'La etiqueta de la casa en la tarjeta del producto.') +
+      '</div>' +
+      '<p data-det-err class="hidden mt-2 font-body-sm text-body-sm text-error"></p>' +
+      '<div class="mt-3">' + btn('Guardar detalles', { icono: 'save', attr: 'data-det-guardar', clase: 'w-full sm:w-auto' }) + '</div>', ' data-detalles-cuba');
+  }
+  function candidatosCombo(p, s) {
+    return misProductos(s).filter(function (x) { return x.sku !== p.sku && !x.esCombo && x.estado !== 'archivado'; })
+      .sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
+  }
+  function htmlComboLista(p) {
+    var suma = 0;
+    var filas = COMBO.items.map(function (it, i) {
+      var x = RYM.producto(it.sku) || { nombre: it.sku, precioUsd: 0, estado: '' };
+      suma += (x.precioUsd || 0) * it.cant;
+      return '<li class="flex flex-wrap items-center gap-2 px-3 py-2" data-combo-item="' + esc(it.sku) + '">' +
+        '<span class="flex-1 min-w-[10rem] font-body-sm text-body-sm">' + esc(x.nombre) +
+          ' <span class="font-data-mono text-data-mono text-on-surface-variant">' + esc(it.sku) + '</span>' +
+          (x.estado && x.estado !== 'publicado' ? ' <span class="text-error">(' + esc(UI.nombreEstado(x.estado)) + ': deja el combo sin stock)</span>' : '') + '</span>' +
+        '<label class="inline-flex items-center gap-1 font-body-sm text-body-sm">Cant.<input data-combo-cant="' + i + '" type="number" inputmode="numeric" min="1" max="20" value="' + it.cant +
+          '" aria-label="Cantidad de ' + esc(x.nombre) + '" class="w-20 h-11 px-2 rounded-btn border border-outline-variant bg-surface-container-low font-data-mono text-data-mono"/></label>' +
+        '<button type="button" data-combo-quitar="' + i + '" aria-label="Quitar ' + esc(x.nombre) + '" class="inline-flex items-center justify-center h-11 w-11 rounded-btn text-error hover:bg-error-container">' + ic('delete', 'text-[20px]') + '</button></li>';
+    }).join('');
+    suma = Math.round(suma * 100) / 100;
+    var ahorro = Math.round((suma - p.precioUsd) * 100) / 100;
+    return (filas ? '<ul class="divide-y divide-outline-variant rounded-btn border border-outline-variant">' + filas + '</ul>'
+        : '<p class="font-body-sm text-body-sm text-on-surface-variant">Todavía no trae productos.</p>') +
+      '<p class="mt-2 font-body-sm text-body-sm text-on-surface-variant" data-combo-suma>' + COMBO.items.length + ' de 2 a 15 productos · por separado ' + esc(RYM.fmtUsd(suma)) +
+        (COMBO.items.length && ahorro > 0 ? ' · el cliente ahorra ' + esc(RYM.fmtUsd(ahorro))
+          : COMBO.items.length && ahorro < 0 ? ' · <span class="text-error">ojo: el combo cuesta más que sus productos por separado</span>' : '') + '</p>';
+  }
+  function htmlCombo(p, s) {
+    if (!COMBO || COMBO.sku !== p.sku) {
+      COMBO = { sku: p.sku, items: (p.comboContenido || []).map(function (x) { return { sku: x.sku, cant: x.cant }; }) };
+    }
+    var opciones = candidatosCombo(p, s);
+    return seccion('Contenido del combo',
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">El combo se vende a su precio (' + esc(RYM.fmtUsd(p.precioUsd)) + ') y trae de 2 a 15 productos tuyos. ' +
+        'Su stock es lo que alcanza con el de cada producto; el precio tachado es la suma de los productos, si el combo ahorra. Se guarda al momento.</p>' +
+      '<div data-combo-lista>' + htmlComboLista(p) + '</div>' +
+      (opciones.length ? '<div class="mt-3 grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_auto] gap-2 items-end">' +
+        '<label class="block col-span-2 sm:col-span-1"><span class="block font-label-md text-label-md text-on-surface mb-1">Agregar producto</span><select data-combo-nuevo class="' + campoClase + '">' +
+          opciones.map(function (x) { return '<option value="' + esc(x.sku) + '">' + esc(x.nombre + ' · ' + RYM.fmtUsd(x.precioUsd)) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="block"><span class="block font-label-md text-label-md text-on-surface mb-1">Cant.</span><input data-combo-nuevo-cant type="number" inputmode="numeric" min="1" max="20" value="1" class="w-20 h-11 px-2 rounded-btn border border-outline-variant bg-surface-container-low font-data-mono text-data-mono"/></label>' +
+        btn('Agregar', { icono: 'add', attr: 'data-combo-agregar' }) + '</div>'
+        : '<p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Crea primero los productos sueltos que va a traer el combo.</p>') +
+      '<p data-combo-err class="hidden mt-2 font-body-sm text-body-sm text-error"></p>' +
+      '<div class="mt-3 flex flex-col-reverse sm:flex-row sm:flex-wrap gap-2">' +
+        (p.esCombo ? btn('Dejar de ser combo', { icono: 'remove_shopping_cart', attr: 'data-combo-deshacer', clase: 'w-full sm:w-auto' }) : '') +
+        btn('Guardar combo', { estilo: 'primario', icono: 'redeem', attr: 'data-combo-guardar', clase: 'w-full sm:w-auto' }) + '</div>', ' data-combo-editor');
+  }
+  function enlazarCuba(raiz, p) {
+    var caja = raiz.querySelector('[data-detalles-cuba]');
+    if (caja) {
+      var err = caja.querySelector('[data-det-err]');
+      var b = caja.querySelector('[data-det-guardar]');
+      var mal = function (t) { err.textContent = t; err.classList.remove('hidden'); };
+      b.addEventListener('click', function () {
+        var d = {};
+        caja.querySelectorAll('[data-det]').forEach(function (i) {
+          d[i.getAttribute('data-det')] = i.type === 'checkbox' ? i.checked : i.value.trim().replace(',', '.');
+        });
+        if (d.contenido_neto && !d.contenido_unidad) return mal('Elige la unidad del contenido neto.');
+        if (!d.contenido_neto && d.contenido_unidad) return mal('Escribe el contenido neto o deja la unidad en «Sin contenido neto».');
+        err.classList.add('hidden');
+        UI.accion(b, function () {
+          return RYM.api('rym_producto_detalles', { p_sku: p.sku, p_datos: d }, { recargar: true });
+        }, function () {
+          UI.toast('Detalles guardados', p.nombre, 'task_alt');
+        }, 'No se guardaron los detalles', function (e) { mal(UI.mensajeError(e)); });
+      });
+    }
+    var ed = raiz.querySelector('[data-combo-editor]');
+    if (!ed) return;
+    var cerr = ed.querySelector('[data-combo-err]');
+    var cmal = function (t) { cerr.textContent = t; cerr.classList.remove('hidden'); };
+    function repintar() {
+      ed.querySelector('[data-combo-lista]').innerHTML = htmlComboLista(p);
+      enlazarLista();
+    }
+    function enlazarLista() {
+      ed.querySelectorAll('[data-combo-cant]').forEach(function (i) {
+        i.addEventListener('change', function () {
+          var n = parseInt(i.value, 10);
+          COMBO.items[parseInt(i.getAttribute('data-combo-cant'), 10)].cant = isNaN(n) ? 1 : Math.max(1, Math.min(20, n));
+          repintar();
+        });
+      });
+      ed.querySelectorAll('[data-combo-quitar]').forEach(function (bq) {
+        bq.addEventListener('click', function () { COMBO.items.splice(parseInt(bq.getAttribute('data-combo-quitar'), 10), 1); repintar(); });
+      });
+    }
+    enlazarLista();
+    var ba = ed.querySelector('[data-combo-agregar]');
+    if (ba) ba.addEventListener('click', function () {
+      var sku = ed.querySelector('[data-combo-nuevo]').value;
+      var n = parseInt(ed.querySelector('[data-combo-nuevo-cant]').value, 10);
+      n = isNaN(n) ? 1 : Math.max(1, Math.min(20, n));
+      var ya = COMBO.items.find(function (x) { return x.sku === sku; });
+      if (ya) ya.cant = Math.min(20, ya.cant + n);
+      else if (COMBO.items.length >= 15) return cmal('Un combo trae como mucho 15 productos distintos.');
+      else COMBO.items.push({ sku: sku, cant: n });
+      cerr.classList.add('hidden');
+      repintar();
+    });
+    function enviar(boton, items, aviso) {
+      UI.accion(boton, function () {
+        return RYM.api('rym_combo_guardar', { p_sku: p.sku, p_items: items }, { recargar: true });
+      }, function () {
+        COMBO = null;
+        UI.toast(aviso, p.nombre, 'redeem');
+      }, 'No se guardó el combo', function (e) { cmal(UI.mensajeError(e)); });
+    }
+    var bg = ed.querySelector('[data-combo-guardar]');
+    bg.addEventListener('click', function () {
+      if (COMBO.items.length < 2) return cmal('Un combo trae al menos 2 productos distintos.');
+      cerr.classList.add('hidden');
+      enviar(bg, COMBO.items.map(function (x) { return { sku: x.sku, cant: x.cant }; }), 'Combo guardado');
+    });
+    var bd = ed.querySelector('[data-combo-deshacer]');
+    if (bd) bd.addEventListener('click', function () {
+      UI.confirmar('Dejar de ser combo', '«' + p.nombre + '» deja de traer productos y queda sin stock hasta que le pongas el suyo. ¿Seguimos?',
+        { accion: 'Sí, deshacer' }, function () { enviar(bd, [], 'Ya no es un combo'); });
+    });
   }
 
   function despuesProductoForm(raiz, q, s) {
@@ -593,6 +759,7 @@
       });
     }
     enlazarFotos();
+    if (sku) { var actual = RYM.producto(sku); if (actual) enlazarCuba(raiz, actual); }
   }
 
   /* =====================================================================

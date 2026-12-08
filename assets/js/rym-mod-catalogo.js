@@ -1117,6 +1117,11 @@
               (ub ? 'Cambiar ubicación' : 'Seleccionar ubicación') + ic('chevron_right', 'text-[18px]') + '</button></div>' +
           '<div data-compra-arriba></div></div>' +
         '<div class="space-y-2">' +
+          (p.esCombo && (p.comboContenido || []).length ? acordeon('contenido', 'Lo que trae este combo',
+            '<ul data-combo-trae class="divide-y divide-outline-variant font-body-md text-body-md text-on-surface">' + p.comboContenido.map(function (x) {
+              return '<li class="flex items-center gap-3 py-2"><span class="shrink-0 w-10 text-right font-data-mono text-data-mono font-bold text-primary">' + esc(String(x.cant)) + ' ×</span>' +
+                '<a class="flex-1 min-w-0 min-h-[44px] inline-flex items-center hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(x.sku)) + '">' + esc(x.nombre) + '</a></li>';
+            }).join('') + '</ul>', true) : '') +
           acordeon('descripcion', 'Descripción', '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line break-words">' + esc(p.descripcion) + '</p>', true) +
           acordeon('caracteristicas', 'Características', fichaTecnica(p)) +
           acordeon('entrega', 'Entrega y devoluciones',

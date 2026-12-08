@@ -467,7 +467,117 @@
   /* =====================================================================
      Envíos y tarifas
      ===================================================================== */
-  var PESTANAS = [['couriers', 'Couriers'], ['tarifas', 'Tarifas'], ['regiones', 'Regiones'], ['oficinas', 'Oficinas'], ['feriados', 'Feriados'], ['plazos', 'Plazos']];
+  /* --- Zonas de Cuba: tarifa, plazo y «gratis desde» por tipo de envío --- */
+  var TIPOS_ENVIO = [['regular', 'Regular'], ['pesado', 'Pesado'], ['refrigerado', 'Refrigerado'], ['express', 'Express']];
+  var TRAMOS = [['habana', 'La Habana'], ['artemisa_mayabeque', 'Artemisa y Mayabeque'], ['cabeceras', 'Resto de cabeceras provinciales'], ['resto', 'Resto de municipios']];
+  function usd(n) { return n == null ? '—' : RYM.fmtUsd(Number(n)); }
+  function htmlZonas(z, ed) {
+    var L = RYM.log;
+    var dis = ed ? '' : ' disabled';
+    var tabla = z.modo === 'tabla';
+    var nombreMuni = function (id) { var m = RYM.cuba && RYM.cuba.municipio(id); return m ? m.nombre : id; };
+    var alcance = function (x) {
+      if (x.tramo) return esc(x.tramo_nombre || x.tramo);
+      var n = (x.municipios || []).length;
+      return esc(n + (n === 1 ? ' municipio' : ' municipios')) + '<span class="block font-body-sm text-body-sm text-on-surface-variant">' +
+        esc((x.municipios || []).slice(0, 3).map(nombreMuni).join(', ') + (n > 3 ? '…' : '')) + '</span>';
+    };
+    /* las que no aplican con el modo actual se ven, pero apagadas */
+    var aplica = function (x) { return tabla ? !x.tramo : !!x.tramo; };
+    return '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2" data-zonas-modo="' + esc(z.modo) + '">' +
+        'Modo actual: <strong>' + (tabla ? 'tabla por municipios' : 'tarifa plana por tramo') + '</strong>. ' +
+        (tabla ? 'Cada municipio toma la primera zona activa que lo incluye.' : 'Cada municipio toma la zona activa de su tramo: La Habana, Artemisa y Mayabeque, el resto de cabeceras o el resto de municipios.') +
+        ' El modo se cambia en Ajustes › Entrega en Cuba.</p>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Un tipo de envío sin zona activa para un municipio no llega allí: la tienda lo marca «No llega a tu municipio». Las zonas marcadas como <strong>ejemplo</strong> son valores de partida de la semilla.</p>' +
+      (z.zonas.length ? '<div data-zonas>' + UI.tabla(['Zona', 'Tipo', 'Alcance', 'Plazo', 'Tarifa', 'Gratis desde', 'Estado', ''], z.zonas.map(function (x) {
+        return td('<strong>' + esc(x.nombre) + '</strong>' + (x.ejemplo ? '<span class="ml-1.5">' + L.chip('ejemplo', 'ambar') + '</span>' : '') +
+            (x.por ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">por ' + esc(x.por) + '</span>' : '')) +
+          td(esc(x.tipo_nombre || x.tipo)) + td(alcance(x)) +
+          td(esc(x.dias_min === x.dias_max ? x.dias_max + (x.dias_max === 1 ? ' día' : ' días') : x.dias_min + ' a ' + x.dias_max + ' días')) +
+          td('<span class="font-data-mono text-data-mono">' + esc(usd(x.tarifa_usd)) + '</span>') +
+          td('<span class="font-data-mono text-data-mono">' + esc(x.gratis_desde_usd == null ? 'nunca' : usd(x.gratis_desde_usd)) + '</span>') +
+          td(!x.activa ? L.chip('Inactiva', 'gris') : aplica(x) ? L.chip('Activa', 'verde') : L.chip('No aplica en este modo', 'gris')) +
+          td('<span class="inline-flex gap-1">' + btn('Editar', { icono: 'edit', attr: 'data-editar-zona="' + x.id + '"' + dis }) +
+            btn('Quitar', { icono: 'delete', attr: 'data-quitar-zona="' + x.id + '"' + dis }) + '</span>', 'text-right');
+      }), null, { tarjetas: true }) + '</div>'
+        : UI.vacio('map', 'Sin zonas de entrega', 'Sin zonas, ningún producto llega a ningún municipio. Agrega al menos una por tipo de envío.')) +
+      (ed ? '<div class="mt-3">' + btn('Agregar zona', { icono: 'add', attr: 'data-editar-zona=""' }) + '</div>' : '');
+  }
+  function editarZona(z, x) {
+    var L = RYM.log;
+    x = x || { tipo: 'regular', tramo: z.modo === 'tabla' ? null : 'habana', municipios: [], dias_min: 1, dias_max: 3, tarifa_usd: '', activa: true };
+    var porTramo = x.id ? !!x.tramo : z.modo !== 'tabla';
+    var sel = {};
+    (x.municipios || []).forEach(function (m) { sel[m] = true; });
+    var opcionesMunis = (RYM.cuba ? RYM.cuba.provincias : []).map(function (pv) {
+      return '<optgroup label="' + esc(pv.nombre) + '">' + pv.municipios.map(function (m) {
+        return '<option value="' + esc(m.id) + '"' + (sel[m.id] ? ' selected' : '') + '>' + esc(m.nombre) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+    var num = function (n, t, v, extra, ayuda) {
+      return L.campo(t, '<input name="' + n + '" type="number" ' + extra + ' value="' + esc(v == null ? '' : String(v)) + '" class="' + L.CLASE_INPUT + '"/>', ayuda);
+    };
+    L.modalFormulario(x.id ? 'Zona «' + x.nombre + '»' : 'Nueva zona de entrega',
+      L.campo('Nombre', '<input name="nombre" maxlength="80" value="' + esc(x.nombre || '') + '" class="' + L.CLASE_INPUT + '"/>', 'Lo ve el equipo; al comprador le llega la tarifa y el plazo.') +
+      L.campo('Tipo de envío', '<select name="tipo" class="' + L.CLASE_SELECT + '">' + TIPOS_ENVIO.map(function (t) {
+        return '<option value="' + t[0] + '"' + (t[0] === x.tipo ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') + '</select>') +
+      '<fieldset class="mb-3"><legend class="font-label-md text-label-md mb-1">Alcance</legend>' +
+        '<label class="flex items-center gap-2 min-h-[44px] font-body-sm text-body-sm"><input type="radio" name="alcance" value="tramo"' + (porTramo ? ' checked' : '') + ' class="text-secondary"/>Un tramo (tarifa plana)</label>' +
+        '<label class="flex items-center gap-2 min-h-[44px] font-body-sm text-body-sm"><input type="radio" name="alcance" value="municipios"' + (porTramo ? '' : ' checked') + ' class="text-secondary"/>Una lista de municipios (tabla)</label></fieldset>' +
+      '<div data-zona-tramo' + (porTramo ? '' : ' hidden') + '>' + L.campo('Tramo', '<select name="tramo" class="' + L.CLASE_SELECT + '">' + TRAMOS.map(function (t) {
+        return '<option value="' + t[0] + '"' + (t[0] === x.tramo ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('') + '</select>') + '</div>' +
+      '<div data-zona-munis' + (porTramo ? ' hidden' : '') + '>' + L.campo('Municipios', '<select name="municipios" multiple size="8" class="w-full px-2 py-1 rounded-btn border border-outline-variant bg-surface-container-low font-body-sm text-body-sm">' + opcionesMunis + '</select>',
+        'Mantén Ctrl (o ⌘) para elegir varios; en el teléfono, marca los que quieras. Hasta 200.') + '</div>' +
+      '<div class="grid grid-cols-2 gap-x-3">' +
+        num('dias_min', 'Días mínimo', x.dias_min, 'min="0" max="30" inputmode="numeric"') +
+        num('dias_max', 'Días máximo', x.dias_max, 'min="0" max="45" inputmode="numeric"') +
+        num('tarifa_usd', 'Tarifa (USD)', x.tarifa_usd, 'min="0" max="500" step="0.01" inputmode="decimal"', 'Por paquete de cada comercio.') +
+        num('gratis_desde_usd', 'Gratis desde (USD)', x.gratis_desde_usd, 'min="0.01" step="0.01" inputmode="decimal"', 'Vacío: nunca es gratis.') +
+      '</div>' +
+      '<label class="flex items-center gap-2 min-h-[44px] font-body-sm text-body-sm mb-2"><input type="checkbox" name="activa"' + (x.activa ? ' checked' : '') + ' class="rounded border-outline text-secondary"/>Activa</label>',
+      'Guardar zona', function (velo) {
+        var g = function (n) { return velo.querySelector('[name=' + n + ']'); };
+        var tramo = velo.querySelector('[name=alcance]:checked').value === 'tramo';
+        var dec = function (n) { var v = g(n).value.trim().replace(',', '.'); return v === '' ? null : v; };
+        return L.accion('rym_zona_entrega_guardar', { p_datos: {
+          id: x.id || null, nombre: g('nombre').value.trim(), tipo: g('tipo').value,
+          tramo: tramo ? g('tramo').value : null,
+          municipios: tramo ? [] : Array.prototype.map.call(g('municipios').selectedOptions, function (o) { return o.value; }),
+          dias_min: dec('dias_min'), dias_max: dec('dias_max'), tarifa_usd: dec('tarifa_usd'), gratis_desde_usd: dec('gratis_desde_usd'),
+          activa: g('activa').checked } }).then(function () { UI.toast('Zona guardada', g('nombre').value.trim(), 'map'); });
+      }, { icono: 'save', alAbrir: function (velo) {
+        velo.querySelectorAll('[name=alcance]').forEach(function (r) {
+          r.addEventListener('change', function () {
+            var t = velo.querySelector('[name=alcance]:checked').value === 'tramo';
+            velo.querySelector('[data-zona-tramo]').hidden = !t;
+            velo.querySelector('[data-zona-munis]').hidden = t;
+          });
+        });
+      } });
+  }
+  function enlazarZonas(raiz) {
+    var L = RYM.log;
+    var z = L.dato('ops:zonas', 'rym_zonas_entrega', {});
+    if (!z) return;
+    raiz.querySelectorAll('[data-editar-zona]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        editarZona(z, z.zonas.find(function (x) { return String(x.id) === b.getAttribute('data-editar-zona'); }));
+      });
+    });
+    raiz.querySelectorAll('[data-quitar-zona]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var x = z.zonas.find(function (y) { return String(y.id) === b.getAttribute('data-quitar-zona'); });
+        if (!x) return;
+        UI.confirmar('Quitar la zona', '«' + x.nombre + '» deja de existir: los municipios que solo cubría ella dejan de recibir envíos ' + (x.tipo_nombre || x.tipo).toLowerCase() +
+          '. Si solo quieres pausarla, edítala y desmarca «Activa». ¿La quitamos?', { accion: 'Sí, quitar', peligro: true }, function () {
+          UI.accion(null, function () { return L.accion('rym_zona_entrega_quitar', { p_id: x.id }); },
+            function () { UI.toast('Zona quitada', x.nombre, 'delete'); }, 'No se quitó la zona');
+        });
+      });
+    });
+  }
+
+  var PESTANAS = [['zonas', 'Zonas de Cuba'], ['couriers', 'Couriers'], ['tarifas', 'Tarifas'], ['regiones', 'Regiones'], ['oficinas', 'Oficinas'], ['feriados', 'Feriados'], ['plazos', 'Plazos']];
   function vEnviosAdmin(q, s) {
     var L = RYM.log;
     var cab = titulo('Envíos y tarifas');
@@ -475,12 +585,15 @@
     var d = L.dato('ops:logistica', 'rym_logistica_admin', {});
     if (L.error('ops:logistica')) return cab + L.errorHtml(L.error('ops:logistica'));
     if (!d) return cab + L.cargandoHtml('Cargando la configuración…');
-    var tab = PESTANAS.some(function (p) { return p[0] === q.get('tab'); }) ? q.get('tab') : 'couriers';
+    var tab = PESTANAS.some(function (p) { return p[0] === q.get('tab'); }) ? q.get('tab') : 'zonas';
     var ed = d.editable;
     var dis = ed ? '' : ' disabled';
     var nombreCourier = function (c) { var x = d.couriers.find(function (k) { return k.codigo === c; }); return x ? x.nombre : c; };
     var html = '';
-    if (tab === 'couriers') {
+    if (tab === 'zonas') {
+      var z = L.dato('ops:zonas', 'rym_zonas_entrega', {});
+      html = L.error('ops:zonas') ? L.errorHtml(L.error('ops:zonas')) : !z ? L.cargandoHtml('Cargando las zonas…') : htmlZonas(z, ed);
+    } else if (tab === 'couriers') {
       html = UI.tabla(['Courier', 'Servicios', 'Rastreo', 'Estado', ''], d.couriers.map(function (c) {
         /* sin el código interno junto al nombre («MRW mrw») ni la nota que repite la columna Rastreo */
         var nota = c.nota && !(c.tipo === 'courier' && !c.url_rastreo && /rastreo pendiente/i.test(c.nota)) ? c.nota : '';
@@ -563,7 +676,7 @@
     }
     return cab +
       (!ed ? UI.avisoPrueba('Con una cuenta de prueba solo puedes ver esta configuración.',
-        '<p>Cambiar couriers, tarifas, oficinas o plazos exige una cuenta real del equipo con verificación en dos pasos.</p>') : '') +
+        '<p>Cambiar zonas, couriers, tarifas, oficinas o plazos exige una cuenta real del equipo con verificación en dos pasos.</p>') : '') +
       '<nav aria-label="Secciones de envíos" class="flex flex-wrap gap-2 mb-4 rym-tira-movil">' + PESTANAS.map(function (p) {
         return UI.chip(p[1], '?tab=' + p[0], tab === p[0]);
       }).join('') + '</nav>' + html;
@@ -573,6 +686,7 @@
     var L = RYM.log;
     var d = L.dato('ops:logistica', 'rym_logistica_admin', {});
     if (!d) return;
+    enlazarZonas(raiz);
     var check = function (n, v) { return '<label class="flex items-center gap-2 font-body-sm text-body-sm mb-2"><input type="checkbox" name="' + n + '"' + (v ? ' checked' : '') + ' class="rounded border-outline text-secondary"/>'; };
     raiz.querySelectorAll('[data-editar-courier]').forEach(function (b) {
       b.addEventListener('click', function () {
