@@ -388,7 +388,9 @@ function servidor(sitio) {
       Promise.reject(new Error('Promesa ' + m));
       RYM.api('rym_funcion_que_no_existe_' + m.replace(/[^a-z0-9]/g, ''), {}).catch(() => { });
     }, marca);
-    await p.waitForTimeout(1500);
+    /* el aviso de la RPC sale cuando vuelve su 404: contra la nube puede tardar más de 1,5 s */
+    for (let i = 0; i < 40 && enviados.length < 3; i++) await p.waitForTimeout(200);
+    await p.waitForTimeout(300);
     p.off('request', oir);
     const tipos = enviados.map((x) => x.p_datos.tipo).sort().join(',');
     if (tipos !== 'error,promesa,rpc') throw new Error('enviados: ' + JSON.stringify(enviados).slice(0, 400));
@@ -414,6 +416,39 @@ function servidor(sitio) {
       cerrarReal();
     }
   }, /Fallo e2e|Promesa e2e|404|Not Found/);
+
+  /* En el proyecto compartido la base se traba unos segundos con las tareas de
+     pg_cron de todas las apps: una llamada que pasa el statement_timeout
+     (57014) se deshizo entera y se repite sola; un 502 del gateway, no. */
+  await pruebaSolo('remoto', 'una llamada que la base canceló por tiempo (57014) se repite sola; un 502 del gateway no se repite', async () => {
+    const patron = '**/rest/v1/rpc/rym_cargar';
+    let llamadas = 0;
+    await p.route(patron, (r) => {
+      llamadas++;
+      if (llamadas === 1) {
+        return r.fulfill({ status: 500, contentType: 'application/json',
+          body: JSON.stringify({ code: '57014', details: null, hint: null, message: 'canceling statement due to statement timeout' }) });
+      }
+      return r.continue();
+    });
+    try {
+      await abrir('tienda/categorias');
+      await p.waitForSelector('#raiz main h1', { timeout: 15000 });
+      if (llamadas !== 2) throw new Error('rym_cargar se llamó ' + llamadas + ' veces (se esperaban 2)');
+      if (/tardó demasiado|no está disponible/.test(await p.locator('#raiz').innerText())) throw new Error('la página mostró el error en vez de repetir');
+    } finally {
+      await p.unroute(patron);
+    }
+    let gateway = 0;
+    await p.route(patron, (r) => { gateway++; return r.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad gateway</html>' }); });
+    try {
+      await p.goto(t.BASE + '/app/tienda/categorias.html', { waitUntil: 'domcontentloaded' });
+      await p.waitForTimeout(4500);
+      if (gateway !== 1) throw new Error('un 502 se repitió: ' + gateway + ' llamadas');
+    } finally {
+      await p.unroute(patron);
+    }
+  }, /502|Bad gateway|no está disponible|status of 50[02]/);
 
   await pruebaSolo('local', 'en modo local los errores no salen del navegador', async () => {
     await abrir('tienda/inicio');

@@ -98,9 +98,20 @@
       demo: !!u.demo, totp: !!u.totp, obliga2fa: !!u.obliga2fa, ubicacion: u.ubicacion || null } : null;
   }
 
+  /* Fallas en las que la base no hizo nada y se puede repetir la llamada,
+     aunque escriba: 57014 (statement_timeout: el proyecto compartido se
+     traba unos segundos con las tareas de pg_cron de todas las apps y la
+     transacción se deshace entera), 40P01 (interbloqueo: también se deshace)
+     y PGRST002 (PostgREST aún carga el esquema: no llegó a la base). Un 502 o
+     504 del gateway no: ahí la llamada pudo haberse confirmado. */
+  var REPETIBLE = /^(57014|40P01|PGRST002)$/;
+  var ESPERAS = [900, 2400];
+  function esperar(ms) { return new Promise(function (ok) { setTimeout(ok, ms + Math.floor(Math.random() * 400)); }); }
+
   /* Llamada cruda a una función. Si la sesión venció, se olvida aquí mismo
      para que la siguiente pantalla pida acceso. */
-  function llamar(nombre, params) {
+  function llamar(nombre, params, intento) {
+    intento = intento || 0;
     return fetch(API + nombre, {
       method: 'POST',
       headers: { apikey: C.supabaseKey, 'content-type': 'application/json' },
@@ -110,6 +121,9 @@
         var dato = null;
         var legible = true;
         try { dato = texto ? JSON.parse(texto) : null; } catch (e) { legible = false; }
+        if (!r.ok && dato && REPETIBLE.test(dato.code || '') && intento < ESPERAS.length) {
+          return esperar(ESPERAS[intento]).then(function () { return llamar(nombre, params, intento + 1); });
+        }
         if (!r.ok) {
           /* Solo se muestra el mensaje de la base (SQLSTATE: los de negocio
              ya vienen redactados); lo del gateway (502, 520, 401…) no. */
