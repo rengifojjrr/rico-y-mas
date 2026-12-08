@@ -111,7 +111,15 @@ const COMBO = 'RYM-COM-0001';
   }
   async function foto(p, nombre, sufijo) {
     const f = path.join(SALIDA, `${nombre}-${sufijo}.png`);
-    await p.screenshot({ path: f, fullPage: sufijo === 'movil' });
+    /* en la captura de página entera la barra inferior (fija) va al final del
+       documento, donde le reserva sitio el relleno del body, y no a 812 px tapando el contenido */
+    const entera = sufijo === 'movil';
+    if (entera) {
+      await p.addStyleTag({ content: 'body{position:relative!important}[data-barra-inferior]{position:absolute!important;bottom:0!important}' })
+        .then((h) => h.evaluate((s) => s.setAttribute('data-captura', '')));
+    }
+    await p.screenshot({ path: f, fullPage: entera });
+    if (entera) await p.evaluate(() => document.querySelectorAll('style[data-captura]').forEach((s) => s.remove()));
     console.log('✓ ' + path.relative(process.cwd(), f));
   }
 
