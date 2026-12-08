@@ -2974,7 +2974,7 @@ begin
   select r.monto_usd into v_real from rym.reembolsos r where r.id = v_id;
   if v.pago_id is not null and v_ya > 0 and v_ya + v_real = (m ->> 'pagado')::numeric and (v_t <> 0 or v_i <> 0) then
     perform rym_privado.asentar('reembolso', 'R-' || v_id,
-      'Reembolso del pedido ' || v.id || ' completado a total (reclamo ' || p_disputa || '): IGTF y descuento de Rico y Más', coalesce(p_actor, 'Sistema'),
+      'Reembolso del pedido ' || v.id || ' completado a total (reclamo ' || p_disputa || '): recargo y descuento de Rico y Más', coalesce(p_actor, 'Sistema'),
       jsonb_build_array(jsonb_build_object('cuenta', 'por_pagar_seller', 'seller', v.seller_id, 'debe', v_t - v_i),
                         jsonb_build_object('cuenta', 'igtf_por_pagar', 'debe', v_i),
                         jsonb_build_object('cuenta', 'descuentos_rym', 'haber', v_t)));
@@ -3978,7 +3978,7 @@ begin
   select * into cfg from rym.config;
   v_usd := round(v_bs / nullif(cfg.tasa, 0), 2);
   if v_bs <= 0 or v_usd is null or v_usd <= 0 or v_usd > 200 then
-    raise exception 'Indica lo que pagaste por el envío en bolívares (hasta el equivalente de $200,00).';
+    raise exception 'Indica lo que pagaste por el envío en dólares (hasta $200,00).';
   end if;
   if cardinality(v_recibo) = 0 or cardinality(v_recibo) > 5
      or not rym_privado.archivos_propios(v_recibo, yo.id, array['evidencia'], array[d.id, d.pedido_id]) then

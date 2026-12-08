@@ -597,9 +597,9 @@ end $$;
 create or replace function rym_privado.libro_ventas(p_seller text, p_desde date, p_hasta date, p_yo rym.usuarios) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'columnas', jsonb_build_array('Fecha', 'Pedido', 'Pago', 'Comercio', 'RIF comercio', 'Documento comprador', 'Comprador',
-                                  'Productos USD', 'Descuentos USD', 'Exento USD', 'Base imponible USD', 'IVA USD', 'Envío USD',
-                                  'IGTF USD', 'Total USD', 'Tasa', 'Total Bs', 'Estado'),
+    'columnas', jsonb_build_array('Fecha', 'Pedido', 'Pago', 'Comercio', 'N.º fiscal comercio', 'Documento comprador', 'Comprador',
+                                  'Productos USD', 'Descuentos USD', 'Exento USD', 'Base imponible USD', 'Impuestos USD', 'Envío USD',
+                                  'Recargo USD', 'Total USD', 'Tasa', 'Total cobrado', 'Estado'),
     'filas', coalesce(jsonb_agg(jsonb_build_array(
                to_char(g.verificado_el at time zone 'America/Havana', 'DD/MM/YYYY'), x.id, g.id, s.nombre,
                case when rym_privado.expediente_visible(p_yo, x.seller_id) then k.rif else 'oculto' end,
@@ -668,6 +668,15 @@ end $$;
 -- destino y el retiro en la tienda cuestan 0 ahora, así que por costo
 -- quedaban primero y el checkout los elegía por omisión.
 
+-- La dirección de entrega del checkout: la elegida o, si no viene ninguna,
+-- la predeterminada de la cuenta (o la última que guardó).
+create function rym_privado.direccion_entrega(p_usuario uuid, p_d jsonb) returns uuid
+language sql stable security definer set search_path = '' as $$
+  select case when nullif(p_d ->> 'direccion_id', '') is not null then rym_privado.uuid_texto(p_d ->> 'direccion_id')
+              else (select d.id from rym.direcciones d where d.usuario_id = p_usuario
+                    order by d.predeterminada desc, d.creado desc, d.id limit 1) end
+$$;
+
 create or replace function rym_privado.checkout_calcular(p_yo rym.usuarios, p_datos jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -715,7 +724,7 @@ declare
   v_n_grupos integer;
 begin
   select * into cfg from rym.config;
-  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'pago_movil');
+  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'zelle');
   if not found or not m.activo or m.interno then
     raise exception 'Elige un método de pago disponible.';
   end if;
@@ -734,7 +743,7 @@ begin
              'autorizado_nombre', d.autorizado_nombre, 'autorizado_telefono', d.autorizado_telefono)
       into v_destino
     from rym.direcciones d
-    where d.id = rym_privado.uuid_texto(v_d ->> 'direccion_id') and d.usuario_id = p_yo.id;
+    where d.id = rym_privado.direccion_entrega(p_yo.id, v_d) and d.usuario_id = p_yo.id;
     if v_destino is null then
       raise exception 'Elige una dirección de entrega válida.';
     end if;
@@ -1874,8 +1883,8 @@ begin
   if not found then
     raise exception 'Indica el pago al que corresponde el movimiento.';
   end if;
-  if g.moneda <> 'VES' then
-    raise exception 'Ese pago no es en bolívares: no corresponde a un movimiento del banco.';
+  if g.metodo = 'credito' then
+    raise exception 'Ese pago es con crédito en Rico y Más: no corresponde a un movimiento del banco.';
   end if;
   if p_accion = 'reembolsar' then
     if mv.monto <= 0 then
@@ -2097,23 +2106,24 @@ begin
   if v_fecha is null or v_fecha > rym_privado.hoy_cuba() or v_fecha < (g.creado at time zone 'America/Havana')::date - 1 then
     raise exception 'Indica la fecha en que hiciste el pago (desde el día del pedido hasta hoy).';
   end if;
-  if g.metodo in ('pago_movil', 'transferencia') then
-    v_banco := v_d ->> 'banco';
-    if not exists (select 1 from rym.bancos where codigo = v_banco) then
-      raise exception 'Elige el banco desde el que pagaste.';
+  if g.metodo = 'transferencia' then
+    v_banco := left(regexp_replace(trim(coalesce(v_d ->> 'banco', '')), '[[:cntrl:]<>]+', '', 'g'), 60);
+    v_titular := left(regexp_replace(trim(coalesce(v_d ->> 'titular', '')), '[[:cntrl:]<>]+', '', 'g'), 80);
+    if char_length(v_banco) < 2 then
+      raise exception 'Escribe el banco desde el que transferiste.';
     end if;
-    v_doc := rym_privado.documento(v_d ->> 'cedula');
-    if v_doc is null then
-      raise exception 'Escribe la cédula o el RIF del titular de la cuenta (p. ej. V-12345678).';
+    if char_length(v_titular) < 3 then
+      raise exception 'Escribe el nombre del titular de la cuenta desde la que transferiste.';
     end if;
-    v_pagador := jsonb_build_object('banco', v_banco, 'banco_nombre', (select nombre from rym.bancos where codigo = v_banco), 'cedula', v_doc);
-    if g.metodo = 'pago_movil' then
-      v_tel := rym_privado.telefono_movil(v_d ->> 'telefono');
-      if v_tel is null then
-        raise exception 'Escribe el teléfono desde el que hiciste el Pago Móvil (p. ej. 0414-1234567).';
-      end if;
-      v_pagador := v_pagador || jsonb_build_object('telefono', v_tel);
+    v_pagador := jsonb_build_object('banco_nombre', v_banco, 'titular', v_titular);
+  elsif g.metodo = 'tropipay' then
+    v_correo := lower(trim(coalesce(v_d ->> 'correo', '')));
+    if v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or char_length(v_correo) > 120 then
+      raise exception 'Escribe el correo de la cuenta Tropipay desde la que pagaste.';
     end if;
+    v_pagador := jsonb_build_object('correo', v_correo);
+  elsif g.metodo = 'efectivo' then
+    v_pagador := jsonb_build_object('oficina', 'Miami');
   elsif g.metodo = 'zelle' then
     v_correo := lower(trim(coalesce(v_d ->> 'correo', '')));
     v_titular := left(regexp_replace(trim(coalesce(v_d ->> 'titular', '')), '[[:cntrl:]<>]+', '', 'g'), 80);
@@ -2124,8 +2134,6 @@ begin
       raise exception 'Escribe el nombre del titular de la cuenta Zelle.';
     end if;
     v_pagador := jsonb_build_object('correo', v_correo, 'titular', v_titular);
-  elsif g.metodo = 'usdt' then
-    v_pagador := jsonb_build_object('red', left(coalesce(nullif(trim(v_d ->> 'red'), ''), 'Binance Pay'), 30));
   end if;
   if nullif(v_d ->> 'comprobante', '') is not null then
     v_comp := rym_privado.uuid_texto(v_d ->> 'comprobante');
@@ -2196,7 +2204,7 @@ begin
     raise exception 'Las compras están en pausa por mantenimiento. Inténtalo más tarde.';
   end if;
   select * into cfg from rym.config;
-  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'pago_movil');
+  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'zelle');
   if not found or not m.activo or m.interno then
     raise exception 'Elige un método de pago disponible.';
   end if;
@@ -2210,8 +2218,11 @@ begin
     raise exception 'Rico y Más entrega a domicilio: elige una dirección de entrega.';
   end if;
   if not exists (
-       select 1 from rym.direcciones where id = rym_privado.uuid_texto(v_d ->> 'direccion_id') and usuario_id = p_yo.id) then
+       select 1 from rym.direcciones where id = rym_privado.direccion_entrega(p_yo.id, v_d) and usuario_id = p_yo.id) then
     raise exception 'Elige una dirección de entrega válida.';
+  end if;
+  if p_legado is null and coalesce((v_d ->> 'acepta_terminos')::boolean, false) is not true then
+    raise exception 'Acepta los términos y condiciones para confirmar la compra.';
   end if;
   if p_legado is not null then
     -- dos compras con el mismo pago, una tras otra
@@ -2264,8 +2275,7 @@ begin
     if abs(v_total - rym_privado.num_json(v_esp -> 'total_usd')) >= 0.01
        or (rym_privado.num_json(v_esp -> 'total_bs') is not null
            and abs((v_c ->> 'total_bs')::numeric - rym_privado.num_json(v_esp -> 'total_bs')) >= 0.01) then
-      raise exception 'El total cambió: ahora es % (%). Revisa el resumen antes de confirmar.',
-        rym_privado.fmt_usd(v_total), rym_privado.fmt_usd((v_c ->> 'total_bs')::numeric);
+      raise exception 'El total cambió: ahora es %. Revisa el resumen antes de confirmar.', rym_privado.fmt_usd(v_total);
     end if;
     if (v_c -> 'cupon' ->> 'mensaje') is not null then
       raise exception '%', (v_c -> 'cupon' ->> 'mensaje') || ' Quítalo para continuar.';
@@ -2734,7 +2744,7 @@ begin
   if v = '' then return ''; end if;
   r := rym_privado.rif_normalizado(v);
   if r is null then
-    raise exception 'El RIF no es válido: revisa la letra, los 8 números y el dígito verificador (p. ej. J-12345678-9), o déjalo vacío y el comercio lo cargará en su expediente.';
+    raise exception 'El número fiscal (NIT) no es válido: usa letras, números y guiones (al menos 4 números), o déjalo vacío y el comercio lo cargará en su expediente.';
   end if;
   return r;
 end $$;

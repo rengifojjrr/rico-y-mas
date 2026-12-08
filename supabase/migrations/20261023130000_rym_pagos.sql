@@ -45,19 +45,15 @@ on conflict (clave) do nothing;
 create sequence rym_privado.seq_pago start 1;
 revoke all on sequence rym_privado.seq_pago from public, anon, authenticated;
 
--- Bancos de Venezuela (código SUDEBAN de 4 dígitos): para validar el banco
--- emisor de un pago, el destino de un reembolso y las cuentas de liquidación.
+-- Bancos (código de 4 dígitos, propio de Rico y Más): para las cuentas
+-- donde cobran los comercios y el destino de un reembolso por transferencia.
 create table rym.bancos (
   codigo text primary key check (codigo ~ '^[0-9]{4}$'),
   nombre text not null
 );
 insert into rym.bancos (codigo, nombre) values
-  ('0102', 'Banco de Venezuela'), ('0104', 'Venezolano de Crédito'), ('0105', 'Mercantil'),
-  ('0108', 'Provincial (BBVA)'), ('0114', 'Bancaribe'), ('0115', 'Banco Exterior'), ('0128', 'Banco Caroní'),
-  ('0134', 'Banesco'), ('0137', 'Sofitasa'), ('0138', 'Banco Plaza'), ('0151', 'BFC Banco Fondo Común'),
-  ('0156', '100% Banco'), ('0157', 'DelSur'), ('0163', 'Banco del Tesoro'), ('0166', 'Banco Agrícola de Venezuela'),
-  ('0168', 'Bancrecer'), ('0169', 'R4 Banco Microfinanciero'), ('0171', 'Banco Activo'), ('0172', 'Bancamiga'),
-  ('0174', 'Banplus'), ('0175', 'Banco Digital de los Trabajadores'), ('0177', 'Banfanb'), ('0191', 'Banco Nacional de Crédito (BNC)')
+  ('0001', 'Banco Metropolitano'), ('0002', 'Banco de Crédito y Comercio (BANDEC)'), ('0003', 'Banco Popular de Ahorro (BPA)'),
+  ('0101', 'Cuenta en EE. UU. (ACH)')
 on conflict (codigo) do nothing;
 
 -- Métodos de pago. El nombre coincide con pedidos.metodo y con la clave de
@@ -79,20 +75,20 @@ create table rym.metodos_pago (
   por            text
 );
 insert into rym.metodos_pago (id, nombre, moneda, activo, igtf, contra_entrega, interno, orden, instrucciones, campos) values
-  ('pago_movil', 'Pago Móvil', 'VES', true, false, false, false, 1,
-   'Haz el Pago Móvil desde la app de tu banco por el monto exacto en bolívares y reporta la referencia, el banco y el teléfono desde el que pagaste.',
-   array['banco', 'telefono', 'cedula', 'referencia', 'fecha']),
-  ('transferencia', 'Transferencia', 'VES', true, false, false, false, 2,
-   'Transfiere el monto exacto en bolívares a la cuenta indicada y reporta la referencia, el banco emisor y la cédula o RIF del titular.',
-   array['banco', 'cedula', 'referencia', 'fecha']),
-  ('zelle', 'Zelle', 'USD', true, true, false, false, 3,
-   'Envía el monto exacto en dólares por Zelle (incluye el IGTF) y reporta el código de confirmación, el correo y el titular de la cuenta.',
+  ('zelle', 'Zelle', 'USD', true, false, false, false, 1,
+   'Envía el monto exacto en dólares por Zelle a los datos de cobro y reporta el código de confirmación, el correo de tu cuenta Zelle y el titular.',
    array['correo', 'titular', 'referencia', 'fecha']),
-  ('usdt', 'USDT (Binance Pay)', 'USDT', true, true, false, false, 4,
-   'Paga el monto exacto en USDT con Binance Pay (o a la dirección indicada) y reporta el ID de la orden o el hash de la transacción.',
+  ('transferencia', 'Transferencia bancaria', 'USD', true, false, false, false, 2,
+   'Transfiere el monto exacto en dólares (ACH o wire) a la cuenta de los datos de cobro y reporta el número de confirmación, tu banco y el titular.',
+   array['banco', 'titular', 'referencia', 'fecha']),
+  ('tropipay', 'Tropipay', 'USD', true, false, false, false, 3,
+   'Paga el monto exacto en dólares con Tropipay a los datos de cobro y reporta el código de la operación y el correo de tu cuenta Tropipay.',
+   array['correo', 'referencia', 'fecha']),
+  ('efectivo', 'Efectivo en oficina (Miami)', 'USD', true, false, false, false, 4,
+   'Paga en efectivo, en dólares, en la oficina de Miami (dirección y horario en los datos de cobro) y reporta el número del recibo que te dan.',
    array['referencia', 'fecha']),
-  ('efectivo', 'Efectivo en divisas', 'USD', false, true, true, false, 5,
-   'Pagas en efectivo, en dólares, al recibir el pedido. Pendiente: necesita el convenio de cobro contra entrega con el courier; mientras tanto está desactivado.',
+  ('tarjeta', 'Tarjeta de crédito o débito', 'USD', false, false, false, false, 8,
+   'Próximamente: pagarás con tarjeta en una pasarela segura externa. Rico y Más nunca pide ni guarda los datos de tu tarjeta.',
    array[]::text[]),
   ('credito', 'Crédito en Rico y Más', 'USD', true, false, false, true, 9,
    'Saldo a tu favor en Rico y Más (de reembolsos).', array[]::text[])
@@ -279,21 +275,17 @@ create table rym.bancos_formatos (
   por           text
 );
 insert into rym.bancos_formatos (banco, nombre, formato) values
-  ('banesco', 'Banesco', '{"separador": ";", "decimal": ",", "fecha": "DD/MM/YYYY", "saltar": 0,
-     "columnas": {"fecha": ["fecha"], "referencia": ["referencia", "ref"], "descripcion": ["descripcion", "concepto"],
-                  "monto": ["monto", "importe"], "credito": ["credito", "abono", "haber"], "debito": ["debito", "cargo", "debe"]}}'),
-  ('mercantil', 'Mercantil', '{"separador": ";", "decimal": ",", "fecha": "DD/MM/YYYY", "saltar": 0,
-     "columnas": {"fecha": ["fecha", "fecha valor"], "referencia": ["referencia", "numero de referencia"], "descripcion": ["descripcion", "concepto"],
-                  "monto": ["monto"], "credito": ["credito", "abono"], "debito": ["debito", "cargo"]}}'),
-  ('provincial', 'Provincial (BBVA)', '{"separador": ";", "decimal": ",", "fecha": "DD/MM/YYYY", "saltar": 0,
-     "columnas": {"fecha": ["fecha", "f. valor", "fecha operacion"], "referencia": ["referencia", "numero"], "descripcion": ["concepto", "descripcion"],
-                  "monto": ["importe", "monto"], "credito": ["abono", "credito"], "debito": ["cargo", "debito"]}}'),
-  ('bdv', 'Banco de Venezuela', '{"separador": ",", "decimal": ".", "fecha": "DD/MM/YYYY", "saltar": 0,
-     "columnas": {"fecha": ["fecha"], "referencia": ["referencia"], "descripcion": ["descripcion", "concepto"],
-                  "monto": ["monto"], "credito": ["credito", "abono"], "debito": ["debito", "cargo"]}}'),
-  ('bancamiga', 'Bancamiga', '{"separador": ",", "decimal": ".", "fecha": "YYYY-MM-DD", "saltar": 0,
-     "columnas": {"fecha": ["fecha"], "referencia": ["referencia", "nro. referencia"], "descripcion": ["descripcion", "concepto"],
-                  "monto": ["monto"], "credito": ["credito", "abono"], "debito": ["debito", "cargo"]}}')
+  ('zelle', 'Zelle (CSV del banco en EE. UU.)', '{"separador": ",", "decimal": ".", "fecha": "MM/DD/YYYY", "saltar": 0,
+     "columnas": {"fecha": ["date", "fecha", "posting date"], "referencia": ["confirmation", "reference", "referencia"],
+                  "descripcion": ["description", "descripcion"], "monto": ["amount", "monto"],
+                  "credito": ["credit", "credito"], "debito": ["debit", "debito"]}}'),
+  ('banco', 'Cuenta en USD (CSV)', '{"separador": ",", "decimal": ".", "fecha": "MM/DD/YYYY", "saltar": 0,
+     "columnas": {"fecha": ["date", "fecha"], "referencia": ["reference", "referencia", "check or slip #"],
+                  "descripcion": ["description", "descripcion"], "monto": ["amount", "monto"],
+                  "credito": ["credit", "credito"], "debito": ["debit", "debito"]}}'),
+  ('tropipay', 'Tropipay (CSV)', '{"separador": ",", "decimal": ".", "fecha": "YYYY-MM-DD", "saltar": 0,
+     "columnas": {"fecha": ["fecha", "date"], "referencia": ["referencia", "reference", "id"], "descripcion": ["concepto", "descripcion"],
+                  "monto": ["importe", "monto", "amount"], "credito": ["credito", "abono"], "debito": ["debito", "cargo"]}}')
 on conflict (banco) do nothing;
 
 create table rym.importaciones_banco (
@@ -542,11 +534,17 @@ begin
   if v_ref !~ '^[A-Z0-9 ./_-]+$' then
     return jsonb_build_object('error', 'La referencia solo admite letras sin tilde, números, espacios y . / _ -');
   end if;
-  if p_metodo = 'zelle' then
+  if p_metodo in ('zelle', 'transferencia', 'tropipay', 'efectivo') then
     if char_length(regexp_replace(v_ref, '[^A-Z0-9]', '', 'g')) < 5 then
-      return jsonb_build_object('error', 'Escribe el código de confirmación de Zelle completo.');
+      return jsonb_build_object('error', case p_metodo
+        when 'zelle' then 'Escribe el código de confirmación de Zelle completo.'
+        when 'tropipay' then 'Escribe el código de la operación de Tropipay completo.'
+        when 'efectivo' then 'Escribe el número del recibo completo.'
+        else 'Escribe el número de confirmación de la transferencia completo.' end);
     end if;
-    return jsonb_build_object('ref', v_ref, 'clave', 'z:' || regexp_replace(v_ref, '[^A-Z0-9]', '', 'g'), 'numero', '');
+    return jsonb_build_object('ref', v_ref,
+      'clave', case p_metodo when 'zelle' then 'z:' when 'tropipay' then 't:' when 'efectivo' then 'e:' else 'b:' end
+               || regexp_replace(v_ref, '[^A-Z0-9]', '', 'g'), 'numero', '');
   end if;
   v_num := ltrim(regexp_replace(v_ref, '[^0-9]', '', 'g'), '0');
   if char_length(v_num) < 4 then
@@ -1163,7 +1161,7 @@ declare
   v_mensaje_cupon text;
 begin
   select * into cfg from rym.config;
-  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'pago_movil');
+  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'zelle');
   if not found or not m.activo or m.interno then
     raise exception 'Elige un método de pago disponible.';
   end if;
@@ -1451,7 +1449,7 @@ begin
     raise exception 'Las compras están en pausa por mantenimiento. Inténtalo más tarde.';
   end if;
   select * into cfg from rym.config;
-  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'pago_movil');
+  select * into m from rym.metodos_pago where id = coalesce(nullif(v_d ->> 'metodo', ''), 'zelle');
   if not found or not m.activo or m.interno then
     raise exception 'Elige un método de pago disponible.';
   end if;
@@ -1519,8 +1517,7 @@ begin
     if abs(v_total - rym_privado.num_json(v_esp -> 'total_usd')) >= 0.01
        or (rym_privado.num_json(v_esp -> 'total_bs') is not null
            and abs((v_c ->> 'total_bs')::numeric - rym_privado.num_json(v_esp -> 'total_bs')) >= 0.01) then
-      raise exception 'El total cambió: ahora es % (%). Revisa el resumen antes de confirmar.',
-        rym_privado.fmt_usd(v_total), rym_privado.fmt_usd((v_c ->> 'total_bs')::numeric);
+      raise exception 'El total cambió: ahora es %. Revisa el resumen antes de confirmar.', rym_privado.fmt_usd(v_total);
     end if;
     if (v_c -> 'cupon' ->> 'mensaje') is not null then
       raise exception '%', (v_c -> 'cupon' ->> 'mensaje') || ' Quítalo para continuar.';
@@ -1629,12 +1626,12 @@ declare
   yo rym.usuarios := rym_privado.exigir(p_sesion, array['comprador']);
   v jsonb;
 begin
-  if p_metodo is null or p_metodo not in ('Pago Móvil', 'Transferencia') then
+  if p_metodo is null or p_metodo not in ('Zelle', 'Transferencia bancaria', 'Tropipay', 'Efectivo en oficina (Miami)') then
     raise exception 'Elige un método de pago válido.';
   end if;
   v := rym_privado.checkout_crear(yo,
-         jsonb_build_object('entrega', p_envio_tipo, 'direccion_id', p_direccion_id,
-                            'metodo', case p_metodo when 'Pago Móvil' then 'pago_movil' else 'transferencia' end),
+         jsonb_build_object('entrega', p_envio_tipo, 'direccion_id', p_direccion_id, 'acepta_terminos', true,
+                            'metodo', (select m.id from rym.metodos_pago m where m.nombre = p_metodo)),
          jsonb_build_object('ref', p_ref, 'total_usd', p_total_usd));
   return array(select jsonb_array_elements_text(v -> 'pedidos'));
 end $$;
@@ -2434,27 +2431,32 @@ declare
   g rym.pagos;
   v_esp numeric;
   v_exc text;
+  v_alnum text;
 begin
   select * into mv from rym.movimientos_banco where id = p_mov for update;
+  v_alnum := upper(regexp_replace(coalesce(mv.referencia, ''), '[^A-Za-z0-9]', '', 'g'));
   if mv.monto <= 0 then
     update rym.movimientos_banco set estado = 'ignorado', nota = 'No es un abono' where id = mv.id;
     return 'ignorado';
   end if;
-  if char_length(mv.ref_numero) < 4 then
+  if char_length(mv.ref_numero) < 4 and char_length(v_alnum) < 5 then
     update rym.movimientos_banco set estado = 'excepcion', excepcion = 'no_identificado' where id = mv.id;
     return 'no_identificado';
   end if;
-  -- pagos en bolívares con esa referencia (o recortada por el banco)
+  -- pagos con esa referencia: el código de Zelle, Tropipay, la transferencia o
+  -- el recibo (letras y números), o un número (también recortado por el banco)
   select coalesce(array_agg(x.id order by x.id), '{}') into v_cands
   from rym.pagos x
-  where x.moneda = 'VES' and x.ref_clave like 'n:%' and x.estado in ('pendiente', 'reportado', 'vencido')
-    and (substr(x.ref_clave, 3) = mv.ref_numero
+  where x.estado in ('pendiente', 'reportado', 'vencido')
+    and ((x.ref_clave ~ '^[ztbe]:' and substr(x.ref_clave, 3) = v_alnum)
+         or (x.ref_clave like 'n:%' and char_length(mv.ref_numero) >= 4 and (substr(x.ref_clave, 3) = mv.ref_numero
          or (char_length(mv.ref_numero) >= v_dig and right(substr(x.ref_clave, 3), char_length(mv.ref_numero)) = mv.ref_numero)
-         or (char_length(substr(x.ref_clave, 3)) >= v_dig and right(mv.ref_numero, char_length(substr(x.ref_clave, 3))) = substr(x.ref_clave, 3)));
+         or (char_length(substr(x.ref_clave, 3)) >= v_dig and right(mv.ref_numero, char_length(substr(x.ref_clave, 3))) = substr(x.ref_clave, 3)))));
   if cardinality(v_cands) = 0 then
     -- ¿la referencia ya pertenece a un pago verificado? (el mismo movimiento en otro archivo, o un pago doble)
     select x.id into v_exc from rym.pagos x
-    where x.ref_clave = 'n:' || mv.ref_numero and x.estado = 'verificado' limit 1;
+    where (x.ref_clave = 'n:' || mv.ref_numero or (x.ref_clave ~ '^[ztbe]:' and substr(x.ref_clave, 3) = v_alnum))
+      and x.estado = 'verificado' limit 1;
     if v_exc is not null then
       update rym.movimientos_banco set estado = 'excepcion', excepcion = 'duplicado', pago_id = v_exc,
         nota = 'La referencia ya está en el pago verificado ' || v_exc where id = mv.id;
@@ -2854,8 +2856,8 @@ language sql immutable set search_path = '' as $$
     else jsonb_build_object('tipo', d ->> 'tipo') end
 $$;
 
--- El comprador elige dónde recibir su reembolso: Pago Móvil (banco,
--- teléfono y cédula), Zelle (correo y titular) o crédito en Rico y Más (se
+-- El comprador elige dónde recibir su reembolso: Zelle (correo y titular) o
+-- crédito en Rico y Más (se
 -- acredita al momento, salvo que el reembolso necesite doble aprobación:
 -- entonces espera a Finanzas como los demás). Solo mientras esté pendiente
 -- o haya fallado. El detalle queda en rym.reembolso_destinos.
@@ -2882,18 +2884,7 @@ begin
   if (select count(*) from rym.reembolso_eventos e where e.reembolso_id = r.id and e.accion = 'destino' and e.fecha > now() - interval '1 hour') >= 10 then
     raise exception 'Cambiaste el destino muchas veces en la última hora: espera un poco.';
   end if;
-  if v_tipo = 'pago_movil' then
-    v_tel := rym_privado.telefono_movil(p_destino ->> 'telefono');
-    v_doc := rym_privado.documento(p_destino ->> 'cedula');
-    if not exists (select 1 from rym.bancos where codigo = p_destino ->> 'banco') then
-      raise exception 'Elige el banco de tu Pago Móvil.';
-    end if;
-    if v_tel is null then raise exception 'Escribe el teléfono afiliado a Pago Móvil (p. ej. 0414-1234567).'; end if;
-    if v_doc is null then raise exception 'Escribe la cédula del titular (p. ej. V-12345678).'; end if;
-    v_dest := jsonb_build_object('tipo', 'pago_movil', 'banco', p_destino ->> 'banco',
-                                 'banco_nombre', (select nombre from rym.bancos where codigo = p_destino ->> 'banco'),
-                                 'telefono', v_tel, 'cedula', v_doc);
-  elsif v_tipo = 'zelle' then
+  if v_tipo = 'zelle' then
     v_correo := lower(trim(coalesce(p_destino ->> 'correo', '')));
     v_titular := left(regexp_replace(trim(coalesce(p_destino ->> 'titular', '')), '[[:cntrl:]<>]+', '', 'g'), 80);
     if v_correo !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or char_length(v_correo) > 120 then
@@ -2904,7 +2895,7 @@ begin
   elsif v_tipo = 'credito' then
     v_dest := jsonb_build_object('tipo', 'credito');
   else
-    raise exception 'Elige cómo quieres recibir el reembolso: Pago Móvil, Zelle o crédito en Rico y Más.';
+    raise exception 'Elige cómo quieres recibir el reembolso: Zelle o crédito en Rico y Más.';
   end if;
   insert into rym.reembolso_destinos (reembolso_id, datos) values (r.id, v_dest)
   on conflict (reembolso_id) do update set datos = excluded.datos, actualizado = now();
@@ -3236,7 +3227,7 @@ begin
   if jsonb_typeof(p_datos) <> 'object' or (p_datos ? 'activo' and jsonb_typeof(p_datos -> 'activo') <> 'boolean')
      or (p_datos ? 'igtf' and jsonb_typeof(p_datos -> 'igtf') <> 'boolean')
      or (p_datos ? 'instrucciones' and (jsonb_typeof(p_datos -> 'instrucciones') <> 'string' or char_length(p_datos ->> 'instrucciones') > 1000)) then
-    raise exception 'Datos del método inválidos (activo e IGTF: sí o no; instrucciones: hasta 1.000 caracteres).';
+    raise exception 'Datos del método inválidos (activo y recargo: sí o no; instrucciones: hasta 1.000 caracteres).';
   end if;
   update rym.metodos_pago
   set activo = coalesce((p_datos ->> 'activo')::boolean, activo), igtf = coalesce((p_datos ->> 'igtf')::boolean, igtf),
@@ -3307,14 +3298,15 @@ declare
   v_banco text := p_datos ->> 'banco';
   v_titular text := left(regexp_replace(trim(coalesce(p_datos ->> 'titular', '')), '[[:cntrl:]<>]+', '', 'g'), 120);
   v_rif text := rym_privado.documento(p_datos ->> 'rif');
-  v_numero text := regexp_replace(coalesce(p_datos ->> 'numero', ''), '[^0-9]', '', 'g');
-  v_tel text := rym_privado.telefono_movil(p_datos ->> 'telefono');
+  v_numero text := upper(regexp_replace(coalesce(p_datos ->> 'numero', ''), '[^0-9A-Za-z]', '', 'g'));
+  v_tel text := null;
   v_id bigint;
   c rym.cuentas_liquidacion;
 begin
   perform rym_privado.exigir_elevada(yo);
-  if v_tipo is null or v_tipo not in ('cuenta', 'pago_movil') then
-    raise exception 'Elige si cobras por cuenta bancaria o por Pago Móvil.';
+  v_tipo := coalesce(v_tipo, 'cuenta');
+  if v_tipo <> 'cuenta' then
+    raise exception 'Los comercios cobran en una cuenta bancaria.';
   end if;
   if not exists (select 1 from rym.bancos where codigo = v_banco) then
     raise exception 'Elige el banco.';
@@ -3323,16 +3315,13 @@ begin
     raise exception 'Escribe el titular (la razón social del comercio).';
   end if;
   if v_rif is null then
-    raise exception 'Escribe el RIF del titular (p. ej. J-12345678-9).';
+    raise exception 'Escribe la identificación fiscal del titular (de 5 a 20 letras o números).';
   end if;
-  if v_tipo = 'cuenta' and (v_numero !~ '^[0-9]{20}$' or left(v_numero, 4) <> v_banco) then
-    raise exception 'El número de cuenta tiene 20 dígitos y empieza por el código del banco (%).', v_banco;
+  if v_numero !~ '^[0-9A-Z]{4,34}$' or v_numero !~ '[0-9]{4}' then
+    raise exception 'Escribe el número de la cuenta o de la tarjeta (de 4 a 34 letras o números).';
   end if;
   if v_tipo = 'cuenta' and coalesce(p_datos ->> 'tipo_cuenta', '') not in ('corriente', 'ahorro') then
     raise exception 'Indica si la cuenta es corriente o de ahorro.';
-  end if;
-  if v_tipo = 'pago_movil' and v_tel is null then
-    raise exception 'Escribe el teléfono afiliado a Pago Móvil (p. ej. 0414-1234567).';
   end if;
   perform 1 from rym.sellers where id = yo.seller_id for update;
   if exists (select 1 from rym.cuentas_liquidacion where seller_id = yo.seller_id and estado = 'pendiente') then
@@ -3386,7 +3375,7 @@ begin
   else
     select rym_privado.documento(k.rif) into v_rif from rym.sellers_kyc k where k.seller_id = c.seller_id;
     if v_rif is null or v_rif <> c.rif then
-      raise exception 'El titular de la cuenta (%) no es el RIF del comercio (%): no se puede verificar.', c.rif, coalesce(v_rif, 'sin RIF');
+      raise exception 'El titular de la cuenta (%) no es el número fiscal del comercio (%): no se puede verificar.', c.rif, coalesce(v_rif, 'sin número fiscal');
     end if;
     v_desde := case when (rym_privado.cuenta_vigente(c.seller_id)).id is not null
                     then greatest(now(), c.creado + interval '48 hours') else now() end;
@@ -4047,9 +4036,9 @@ end $$;
 create function rym_privado.libro_ventas(p_seller text, p_desde date, p_hasta date, p_yo rym.usuarios) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'columnas', jsonb_build_array('Fecha', 'Pedido', 'Pago', 'Comercio', 'RIF comercio', 'Documento comprador', 'Comprador',
-                                  'Productos USD', 'Descuentos USD', 'Exento USD', 'Base imponible USD', 'IVA USD', 'Envío USD',
-                                  'IGTF USD', 'Total USD', 'Tasa', 'Total Bs', 'Estado'),
+    'columnas', jsonb_build_array('Fecha', 'Pedido', 'Pago', 'Comercio', 'N.º fiscal comercio', 'Documento comprador', 'Comprador',
+                                  'Productos USD', 'Descuentos USD', 'Exento USD', 'Base imponible USD', 'Impuestos USD', 'Envío USD',
+                                  'Recargo USD', 'Total USD', 'Tasa', 'Total cobrado', 'Estado'),
     'filas', coalesce(jsonb_agg(jsonb_build_array(
                to_char(g.verificado_el at time zone 'America/Havana', 'DD/MM/YYYY'), x.id, g.id, s.nombre, k.rif,
                case when rym_privado.ve_comprador(p_yo, x.comprador_id) then coalesce(g.fiscal ->> 'documento', '') else 'oculto' end,
@@ -4091,8 +4080,8 @@ begin
     v := rym_privado.libro_ventas(v_seller, v_desde, v_hasta, yo);
   elsif p_tipo = 'pagos' then
     select jsonb_build_object('columnas', jsonb_build_array('Pago', 'Creado', 'Estado', 'Método', 'Moneda', 'Referencia', 'Fecha del pago',
-                                                            'Subtotal USD', 'Descuento USD', 'Envío USD', 'IVA USD', 'IGTF USD', 'Crédito USD',
-                                                            'Total USD', 'Tasa', 'Total Bs', 'Verificado', 'Verificado por', 'Pedidos', 'Tardío'),
+                                                            'Subtotal USD', 'Descuento USD', 'Envío USD', 'Impuestos USD', 'Recargo USD', 'Crédito USD',
+                                                            'Total USD', 'Tasa', 'Total cobrado', 'Verificado', 'Verificado por', 'Pedidos', 'Tardío'),
       'filas', coalesce(jsonb_agg(jsonb_build_array(g.id, to_char(g.creado at time zone 'America/Havana', 'DD/MM/YYYY HH24:MI'), g.estado, m.nombre,
                 g.moneda, coalesce(g.referencia, ''), coalesce(to_char(g.fecha_pago, 'DD/MM/YYYY'), ''), g.subtotal_usd, g.descuento_usd,
                 g.envio_usd, g.iva_usd, g.igtf_usd, g.credito_usd, g.total_usd, g.tasa, g.total_bs,
@@ -4292,7 +4281,7 @@ begin
   for x in select * from rym.pedidos where pago_id is null order by creado, id loop
     v_n := v_n + 1;
     v_pago := 'PAG-' || to_char(x.creado at time zone 'America/Havana', 'YYYY') || '-' || rym_privado.folio(v_n, 5);
-    v_r := rym_privado.referencia_pago(case x.metodo when 'Transferencia' then 'transferencia' else 'pago_movil' end, x.ref);
+    v_r := rym_privado.referencia_pago(coalesce((select m.id from rym.metodos_pago m where m.nombre = x.metodo), 'zelle'), x.ref);
     v_verif := case when x.estado = 'pago_por_verificar' then null else x.creado + interval '50 minutes' end;
     -- IVA incluido (informativo) y exento, como en el checkout
     select coalesce(sum(i.precio_usd * i.cant) filter (where rym_privado.iva_exento(i.sku)), 0),
@@ -4301,7 +4290,7 @@ begin
     from rym.pedido_items i where i.pedido_id = x.id;
     insert into rym.pagos (id, comprador_id, metodo, moneda, estado, subtotal_usd, envio_usd, iva_usd, total_usd, tasa, total_bs,
                              referencia, ref_clave, fecha_pago, creado, reportado_el, verificado_el, verificado_por)
-    values (v_pago, x.comprador_id, case x.metodo when 'Transferencia' then 'transferencia' else 'pago_movil' end, 'VES',
+    values (v_pago, x.comprador_id, coalesce((select m.id from rym.metodos_pago m where m.nombre = x.metodo), 'zelle'), 'USD',
             case when v_verif is null then 'reportado' else 'verificado' end,
             rym_privado.bruto_pedido(x.id), x.costo_envio_usd, v_iva, rym_privado.bruto_pedido(x.id) + x.costo_envio_usd, x.tasa,
             round((rym_privado.bruto_pedido(x.id) + x.costo_envio_usd) * x.tasa, 2),
@@ -4350,9 +4339,9 @@ begin
                        where k.seller_id in ('SEL-014', 'SEL-009') and rym_privado.documento(k.rif) is not null loop
     insert into rym.cuentas_liquidacion (seller_id, tipo, banco, titular, rif, numero, tipo_cuenta, estado, vigente_desde,
                                            ficticia, creado, creado_por, verificada_por, verificada_el)
-    values (v_pago, 'cuenta', case v_pago when 'SEL-014' then '0134' else '0105' end,
+    values (v_pago, 'cuenta', '0101',
             (select nombre from rym.sellers where id = v_pago), v_rif,
-            case v_pago when 'SEL-014' then '01340000000000000014' else '01050000000000000009' end, 'corriente', 'verificada',
+            case v_pago when 'SEL-014' then 'ACH0000000000014' else 'ACH0000000000009' end, 'corriente', 'verificada',
             '2026-03-02 09:00-04', true, '2026-03-01 09:00-04', 'Semilla de la demo (cuenta ficticia)', 'Rosa Blanco (finanzas)', '2026-03-02 09:00-04');
   end loop;
   perform set_config('rym.reinicio_libro', '', true);

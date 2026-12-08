@@ -46,10 +46,11 @@ insert into rym.ajustes (clave, valor, tipo, vaciable, publico, descripcion) val
      "configurado": false,
      "nota": "Pendiente de configurar: la persona dueña del proyecto debe cargar los datos reales antes de cobrar.",
      "metodos": {
-       "Pago Móvil": {"banco": "PENDIENTE DE CONFIGURAR", "telefono": "PENDIENTE DE CONFIGURAR",
-                      "rif": "PENDIENTE DE CONFIGURAR", "titular": "PENDIENTE DE CONFIGURAR"},
-       "Transferencia": {"banco": "PENDIENTE DE CONFIGURAR", "cuenta": "PENDIENTE DE CONFIGURAR",
-                         "rif": "PENDIENTE DE CONFIGURAR", "titular": "PENDIENTE DE CONFIGURAR"}
+       "Zelle": {"correo": "PENDIENTE DE CONFIGURAR", "titular": "PENDIENTE DE CONFIGURAR"},
+       "Transferencia bancaria": {"banco": "PENDIENTE DE CONFIGURAR", "cuenta": "PENDIENTE DE CONFIGURAR",
+                                  "ruta_aba": "PENDIENTE DE CONFIGURAR", "titular": "PENDIENTE DE CONFIGURAR"},
+       "Tropipay": {"correo": "PENDIENTE DE CONFIGURAR", "titular": "PENDIENTE DE CONFIGURAR"},
+       "Efectivo en oficina (Miami)": {"direccion": "PENDIENTE DE CONFIGURAR", "horario": "PENDIENTE DE CONFIGURAR"}
      }}', 'object', false, true,
    'Datos del beneficiario que ve el comprador para pagar, por método.'),
   ('checkout_activo', 'true', 'boolean', false, true, 'Interruptor: permite crear pedidos desde el checkout.'),
@@ -720,7 +721,7 @@ revoke all on rym.salida from public, anon, authenticated;
 
 insert into rym.plantillas (clave, canal, asunto, cuerpo) values
   ('bienvenida', 'correo', 'Bienvenido a Rico y Más, {{nombre}}',
-   E'Hola, {{nombre}}:\n\nTu cuenta en Rico y Más ya está activa. Compra a sellers homologados, paga en bolívares y sigue cada pedido desde «Mis pedidos».\n\n{{enlace}}'),
+   E'Hola, {{nombre}}:\n\nTu cuenta en Rico y Más ya está activa. Compra a comercios verificados, paga en dólares y sigue cada pedido desde «Mis pedidos».\n\n{{enlace}}'),
   ('verificar_correo', 'correo', 'Tu código para verificar el correo',
    E'Hola, {{nombre}}:\n\nTu código de verificación es {{codigo}}. Vence en {{minutos}} minutos.\n\nSi no lo pediste, ignora este mensaje.'),
   ('verificar_telefono', 'whatsapp', '',
@@ -740,9 +741,9 @@ insert into rym.plantillas (clave, canal, asunto, cuerpo) values
   ('pedido_despachado', 'whatsapp', '',
    'Rico y Más: tu pedido {{pedido}} va en camino con {{courier}} (guía {{guia}}). Síguelo en {{enlace}}'),
   ('pedido_listo_retiro', 'correo', 'Tu pedido {{pedido}} está listo para retirar',
-   E'Hola, {{nombre}}:\n\nTu pedido {{pedido}} ya está en {{agencia}}. Lleva tu cédula para retirarlo.\n\n{{enlace}}'),
+   E'Hola, {{nombre}}:\n\nTu pedido {{pedido}} ya está en {{agencia}}. Lleva tu carnet de identidad para retirarlo.\n\n{{enlace}}'),
   ('pedido_listo_retiro', 'whatsapp', '',
-   'Rico y Más: tu pedido {{pedido}} está listo para retirar en {{agencia}}. Lleva tu cédula.'),
+   'Rico y Más: tu pedido {{pedido}} está listo para retirar en {{agencia}}. Lleva tu carnet de identidad.'),
   ('pago_por_vencer', 'correo', 'El pago de tu pedido {{pedido}} está por vencer',
    E'Hola, {{nombre}}:\n\nAún no pudimos verificar el pago de tu pedido {{pedido}} y vence {{vence}}. Si ya pagaste, revisa que la referencia sea correcta.\n\n{{enlace}}'),
   ('pago_por_vencer', 'whatsapp', '',

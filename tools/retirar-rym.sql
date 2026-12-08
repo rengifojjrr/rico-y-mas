@@ -21,6 +21,8 @@ declare
     'public.rym_entrega_entregado(text,text,jsonb)', 'public.rym_entrega_fallida(text,text,text)', 'public.rym_entrega_reprogramar(text,text,date,text)',
     'public.rym_direccion_error(text,text,text)', 'public.rym_pedido_corregir_direccion(text,text,jsonb)', 'public.rym_repartidor_zona(text,uuid,text[],text[])',
     'public.rym_producto_detalles(text,text,jsonb)',
+    'public.rym_combo_guardar(text,text,jsonb)', 'public.rym_mas_vendidos(text)', 'public.rym_carrito_mas_vendido(text,text)',
+    'public.rym_comprar_de_nuevo(text,text)', 'public.rym_sugerencias(text[],text)',
     'public.rym_acceder(text,text)', 'public.rym_registrar(text,text,text)', 'public.rym_sesion(text)',
     'public.rym_salir(text)', 'public.rym_cargar(text)', 'public.rym_cargar(text,text)',
     'public.rym_auditoria(text,bigint,text)', 'public.rym_marcar_notificaciones_leidas(text)',

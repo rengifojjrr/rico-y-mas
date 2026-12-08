@@ -554,7 +554,11 @@ begin
   end if;
   select * into k from rym.couriers where codigo = 'rym';
   if v_motivo is null and k.codigo is not null then
-    v_gratis := z.gratis_desde_usd is not null and v_sub >= z.gratis_desde_usd;
+    -- gratis desde un monto de la zona, o si todo lo del grupo tiene la etiqueta «Envío gratis»
+    v_gratis := (z.gratis_desde_usd is not null and v_sub >= z.gratis_desde_usd)
+                or coalesce((select bool_and(coalesce((to_jsonb(p) ->> 'envio_gratis')::boolean, false))
+                             from jsonb_array_elements(case when jsonb_typeof(p_items) = 'array' then p_items else '[]'::jsonb end) x
+                             join rym.productos p on p.sku = x ->> 'sku'), false);
     v_ops := jsonb_build_array(rym_privado.opcion_envio('rym:' || v_tipo, 'domicilio', k,
       'Entrega a domicilio · ' || rym_privado.nombre_tipo_envio(v_tipo), z.tarifa_usd, z.dias_min, z.dias_max, false,
       'Entregamos en ' || m.nombre || ', ' || pv.nombre || ' de ' ||
@@ -1468,3 +1472,6 @@ grant execute on function public.rym_entrega_reprogramar(text, text, date, text)
 grant execute on function public.rym_direccion_error(text, text, text) to anon, authenticated;
 grant execute on function public.rym_pedido_corregir_direccion(text, text, jsonb) to anon, authenticated;
 grant execute on function public.rym_repartidor_zona(text, uuid, text[], text[]) to anon, authenticated;
+revoke execute on all functions in schema rym_privado from public, anon, authenticated;
+
+notify pgrst, 'reload schema';

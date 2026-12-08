@@ -2168,7 +2168,7 @@ create index pedidos_seller_creado_crec_idx on rym.pedidos (seller_id, creado);
 -- 360 y el panel de riesgo.
 create function rym_privado.seller_lista_negra(p_seller text) returns text
 language sql stable security definer set search_path = '' as $$
-  select string_agg(distinct case l.tipo when 'cuenta' then 'cuenta bancaria' when 'telefono' then 'teléfono de cobro' else 'RIF' end, ', ')
+  select string_agg(distinct case l.tipo when 'cuenta' then 'cuenta bancaria' when 'telefono' then 'teléfono de cobro' else 'número fiscal' end, ', ')
   from rym.listas_negras l
   where l.activo and (
     (l.tipo = 'cuenta' and l.valor in (select c.numero from rym.cuentas_liquidacion c
@@ -2341,7 +2341,7 @@ begin
   end if;
   if v_n > 0 then
     v_motivos := v_motivos || jsonb_build_object('regla', 'dato_compartido', 'puntos', 20,
-      'texto', 'La misma cédula o teléfono aparece en ' || v_n || ' cuenta' || case when v_n = 1 then '' else 's' end || ' más');
+      'texto', 'El mismo documento o teléfono aparece en ' || v_n || ' cuenta' || case when v_n = 1 then '' else 's' end || ' más');
     v_puntos := v_puntos + 20;
   end if;
   -- 3. la referencia del pago la usó otra cuenta
@@ -2576,9 +2576,9 @@ begin
     'umbrales', case when v_demo then null else coalesce(rym_privado.ajuste('riesgo'), '{}'::jsonb) end,
     'cotejo', jsonb_build_object(
       'cedula', 'El puntaje de cada pago (comprador, pagador y destinatario) y los destinos de reembolso.',
-      'telefono', 'El puntaje de cada pago (comprador, pagador y destinatario), los destinos de reembolso y el Pago Móvil de cobro de los comercios (retiene sus liquidaciones).',
+      'telefono', 'El puntaje de cada pago (comprador, pagador y destinatario), los destinos de reembolso y el teléfono de cobro de los comercios (retiene sus liquidaciones).',
       'correo', 'El puntaje de cada pago (cuenta del comprador y correo del pagador) y los destinos de reembolso (Zelle).',
-      'rif', 'El puntaje de cada pago (datos de la factura) y el RIF de cobro y del expediente de los comercios (retiene sus liquidaciones).',
+      'rif', 'El puntaje de cada pago (datos de la factura) y el número fiscal de cobro y del expediente de los comercios (retiene sus liquidaciones).',
       'cuenta', 'Las cuentas de liquidación de los comercios: retiene sus liquidaciones y suma 30 puntos a los pagos de sus pedidos.'),
     'comercios', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nombre', s.nombre, 'coincide', rym_privado.seller_lista_negra(s.id))
                                             order by s.id)
@@ -2620,8 +2620,8 @@ begin
     raise exception 'Elige qué dato va a la lista negra.';
   end if;
   if v_valor is null then
-    raise exception 'Ese % no es válido.', case p_tipo when 'cedula' then 'número de cédula' when 'telefono' then 'teléfono'
-      when 'cuenta' then 'número de cuenta (de 10 a 24 dígitos)' when 'rif' then 'RIF' else 'correo' end;
+    raise exception 'Ese % no es válido.', case p_tipo when 'cedula' then 'número de documento' when 'telefono' then 'teléfono'
+      when 'cuenta' then 'número de cuenta (de 10 a 24 dígitos)' when 'rif' then 'número fiscal' else 'correo' end;
   end if;
   if char_length(v_motivo) < 5 then
     raise exception 'Indica el motivo (al menos 5 caracteres).';

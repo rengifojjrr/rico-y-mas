@@ -88,7 +88,7 @@ begin
   v_i := coalesce((m ->> 'igtf')::numeric, 0);
   if v.pago_id is not null and v_ya > 0 and v_ya + v_real = (m ->> 'pagado')::numeric and (v_t <> 0 or v_i <> 0) then
     perform rym_privado.asentar('reembolso', 'R-' || v_id,
-      'Reembolso del pedido ' || v.id || ' completado a total (' || left(coalesce(p_motivo, 'reembolso'), 120) || '): IGTF y descuento de Rico y Más',
+      'Reembolso del pedido ' || v.id || ' completado a total (' || left(coalesce(p_motivo, 'reembolso'), 120) || '): recargo y descuento de Rico y Más',
       coalesce(p_por, 'Sistema'),
       jsonb_build_array(jsonb_build_object('cuenta', 'por_pagar_seller', 'seller', v.seller_id, 'debe', v_t - v_i),
                         jsonb_build_object('cuenta', 'igtf_por_pagar', 'debe', v_i),
@@ -2479,7 +2479,7 @@ begin
     raise exception 'La variación máxima de la tasa automática va hasta 50 %%: lo que la pase lo aprueba una persona.';
   end if;
   if p_clave = 'conciliacion' and rym_privado.num_json(p_valor -> 'tolerancia_bs') > 1000 then
-    raise exception 'La tolerancia de la conciliación va hasta 1.000 Bs.';
+    raise exception 'La tolerancia de la conciliación va hasta $1.000,00.';
   end if;
   if jsonb_typeof(p_valor) = 'string' and (char_length(p_valor #>> '{}') > 2000 or (p_valor #>> '{}') ~ '[[:cntrl:]]') then
     raise exception 'El texto es demasiado largo o tiene caracteres no admitidos.';
@@ -2831,7 +2831,7 @@ end $$;
 create or replace function rym_privado.seller_lista_negra(p_seller text, p_solo_demo boolean) returns text
 language sql stable security definer set search_path = '' as $$
   select case when coalesce(p_solo_demo, false)
-              then (select string_agg(distinct case l.tipo when 'cuenta' then 'cuenta bancaria' when 'telefono' then 'teléfono de cobro' else 'RIF' end, ', ')
+              then (select string_agg(distinct case l.tipo when 'cuenta' then 'cuenta bancaria' when 'telefono' then 'teléfono de cobro' else 'número fiscal' end, ', ')
                     from rym.listas_negras l
                     where l.activo and l.demo and (
                       (l.tipo = 'cuenta' and l.valor in (select c.numero from rym.cuentas_liquidacion c
@@ -2859,9 +2859,9 @@ begin
     'umbrales', case when v_demo then null else coalesce(rym_privado.ajuste('riesgo'), '{}'::jsonb) end,
     'cotejo', jsonb_build_object(
       'cedula', 'El puntaje de cada pago (comprador, pagador y destinatario) y los destinos de reembolso.',
-      'telefono', 'El puntaje de cada pago (comprador, pagador y destinatario), los destinos de reembolso y el Pago Móvil de cobro de los comercios (retiene sus liquidaciones).',
+      'telefono', 'El puntaje de cada pago (comprador, pagador y destinatario), los destinos de reembolso y el teléfono de cobro de los comercios (retiene sus liquidaciones).',
       'correo', 'El puntaje de cada pago (cuenta del comprador y correo del pagador) y los destinos de reembolso (Zelle).',
-      'rif', 'El puntaje de cada pago (datos de la factura) y el RIF de cobro y del expediente de los comercios (retiene sus liquidaciones).',
+      'rif', 'El puntaje de cada pago (datos de la factura) y el número fiscal de cobro y del expediente de los comercios (retiene sus liquidaciones).',
       'cuenta', 'Las cuentas de liquidación de los comercios: retiene sus liquidaciones y suma 30 puntos a los pagos de sus pedidos.'),
     'comercios', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'nombre', s.nombre, 'coincide', rym_privado.seller_lista_negra(s.id, v_demo))
                                             order by s.id)
@@ -3100,7 +3100,7 @@ begin
   end if;
   if v_n > 0 then
     v_motivos := v_motivos || jsonb_build_object('regla', 'dato_compartido', 'puntos', 20,
-      'texto', 'La misma cédula o teléfono aparece en ' || v_n || ' cuenta' || case when v_n = 1 then '' else 's' end || ' más');
+      'texto', 'El mismo documento o teléfono aparece en ' || v_n || ' cuenta' || case when v_n = 1 then '' else 's' end || ' más');
     v_puntos := v_puntos + 20;
   end if;
   -- 3. la referencia del pago la usó otra cuenta

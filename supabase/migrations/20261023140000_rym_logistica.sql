@@ -2059,7 +2059,7 @@ begin
   v_lugar := coalesce(o.nombre || ' (' || o.direccion || ', ' || o.ciudad || ')', 'la agencia de ' || k.nombre || ' que elegiste');
   update rym.envios set en_agencia_en = now(), oficina_id = coalesce(o.id, oficina_id) where pedido_id = p_id;
   perform rym_privado.evento(p_id, case when yo.rol in ('ops', 'superadmin') then 'Operaciones' else v.seller_id end,
-    'El paquete llegó a ' || v_lugar || ' · listo para retirar con tu cédula', 'storefront');
+    'El paquete llegó a ' || v_lugar || ' · listo para retirar con tu carnet de identidad', 'storefront');
   perform rym_privado.notificar('usr:' || v.comprador_id, 'Tu pedido ' || p_id || ' está listo para retirar en ' || v_lugar,
     'storefront', 'tienda/pedido.html?id=' || p_id);
   perform rym_privado.encolar(v.comprador_id, 'pedido_listo_retiro', jsonb_build_object('pedido', p_id, 'agencia', v_lugar,

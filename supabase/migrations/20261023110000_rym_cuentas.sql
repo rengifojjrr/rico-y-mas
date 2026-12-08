@@ -1032,7 +1032,7 @@ begin
   elsif rym_privado.error_nombre(v_nombre) is not null then
     v_error := rym_privado.error_nombre(v_nombre);
   elsif v_tel is null then
-    v_error := 'Escribe un teléfono de Venezuela con su código (por ejemplo +58 412 1234567) o déjalo vacío.';
+    v_error := 'Escribe un teléfono con su código de país (por ejemplo +1 305 555 0101 o +53 5 1234567) o déjalo vacío.';
   elsif p_terminos is distinct from v_vigente then
     v_error := 'Acepta los términos vigentes (versión ' || coalesce(v_vigente, '—') || ') para crear tu cuenta.'
                || case when p_terminos is null then ' Si no ves la casilla de los términos, recarga la página.' else '' end;
@@ -1116,14 +1116,14 @@ begin
   if d ? 'cedula' then
     v_cedula := rym_privado.normalizar_cedula(d ->> 'cedula');
     if v_cedula is null then
-      raise exception 'Escribe la cédula como V-12345678 o E-12345678.';
+      raise exception 'Escribe tu documento de identidad con letras y números (de 5 a 20).';
     end if;
     v_cedula := nullif(v_cedula, '');
   end if;
   if d ? 'telefono' then
     v_tel := rym_privado.normalizar_telefono(d ->> 'telefono');
     if v_tel is null then
-      raise exception 'Escribe un teléfono de Venezuela con su código (por ejemplo +58 412 1234567).';
+      raise exception 'Escribe un teléfono con su código de país (por ejemplo +1 305 555 0101 o +53 5 1234567).';
     end if;
     v_tel := nullif(v_tel, '');
   end if;
@@ -1734,7 +1734,7 @@ begin
       end if;
       v_rif := rym_privado.normalizar_rif(d ->> 'rif');
       if v_rif is null then
-        raise exception 'Escribe el RIF como J-12345678-9 (o déjalo vacío: el comercio lo cargará en su expediente).';
+        raise exception 'Escribe el número fiscal (NIT) con letras, números y guiones (o déjalo vacío: el comercio lo cargará en su expediente).';
       end if;
       v_datos := jsonb_build_object('comercio', v_comercio, 'ciudad', trim(d ->> 'ciudad'), 'rif', nullif(v_rif, ''));
     else
@@ -1916,7 +1916,7 @@ begin
     on conflict (seller_id) do nothing;
     insert into rym.seller_documentos (seller_id, orden, nombre, estado)
     select v_seller, d.orden, d.nombre, 'pendiente'
-    from (values (1, 'RIF vigente'), (2, 'Registro mercantil'), (3, 'Cédula del representante'), (4, 'Cuenta de liquidación')) d (orden, nombre)
+    from (values (1, 'Licencia o NIT vigente'), (2, 'Registro mercantil'), (3, 'Identificación del representante'), (4, 'Cuenta de liquidación')) d (orden, nombre)
     on conflict do nothing;
     perform rym_privado.notificar('rol:superadmin', 'Comercio nuevo por homologar: ' || (i.datos ->> 'comercio') || ' (' || v_seller || ')',
                                     'storefront', 'admin/sellers.html');
@@ -2541,13 +2541,13 @@ language plpgsql security definer set search_path = '' as $$
 begin
   update rym.direcciones
   set estado = 'Miranda', parroquia = 'Chacao', referencia = 'Frente a la plaza, edificio de fachada blanca',
-      destinatario = 'María González', cedula_destinatario = 'V-12345678', telefono_destinatario = '+584125550101',
-      telefono = '+584125550101'
+      destinatario = 'María González', cedula_destinatario = null, telefono_destinatario = '+5353456789',
+      telefono = '+13055550102'
   where id = 'd0000000-0000-4000-8000-000000000001';
   update rym.direcciones
   set estado = 'Distrito Capital', parroquia = 'El Recreo', referencia = 'Recepción del piso 6, horario de oficina',
-      destinatario = 'María González', cedula_destinatario = 'V-12345678', telefono_destinatario = '+582127810202',
-      telefono = '+582127810202'
+      destinatario = 'María González', cedula_destinatario = null, telefono_destinatario = '+5352345678',
+      telefono = '+13055550101'
   where id = 'd0000000-0000-4000-8000-000000000002';
 end $$;
 

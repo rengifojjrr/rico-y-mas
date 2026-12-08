@@ -857,7 +857,7 @@ begin
   if d ? 'iva' then
     v_iva := lower(trim(coalesce(d ->> 'iva', '')));
     if v_iva not in ('general', 'exento') then
-      raise exception 'El IVA es «general» (16 %%) o «exento».';
+      raise exception 'El impuesto del producto es «general» o «exento».';
     end if;
   end if;
   if coalesce(d ->> 'stockMinimo', '') <> '' then
@@ -1653,7 +1653,7 @@ begin
   insert into rym.sellers_kyc (seller_id, rif) values (p_seller, '—') on conflict (seller_id) do nothing;
   insert into rym.seller_documentos (seller_id, orden, nombre, estado)
   select p_seller, d.orden, d.nombre, 'pendiente'
-  from (values (1, 'RIF vigente'), (2, 'Registro mercantil'), (3, 'Cédula del representante'), (4, 'Constancia bancaria')) d (orden, nombre)
+  from (values (1, 'Licencia o NIT vigente'), (2, 'Registro mercantil'), (3, 'Identificación del representante'), (4, 'Constancia bancaria')) d (orden, nombre)
   on conflict (seller_id, orden) do nothing;
 end $$;
 
@@ -1760,10 +1760,10 @@ declare
   v_tel text := rym_privado.telefono_ve(d ->> 'telefono');
 begin
   if char_length(v_razon) not between 3 and 160 then
-    raise exception 'Escribe la razón social como aparece en el RIF (de 3 a 160 caracteres).';
+    raise exception 'Escribe la razón social como aparece en el registro del comercio (de 3 a 160 caracteres).';
   end if;
   if v_rif is null then
-    raise exception 'El RIF no es válido: revisa la letra, los 8 números y el dígito verificador (p. ej. J-12345678-9).';
+    raise exception 'El número fiscal (NIT) no es válido: usa letras, números y guiones (al menos 4 números).';
   end if;
   if char_length(v_dir) not between 10 and 300 then
     raise exception 'Escribe la dirección fiscal completa (de 10 a 300 caracteres).';
@@ -1772,7 +1772,7 @@ begin
     raise exception 'Indica la ciudad desde donde despachas.';
   end if;
   if v_tel is null then
-    raise exception 'Escribe un teléfono venezolano: 0412-1234567 o 0212-1234567.';
+    raise exception 'Escribe un teléfono con su código de país (por ejemplo +53 5 1234567 o +1 305 555 0101).';
   end if;
   perform rym_privado.asegurar_expediente(yo.seller_id);
   select * into k from rym.sellers_kyc where seller_id = yo.seller_id for update;
@@ -1789,7 +1789,7 @@ begin
     where seller_id = yo.seller_id and orden = 2 and estado <> 'pendiente';
   end if;
   perform rym_privado.recalcular_kyc(yo.seller_id);
-  perform rym_privado.auditar(yo, 'Datos del comercio actualizados', yo.seller_id || ' · RIF ' || v_rif);
+  perform rym_privado.auditar(yo, 'Datos del comercio actualizados', yo.seller_id || ' · NIT ' || v_rif);
   return jsonb_build_object('rif', v_rif, 'telefono', v_tel);
 end $$;
 
