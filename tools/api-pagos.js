@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * Pruebas por la API de la ola 1 · pagos y finanzas: checkout calculado en
- * el servidor, métodos de pago, pago guiado (reporte, corrección, rechazo,
- * vencimiento y pago tardío), crédito en Rico y Más (uso y devolución),
- * conciliación con el estado de cuenta, reembolsos con destino y doble
- * aprobación, tasa BCV (automática con controles y manual con doble
- * aprobación), cuentas de liquidación, liquidaciones con ciclo y doble
- * control, libro mayor, panel, exportaciones, estado de cuenta, recibo,
- * topes y privacidad de las cuentas de prueba.
+ * el servidor (solo en dólares, entrega a domicilio en Cuba), métodos de
+ * pago (Zelle, transferencia, Tropipay y efectivo en Miami), pago guiado
+ * (reporte, corrección, rechazo, vencimiento y pago tardío), crédito en Rico
+ * y Más (uso y devolución), conciliación con el estado de cuenta, reembolsos
+ * con destino (Zelle o crédito) y doble aprobación, cuentas de liquidación,
+ * liquidaciones con ciclo y doble control, libro mayor, panel,
+ * exportaciones, estado de cuenta, recibo, topes y privacidad de las
+ * cuentas de prueba.
  *
  *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… RYM_PGDATABASE=… node tools/api-pagos.js
  *
@@ -78,11 +79,16 @@ function psql(consulta) {
 function fijarAjuste(clave, valor) {
   psql(`update rym.ajustes set valor = '${JSON.stringify(valor).replace(/'/g, "''")}'::jsonb where clave = '${clave}'`);
 }
-const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+/* hoy en Cuba (AAAA-MM-DD): la fecha del pago no puede ser posterior */
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' }).format(new Date());
 const redondo = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const cerca = (a, b) => Math.abs(Number(a) - Number(b)) < 0.0101;
 let refN = 0;
-const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000000) + (++refN) * 137);
+const refNueva = (pre) => (pre || 'ZL-') + String(70000000 + (Date.now() % 10000000) + (++refN) * 137);
+/* La dirección de entrega en Cuba de los compradores nuevos (los comercios de
+   la semilla llegan a La Habana). */
+const DIR = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', telefono_destinatario: '+5351234567', provincia_id: 'HAB',
+  municipio_id: 'HAB-plaza-de-la-revolucion', linea: 'Calle 23 #456', entre_calles: 'L y M', reparto: 'Vedado' };
 
 (async () => {
   let fallos = 0;
@@ -122,19 +128,26 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* Compradores nuevos (personas reales, sin los topes por red de la cuenta demo). */
   /* (con RYM_PGDATABASE se crean por SQL con su sesión: el registro y el
      acceso web tienen topes por red que esta suite agotaría) */
+  /* (con su dirección de entrega en Cuba, la predeterminada: Rico y Más
+     entrega a domicilio y el checkout la usa si no se elige otra) */
   async function compradorNuevo(prefijo) {
-    const email = prefijo + '-' + Date.now() + Math.floor(Math.random() * 1000) + '@correo-demo.ve';
+    const email = prefijo + '-' + Date.now() + Math.floor(Math.random() * 1000) + '@correo-demo.test';
+    let ses;
     if (BD) {
       const id = psql(`insert into rym.usuarios (email, clave_hash, nombre, rol)
             values ('${email}', extensions.crypt('clave-compra-1', extensions.gen_salt('bf', 4)), 'Prueba ${prefijo}', 'comprador') returning id`);
-      return psql(`select rym_privado.abrir_sesion('${id.split('\n')[0]}')`);
+      ses = psql(`select rym_privado.abrir_sesion('${id.split('\n')[0]}')`);
+    } else {
+      /* el registro de la web exige la versión vigente de los términos (Cuentas) */
+      const version = ((await rpc('rym_ajustes_publicos', {})).dato || {}).terminos_version;
+      const r = await rpc('rym_registrar', { p_email: email, p_clave: 'clave-compra-1', p_nombre: 'Prueba ' + prefijo,
+        p_telefono: null, p_terminos: version || null });
+      if (!r.ok || !r.dato || !r.dato.sesion) throw new Error('registro falló: ' + r.texto);
+      ses = r.dato.sesion;
     }
-    /* el registro de la web exige la versión vigente de los términos (Cuentas) */
-    const version = ((await rpc('rym_ajustes_publicos', {})).dato || {}).terminos_version;
-    const r = await rpc('rym_registrar', { p_email: email, p_clave: 'clave-compra-1', p_nombre: 'Prueba ' + prefijo,
-      p_telefono: null, p_terminos: version || null });
-    if (!r.ok || !r.dato || !r.dato.sesion) throw new Error('registro falló: ' + r.texto);
-    return r.dato.sesion;
+    const d = await rpc('rym_direccion_agregar', { p_sesion: ses, p_datos: DIR });
+    if (!d.ok) throw new Error('dirección: ' + d.texto);
+    return ses;
   }
   async function carrito(ses, lineas) {
     for (const [sku, cant] of lineas) {
@@ -142,17 +155,19 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
       if (!r.ok) throw new Error('carrito: ' + r.texto);
     }
   }
-  /* Cotiza y crea con el total que vio. */
+  /* Cotiza y crea con el total que vio (y los términos aceptados). */
   async function checkout(ses, datos) {
     const c = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: datos });
     if (!c.ok) return { ok: false, texto: c.texto, cot: null };
-    const r = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({}, datos,
-      { esperado: { total_usd: c.dato.total_usd, total_bs: c.dato.total_bs } }) });
+    const r = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({ acepta_terminos: true }, datos,
+      { esperado: { total_usd: c.dato.total_usd } }) });
     return { ok: r.ok, texto: r.texto, dato: r.dato, cot: c.dato };
   }
+  /* Lo que se reporta de un pago (sirve para todos los métodos: Zelle pide
+     correo y titular; la transferencia, banco y titular; Tropipay, correo). */
   async function reportar(ses, pago, ref, extra) {
     return rpc('rym_pago_reportar', { p_sesion: ses, p_id: pago, p_datos: Object.assign(
-      { banco: '0134', telefono: '0414-1234567', cedula: 'V-12345678', referencia: ref, fecha: hoy() }, extra || {}) });
+      { correo: 'Pagador@Correo.test', titular: 'Prueba Pagador', banco: 'Bank of America', referencia: ref, fecha: hoy() }, extra || {}) });
   }
   const cargar = async (ses) => (await rpc('rym_cargar', { p_sesion: ses })).dato;
   const pedido = async (ses, id) => (await cargar(ses)).pedidos.find((p) => p.id === id);
@@ -164,61 +179,59 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* ================= Públicas ================= */
   const tv = await rpc('rym_tasa_vigente', {});
   const cfgTasa = Number((await cargar(null)).config.tasa);
-  ok(tv.ok && Number(tv.dato.valor) === cfgTasa && /demo/.test(tv.dato.fuente) && tv.dato.desactualizada === true && tv.dato.horas_alerta === 24,
-    'rym_tasa_vigente dice la tasa, su fuente (la de la demo), que está desactualizada y las horas de alerta del ajuste', tv.texto);
+  ok(tv.ok && Number(tv.dato.valor) === 1 && cfgTasa === 1,
+    'la tasa queda fija en 1: Rico y Más cobra solo en dólares (las columnas en Bs. son iguales al USD)', tv.texto);
   const mp = await rpc('rym_metodos_pago', {});
   const metodos = (mp.dato || []).map((m) => m.id + (m.activo ? '' : '(inactivo)')).join(',');
-  ok(mp.ok && metodos === 'pago_movil,transferencia,zelle,usdt,efectivo(inactivo)' &&
-     /PENDIENTE/.test(JSON.stringify(mp.dato[0].beneficiario)) && mp.dato[2].igtf === true && mp.dato[0].igtf === false,
-    'los métodos de pago (con IGTF en divisas y efectivo desactivado) y sus datos de beneficiario pendientes', metodos);
+  ok(mp.ok && metodos === 'zelle,transferencia,tropipay,efectivo,tarjeta(inactivo)' &&
+     /PENDIENTE/.test(JSON.stringify(mp.dato[0].beneficiario)) && mp.dato.every((m) => m.moneda === 'USD' && m.igtf === false),
+    'los métodos de pago (todos en dólares y sin IGTF; la tarjeta, desactivada) y sus datos de cobro pendientes', metodos);
 
   /* ================= Checkout ================= */
   const c1 = await compradorNuevo('chk');
   await carrito(c1, [['SKU-HOG-0110', 1], ['SKU-TEC-0450', 2]]);
-  const cot = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil' } });
+  const cot = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'zelle' } });
   const k = cot.dato || {};
   const tasa = Number(k.tasa);
   /* el envío sale de la cotización de Logística (cotizar_envio): la prueba
-     comprueba el contrato, no los montos de su versión mínima */
+     comprueba el contrato, no las tarifas de ejemplo de la zona */
   const envSeller = (x) => Number(x.envio_usd);
   const envK = (k.sellers || []).reduce((t, x) => t + envSeller(x), 0);
   ok(cot.ok && k.sellers.length === 2 && Number(k.subtotal_usd) === 105 && cerca(k.envio_usd, envK) && cerca(k.total_usd, 105 + envK) &&
-     Number(k.iva_usd) === redondo(55 * 16 / 116) + redondo(50 * 16 / 116) && Number(k.igtf_usd) === 0 &&
-     cerca(k.total_bs, k.sellers.reduce((t, x) => t + redondo((Number(x.productos_usd) + envSeller(x)) * tasa), 0)) &&
-     k.moneda === 'VES' && Number(k.monto_esperado) === Number(k.total_bs),
-    'cotizar: un envío por seller (cotizar_envio), IVA incluido, sin IGTF en Bs. y el total en Bs. con la tasa vigente', cot.texto.slice(0, 300));
-  ok(k.sellers && k.sellers.every((x) => x.opciones.length >= 1 && x.opciones.every((o) => o.tipo === 'agencia') &&
+     Number(k.iva_usd) === 0 && Number(k.igtf_usd) === 0 && tasa === 1 && cerca(k.total_bs, k.total_usd) &&
+     k.moneda === 'USD' && Number(k.monto_esperado) === Number(k.total_usd),
+    'cotizar: un envío por seller (cotizar_envio), sin impuestos, y el monto esperado en dólares', cot.texto.slice(0, 300));
+  ok(k.sellers && k.sellers.every((x) => x.opciones.length >= 1 && x.opciones.every((o) => o.tipo === 'domicilio') &&
        x.envio && x.envio.clave === x.opciones[0].clave && x.envio.en_destino !== false && !x.envio.cobro_destino &&
        x.envio_dias === x.envio.dias_min + '–' + x.envio.dias_max + ' días'),
-    'cada seller trae sus opciones de envío del tipo elegido con su plazo; por omisión, la primera del contrato (entrega en el destino y se paga ahora)',
+    'cada seller trae sus opciones de entrega a domicilio con su plazo; por omisión, la primera del contrato (entrega en el destino y se paga ahora)',
     JSON.stringify((k.sellers || []).map((x) => [x.envio && x.envio.clave, x.envio_dias])));
-  ok(k.destino && k.destino.tipo === 'agencia' && !('ciudad' in k.destino),
-    'retiro en agencia sin ciudad elegida ni dirección guardada: no se inventa una ciudad', JSON.stringify(k.destino));
-  const cag = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', agencia: { ciudad: 'Maracaibo', estado: 'Zulia' } } });
-  ok(cag.ok && cag.dato.destino.ciudad === 'Maracaibo' && cag.dato.destino.estado === 'Zulia',
-    'retiro en agencia: la ciudad y el estado que elige el comprador van al destino (y a cotizar_envio)', JSON.stringify(cag.dato && cag.dato.destino));
-  const cz = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'zelle' } });
-  ok(cz.ok && cerca(cz.dato.igtf_usd, cz.dato.sellers.reduce((t, x) => t + redondo((Number(x.productos_usd) + envSeller(x)) * 0.03), 0)) &&
-     cz.dato.moneda === 'USD' && Number(cz.dato.monto_esperado) === Number(cz.dato.total_usd) &&
-     cerca(cz.dato.total_usd, 105 + envK + Number(cz.dato.igtf_usd)),
-    'en divisas (Zelle) se cobra el IGTF del 3 % y el monto esperado es en dólares', cz.texto.slice(0, 200));
-  const cdom = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'domicilio', direccion_id: 'd0000000-0000-4000-8000-000000000001', metodo: 'pago_movil' } });
+  ok(k.destino && k.destino.tipo === 'domicilio' && k.destino.municipio_id === DIR.municipio_id && k.destino.provincia_id === 'HAB' &&
+     k.destino.destinatario === DIR.destinatario && k.destino.telefono_destinatario === DIR.telefono_destinatario,
+    'sin dirección elegida, el checkout usa la predeterminada con el destinatario en Cuba (municipio y móvil +53)', JSON.stringify(k.destino));
+  const cag = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'zelle' } });
+  ok(!cag.ok && /entrega a domicilio/.test(cag.texto), 'ya no hay retiro en agencia: Rico y Más entrega a domicilio', cag.texto);
+  const otros = [];
+  for (const m of ['transferencia', 'tropipay', 'efectivo']) otros.push(await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: m } }));
+  ok(otros.every((o) => o.ok && cerca(o.dato.total_usd, k.total_usd) && Number(o.dato.igtf_usd) === 0 && o.dato.moneda === 'USD'),
+    'transferencia, Tropipay y efectivo en Miami cobran el mismo total en dólares (sin IGTF)', otros.map((o) => o.texto.slice(0, 80)).join(' | '));
+  const cdom = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'domicilio', direccion_id: 'd0000000-0000-4000-8000-000000000001', metodo: 'zelle' } });
   ok(!cdom.ok && /dirección de entrega válida/.test(cdom.texto), 'la dirección de otra persona no sirve', cdom.texto);
-  const ccup = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: 'hola10' } });
+  const ccup = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'zelle', cupon: 'hola10' } });
   ok(ccup.ok && ccup.dato.cupon.aplicado === false && /no es válido/.test(ccup.dato.cupon.mensaje), 'un cupón que no aplica se avisa (aplicar_promociones)');
-  const cef = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'efectivo' } });
-  ok(!cef.ok && /método de pago disponible/.test(cef.texto), 'un método desactivado se rechaza en el servidor', cef.texto);
-  const cfi = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', fiscal: { documento: 'X123' } } });
-  ok(!cfi.ok && /cédula o el RIF/.test(cfi.texto), 'los datos fiscales se validan', cfi.texto);
-  const cfr = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', fiscal: { documento: 'j-40000001-2' } } });
-  ok(!cfr.ok && /razón social/.test(cfr.texto), 'un RIF jurídico pide la razón social', cfr.texto);
-  const mal = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', esperado: { total_usd: 100, total_bs: 1 } } });
+  const cef = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'tarjeta' } });
+  ok(!cef.ok && /método de pago disponible/.test(cef.texto), 'un método desactivado (la tarjeta) se rechaza en el servidor', cef.texto);
+  const cfi = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'zelle', fiscal: { documento: 'X123' } } });
+  ok(!cfi.ok && /documento para la factura/.test(cfi.texto), 'los datos fiscales se validan', cfi.texto);
+  const sinTerminos = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { metodo: 'zelle', esperado: { total_usd: k.total_usd } } });
+  ok(!sinTerminos.ok && /Acepta los términos/.test(sinTerminos.texto), 'no se confirma sin aceptar los términos y condiciones', sinTerminos.texto);
+  const mal = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { metodo: 'zelle', acepta_terminos: true, esperado: { total_usd: 100 } } });
   ok(!mal.ok && /El total cambió/.test(mal.texto), 'el servidor recalcula y rechaza si el total difiere del que vio el comprador', mal.texto);
-  const conCupon = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { entrega: 'agencia', metodo: 'pago_movil', cupon: 'HOLA10',
-    esperado: { total_usd: k.total_usd, total_bs: k.total_bs } } });
+  const conCupon = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { metodo: 'zelle', cupon: 'HOLA10', acepta_terminos: true,
+    esperado: { total_usd: k.total_usd } } });
   ok(!conCupon.ok && /Quítalo para continuar/.test(conCupon.texto), 'no se confirma con un cupón que no aplica', conCupon.texto);
   const antes0110 = await disponible('SKU-HOG-0110');
-  const ch1 = await checkout(c1, { entrega: 'agencia', metodo: 'pago_movil', fiscal: { documento: 'v 12.345.678', razon_social: 'Prueba Fiscal' } });
+  const ch1 = await checkout(c1, { metodo: 'zelle', fiscal: { documento: ' 850101 12345 ', razon_social: 'Prueba Fiscal' } });
   const pago1 = ch1.dato && ch1.dato.pago;
   const peds1 = (ch1.dato && ch1.dato.pedidos) || [];
   ok(ch1.ok && /^PAG-\d{4}-\d{5}$/.test(pago1) && peds1.length === 2 && ch1.dato.estado === 'pendiente',
@@ -226,10 +239,11 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const vista1 = await cargar(c1);
   const p1a = vista1.pedidos.find((p) => p.id === peds1[0]);
   ok(p1a && p1a.pago_id === pago1 && p1a.estado === 'pago_por_verificar' && Number(p1a.comision_pct) === 10 && Number(p1a.tarifa_usd) === 0.6 &&
-     Number(p1a.monto_bs) > 0 && Number(p1a.tasa) === tasa && p1a.destino && p1a.destino.tipo === 'agencia' && vista1.carrito.length === 0,
-    'cada pedido guarda su pago, destino, comisión y tarifa vigentes y el monto en Bs. con su tasa', JSON.stringify(p1a).slice(0, 300));
+     Number(p1a.tasa) === 1 && p1a.destino && p1a.destino.tipo === 'domicilio' && p1a.destino.municipio_id === DIR.municipio_id &&
+     p1a.envio_tipo === 'domicilio' && vista1.carrito.length === 0,
+    'cada pedido guarda su pago, su destino en Cuba, la comisión y la tarifa vigentes (en dólares)', JSON.stringify(p1a).slice(0, 300));
   const pv1 = (await rpc('rym_pago_ver', { p_sesion: c1, p_id: pago1 })).dato;
-  ok(!('fiscal' in p1a) && pv1 && pv1.fiscal && pv1.fiscal.documento === 'V-12345678' && pv1.fiscal.razon_social === 'Prueba Fiscal',
+  ok(!('fiscal' in p1a) && pv1 && pv1.fiscal && pv1.fiscal.documento === '85010112345' && pv1.fiscal.razon_social === 'Prueba Fiscal',
     'los datos fiscales quedan en el pago (no en el pedido que entrega la lectura general)', JSON.stringify(pv1 && pv1.fiscal));
   ok(await disponible('SKU-HOG-0110') === antes0110 - 1, 'el checkout reserva el stock');
 
@@ -243,8 +257,8 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const off = await rpc('rym_ajuste_guardar', { p_sesion: s.admin, p_clave: 'checkout_activo', p_valor: false });
   await carrito(c1, [['SKU-TEC-0450', 1]]);
-  const pausa = await checkout(c1, { entrega: 'agencia', metodo: 'pago_movil' });
-  const vieja = await rpc('rym_crear_pedido', { p_sesion: c1, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-1234567' });
+  const pausa = await checkout(c1, { metodo: 'zelle' });
+  const vieja = await rpc('rym_crear_pedido', { p_sesion: c1, p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-1234567' });
   await rpc('rym_ajuste_guardar', { p_sesion: s.admin, p_clave: 'checkout_activo', p_valor: true });
   await rpc('rym_carrito_quitar', { p_sesion: c1, p_sku: 'SKU-TEC-0450' });
   ok(off.ok && !pausa.ok && /en pausa/.test(pausa.texto) && !vieja.ok && /en pausa/.test(vieja.texto),
@@ -253,9 +267,9 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* ================= Pago guiado ================= */
   const v1 = await rpc('rym_pago_ver', { p_sesion: c1, p_id: pago1 });
   const pv = v1.dato || {};
-  ok(v1.ok && pv.estado === 'pendiente' && pv.puede_reportar === true && Number(pv.montos.esperado_bs) === Number(k.total_bs) &&
+  ok(v1.ok && pv.estado === 'pendiente' && pv.puede_reportar === true && Number(pv.montos.esperado_usd) === Number(k.total_usd) &&
      pv.beneficiario && pv.beneficiario.configurado === false && /PENDIENTE/.test(JSON.stringify(pv.beneficiario.datos)) &&
-     pv.segundos > 40 * 3600 && pv.pedidos.length === 2 && pv.metodo.campos.includes('telefono'),
+     pv.segundos > 40 * 3600 && pv.pedidos.length === 2 && pv.metodo.campos.includes('correo') && pv.metodo.campos.includes('titular'),
     'el pago guiado da el monto exacto, los datos del beneficiario, lo que hay que reportar y la cuenta regresiva', v1.texto.slice(0, 300));
   const vped = await rpc('rym_pago_ver', { p_sesion: c1, p_id: peds1[1] });
   ok(vped.ok && vped.dato.id === pago1, 'el pago se encuentra también por uno de sus pedidos');
@@ -266,21 +280,25 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   ok(!vaj.ok && /No encontramos/.test(vaj.texto) && !vse.ok && vfi.ok && vfi.dato.fiscal == null && JSON.stringify(vfi.dato.pagador) === '{}',
     'el pago ajeno no existe para otro comprador, el seller no lo ve y la cuenta de prueba de Finanzas lo ve sin los datos de la persona real');
   const e1 = await reportar(c1, pago1, 'Nº 1234567');
-  const e2 = await reportar(c1, pago1, 'PM-4455667', { banco: '9999' });
-  const e3 = await reportar(c1, pago1, 'PM-4455667', { telefono: '123' });
-  const e4 = await reportar(c1, pago1, 'PM-4455667', { fecha: '2099-01-01' });
-  ok(!e1.ok && /solo admite letras sin tilde/.test(e1.texto) && !e2.ok && /banco/.test(e2.texto) && !e3.ok && /teléfono/.test(e3.texto) &&
-     !e4.ok && /fecha/.test(e4.texto), 'el reporte valida referencia, banco, teléfono y fecha', [e1.texto, e2.texto, e3.texto, e4.texto].join(' | ').slice(0, 240));
-  const rp1 = await reportar(c1, pago1, 'PM-4455667');
-  ok(rp1.ok && rp1.dato.estado === 'reportado' && rp1.dato.referencia === 'PM-4455667' && rp1.dato.pagador.telefono === '04141234567',
-    'el comprador reporta su pago (banco, teléfono, cédula, fecha y referencia)', rp1.texto.slice(0, 200));
-  const rp1b = await reportar(c1, pago1, 'PM-4455668');
+  const e2 = await reportar(c1, pago1, 'ZL-4455667', { correo: 'no-es-un-correo' });
+  const e3 = await reportar(c1, pago1, 'ZL-4455667', { titular: '' });
+  const e4 = await reportar(c1, pago1, 'ZL-4455667', { fecha: '2099-01-01' });
+  const e5 = await reportar(c1, pago1, 'ZL-1');
+  ok(!e1.ok && /solo admite letras sin tilde/.test(e1.texto) && !e2.ok && /correo de la cuenta Zelle/.test(e2.texto) && !e3.ok && /titular/.test(e3.texto) &&
+     !e4.ok && /fecha/.test(e4.texto) && !e5.ok && /entre 5 y 30 caracteres/.test(e5.texto),
+    'el reporte de Zelle valida la referencia (5 a 30 letras o números), el correo, el titular y la fecha',
+    [e1.texto, e2.texto, e3.texto, e4.texto, e5.texto].join(' | ').slice(0, 240));
+  const rp1 = await reportar(c1, pago1, 'ZL-4455667');
+  ok(rp1.ok && rp1.dato.estado === 'reportado' && rp1.dato.referencia === 'ZL-4455667' && rp1.dato.pagador.correo === 'pagador@correo.test' &&
+     rp1.dato.pagador.titular === 'Prueba Pagador',
+    'el comprador reporta su pago (correo y titular de la cuenta Zelle, fecha y código de confirmación)', rp1.texto.slice(0, 200));
+  const rp1b = await reportar(c1, pago1, 'ZL-4455668');
   ok(!rp1b.ok && /Ya reportaste/.test(rp1b.texto), 'un pago reportado no se reporta dos veces', rp1b.texto);
-  ok((await pedido(c1, peds1[0])).ref === 'PM-4455667', 'los pedidos del pago llevan la referencia reportada');
+  ok((await pedido(c1, peds1[0])).ref === 'ZL-4455667', 'los pedidos del pago llevan la referencia reportada');
   await carrito(c2, [['SKU-TEC-0450', 1]]);
-  const ch2 = await checkout(c2, { entrega: 'agencia', metodo: 'transferencia' });
-  const rp2 = await rpc('rym_pago_reportar', { p_sesion: c2, p_id: ch2.dato.pago, p_datos: { banco: '0105', cedula: 'V-20111222', referencia: 'TRF 0004455667', fecha: hoy() } });
-  ok(ch2.ok && !rp2.ok && /ya está registrada/.test(rp2.texto), 'una referencia ya reportada en otro pago se rechaza (por su número, con cualquier método)', rp2.texto);
+  const ch2 = await checkout(c2, { metodo: 'zelle' });
+  const rp2 = await reportar(c2, ch2.dato && ch2.dato.pago, 'zl 4455667');
+  ok(ch2.ok && !rp2.ok && /ya está registrada/.test(rp2.texto), 'un código de Zelle ya reportado en otro pago se rechaza (aunque cambie el formato)', rp2.texto);
 
   /* corrección de la referencia (máx. 2) */
   const co0 = await rpc('rym_pago_corregir', { p_sesion: c1, p_id: pago1, p_motivo: 'no' });
@@ -291,12 +309,12 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   ok(!co0.ok && !co1.ok && !coDemo.ok && /cuentas de prueba/.test(coDemo.texto) && co2.ok && tras.estado === 'pendiente' && tras.correcciones === 1 && tras.puede_reportar &&
      /no aparece/.test(tras.observacion) && !tras.referencia,
     'Finanzas (cuenta real) pide corregir la referencia: el pago vuelve al comprador sin perder los pedidos; una cuenta de prueba no puede con una persona real', coDemo.texto);
-  const rp1c = await reportar(c1, pago1, 'PM-4455669');
+  const rp1c = await reportar(c1, pago1, 'ZL-4455669');
   const co3 = await rpc('rym_pago_corregir', { p_sesion: fin, p_id: pago1, p_motivo: 'Tampoco aparece esta referencia' });
-  const rp1d = await reportar(c1, pago1, 'PM-4455670');
+  const rp1d = await reportar(c1, pago1, 'ZL-4455670');
   const co4 = await rpc('rym_pago_corregir', { p_sesion: fin, p_id: pago1, p_motivo: 'Tercera vez que no aparece' });
   ok(rp1c.ok && co3.ok && rp1d.ok && !co4.ok && /2 veces/.test(co4.texto), 'el comprador corrige y reporta de nuevo, como mucho 2 veces', co4.texto);
-  const otraVez = await rpc('rym_pago_reportar', { p_sesion: c2, p_id: ch2.dato.pago, p_datos: { banco: '0105', cedula: 'V-20111222', referencia: 'TRF 0004455667', fecha: hoy() } });
+  const otraVez = await reportar(c2, ch2.dato.pago, 'zl 4455667');
   ok(otraVez.ok, 'la referencia corregida (y no encontrada) queda libre para quien de verdad la tiene', otraVez.texto);
 
   /* conciliar */
@@ -320,7 +338,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   /* rechazar: definitivo, libera la reserva */
   const antesR = await disponible('SKU-TEC-0450');
-  const rjDemo = await rpc('rym_rechazar_pago', { p_sesion: s.finanzas, p_id: ch2.dato.pago, p_motivo: 'Llama al 0414-0000000 para devolverte el dinero' });
+  const rjDemo = await rpc('rym_rechazar_pago', { p_sesion: s.finanzas, p_id: ch2.dato.pago, p_motivo: 'Llama al +1 305 555 0000 para devolverte el dinero' });
   const rj = await rpc('rym_rechazar_pago', { p_sesion: fin, p_id: ch2.dato.pago, p_motivo: 'La referencia no aparece en el banco' });
   const pr2 = await pedido(c2, ch2.dato.pedidos[0]);
   ok(!rjDemo.ok && /cuentas de prueba/.test(rjDemo.texto) && rj.ok && pr2.estado === 'cancelado' && pr2.pedido_eventos.some((e) => /referencia no aparece/.test(e.texto)) &&
@@ -328,8 +346,11 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
     'rechazar el pago cancela sus pedidos, libera el stock y el comprador ve el motivo (no con una cuenta de prueba)', rj.texto);
 
   /* las cuentas de prueba practican con los datos de la demo */
+  /* (la cuenta de prueba del comprador recibe en Cuba: su dirección predeterminada, con provincia y municipio) */
+  const dirDemo = await rpc('rym_direccion_agregar', { p_sesion: s.comprador, p_datos: Object.assign({}, DIR, { predeterminada: true }) });
+  if (!dirDemo.ok) process.stdout.write(rojo('  (no se pudo agregar la dirección de Cuba a la cuenta de prueba: ' + dirDemo.texto.slice(0, 160) + ')') + '\n');
   await carrito(s.comprador, [['SKU-TEC-0450', 1]]);
-  const chd = await checkout(s.comprador, { entrega: 'agencia', metodo: 'pago_movil' });
+  const chd = await checkout(s.comprador, { metodo: 'zelle' });
   const rpd = chd.ok ? await reportar(s.comprador, chd.dato.pago, refNueva()) : { ok: false, texto: chd.texto };
   const ccd = await rpc('rym_conciliar_pago', { p_sesion: s.finanzas, p_id: chd.dato && chd.dato.pago });
   ok(chd.ok && rpd.ok && ccd.ok && await estadoPago(s.comprador, chd.dato.pago) === 'verificado',
@@ -340,14 +361,14 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   /* ================= Vencimiento y pago tardío ================= */
   const venc = (desde) => psql(`select to_char(rym_privado.vencimiento_pago('${desde}') at time zone 'America/Havana', 'YYYY-MM-DD HH24:MI')`);
-  ok(venc('2026-10-23 10:00-04') === '2026-10-26 12:00', 'un pago que vencería en domingo pasa al lunes a las 12:00 (Caracas)', venc('2026-10-23 10:00-04'));
+  ok(venc('2026-10-23 10:00-04') === '2026-10-26 12:00', 'un pago que vencería en domingo pasa al lunes a las 12:00 (hora de Cuba)', venc('2026-10-23 10:00-04'));
   ok(venc('2026-10-20 10:00-04') === '2026-10-22 10:00', 'los demás días vence a las 48 horas', venc('2026-10-20 10:00-04'));
   const vencerYa = (pago) => psql(`update rym.pagos set vence = now() - interval '1 minute' where id = '${pago}';
                                    update rym.pedidos set pago_vence = now() - interval '1 minute' where pago_id = '${pago}'`);
   const c3 = await compradorNuevo('vence');
   await carrito(c3, [['SKU-HOG-0234', 1]]);
-  const ch3 = await checkout(c3, { entrega: 'agencia', metodo: 'pago_movil' });
-  await reportar(c3, ch3.dato.pago, 'PM-9988776');
+  const ch3 = await checkout(c3, { metodo: 'zelle' });
+  await reportar(c3, ch3.dato.pago, 'ZL-9988776');
   const antesV = await disponible('SKU-HOG-0234');
   vencerYa(ch3.dato.pago);
   await cargar(c3);
@@ -363,11 +384,11 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const c4 = await compradorNuevo('tarde');
   await carrito(c4, [['SKU-MOT-0832', 1]]);
-  const ch4 = await checkout(c4, { entrega: 'agencia', metodo: 'pago_movil' });
+  const ch4 = await checkout(c4, { metodo: 'zelle' });
   vencerYa(ch4.dato.pago);
   await cargar(c4);
   const td2a = await rpc('rym_pago_tardio', { p_sesion: fin, p_id: ch4.dato.pago, p_accion: 'reembolsar', p_nota: '' });
-  const td2 = await rpc('rym_pago_tardio', { p_sesion: fin, p_id: ch4.dato.pago, p_accion: 'reembolsar', p_nota: 'Visto en Banesco el lunes' });
+  const td2 = await rpc('rym_pago_tardio', { p_sesion: fin, p_id: ch4.dato.pago, p_accion: 'reembolsar', p_nota: 'Visto en la cuenta de Zelle el lunes' });
   const re4 = await reembolsosDe(c4);
   const td2b = await rpc('rym_pago_tardio', { p_sesion: fin, p_id: ch4.dato.pago, p_accion: 'reembolsar', p_nota: 'Otra vez el mismo dinero' });
   ok(!td2a.ok && /nota/.test(td2a.texto) && td2.ok && td2.dato.estado === 'vencido' && re4.length === 1 && cerca(re4[0].monto_usd, ch4.cot.total_usd) &&
@@ -376,7 +397,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   psql(`update rym.pagos set vence = now() - interval '8 days' where id = '${ch4.dato.pago}'`);
   const c4b = await compradorNuevo('viejo');
   await carrito(c4b, [['SKU-TEC-0450', 1]]);
-  const ch4b = await checkout(c4b, { entrega: 'agencia', metodo: 'pago_movil' });
+  const ch4b = await checkout(c4b, { metodo: 'zelle' });
   vencerYa(ch4b.dato.pago);
   await cargar(c4b);
   psql(`update rym.pagos set vence = now() - interval '9 days' where id = '${ch4b.dato.pago}'`);
@@ -389,7 +410,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* aviso 12 h antes, una sola vez */
   const c5 = await compradorNuevo('aviso');
   await carrito(c5, [['SKU-TEC-0450', 1]]);
-  const ch5 = await checkout(c5, { entrega: 'agencia', metodo: 'pago_movil' });
+  const ch5 = await checkout(c5, { metodo: 'zelle' });
   psql(`update rym.pagos set vence = now() + interval '6 hours' where id = '${ch5.dato.pago}'`);
   psql(`select rym_privado.tarea_pagos()`);
   psql(`select rym_privado.tarea_pagos()`);
@@ -410,7 +431,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   }
   const cr1 = await compradorConCredito('credcancela', 20);
   await carrito(cr1, [['SKU-TEC-0450', 1]]);
-  const chc1 = await checkout(cr1, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const chc1 = await checkout(cr1, { metodo: 'zelle', usar_credito: true });
   const saldoTras1 = await saldo(cr1);
   await rpc('rym_cancelar_pedido', { p_sesion: cr1, p_id: chc1.dato.pedidos[0], p_motivo: 'Me arrepentí' });
   psql(`select rym_privado.pago_ajustar_creditos('${chc1.dato.pago}', false)`);
@@ -422,7 +443,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const cr2 = await compradorConCredito('credvence', 20);
   await carrito(cr2, [['SKU-TEC-0450', 1]]);
-  const chc2 = await checkout(cr2, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const chc2 = await checkout(cr2, { metodo: 'zelle', usar_credito: true });
   await reportar(cr2, chc2.dato.pago, refNueva());
   psql(`update rym.pagos set vence = now() - interval '1 minute' where id = '${chc2.dato.pago}'`);
   psql(`select rym_privado.tarea_pagos()`);
@@ -433,7 +454,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const cr3 = await compradorConCredito('credgasta', 20);
   await carrito(cr3, [['SKU-TEC-0450', 1]]);
-  const chc3 = await checkout(cr3, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const chc3 = await checkout(cr3, { metodo: 'zelle', usar_credito: true });
   vencerYa(chc3.dato.pago);
   await cargar(cr3);
   psql(`insert into rym.creditos (usuario_id, monto_usd, motivo) values ((select comprador_id from rym.pagos where id = '${chc3.dato.pago}'), -15, 'Gastado en otra compra (prueba)')`);
@@ -445,7 +466,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const cr4 = await compradorConCredito('credrechaza', 20);
   await carrito(cr4, [['SKU-TEC-0450', 1]]);
-  const chc4 = await checkout(cr4, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const chc4 = await checkout(cr4, { metodo: 'zelle', usar_credito: true });
   await reportar(cr4, chc4.dato.pago, refNueva());
   const rjc = await rpc('rym_rechazar_pago', { p_sesion: fin, p_id: chc4.dato.pago, p_motivo: 'El dinero no llegó' });
   ok(rjc.ok && await estadoPago(cr4, chc4.dato.pago) === 'rechazado' && await saldo(cr4) === 20 && (await reembolsosDe(cr4)).length === 0,
@@ -453,7 +474,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   const cr5 = await compradorConCredito('credparcial', 30);
   await carrito(cr5, [['SKU-HOG-0110', 1], ['SKU-TEC-0450', 1]]);
-  const chc5 = await checkout(cr5, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const chc5 = await checkout(cr5, { metodo: 'zelle', usar_credito: true });
   const conCredito = chc5.cot && chc5.cot.sellers.find((x) => Number(x.credito_usd) > 0);
   const pedCred = conCredito && chc5.dato.pedidos[chc5.cot.sellers.indexOf(conCredito)];
   await rpc('rym_cancelar_pedido', { p_sesion: cr5, p_id: pedCred, p_motivo: 'Solo quiero el otro' });
@@ -471,58 +492,60 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
     'cancelar uno de los pedidos de un pago verificado genera el reembolso de ese pedido', r1.texto.slice(0, 200));
   const rid = r1.dato[0].id;
 
-  /* IGTF: el mismo pedido cancelado se devuelve completo (con IGTF) por cualquiera de los dos caminos */
-  const zA = await compradorNuevo('igtfa');
+  /* el mismo pedido cancelado se devuelve completo (productos y envío) por cualquiera de los dos caminos */
+  const zA = await compradorNuevo('devola');
   await carrito(zA, [['SKU-TEC-0450', 1]]);
-  const chA = await checkout(zA, { entrega: 'agencia', metodo: 'zelle' });
+  const chA = await checkout(zA, { metodo: 'zelle' });
   await reportar(zA, chA.dato.pago, refNueva('ZL'), { correo: 'yo@correo.com', titular: 'Yo Mismo' });
   await rpc('rym_conciliar_pago', { p_sesion: fin, p_id: chA.dato.pago });
   await rpc('rym_cancelar_pedido', { p_sesion: zA, p_id: chA.dato.pedidos[0], p_motivo: 'Cambio de idea' });
-  const zB = await compradorNuevo('igtfb');
+  const zB = await compradorNuevo('devolb');
   await carrito(zB, [['SKU-TEC-0450', 1]]);
-  const chB = await checkout(zB, { entrega: 'agencia', metodo: 'zelle' });
+  const chB = await checkout(zB, { metodo: 'zelle' });
   await reportar(zB, chB.dato.pago, refNueva('ZL'), { correo: 'yo@correo.com', titular: 'Yo Mismo' });
   await rpc('rym_cancelar_pedido', { p_sesion: zB, p_id: chB.dato.pedidos[0], p_motivo: 'Cambio de idea' });
   await rpc('rym_conciliar_pago', { p_sesion: fin, p_id: chB.dato.pago });
   const rA = await reembolsosDe(zA), rB = await reembolsosDe(zB);
-  const igtfA = redondo((25 + Number(chA.cot.envio_usd)) * 0.03);
-  ok(cerca(chA.cot.total_usd, 25 + Number(chA.cot.envio_usd) + igtfA) && cerca(chA.cot.igtf_usd, igtfA) && rA.length === 1 && rB.length === 1 &&
+  ok(cerca(chA.cot.total_usd, 25 + Number(chA.cot.envio_usd)) && Number(chA.cot.igtf_usd) === 0 && rA.length === 1 && rB.length === 1 &&
      cerca(rA[0].monto_usd, chA.cot.total_usd) && cerca(rB[0].monto_usd, chB.cot.total_usd) &&
      psql(`select count(*) from rym.asientos a join rym.asiento_lineas l on l.asiento_id = a.id
-           where a.referencia = 'R-${rA[0].id}' and l.cuenta = 'igtf_por_pagar' and l.debe = ${igtfA}`) === '1',
-    'el pedido cancelado en divisas devuelve el IGTF por los dos caminos (verificado y luego cancelado, o cancelado tras reportar)',
+           where a.referencia = 'R-${rA[0].id}' and l.cuenta = 'igtf_por_pagar'`) === '0',
+    'el pedido cancelado se devuelve completo, productos y envío (sin IGTF), por los dos caminos (verificado y luego cancelado, o cancelado tras reportar)',
     [rA[0] && rA[0].monto_usd, rB[0] && rB[0].monto_usd].join(' | '));
 
   /* ================= Reembolsos ================= */
-  const d0 = await rpc('rym_reembolso_destino', { p_sesion: c1, p_id: rid, p_destino: { tipo: 'pago_movil', banco: '0134', telefono: '1', cedula: 'V-1234567' } });
+  const d0 = await rpc('rym_reembolso_destino', { p_sesion: c1, p_id: rid, p_destino: { tipo: 'zelle', correo: 'no-es-un-correo', titular: 'Prueba Reembolso' } });
+  const d0b = await rpc('rym_reembolso_destino', { p_sesion: c1, p_id: rid, p_destino: { tipo: 'pago_movil', banco: '0134', telefono: '04125550101' } });
   const d1 = await rpc('rym_reembolso_destino', { p_sesion: c2, p_id: rid, p_destino: { tipo: 'credito' } });
-  ok(!d0.ok && /teléfono/.test(d0.texto) && !d1.ok && /No encontramos/.test(d1.texto), 'el destino del reembolso se valida y solo lo elige su comprador', d0.texto);
+  ok(!d0.ok && /correo de tu cuenta Zelle/.test(d0.texto) && !d0b.ok && /Zelle o crédito/.test(d0b.texto) && !d1.ok && /No encontramos/.test(d1.texto),
+    'el destino del reembolso se valida (solo Zelle o crédito en Rico y Más) y solo lo elige su comprador', [d0.texto, d0b.texto].join(' | ').slice(0, 240));
   const t0 = await rpc('rym_reembolso_procesar', { p_sesion: fin, p_id: rid, p_accion: 'tomar', p_datos: {} });
   ok(!t0.ok && /aún no indicó/.test(t0.texto), 'Finanzas no toma un reembolso sin destino', t0.texto);
-  const d2 = await rpc('rym_reembolso_destino', { p_sesion: c1, p_id: rid, p_destino: { tipo: 'pago_movil', banco: '0134', telefono: '0412 555 0101', cedula: 'V-12345678' } });
-  ok(d2.ok && d2.dato.destino.telefono === '04125550101' && d2.dato.destino.cedula === 'V-12345678',
+  const d2 = await rpc('rym_reembolso_destino', { p_sesion: c1, p_id: rid, p_destino: { tipo: 'zelle', correo: ' Mi.Zelle@Correo.test ', titular: 'Prueba Reembolso' } });
+  ok(d2.ok && d2.dato.destino.correo === 'mi.zelle@correo.test' && d2.dato.destino.titular === 'Prueba Reembolso',
     'el comprador recibe su destino completo al guardarlo', d2.texto.slice(0, 200));
   /* privacidad: el destino completo solo sale por las funciones de Pagos */
   const olaCero = (await rpc('rym_reembolsos', { p_sesion: s.finanzas })).dato.find((r) => r.id === rid);
   const gDemo = (await rpc('rym_reembolsos_gestion', { p_sesion: s.finanzas, p_estado: 'abiertos' })).dato.reembolsos.find((r) => r.id === rid);
   const gReal = (await rpc('rym_reembolsos_gestion', { p_sesion: fin, p_estado: 'abiertos' })).dato.reembolsos.find((r) => r.id === rid);
-  ok(olaCero && !JSON.stringify(olaCero.destino).includes('04125550101') && !JSON.stringify(olaCero.destino).includes('V-12345678') &&
-     /0101/.test(olaCero.destino.telefono) && gDemo.destino.oculto === true && gDemo.bloqueado === true && gReal.destino.telefono === '04125550101',
+  ok(olaCero && !JSON.stringify(olaCero.destino).includes('mi.zelle@') && !JSON.stringify(olaCero.destino).includes('Prueba Reembolso') &&
+     /@correo\.test$/.test(olaCero.destino.correo) && gDemo.destino.oculto === true && gDemo.bloqueado === true &&
+     gReal.destino.correo === 'mi.zelle@correo.test',
     'el destino del reembolso guarda solo un resumen enmascarado (la lectura de la ola 0 no lo filtra); el completo, solo una cuenta real', JSON.stringify(olaCero && olaCero.destino));
   const tDemo = await rpc('rym_reembolso_procesar', { p_sesion: s.finanzas, p_id: rid, p_accion: 'tomar', p_datos: {} });
   const t1 = await rpc('rym_reembolso_procesar', { p_sesion: fin, p_id: rid, p_accion: 'tomar', p_datos: {} });
   const eDemo = await rpc('rym_reembolso_procesar', { p_sesion: s.finanzas, p_id: rid, p_accion: 'enviar', p_datos: { referencia: 'INVENTADA-1' } });
   const en0 = await rpc('rym_reembolso_procesar', { p_sesion: fin, p_id: rid, p_accion: 'enviar', p_datos: { referencia: 'x' } });
-  const en1 = await rpc('rym_reembolso_procesar', { p_sesion: fin, p_id: rid, p_accion: 'enviar', p_datos: { referencia: 'PM-778899' } });
+  const en1 = await rpc('rym_reembolso_procesar', { p_sesion: fin, p_id: rid, p_accion: 'enviar', p_datos: { referencia: 'ZL-778899' } });
   const vr = (await reembolsosDe(c1)).find((r) => r.id === rid);
-  ok(!tDemo.ok && /cuentas de prueba/.test(tDemo.texto) && t1.ok && !eDemo.ok && !en0.ok && en1.ok && vr.estado === 'enviado' && vr.referencia === 'PM-778899' &&
-     vr.moneda_envio === 'VES' && Number(vr.monto_enviado) === redondo(esperadoR * cfgTasa) &&
+  ok(!tDemo.ok && /cuentas de prueba/.test(tDemo.texto) && t1.ok && !eDemo.ok && !en0.ok && en1.ok && vr.estado === 'enviado' && vr.referencia === 'ZL-778899' &&
+     vr.moneda_envio === 'USD' && Number(vr.monto_enviado) === esperadoR &&
      psql(`select count(*) from rym.notificaciones where texto like '%INVENTADA-1%'`) === '0',
-    'el reembolso pasa de pendiente a en proceso y a enviado con su referencia (en Bs. a la tasa del día); una cuenta de prueba no toca el de una persona real',
+    'el reembolso pasa de pendiente a en proceso y a enviado por Zelle con su referencia (en dólares); una cuenta de prueba no toca el de una persona real',
     [tDemo.texto, eDemo.texto].join(' | ').slice(0, 200));
   const gst = await rpc('rym_reembolsos_gestion', { p_sesion: s.seller, p_estado: null });
   ok(!gst.ok, 'el seller no ve la cola de reembolsos');
-  ok(psql(`select count(*) from rym.salida where plantilla = 'reembolso_enviado' and cuerpo like '%PM-778899%'`) !== '0',
+  ok(psql(`select count(*) from rym.salida where plantilla = 'reembolso_enviado' and cuerpo like '%ZL-778899%'`) !== '0',
     'el reembolso enviado avisa al comprador por la bandeja de salida');
   ok(psql(`select string_agg(evento, ',' order by id) from rym.asientos where referencia = 'R-${rid}'`) === 'reembolso,reembolso_enviado',
     'el reembolso deja sus asientos: por pagar al crearse y enviado al pagarse');
@@ -540,15 +563,15 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* crédito en Rico y Más y su uso en el checkout */
   const c6 = await compradorNuevo('credito');
   await carrito(c6, [['SKU-TEC-0450', 1]]);
-  const ch6 = await checkout(c6, { entrega: 'agencia', metodo: 'pago_movil' });
-  await reportar(c6, ch6.dato.pago, 'PM-6655443');
+  const ch6 = await checkout(c6, { metodo: 'zelle' });
+  await reportar(c6, ch6.dato.pago, 'ZL-6655443');
   await rpc('rym_conciliar_pago', { p_sesion: fin, p_id: ch6.dato.pago });
   await rpc('rym_cancelar_pedido', { p_sesion: c6, p_id: ch6.dato.pedidos[0], p_motivo: 'Cambio de idea' });
   const r6 = (await reembolsosDe(c6))[0];
   const dc = await rpc('rym_reembolso_destino', { p_sesion: c6, p_id: r6.id, p_destino: { tipo: 'credito' } });
   ok(dc.ok && dc.dato.estado === 'enviado' && cerca(await saldo(c6), 25 + Number(ch6.cot.envio_usd)), 'el reembolso como crédito en Rico y Más (bajo el umbral) se acredita al momento', dc.texto.slice(0, 160));
   await carrito(c6, [['SKU-TEC-0450', 1]]);
-  const ch7 = await checkout(c6, { entrega: 'agencia', metodo: 'pago_movil', usar_credito: true });
+  const ch7 = await checkout(c6, { metodo: 'zelle', usar_credito: true });
   ok(ch7.ok && ch7.dato.estado === 'verificado' && cerca(ch7.cot.credito_usd, 25 + Number(ch6.cot.envio_usd)) && Number(ch7.dato.total_usd) === 0 &&
      await saldo(c6) === 0 && (await pedido(c6, ch7.dato.pedidos[0])).estado === 'por_aceptar',
     'con crédito suficiente el pedido queda pagado al instante (sin dinero por verificar)', ch7.texto.slice(0, 200));
@@ -557,8 +580,8 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   fijarAjuste('reembolsos', { umbral_doble_usd: 20 });
   const c8 = await compradorNuevo('doble');
   await carrito(c8, [['SKU-TEC-0450', 1]]);
-  const ch8 = await checkout(c8, { entrega: 'agencia', metodo: 'pago_movil' });
-  await reportar(c8, ch8.dato.pago, 'PM-5544332');
+  const ch8 = await checkout(c8, { metodo: 'zelle' });
+  await reportar(c8, ch8.dato.pago, 'ZL-5544332');
   await rpc('rym_conciliar_pago', { p_sesion: fin, p_id: ch8.dato.pago });
   await rpc('rym_cancelar_pedido', { p_sesion: c8, p_id: ch8.dato.pedidos[0], p_motivo: 'No lo quiero' });
   const r8 = (await reembolsosDe(c8))[0];
@@ -576,7 +599,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   /* … también si el comprador elige crédito en Rico y Más */
   const c8b = await compradorNuevo('doblecred');
   await carrito(c8b, [['SKU-TEC-0450', 1]]);
-  const ch8b = await checkout(c8b, { entrega: 'agencia', metodo: 'pago_movil' });
+  const ch8b = await checkout(c8b, { metodo: 'zelle' });
   await reportar(c8b, ch8b.dato.pago, refNueva());
   await rpc('rym_conciliar_pago', { p_sesion: fin, p_id: ch8b.dato.pago });
   await rpc('rym_cancelar_pedido', { p_sesion: c8b, p_id: ch8b.dato.pedidos[0], p_motivo: 'No lo quiero' });
@@ -594,46 +617,47 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
 
   /* ================= Conciliación con el estado de cuenta ================= */
   const fm = await rpc('rym_conciliacion_formatos', { p_sesion: s.finanzas });
-  ok(fm.ok && fm.dato.map((f) => f.banco).sort().join(',') === 'bancamiga,banesco,bdv,mercantil,provincial',
-    'los formatos de estado de cuenta de Banesco, Mercantil, Provincial, BDV y Bancamiga', fm.texto.slice(0, 120));
+  ok(fm.ok && fm.dato.map((f) => f.banco).sort().join(',') === 'banco,tropipay,zelle',
+    'los formatos de estado de cuenta: Zelle, Tropipay y la cuenta en dólares (transferencias)', fm.texto.slice(0, 120));
   const cb = [];
   for (const n of [1, 2, 3]) {
     const c = await compradorNuevo('banco' + n);
     await carrito(c, [['SKU-TEC-0450', 1]]);
-    const ch = await checkout(c, { entrega: 'agencia', metodo: 'pago_movil' });
+    const ch = await checkout(c, { metodo: 'zelle' });
     await reportar(c, ch.dato.pago, 'REF-0007788' + n);
-    cb.push({ c, pago: ch.dato.pago, bs: Number(ch.cot.total_bs) });
+    cb.push({ c, pago: ch.dato.pago, usd: Number(ch.cot.total_usd) });
   }
+  /* (el código de Zelle se cruza entero, sin importar mayúsculas ni separadores) */
   const filas = [
-    { fecha: hoy(), referencia: '00000007788' + 1, monto: cb[0].bs, descripcion: 'PAGO MOVIL RECIBIDO' },
-    { fecha: hoy(), referencia: '7788' + 2, monto: redondo(cb[1].bs + 50), descripcion: 'TRANSFERENCIA' },
-    { fecha: hoy(), referencia: '77883', monto: redondo(cb[2].bs - 10), descripcion: 'PAGO PARCIAL' },
+    { fecha: hoy(), referencia: 'ref 0007788 ' + 1, monto: cb[0].usd, descripcion: 'ZELLE RECIBIDO' },
+    { fecha: hoy(), referencia: 'REF00077882', monto: redondo(cb[1].usd + 50), descripcion: 'ZELLE RECIBIDO' },
+    { fecha: hoy(), referencia: 'REF-00077883', monto: redondo(cb[2].usd - 10), descripcion: 'PAGO PARCIAL' },
     { fecha: hoy(), referencia: '99999999', monto: 123.45, descripcion: 'DESCONOCIDO' },
     { fecha: hoy(), referencia: '55555', monto: -50, descripcion: 'COMISION BANCO' }
   ];
-  const impDemo = await rpc('rym_conciliacion_importar', { p_sesion: s.finanzas, p_banco: 'banesco', p_filas: filas, p_archivo: 'banesco-octubre.csv' });
-  const fmtDemo = await rpc('rym_conciliacion_formato_guardar', { p_sesion: s.finanzas, p_banco: 'banesco', p_formato: fm.dato.find((f) => f.banco === 'banesco').formato });
+  const impDemo = await rpc('rym_conciliacion_importar', { p_sesion: s.finanzas, p_banco: 'zelle', p_filas: filas, p_archivo: 'zelle-octubre.csv' });
+  const fmtDemo = await rpc('rym_conciliacion_formato_guardar', { p_sesion: s.finanzas, p_banco: 'zelle', p_formato: (fm.dato.find((f) => f.banco === 'zelle') || {}).formato });
   ok(!impDemo.ok && /cuentas de prueba/.test(impDemo.texto) && !fmtDemo.ok && /cuentas de prueba/.test(fmtDemo.texto) &&
      psql(`select count(*) from rym.movimientos_banco`) === '0',
     'las cuentas de prueba no importan estados de cuenta ni cambian los formatos (el cruce verifica pagos de personas reales)', impDemo.texto);
-  const imp = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'banesco', p_filas: filas, p_archivo: 'banesco-octubre.csv' });
+  const imp = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'zelle', p_filas: filas, p_archivo: 'zelle-octubre.csv' });
   const d = (imp.dato || {}).detalle || {};
   ok(imp.ok && imp.dato.nuevas === 5 && d.conciliado === 1 && d.monto_distinto === 1 && d.pago_parcial === 1 && d.no_identificado === 1 && d.ignorado === 1,
-    'importar el estado de cuenta cruza por referencia (también recortada) y monto: verificado, monto distinto, parcial, no identificado y cargos ignorados', imp.texto);
+    'importar el estado de cuenta cruza por la referencia (sin importar mayúsculas ni separadores) y el monto en dólares: verificado, monto distinto, parcial, no identificado y cargos ignorados', imp.texto);
   ok(await estadoPago(cb[0].c, cb[0].pago) === 'verificado', 'el cruce limpio verifica el pago solo');
-  const imp2 = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'banesco', p_filas: filas, p_archivo: 'otra-vez.csv' });
+  const imp2 = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'zelle', p_filas: filas, p_archivo: 'otra-vez.csv' });
   ok(imp2.ok && imp2.dato.nuevas === 0 && imp2.dato.repetidas === 5, 'importar el mismo archivo no duplica movimientos', imp2.texto);
-  const impMal = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'banesco', p_filas: [{ fecha: '23/10/2026', referencia: '1', monto: 1 }], p_archivo: 'x' });
+  const impMal = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'zelle', p_filas: [{ fecha: '23/10/2026', referencia: '1', monto: 1 }], p_archivo: 'x' });
   ok(!impMal.ok && /fecha/.test(impMal.texto), 'una fila con la fecha mal leída se rechaza con su número de fila', impMal.texto);
-  const impRol = await rpc('rym_conciliacion_importar', { p_sesion: s.comprador, p_banco: 'banesco', p_filas: filas, p_archivo: 'x' });
+  const impRol = await rpc('rym_conciliacion_importar', { p_sesion: s.comprador, p_banco: 'zelle', p_filas: filas, p_archivo: 'x' });
   ok(!impRol.ok, 'un comprador no importa estados de cuenta');
   /* tope de movimientos nuevos por persona cada 24 horas */
   const cfgConc = (await rpc('rym_ajustes_publicos', {})).dato;
   fijarAjuste('conciliacion', { tolerancia_bs: 1, dias: 3, digitos_sufijo: 6, filas_dia_usuario: 105, filas_dia_total: 20000 });
   const muchas = [];
   for (let i = 0; i < 101; i++) muchas.push({ fecha: hoy(), referencia: String(91000000 + i), monto: redondo(10 + i / 100), descripcion: 'ABONO PRUEBA TOPE ' + i });
-  const impTope = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'banesco', p_filas: muchas, p_archivo: 'muchas.csv' });
-  const impOtro = await rpc('rym_conciliacion_importar', { p_sesion: fin2, p_banco: 'banesco', p_filas: muchas.slice(0, 50), p_archivo: 'pocas.csv' });
+  const impTope = await rpc('rym_conciliacion_importar', { p_sesion: fin, p_banco: 'banco', p_filas: muchas, p_archivo: 'muchas.csv' });
+  const impOtro = await rpc('rym_conciliacion_importar', { p_sesion: fin2, p_banco: 'banco', p_filas: muchas.slice(0, 50), p_archivo: 'pocas.csv' });
   fijarAjuste('conciliacion', { tolerancia_bs: 1, dias: 3, digitos_sufijo: 6, filas_dia_usuario: 5000, filas_dia_total: 20000 });
   ok(!impTope.ok && /tope de 105 movimientos nuevos/.test(impTope.texto) && impOtro.ok && impOtro.dato.nuevas === 50 && !('conciliacion' in (cfgConc || {})),
     'la importación tiene tope de movimientos nuevos por persona cada 24 horas (y no se guarda nada si lo pasa)', impTope.texto);
@@ -651,7 +675,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const reExc = await reembolsosDe(cb[1].c);
   ok(!rsDemo.ok && /cuentas de prueba/.test(rsDemo.texto) && !rsN.ok && rsI.ok && !rsP.ok && /no cubre el pago/.test(rsP.texto) && rsD.ok &&
      await estadoPago(cb[1].c, cb[1].pago) === 'verificado' &&
-     reExc.length === 1 && reExc[0].tipo === 'excedente' && reExc[0].requiere_doble === true && Number(reExc[0].monto_usd) === redondo(50 / Number(tasa)),
+     reExc.length === 1 && reExc[0].tipo === 'excedente' && reExc[0].requiere_doble === true && Number(reExc[0].monto_usd) === 50,
     'resolver excepciones: ignorar con nota, un pago parcial no se vincula, y vincular uno con dinero de más genera el reembolso del excedente (con doble aprobación)',
     [rsN.texto, rsP.texto, rsD.texto].join(' | ').slice(0, 300));
   /* el dinero de un pago parcial: se rechaza el pago y se reembolsa el movimiento */
@@ -661,76 +685,45 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const reParc = await reembolsosDe(cb[2].c);
   const movParc = (await rpc('rym_conciliacion_movimientos', { p_sesion: fin, p_estado: 'reembolsado', p_antes: null })).dato.movimientos.find((m) => m.id === mParc.id);
   ok(!rbAbierto.ok && /sigue abierto/.test(rbAbierto.texto) && rbOk.ok && reParc.length === 1 && reParc[0].tipo === 'sin_venta' && reParc[0].requiere_doble &&
-     Number(reParc[0].monto_usd) === redondo(redondo(cb[2].bs - 10) / Number(tasa)) && movParc && movParc.estado === 'reembolsado' &&
+     Number(reParc[0].monto_usd) === redondo(cb[2].usd - 10) && movParc && movParc.estado === 'reembolsado' &&
      psql(`select string_agg(l.cuenta || ':' || l.debe || ':' || l.haber, ',' order by l.cuenta) from rym.asientos a join rym.asiento_lineas l on l.asiento_id = a.id
-           where a.referencia = 'R-${reParc[0].id}'`) === `banco:VES:${Number(reParc[0].monto_usd).toFixed(2)}:0.00,reembolsos_por_pagar:0.00:${Number(reParc[0].monto_usd).toFixed(2)}`,
+           where a.referencia = 'R-${reParc[0].id}'`) === `banco:USD:${Number(reParc[0].monto_usd).toFixed(2)}:0.00,reembolsos_por_pagar:0.00:${Number(reParc[0].monto_usd).toFixed(2)}`,
     'el dinero de un pago parcial (o de uno rechazado, vencido o repetido) tiene salida: se reembolsa el movimiento con doble aprobación', rbAbierto.texto);
 
-  /* ================= Tasa BCV ================= */
-  const muestra = '{"moneda":"USD","fuente":"oficial","nombre":"Dólar","compra":null,"venta":null,"promedio":886.2271,"fechaActualizacion":"2026-10-23T00:00:00-04:00"}';
-  ok(psql(`select rym_privado.tasa_desde_respuesta('${muestra}')`) === '{"fecha": "2026-10-23", "valor": 886.2271}',
-    'la respuesta de la fuente pública (ve.dolarapi.com) se interpreta: valor y fecha', psql(`select rym_privado.tasa_desde_respuesta('${muestra}')`));
-  ok(psql(`select rym_privado.tasa_desde_respuesta('{"error": "x"}') is null`) === 't', 'una respuesta sin tasa no se aplica');
-  const sinNet = JSON.parse(psql(`select rym_privado.tarea_tasa()`));
-  ok(sinNet.solicitud === null && /sin pg_net/.test(sinNet.motivo) && sinNet.alerta === true,
-    'sin pg_net la tarea no pide nada, lo dice y avisa que la tasa lleva más de 24 h sin actualizarse', JSON.stringify(sinNet));
-  ok(psql(`select count(*) from rym.notificaciones where para = 'rol:finanzas' and texto like 'La tasa BCV lleva más de%'`) === '1',
-    'el aviso de tasa desactualizada llega a Finanzas una sola vez al día');
-  psql(`select rym_privado.tarea_tasa()`);
-  ok(psql(`select count(*) from rym.notificaciones where para = 'rol:finanzas' and texto like 'La tasa BCV lleva más de%'`) === '1', 'y no se repite');
-  fijarAjuste('tasa_bcv', { url: 'https://ve.dolarapi.com/v1/dolares/oficial', horas_alerta: 6, variacion_max_pct: 15 });
-  ok((await rpc('rym_tasa_vigente', {})).dato.horas_alerta === 6, 'la vitrina usa las horas de alerta del ajuste (no 24 h fijas)');
-  fijarAjuste('tasa_bcv', { url: 'https://ve.dolarapi.com/v1/dolares/oficial', horas_alerta: 24, variacion_max_pct: 15 });
-  const tp0 = await rpc('rym_tasa_proponer', { p_sesion: s.finanzas, p_valor: 40.5, p_fecha: hoy(), p_nota: 'BCV publicó' });
-  ok(!tp0.ok && /cuentas de prueba/.test(tp0.texto), 'las cuentas de prueba no cargan la tasa (cambia los precios de toda la tienda)', tp0.texto);
-  const tasaPedido = Number((await pedido(c1, peds1[1])).monto_bs);
-  const tp1 = await rpc('rym_tasa_proponer', { p_sesion: fin, p_valor: 40.5, p_fecha: hoy(), p_nota: 'La fuente no respondió' });
-  const tp2 = await rpc('rym_tasa_proponer', { p_sesion: fin2, p_valor: 41, p_fecha: hoy(), p_nota: null });
-  const tdc1 = await rpc('rym_tasa_decidir', { p_sesion: fin, p_id: tp1.dato && tp1.dato.id, p_aprobar: true });
-  const tdc2 = await rpc('rym_tasa_decidir', { p_sesion: fin2, p_id: tp1.dato && tp1.dato.id, p_aprobar: true });
-  const tv2 = (await rpc('rym_tasa_vigente', {})).dato;
-  ok(tp1.ok && !tp2.ok && /esperando confirmación/.test(tp2.texto) && !tdc1.ok && /otra persona/.test(tdc1.texto) && tdc2.ok &&
-     Number(tv2.valor) === 40.5 && /Carga manual/.test(tv2.fuente) && tv2.desactualizada === false,
-    'la carga manual la propone una persona y la confirma otra: la tasa vigente cambia y dice su fuente', [tp2.texto, tdc1.texto].join(' | '));
-  ok(Number((await cargar(null)).config.tasa) === 40.5 && Number((await pedido(c1, peds1[1])).monto_bs) === tasaPedido,
-    'la tasa nueva cambia los precios de la tienda; los pedidos ya creados conservan su monto en Bs.');
-  const hist = await rpc('rym_tasas', { p_sesion: s.finanzas });
-  ok(hist.ok && hist.dato.historial[0].valor == 40.5 && hist.dato.pg_net === false, 'el historial de tasas', hist.texto.slice(0, 120));
-  const reg = (v, f) => psql(`select rym_privado.registrar_tasa(${v}, ${f}, 'BCV vía pruebas')`);
-  const rg1 = reg(41.25, 'current_date'), rg2 = reg(41.25, 'current_date');
-  ok(rg1 === 'aplicada' && rg2 === 'repetida' && psql(`select count(*) from rym.tasas where fuente = 'BCV vía pruebas'`) === '1' && Number((await cargar(null)).config.tasa) === 41.25,
-    'la tasa automática cercana se aplica y repetirla no duplica el historial', [rg1, rg2].join(','));
-  const rgViejo = reg(36, 'current_date - 3');
-  ok(rgViejo === 'antigua' && Number((await cargar(null)).config.tasa) === 41.25,
-    'una tasa automática de una fecha anterior a la vigente no se aplica (no deshace la carga manual ni la más reciente)', rgViejo);
-  const rgAbsurda = reg(4.125, 'current_date');
-  const resProp = (await rpc('rym_finanzas_resumen', { p_sesion: fin, p_desde: null, p_hasta: null })).dato.tasa_propuesta;
-  const desc = await rpc('rym_tasa_decidir', { p_sesion: fin, p_id: resProp && resProp.id, p_aprobar: false });
-  ok(rgAbsurda === 'propuesta' && Number((await cargar(null)).config.tasa) === 41.25 && resProp && resProp.automatica === true && resProp.mia === false &&
-     psql(`select count(*) from rym.notificaciones where para = 'rol:finanzas' and texto like 'La fuente de la tasa BCV trae%'`) === '1' && desc.ok,
-    'una tasa automática que se aleja más de lo configurado queda propuesta: Finanzas la confirma o la descarta (avisada)', rgAbsurda);
+  /* ================= Tasa fija ================= */
+  /* (la tasa BCV, automática o cargada a mano, ya no existe: Rico y Más cobra en dólares) */
+  ok(psql(`select count(*) from rym.tareas_programadas where tarea = 'tasa' or funcion like 'tarea_tasa%'`) === '0' &&
+     Number((await cargar(null)).config.tasa) === 1 && Number((await rpc('rym_tasa_vigente', {})).dato.valor) === 1,
+    'sin tasa de cambio: ninguna tarea programada la consulta y la tasa de la tienda sigue en 1 tras cobrar, reembolsar y conciliar');
 
   /* ================= Cuentas de liquidación ================= */
-  const cl0 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.seller, p_datos: { tipo: 'cuenta', banco: '0134', titular: 'TechElectro, C.A.', rif: 'J-40881234-5', numero: '01340000000000000099', tipo_cuenta: 'corriente' } });
+  /* (el número fiscal del comercio y su cuenta ficticia salen de la semilla: se leen, no se suponen) */
+  const rif14 = psql(`select rif from rym.sellers_kyc where seller_id = 'SEL-014'`);
+  const cl0 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.seller, p_datos: { tipo: 'cuenta', banco: '0101', titular: 'Comercio de Prueba', rif: rif14, numero: '0101000000000099', tipo_cuenta: 'corriente' } });
   ok(!cl0.ok && /cuentas de prueba/.test(cl0.texto), 'cambiar la cuenta de liquidación exige sesión elevada (2FA): no con una cuenta de prueba', cl0.texto);
   const cls = await rpc('rym_cuentas_liquidacion', { p_sesion: s.seller });
-  ok(cls.ok && cls.dato.cuentas.length === 1 && cls.dato.cuentas[0].vigente && cls.dato.cuentas[0].estado === 'verificada' && cls.dato.cuentas[0].ficticia === true,
-    'el seller ve su cuenta de liquidación (ficticia de la semilla) verificada y vigente', cls.texto.slice(0, 160));
-  const cl1 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0134', titular: 'TechElectro, C.A.', rif: 'J-40881234-5', numero: '0105000', tipo_cuenta: 'corriente' } });
-  const cl2 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0105', titular: 'Otra Empresa', rif: 'J-11111111-1', numero: '01050000000000000777', tipo_cuenta: 'ahorro' } });
-  const cl3 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'pago_movil', banco: '0105', titular: 'TechElectro', rif: 'J-40881234-5', telefono: '0414-0000000' } });
+  const cta14 = cls.ok && cls.dato.cuentas[0];
+  ok(cls.ok && cls.dato.cuentas.length === 1 && cta14.vigente && cta14.estado === 'verificada' && cta14.ficticia === true &&
+     cls.dato.bancos.map((b) => b.codigo).sort().join(',') === '0001,0002,0003,0101',
+    'el seller ve su cuenta de liquidación (ficticia de la semilla) verificada y vigente, y los bancos de Cuba y la cuenta en EE. UU.', cls.texto.slice(0, 160));
+  const num14 = cta14 && cta14.numero;
+  const cl1 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0101', titular: 'Comercio de Prueba', rif: rif14, numero: '12-AB', tipo_cuenta: 'corriente' } });
+  const clPm = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'pago_movil', banco: '0101', titular: 'Comercio de Prueba', rif: rif14, telefono: '+5351234567' } });
+  const cl2 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0002', titular: 'Otra Empresa', rif: 'NIF-11111111', numero: '0002000000000777', tipo_cuenta: 'ahorro' } });
+  const cl3 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0001', titular: 'Comercio de Prueba', rif: rif14, numero: '0001000000000555', tipo_cuenta: 'corriente' } });
   const vfDemo = await rpc('rym_cuenta_liquidacion_verificar', { p_sesion: s.finanzas, p_id: cl2.dato && cl2.dato.id, p_aprobar: false, p_motivo: 'La demo la rechaza' });
   const vf1 = await rpc('rym_cuenta_liquidacion_verificar', { p_sesion: fin, p_id: cl2.dato && cl2.dato.id, p_aprobar: true, p_motivo: null });
   const vf2 = await rpc('rym_cuenta_liquidacion_verificar', { p_sesion: fin, p_id: cl2.dato && cl2.dato.id, p_aprobar: false, p_motivo: 'El titular no es el comercio' });
-  const cl4 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0105', titular: 'TechElectro, C.A.', rif: 'J-40881234-5', numero: '01050000000000000888', tipo_cuenta: 'corriente' } });
+  const cl4 = await rpc('rym_cuenta_liquidacion_guardar', { p_sesion: s.sellerReal, p_datos: { tipo: 'cuenta', banco: '0101', titular: 'Comercio de Prueba', rif: rif14, numero: '0101-0000-0000-0888', tipo_cuenta: 'corriente' } });
   const vf3 = await rpc('rym_cuenta_liquidacion_verificar', { p_sesion: fin, p_id: cl4.dato && cl4.dato.id, p_aprobar: true, p_motivo: null });
   const cls2 = (await rpc('rym_cuentas_liquidacion', { p_sesion: s.sellerReal })).dato.cuentas;
-  const nueva = cls2.find((c) => c.numero === '01050000000000000888');
-  ok(!cl1.ok && /20 dígitos/.test(cl1.texto) && cl2.ok && !cl3.ok && /esperando la verificación/.test(cl3.texto) && !vfDemo.ok && /cuentas de prueba/.test(vfDemo.texto) &&
-     !vf1.ok && /no es el RIF del comercio/.test(vf1.texto) && vf2.ok && cl4.ok && vf3.ok,
-    'la cuenta se valida, una por vez, y solo una cuenta real de Finanzas la verifica (la del RIF del comercio)', [cl1.texto, vf1.texto].join(' | ').slice(0, 240));
+  const nueva = cls2.find((c) => c.numero === '0101000000000888');
+  ok(!cl1.ok && /número de la cuenta/.test(cl1.texto) && !clPm.ok && /cuenta bancaria/.test(clPm.texto) && cl2.ok && !cl3.ok && /esperando la verificación/.test(cl3.texto) &&
+     !vfDemo.ok && /cuentas de prueba/.test(vfDemo.texto) && !vf1.ok && /no es el número fiscal del comercio/.test(vf1.texto) && vf2.ok && cl4.ok && vf3.ok,
+    'la cuenta (solo bancaria) se valida, una por vez, y solo una cuenta real de Finanzas la verifica (la del número fiscal del comercio)',
+    [cl1.texto, clPm.texto, cl3.texto, vf1.texto].join(' | ').slice(0, 300));
   ok(nueva && nueva.estado === 'verificada' && !nueva.vigente && nueva.anulable && new Date(nueva.vigente_desde) - new Date(nueva.creado) >= 48 * 3600000 - 1000 &&
-     cls2.find((c) => c.vigente && c.numero === '01340000000000000014'),
+     cls2.find((c) => c.vigente && c.numero === num14),
     'una cuenta nueva rige 48 horas después; mientras tanto se paga a la anterior', JSON.stringify(nueva).slice(0, 200));
   const avisosCuenta = psql(`select count(*) from rym.salida s join rym.usuarios u on u.id = s.usuario_id
                              where s.plantilla = 'cuenta_liquidacion' and s.canal = 'correo' and u.email = '${REALES.sellerReal.email}'`);
@@ -738,8 +731,9 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const vistaDemo = (await rpc('rym_cuentas_liquidacion', { p_sesion: s.finanzas })).dato.cuentas;
   const vistaReal = (await rpc('rym_cuentas_liquidacion', { p_sesion: fin })).dato.cuentas;
   const enDemo = vistaDemo.find((c) => c.id === nueva.id);
-  ok(enDemo && enDemo.oculta && !JSON.stringify(vistaDemo).includes('01050000000000000888') && /0888$/.test(enDemo.numero) && !/40881234/.test(enDemo.rif) &&
-     vistaDemo.some((c) => c.numero === '01340000000000000014') && vistaReal.find((c) => c.id === nueva.id).numero === '01050000000000000888',
+  const digitosRif = rif14.replace(/[^0-9]/g, '');
+  ok(enDemo && enDemo.oculta && !JSON.stringify(vistaDemo).includes('0101000000000888') && /0888$/.test(enDemo.numero) && !enDemo.rif.replace(/[^0-9]/g, '').includes(digitosRif) &&
+     vistaDemo.some((c) => c.numero === num14) && vistaReal.find((c) => c.id === nueva.id).numero === '0101000000000888',
     'las cuentas de prueba ven enmascaradas las cuentas bancarias reales de los comercios (las ficticias de la semilla, completas)', JSON.stringify(enDemo).slice(0, 200));
   const anDemo = await rpc('rym_cuenta_liquidacion_anular', { p_sesion: s.seller, p_id: nueva.id, p_motivo: 'No la registré yo' });
   const an1 = await rpc('rym_cuenta_liquidacion_anular', { p_sesion: s.sellerReal, p_id: nueva.id, p_motivo: 'No la registré yo' });
@@ -771,21 +765,23 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
      ap2.ok && ap2.dato.ciclo === 'aprobada',
     'la corrida la aprueba otra persona real (no quien la preparó ni una cuenta de prueba) y no se paga sin aprobar', [ap0.texto, apDemo.texto, pg0.texto].join(' | '));
   const lote = await rpc('rym_liquidaciones_lote', { p_sesion: s.finanzas, p_ids: [liq] });
-  ok(lote.ok && lote.dato.length === 1 && lote.dato[0].cuenta.numero === '01340000000000000014' && lote.dato[0].cuenta.ficticia === true && Number(lote.dato[0].monto_bs) > 0,
-    'el lote para el banco trae la cuenta del seller (marcada ficticia si es de la semilla) y el monto en Bs. del día', lote.texto.slice(0, 200));
+  ok(lote.ok && lote.dato.length === 1 && lote.dato[0].cuenta.numero === num14 && lote.dato[0].cuenta.ficticia === true &&
+     Number(lote.dato[0].monto_usd) === 24.9,
+    'el lote para el banco trae la cuenta del seller (marcada ficticia si es de la semilla) y el monto en dólares', lote.texto.slice(0, 200));
   const pg1 = await rpc('rym_liquidacion_pagar', { p_sesion: fin, p_id: liq, p_referencia: 'x', p_comprobante: null });
   const tasaHoy = Number((await cargar(null)).config.tasa);
   const pg2 = await rpc('rym_liquidacion_pagar', { p_sesion: fin, p_id: liq, p_referencia: 'TRF-123456', p_comprobante: null });
   const vs = await cargar(s.seller);
   const lq = vs.liquidaciones.find((l) => l.id === liq);
   const p415 = vs.pedidos.find((p) => p.id === 'RM-2026-00415');
-  ok(!pg1.ok && pg2.ok && lq && lq.ciclo === 'pagada' && lq.estado === 'pagada' && Number(lq.tasa_pago) === tasaHoy &&
-     cerca(lq.neto_bs, 24.9 * tasaHoy) && cerca(lq.diferencial_bs, 24.9 * (tasaHoy - 36.2)) &&
-     lq.referencia_pago === 'TRF-123456' && lq.cuenta.oculta === true && /0014$/.test(lq.cuenta.numero) && lq.cuenta.numero !== '01340000000000000014' &&
+  ok(!pg1.ok && pg2.ok && lq && lq.ciclo === 'pagada' && lq.estado === 'pagada' && tasaHoy === 1 && Number(lq.tasa_pago) === 1 &&
+     cerca(lq.neto_bs, 24.9) && Number(lq.diferencial_bs) === 0 &&
+     lq.referencia_pago === 'TRF-123456' && lq.cuenta.oculta === true && lq.cuenta.numero.slice(-4) === num14.slice(-4) && lq.cuenta.numero !== num14 &&
      p415.liquidacion === 'liquidado',
-    'pagar: en Bs. a la tasa del día, con la cuenta usada (enmascarada en la corrida), la referencia y el diferencial cambiario; el seller lo ve', pg2.texto);
-  ok(psql(`select string_agg(evento, ',' order by id) from rym.asientos where referencia = '${liq}'`) === 'comision,liquidacion,diferencial',
-    'la liquidación deja sus asientos: comisión, liquidación y diferencial cambiario');
+    'pagar: en dólares (sin diferencial cambiario), con la cuenta usada (enmascarada en la corrida) y la referencia; el seller lo ve', pg2.texto);
+  ok(psql(`select string_agg(evento, ',' order by id) from rym.asientos where referencia = '${liq}'`) === 'comision,liquidacion' &&
+     psql(`select count(*) from rym.asientos a join rym.asiento_lineas l on l.asiento_id = a.id where a.referencia = '${liq}' and l.cuenta = 'banco:VES'`) === '0',
+    'la liquidación deja sus asientos: comisión y liquidación (pagada desde la cuenta en dólares; sin diferencial cambiario)');
   ok(psql(`select count(*) from rym.salida s join rym.usuarios u on u.id = s.usuario_id where s.plantilla = 'liquidacion_pagada' and u.email = 'propietario@demo.ricoymas'`) !== '0',
     'el seller recibe «liquidación pagada» en la bandeja de salida');
   /* retención, ajustes, anulación y calendario */
@@ -866,13 +862,14 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const exS = await rpc('rym_finanzas_exportar', { p_sesion: s.seller, p_tipo: 'pagos', p_desde: null, p_hasta: null });
   const filaFiscal = lvF.dato.filas.find((f) => f[1] === peds1[1]);
   const filaDemo = lvDemo.dato.filas.find((f) => f[1] === peds1[1]);
-  ok(lvS.ok && lvS.dato.filas.every((f) => f[3] === 'TechElectro, C.A.') && lvF.dato.filas.length > lvS.dato.filas.length && !exS.ok &&
-     filaFiscal && filaFiscal[5] === 'V-12345678' && filaFiscal[6] === 'Prueba Fiscal' && filaDemo && filaDemo[5] === 'oculto' && !/Prueba/.test(filaDemo[6]),
+  const nombre14 = psql(`select nombre from rym.sellers where id = 'SEL-014'`);
+  ok(lvS.ok && lvS.dato.filas.length > 0 && lvS.dato.filas.every((f) => f[3] === nombre14) && lvF.dato.filas.length > lvS.dato.filas.length && !exS.ok &&
+     filaFiscal && filaFiscal[5] === '85010112345' && filaFiscal[6] === 'Prueba Fiscal' && filaDemo && filaDemo[5] === 'oculto' && !/Prueba/.test(filaDemo[6]),
     'el libro de ventas (con los datos fiscales del pago) lo exporta Finanzas completo, el seller solo el suyo, y a una cuenta de prueba los de personas reales llegan ocultos', exS.texto);
   const ec = await rpc('rym_seller_estado_cuenta', { p_sesion: s.seller, p_desde: '2026-01-01', p_hasta: null });
   const lm2 = await rpc('rym_libro_mayor', { p_sesion: fin, p_desde: null, p_hasta: null });
   ok(ec.ok && ec.dato.movimientos.length > 0 && Number(ec.dato.saldo_final) === Number(lm2.dato.sellers.find((x) => x.seller_id === 'SEL-014').por_pagar) &&
-     ec.dato.comercio.rif === 'J-40881234-5',
+     ec.dato.comercio.rif === rif14,
     'el estado de cuenta del seller coincide con su saldo en el libro mayor', ec.texto.slice(0, 200));
   ok(!(await rpc('rym_seller_estado_cuenta', { p_sesion: s.operador, p_desde: null, p_hasta: null })).ok, 'el operador no ve el estado de cuenta');
 
@@ -883,8 +880,8 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const rc3 = await rpc('rym_pedido_recibo', { p_sesion: sellerDe === 'SEL-014' ? s.seller : s.finanzas, p_id: peds1[1] });
   const rc3r = await rpc('rym_pedido_recibo', { p_sesion: sellerDe === 'SEL-014' ? s.sellerReal : fin, p_id: peds1[1] });
   const rc4 = await rpc('rym_pedido_recibo', { p_sesion: s.seller, p_id: 'RM-2026-00433' });
-  ok(rc1.ok && /no fiscal/.test(rc1.dato.aviso) && rc1.dato.comprador.documento === 'V-12345678' && rc1.dato.comercio.rif && Number(rc1.dato.montos.iva) > 0 &&
-     !rc2.ok && rc3.ok && rc3.dato.comprador.oculto === true && rc3.dato.comprador.documento == null && rc3r.ok && rc3r.dato.comprador.documento === 'V-12345678' && !rc4.ok,
+  ok(rc1.ok && /no fiscal/.test(rc1.dato.aviso) && rc1.dato.comprador.documento === '85010112345' && rc1.dato.comercio.rif && Number(rc1.dato.montos.iva) === 0 &&
+     !rc2.ok && rc3.ok && rc3.dato.comprador.oculto === true && rc3.dato.comprador.documento == null && rc3r.ok && rc3r.dato.comprador.documento === '85010112345' && !rc4.ok,
     'el recibo (no fiscal) con desglose: lo ve su comprador, el seller del pedido pagado (con los datos para su factura) y Finanzas; a una cuenta de prueba, sin los datos de la persona real',
     rc1.texto.slice(0, 200));
 
@@ -893,7 +890,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   let tope = null;
   for (let i = 0; i < 6; i++) {
     await carrito(c9, [['SKU-TEC-0450', 1]]);
-    const r = await checkout(c9, { entrega: 'agencia', metodo: 'pago_movil' });
+    const r = await checkout(c9, { metodo: 'zelle' });
     if (!r.ok) { tope = { i, texto: r.texto }; break; }
   }
   ok(tope && tope.i === 5 && /5 pagos por verificar/.test(tope.texto), 'el tope de 5 pagos por verificar se conserva sobre la entidad pago', JSON.stringify(tope));
@@ -903,7 +900,7 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
   const colaReal = await rpc('rym_pagos_cola', { p_sesion: fin, p_filtro: 'verificados' });
   const g1 = cola.dato.find((g) => g.id === pago1);
   const g1r = colaReal.dato.find((g) => g.id === pago1);
-  ok(g1 && JSON.stringify(g1.pagador) === '{}' && /oculta/.test(g1.comprador) && g1r && g1r.pagador.cedula === 'V-12345678' && g1r.bloqueado === false,
+  ok(g1 && JSON.stringify(g1.pagador) === '{}' && /oculta/.test(g1.comprador) && g1r && g1r.pagador.correo === 'pagador@correo.test' && g1r.bloqueado === false,
     'una cuenta de prueba de Finanzas no ve los datos del pagador ni el nombre de un comprador real (una cuenta real sí)');
   const pedTm = (await cargar(s.finanzas)).pedidos.find((p) => p.id === peds1[1]);
   ok(pedTm && !('fiscal' in pedTm), 'la lectura general (rym_cargar) ya no entrega datos fiscales del comprador');
@@ -927,24 +924,17 @@ const refNueva = (pre) => (pre || 'PM-') + String(70000000 + (Date.now() % 10000
      Number(lm9.dato.totales.debe) === Number(lm9.dato.totales.haber) && lm9.dato.asientos.length === 12 &&
      psql(`select count(*) from rym.reembolso_destinos`) === '0' && psql(`select bool_and(ficticia) from rym.cuentas_liquidacion`) === 't',
     'el reinicio deja los pagos y el libro mayor de la semilla (cuadrados) y solo las cuentas ficticias', cola9.texto.slice(0, 160));
-  psql(`delete from rym.tasas where estado in ('aplicada', 'propuesta', 'descartada') and (fuente = 'BCV vía pruebas' or fuente like 'Carga manual%');
-        delete from rym.alertas_finanzas where clave = 'tasa_desactualizada';
-        update rym.config set tasa = 36.20 where id;`);
-  await R.reiniciar(rpc, s.superadmin);
-  ok(Number((await cargar(null)).config.tasa) === 36.2, 'la base de pruebas vuelve a la tasa de la semilla');
+  ok(Number((await cargar(null)).config.tasa) === 1, 'la base de pruebas sigue con la tasa fija en 1');
 
   console.log('');
   if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
-  console.log(verde('✓ Pagos y finanzas verificados por la API: checkout, pagos, crédito, conciliación, reembolsos, tasa, liquidaciones, libro mayor y privacidad.'));
+  console.log(verde('✓ Pagos y finanzas verificados por la API: checkout, pagos, crédito, conciliación, reembolsos, liquidaciones, libro mayor y privacidad.'));
 })().catch((e) => {
   console.error(rojo(e.stack || e.message));
   /* si la suite se corta, el seller real de pruebas no se queda en SEL-014 (las suites siguientes lo usan con sus
-     cuentas de prueba) y la tasa vuelve a la de la semilla */
+     cuentas de prueba) */
   if (BD) try {
-    psql(`update rym.usuarios set seller_id = null, rol = 'comprador', activo = false where email = '${REALES.sellerReal.email}';
-          delete from rym.tasas where estado in ('aplicada', 'propuesta', 'descartada') and (fuente = 'BCV vía pruebas' or fuente like 'Carga manual%');
-          delete from rym.alertas_finanzas where clave = 'tasa_desactualizada';
-          update rym.config set tasa = 36.20 where id;`);
+    psql(`update rym.usuarios set seller_id = null, rol = 'comprador', activo = false where email = '${REALES.sellerReal.email}';`);
   } catch (e2) { }
   process.exit(1);
 });
