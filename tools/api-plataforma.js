@@ -162,9 +162,11 @@ const CRON_SIMULADO = `
   const sis = await rpc('rym_sistema', { p_sesion: s.superadmin });
   const d = sis.dato || {};
   const tareas = (d.tareas || []).map((t) => t.tarea);
-  ok(sis.ok && ['pagos', 'tasa', 'tasa_respuesta', 'liquidaciones', 'cierre_diario', 'sla', 'almacenamiento', 'mantenimiento', 'archivos']
-    .every((t) => tareas.includes(t)) && d.extensiones && 'pg_cron' in d.extensiones && d.bandeja && d.errores && d.almacenamiento && d.tasa,
-  'la superadministración (también la cuenta de prueba) lee las tareas de todos los dominios, la tasa, la bandeja, los errores y el almacenamiento',
+  /* (Rico y Más cobra solo en dólares: ya no hay tareas de la tasa de cambio) */
+  ok(sis.ok && ['pagos', 'liquidaciones', 'cierre_diario', 'sla', 'almacenamiento', 'mantenimiento', 'archivos']
+    .every((t) => tareas.includes(t)) && !tareas.some((t) => /^tasa/.test(t)) &&
+    d.extensiones && 'pg_cron' in d.extensiones && d.bandeja && d.errores && d.almacenamiento,
+  'la superadministración (también la cuenta de prueba) lee las tareas de todos los dominios (sin las de la tasa de cambio), la bandeja, los errores y el almacenamiento',
   sis.texto.slice(0, 300));
   ok(Array.isArray(d.sin_catalogo) && !d.sin_catalogo.some((f) => /invocable/.test(f)),
     'el ayudante del envoltorio no aparece como una tarea sin catálogo', JSON.stringify(d.sin_catalogo));
@@ -201,10 +203,10 @@ const CRON_SIMULADO = `
   }
 
   /* ================= Limpieza del texto y repetidos ================= */
-  const sucio = 'Error de ana.perez@correo.com al pagar con 0414-555.12.34 ficha ' + 'a1b2'.repeat(16) +
+  const sucio = 'Error de ana.perez@correo.com al pagar con +53 5 512-3456 ficha ' + 'a1b2'.repeat(16) +
     ' en https://rym.example/app/tienda/pago.html?pago=PAG-123&ref=99887766 ' + marca;
   const ip = '127.0.0.' + (20 + Math.floor(Math.random() * 200));
-  const datosSucios = { tipo: 'promesa', mensaje: sucio, pila: 'at pagar (' + 'https://x.ve/assets/js/a.js?v=1:3:9)',
+  const datosSucios = { tipo: 'promesa', mensaje: sucio, pila: 'at pagar (' + 'https://x.example/assets/js/a.js?v=1:3:9)',
     pagina: 'https://rym.example/app/tienda/pago.html?pago=PAG-123', fuente: 'https://rym.example/assets/js/a.js?v=1', rol: 'comprador' };
   const r1 = await rpcDesde(ip, 'rym_error_cliente', { p_datos: datosSucios });
   await rpcDesde(ip, 'rym_error_cliente', { p_datos: datosSucios });
@@ -212,7 +214,7 @@ const CRON_SIMULADO = `
                      from rym.errores_cliente where tipo = 'promesa' and mensaje like ${lit('%' + marca)}`);
   let f = {};
   try { f = JSON.parse(fila || '{}'); } catch (e) { }
-  ok(r1.ok && f.mensaje && !/@|0414|555|a1b2a1b2|PAG-123|99887766/.test(f.mensaje + f.pila + f.pagina + f.fuente) &&
+  ok(r1.ok && f.mensaje && !/@|\+53|512|3456|a1b2a1b2|PAG-123|99887766/.test(f.mensaje + f.pila + f.pagina + f.fuente) &&
      /\[correo\]/.test(f.mensaje) && /\[número\]/.test(f.mensaje) && /\[ficha\]/.test(f.mensaje) &&
      f.pagina === '/app/tienda/pago.html' && f.fuente === '/assets/js/a.js',
   'el servidor quita correos, números largos, fichas y la consulta de las URL (aunque el navegador no lo haga)', fila);
@@ -286,7 +288,7 @@ const CRON_SIMULADO = `
   const cron = psql(`begin;
     ${CRON_SIMULADO}
     select cron.schedule('rym-pagos-vencimientos', '*/10 * * * *', 'select rym_privado.tarea_pagos()');
-    select cron.schedule('rym-pagos-tasa', '5 */2 * * *', 'select rym_privado.tarea_tasa()');
+    select cron.schedule('rym-pagos-liquidaciones', '0 13 * * 1', 'select rym_privado.tarea_liquidaciones()');
     select cron.schedule('rym-sla', '*/15 * * * *', 'select rym_privado.tarea_sla()');
     select cron.schedule('rym-sla-copia', '*/5 * * * *', 'select rym_privado.tarea_sla()');
     create function rym_privado.tarea_prueba_dominio() returns jsonb language sql as $f$ select '{"listo": true}'::jsonb $f$;
@@ -311,13 +313,14 @@ const CRON_SIMULADO = `
   const extras = {};
   cron.split('\n').filter((l) => l.startsWith('#')).forEach((l) => { const i = l.indexOf('='); extras[l.slice(1, i)] = l.slice(i + 1); });
   ok(trabajos['rym-pagos-vencimientos'] && trabajos['rym-pagos-vencimientos'].c === "select rym_privado.correr_tarea('pagos')" &&
-     trabajos['rym-pagos-tasa'] && trabajos['rym-pagos-tasa'].h === '5 */2 * * *' && trabajos['rym-pagos-tasa'].c === "select rym_privado.correr_tarea('tasa')" &&
+     trabajos['rym-pagos-liquidaciones'] && trabajos['rym-pagos-liquidaciones'].h === '0 13 * * 1' &&
+     trabajos['rym-pagos-liquidaciones'].c === "select rym_privado.correr_tarea('liquidaciones')" &&
      trabajos['rym-sla'] && trabajos['rym-sla'].c === "select rym_privado.correr_tarea('sla')",
   'pg_cron: los trabajos que ya programó cada dominio pasan por el envoltorio con su mismo nombre y su horario', cron.slice(0, 400));
-  ok(trabajos['rym-almacenamiento'] && trabajos['rym-mantenimiento'] && trabajos['rym-pagos-liquidaciones'] &&
-     trabajos['rym-pagos-cierre'] && trabajos['rym-pagos-tasa-respuesta'] && !trabajos['rym-sla-copia'] &&
-     !Object.keys(trabajos).some((k) => /archivos/.test(k)),
-  'pg_cron: programa las que faltan, quita el duplicado de Rico y Más y no programa la que corre su función (archivos)', Object.keys(trabajos).join(', '));
+  ok(trabajos['rym-almacenamiento'] && trabajos['rym-mantenimiento'] && trabajos['rym-pagos-cierre'] && !trabajos['rym-sla-copia'] &&
+     !Object.keys(trabajos).some((k) => /archivos|tasa/.test(k)),
+  'pg_cron: programa las que faltan, quita el duplicado de Rico y Más y no programa la que corre su función (archivos) ni una de la tasa de cambio',
+  Object.keys(trabajos).join(', '));
   ok(trabajos['otra-app'] && trabajos['otra-app'].c === 'select rym_privado.tarea_sla()',
     'pg_cron: el trabajo de otra aplicación (sin «rym-») no se toca', JSON.stringify(trabajos['otra-app']));
   ok(trabajos['rym-comunicacion-envios'] && trabajos['rym-comunicacion-envios'].c === "select rym_privado.correr_tarea('prueba_dominio')" &&
