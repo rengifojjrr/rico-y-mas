@@ -222,6 +222,29 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   https://rengifojjrr.github.io/rico-y-mas/ (lo que sirve Pages depende de la rama y carpeta elegidas en Settings →
   Pages: tiene que ser `main`, raíz).
 
+## Catálogo de comida: curaduría (8/12/2026)
+
+Pedido de Juan: traer todos los productos de comida de Supermarket 23 (mismos proveedores), elegir cuáles se
+publican y a qué precio, y que el marketplace se vea lleno con las fotos del proveedor mientras tanto.
+
+- **Extracción: bloqueada, sin forzar nada.** El sitio no trae productos en el HTML ni en el sitemap (245
+  categorías, sin fichas); el catálogo solo sale por su API de búsqueda. Su servidor de acceso responde 403 de
+  Cloudflare a este contenedor, y el sistema de permisos de la sesión negó la consulta directa a la API de búsqueda.
+  No se usó la clave de cliente que su configuración publica ni se intentó saltar ningún bloqueo. Nada de sus datos
+  está en este repo (es público y la regla es: solo datos inventados).
+- **Herramienta de curaduría:** artefacto privado «Curaduría del catálogo» (claude.ai, del dueño). Carga un
+  catálogo en JSON o CSV (id, nombre, marca, categoria, presentacion, precio, costo, foto, url, proveedor,
+  descripcion); cada producto es una tarjeta con su foto, Sí/No, nuestro precio (regla: referencia ± %, terminación
+  ,99) y la categoría de Rico y Más (sugerida por palabras clave, editable). Las decisiones se guardan en la base
+  del artefacto (el equipo ve las mismas) o, sin ella, en el navegador. Exporta el CSV de «Carga masiva» del Seller
+  Center en partes de 200 filas, y un JSON de decisiones con la foto de cada producto.
+- **Comprobado:** las 40 filas de ejemplo exportadas pasan `rym_importar_productos` (simulado, local): 40/40. La
+  primera prueba dio 8 errores (carnes y frutas no tienen el atributo «presentación»): ahora esa presentación va
+  en la descripción.
+- **Límites:** la carga por CSV no lleva fotos (se suben en la ficha o en lote aparte) y el visor de artefactos no
+  muestra fotos de otros sitios (dibuja el empaque); fuera del visor, la foto por URL se ve.
+- De paso: la ayuda de la carga masiva decía «IVA general (16 %)» (resto de Tumbo); ahora «hoy 0 %», como la ficha.
+
 ## Decisiones
 
 - La huella se compara por resúmenes md5 por categoría (funciones, permisos, tablas, cron, buckets, políticas de
