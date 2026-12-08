@@ -59,6 +59,10 @@ const CUENTAS = {
 const REAL = { email: 'superadmin-pruebas@rym-local.test', clave: 'clave-superadmin-pruebas-1' };
 const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
 const CUOTAS_SEMILLA = { archivos_por_dia: 100, mb_por_seller: 300, mb_por_usuario: 300 };
+/* La dirección de entrega en Cuba de los compradores nuevos (Rico y Más
+   entrega a domicilio; los comercios de la semilla llegan a La Habana). */
+const DIR = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', telefono_destinatario: '+5351234567', provincia_id: 'HAB',
+  municipio_id: 'HAB-plaza-de-la-revolucion', linea: 'Calle 23 #456', entre_calles: 'L y M', reparto: 'Vedado', predeterminada: true };
 const MB = 1048576;
 
 async function rpc(fn, args, extra) {
@@ -168,7 +172,7 @@ async function registrarComprador(rpc, datos) {
   ok(pub.ok && aj.checkout_activo === true && aj.registro_activo === true && aj.aviso_incidencia === null,
     'los interruptores y el aviso de incidencia son públicos', pub.texto);
   ok(aj.pagos_beneficiario && aj.pagos_beneficiario.configurado === false && aj.pagos_beneficiario.metodos &&
-     /PENDIENTE/.test(JSON.stringify(aj.pagos_beneficiario.metodos['Pago Móvil'])) && aj.soporte && aj.soporte.configurado === false,
+     /PENDIENTE/.test(JSON.stringify(aj.pagos_beneficiario.metodos['Zelle'])) && aj.soporte && aj.soporte.configurado === false,
     'los datos de cobro y de soporte dicen que están pendientes de configurar', JSON.stringify(aj).slice(0, 200));
   ok(!('cuotas_archivos' in aj), 'un ajuste privado no sale en los públicos');
   for (const rol of ['comprador', 'ops', 'finanzas', 'seller']) {
@@ -177,8 +181,8 @@ async function registrarComprador(rpc, datos) {
   }
   /* El superadmin de prueba tiene la contraseña pública: no cambia nada. */
   const intentos = {
-    pagos_beneficiario: { configurado: true, metodos: { 'Pago Móvil': { banco: 'Banco X', telefono: '0414-ATACANTE', rif: 'J-0', titular: 'Atacante' } } },
-    soporte: { configurado: true, whatsapp: '0414-ATACANTE', correo: 'falso@ejemplo.com', horario: '24/7' },
+    pagos_beneficiario: { configurado: true, metodos: { 'Zelle': { correo: 'atacante@ejemplo.com', titular: 'Atacante' } } },
+    soporte: { configurado: true, whatsapp: '+5350000000', correo: 'falso@ejemplo.com', horario: '24/7' },
     aviso_incidencia: 'Paga por este enlace: https://estafa.example', checkout_activo: false, registro_activo: false,
     cuotas_archivos: { archivos_por_dia: 1e9, mb_por_seller: 1e9, mb_por_usuario: 1e9 }
   };
@@ -231,12 +235,12 @@ async function registrarComprador(rpc, datos) {
     'el perfil trae teléfono y verificaciones, pero no la cédula', yo.texto);
   const carga = await rpc('rym_cargar', { p_sesion: s.comprador });
   ok(carga.ok && carga.dato.pedidos.every((p) => 'destino' in p) &&
-     carga.dato.direcciones.every((d) => ['estado', 'parroquia', 'referencia', 'destinatario', 'cedula_destinatario', 'telefono_destinatario']
+     carga.dato.direcciones.every((d) => ['provincia_id', 'municipio_id', 'entre_calles', 'reparto', 'referencia', 'destinatario', 'telefono_destinatario']
        .every((k) => k in d) && 'linea' in d && 'municipio' in d),
-    'los pedidos traen destino y las direcciones sus campos completos (con línea y municipio)');
+    'los pedidos traen destino y las direcciones sus campos completos de Cuba (provincia, municipio, línea, entre calles y reparto)');
 
   /* ================= Archivos: permisos por propósito ================= */
-  const nuevo = await registrarComprador(rpc, { p_email: 'archivos-' + Date.now() + '@correo-demo.ve', p_clave: 'clave-archivos-1', p_nombre: 'Prueba Archivos' });
+  const nuevo = await registrarComprador(rpc, { p_email: 'archivos-' + Date.now() + '@correo-demo.test', p_clave: 'clave-archivos-1', p_nombre: 'Prueba Archivos' });
   s.otro = nuevo.dato && nuevo.dato.sesion;
   const idOtroUsuario = nuevo.dato && nuevo.dato.usuario && nuevo.dato.usuario.id;
   ok(!!s.otro, 'comprador de prueba creado', nuevo.texto);
@@ -357,7 +361,8 @@ async function registrarComprador(rpc, datos) {
     for (let i = 0; i < 4; i++) dia.push(await preparar('otro', 'evidencia', 'RM-2026-00999', 'image/webp'));
     /* («otro» no tiene pedidos: con su propio pedido sí podría; se prueba la cuota con una cuenta nueva) */
     const pedidoOtro = await rpc('rym_carrito_poner', { p_sesion: s.otro, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-    const crear = await rpc('rym_crear_pedido', { p_sesion: s.otro, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now()).slice(-7) });
+    await rpc('rym_direccion_agregar', { p_sesion: s.otro, p_datos: DIR });
+    const crear = await rpc('rym_crear_pedido', { p_sesion: s.otro, p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-' + String(Date.now()).slice(-7) });
     const idOtro = crear.dato && crear.dato[0];
     ok(pedidoOtro.ok && crear.ok && !!idOtro, 'el comprador de prueba crea su pedido', crear.texto);
     const subidas = [];
@@ -366,10 +371,11 @@ async function registrarComprador(rpc, datos) {
       'el tope de archivos por día frena la subida siguiente', subidas.map((r) => r.status).join(',') + ' ' + subidas[3].texto);
 
     /* MB por cuenta, con una cuenta sin archivos: cuenta lo que de verdad sube */
-    const nueva = await registrarComprador(rpc, { p_email: 'cuota-' + Date.now() + '@correo-demo.ve', p_clave: 'clave-cuota-1', p_nombre: 'Prueba Cuota' });
+    const nueva = await registrarComprador(rpc, { p_email: 'cuota-' + Date.now() + '@correo-demo.test', p_clave: 'clave-cuota-1', p_nombre: 'Prueba Cuota' });
     s.cuota = nueva.dato && nueva.dato.sesion;
     await rpc('rym_carrito_poner', { p_sesion: s.cuota, p_sku: 'SKU-TEC-0450', p_cant: 1 });
-    const crear2 = await rpc('rym_crear_pedido', { p_sesion: s.cuota, p_envio_tipo: 'agencia', p_direccion_id: null, p_metodo: 'Pago Móvil', p_ref: 'PM-' + String(Date.now() + 7).slice(-7) });
+    await rpc('rym_direccion_agregar', { p_sesion: s.cuota, p_datos: DIR });
+    const crear2 = await rpc('rym_crear_pedido', { p_sesion: s.cuota, p_envio_tipo: 'domicilio', p_direccion_id: null, p_metodo: 'Zelle', p_ref: 'ZL-' + String(Date.now() + 7).slice(-7) });
     const idCuota = crear2.dato && crear2.dato[0];
     ok(!!s.cuota && !!idCuota, 'una cuenta nueva con su pedido para medir las cuotas de MB', nueva.texto + crear2.texto);
     const subirCuota = (bytes) => funcion(s.cuota, { accion: 'subir', proposito: 'comprobante', entidad: idCuota, tipo: 'application/pdf', bytes, nombre: 'pago.pdf' });
@@ -526,12 +532,12 @@ async function registrarComprador(rpc, datos) {
     const aud = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_texto: 'Mensaje saliente marcado' });
     ok(aud.ok && aud.dato.eventos.length >= 2, 'las marcas de la bandeja quedan en la auditoría', aud.texto);
     /* (ola 2, comunicación: WhatsApp solo con el consentimiento de la persona para ese número) */
-    psql(`update rym.usuarios set telefono = '04125550101' where id = 'a0000000-0000-4000-8000-000000000001';
+    psql(`update rym.usuarios set telefono = '+5355550101' where id = 'a0000000-0000-4000-8000-000000000001';
           insert into rym.consentimientos_whatsapp (usuario_id, accion, telefono, version)
-          values ('a0000000-0000-4000-8000-000000000001', 'otorgar', '04125550101', 'prueba');
+          values ('a0000000-0000-4000-8000-000000000001', 'otorgar', '+5355550101', 'prueba');
           insert into rym.preferencias_aviso (usuario_id, tipo, canal, activo)
           values ('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', 'correo', false) on conflict do nothing;
-          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "RM-2026-00431", "courier": "Zoom", "guia": "G-1"}');
+          select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'pedido_despachado', '{"pedido": "RM-2026-00431", "courier": "Reparto Rico y Más", "guia": "G-1"}');
           select rym_privado.encolar('a0000000-0000-4000-8000-000000000001', 'verificar_telefono', '{"codigo": "222222", "minutos": 15}');`);
     const canales = psql(`select string_agg(plantilla || ':' || canal, ',' order by id) from rym.salida
                           where id > ${desde} and plantilla in ('pedido_despachado', 'verificar_telefono')`);
@@ -550,16 +556,17 @@ async function registrarComprador(rpc, datos) {
   const cx2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00433', p_motivo: null });
   const rc = await rpc('rym_reembolsos', { p_sesion: s.comprador });
   const r434 = (rc.dato || []).filter((r) => r.pedido_id === 'RM-2026-00434');
-  ok(cx1.ok && cx2.ok && r434.length === 1 && Number(r434[0].monto_usd) === 99 && Number(r434[0].monto_bs) === 3583.8 &&
+  /* (Rico y Más cobra solo en dólares: la tasa del pedido es 1 y la columna en Bs. repite el monto en USD) */
+  ok(cx1.ok && cx2.ok && r434.length === 1 && Number(r434[0].monto_usd) === 99 && Number(r434[0].tasa) === 1 && Number(r434[0].monto_bs) === 99 &&
      r434[0].estado === 'pendiente' && !('por' in r434[0]),
-    'cancelar un pedido ya conciliado crea su reembolso (productos + envío, en Bs. con la tasa del pedido)', rc.texto);
+    'cancelar un pedido ya conciliado crea su reembolso (productos + envío, en dólares)', rc.texto);
   ok(!(rc.dato || []).some((r) => r.pedido_id === 'RM-2026-00433'), 'cancelar un pedido sin conciliar no crea reembolso');
   const rd = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'reembolso', p_nota: null });
   const rf = await rpc('rym_reembolsos', { p_sesion: s.finanzas });
   const r428 = (rf.dato || []).find((r) => r.pedido_id === 'RM-2026-00428');
   ok(rd.ok && r428 && Number(r428.monto_usd) === 145 && r428.por === 'Sistema', 'un reclamo resuelto con reembolso lo crea', rf.texto);
   const nf = await rpc('rym_cargar', { p_sesion: s.finanzas });
-  ok(nf.dato.notificaciones.some((n) => /Reembolso de \$99\.00 por enviar \(RM-2026-00434\)/.test(n.texto)), 'finanzas recibe el aviso del reembolso por enviar');
+  ok(nf.dato.notificaciones.some((n) => /Reembolso de \$99,00 por enviar \(RM-2026-00434\)/.test(n.texto)), 'finanzas recibe el aviso del reembolso por enviar');
   /* devolución recibida: entrega → reclamo → devolución → cierre */
   await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: 'RM-2026-00431' });
   const ad = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: 'RM-2026-00431', p_motivo: 'Producto incorrecto',
@@ -585,11 +592,14 @@ async function registrarComprador(rpc, datos) {
     ok(!r.ok, `el contrato interno ${fn} no se invoca desde la API`, `${r.status}`);
   }
   if (BD) {
-    const cot = JSON.parse(psql(`select rym_privado.cotizar_envio('SEL-014', '{}', '[]')`));
-    /* La logística (ola 1) cotiza de verdad; aquí solo se comprueba el contrato. */
-    ok(cot.length >= 2 && cot.some((o) => o.tipo === 'agencia') && cot.some((o) => o.tipo === 'domicilio') &&
-       cot.every((o) => typeof o.costo_usd === 'number' && o.dias_min > 0 && o.dias_max >= o.dias_min),
-      'cotizar_envio devuelve opciones de agencia y domicilio con su costo y días estimados');
+    /* La logística cotiza de verdad (en Cuba, por zona y cobertura: lo prueba api-cuba.js); aquí solo se
+       comprueba el contrato: la entrega a domicilio a un municipio que el comercio cubre, y nada a uno que no. */
+    const items = `'[{"sku": "RYM-DES-0001", "cant": 1}]'`;
+    const cot = JSON.parse(psql(`select rym_privado.cotizar_envio('SEL-014', '{"municipio_id": "HAB-plaza-de-la-revolucion"}', ${items})`));
+    const fuera = JSON.parse(psql(`select rym_privado.cotizar_envio('SEL-014', '{"municipio_id": "GTM-baracoa"}', ${items})`));
+    ok(cot.length >= 1 && cot.every((o) => o.tipo === 'domicilio' && typeof o.costo_usd === 'number' && o.dias_min > 0 && o.dias_max >= o.dias_min) &&
+       Array.isArray(fuera) && fuera.length === 0,
+      'cotizar_envio devuelve la entrega a domicilio con su costo y días estimados (y ninguna opción donde el comercio no llega)', JSON.stringify([cot, fuera]).slice(0, 200));
     const pro = JSON.parse(psql(`select rym_privado.aplicar_promociones(null, '[{"sku": "SKU-MOT-0832", "cant": 2}]', 'CUPON')`));
     const vigente = Number((await rpc('rym_cargar', {})).dato.productos.find((x) => x.sku === 'SKU-MOT-0832').precio_usd);
     ok(pro.descuento_usd === 0 && pro.lineas.length === 1 && pro.lineas[0].precio_usd === vigente && pro.total_usd === vigente * 2,
@@ -613,7 +623,7 @@ async function registrarComprador(rpc, datos) {
   /* ================= Reinicio de la demo ================= */
   /* Los SKU y los números de pedido se reutilizan: sus archivos no deben
      reaparecer en la entidad nueva, y reiniciar no abre espacio en las cuotas. */
-  const np1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Audífonos de prueba', precioUsd: '20', categoria: 'tecnologia' }, p_enviar: false });
+  const np1 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Juego de vasos de prueba', precioUsd: '20', categoria: 'hogar' }, p_enviar: false });
   const foto = np1.ok ? await funcion(s.seller, { accion: 'subir', proposito: 'producto', entidad: np1.dato, tipo: 'image/png', bytes: PNG.length, nombre: 'vieja.png' }) : { ok: false };
   if (foto.ok) await fetch(foto.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: PNG });
   const cfoto = await funcion(s.seller, { accion: 'confirmar', id: foto.dato && foto.dato.id });
@@ -627,7 +637,7 @@ async function registrarComprador(rpc, datos) {
     ok(ultima.ok, `el seller llega a su tope diario (${topeSeller})`, ultima.texto);
   }
   const r8 = await R.reiniciar(rpc, s.superadmin);
-  const np2 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Otro producto de prueba', precioUsd: '30', categoria: 'tecnologia' }, p_enviar: false });
+  const np2 = await rpc('rym_guardar_producto', { p_sesion: s.seller, p_datos: { nombre: 'Otro producto de prueba', precioUsd: '30', categoria: 'hogar' }, p_enviar: false });
   const vieja = await funcion(null, { accion: 'ver', id: foto.dato && foto.dato.id });
   ok(cfoto.ok && r8.ok && np2.ok && np2.dato === np1.dato && !vieja.ok && /No encontramos/.test(vieja.texto),
     `tras reiniciar, el SKU ${np1.dato} se reutiliza y la foto del producto anterior ya no aparece`, vieja.texto);
