@@ -7,8 +7,8 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 | Hito | Estado |
 | --- | --- |
 | H1. Base copiada | ✅ hecho |
-| H2. Renombrado y canario | ⏳ siguiente |
-| H3. Marca y limpieza de Venezuela | pendiente |
+| H2. Renombrado y canario | ✅ hecho |
+| H3. Marca y limpieza de Venezuela | ⏳ en curso |
 | H4. Lógica de Cuba | pendiente |
 | H5. Combos, compra rápida y pagos | pendiente |
 | H6. Pantallas del concepto y celular | pendiente |
@@ -37,6 +37,28 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 - Espacio libre (6.2): ningún esquema, función, bucket, cron ni función de borde con `rym` o `rico`. El prefijo `rym`
   se queda.
 
+## H2. Renombrado y canario (8/12/2026)
+
+- `tools/renombrar-desde-tumbo.js` (límites de palabra; la lista de `tm_…` sale de las migraciones, no de un `sed`):
+  esquemas `rym`/`rym_privado`, `public.rym_*`, buckets `rym-publico/espera/privado`, funciones de borde
+  `rym-archivos`/`rym-envios`, cron `rym-*`, secretos `RYM_*`, `localStorage` `rym.*`, cachés `rym-` (se borran solo
+  las `rym-`), `tools/retirar-rym.sql`, textos y cuentas `@demo.ricoymas`. En un commit aparte (fase 2): archivos
+  `rym-*.js`/`rym.css`, globales `RYM`/`RYM_*`, clases y atributos `rym-`.
+- **Canario** `tools/canario-aislamiento.js` (corre primero en `npm test` y en la CI): en `supabase/` nada con `tumbo`,
+  `tm_`, `auth.users`, `alter default privileges`, extensiones (salvo `pg_trgm`/`unaccent` si no existen),
+  `db push/reset`, `secrets unset`, `delete from cron.job`; cron solo `rym-` por nombre y con guarda; buckets y
+  políticas de Storage solo `rym-` y filtradas por `bucket_id`; en `public` solo funciones `rym_`; esquemas solo
+  `rym`/`rym_privado`; bucles de catálogo con lista blanca. En el sitio: claves `rym.`, cachés con el filtro `rym-`,
+  ámbito del service worker en la carpeta, sin `.clear()` de almacenamiento ni `deleteDatabase`.
+- Arreglos que destapó: expresiones con `tm\_` escapado y `^tm_` (una rechazaba todas las RPC en `rym-remoto.js`),
+  el emisor de la 2FA (`Rico%20y%20M%C3%A1s`), la URL del sitio dentro de textos, `programar_tareas` (un trabajo
+  sin nombre de otra app ya no se toca: solo los `rym-%`).
+- La semilla y las pruebas dejan de depender de la fecha: `rym_privado.fecha_demo()` corre las fechas de la demo al
+  día de hoy (hora de Cuba) y las ventanas de 30/60/90 días se calculan desde hoy. El aviso «in-incognito» del
+  contexto efímero de Playwright se filtra solo en esa prueba.
+- **Resultado:** las 33 suites en verde (1.680 comprobaciones), API y navegador, con backend local y en modo local.
+- Respaldo: `respaldo.yml` pasa a `docs/plantillas/` con las instrucciones en `docs/PRODUCCION.md`.
+
 ## Decisiones
 
 - La huella se compara por resúmenes md5 por categoría (funciones, permisos, tablas, cron, buckets, políticas de
@@ -45,4 +67,4 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 
 ## Siguiente
 
-H2: `tools/renombrar-desde-tumbo.js`, canario, migraciones renombradas en local y suites.
+H3: marca (Open Sans, paleta, logo, íconos) y limpieza de Venezuela (moneda, impuestos, hora, documentos).
