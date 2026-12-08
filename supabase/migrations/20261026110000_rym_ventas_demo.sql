@@ -10,10 +10,22 @@
 -- del reinicio.
 --
 -- No toca los pedidos de la cuenta comprador@demo.ricoymas (las suites
--- dependen de ellos) ni nada de otra app: solo crea
--- rym_privado.sembrar_ext_ventas, que el reinicio de la demo llama después
+-- dependen de ellos) ni nada de otra app: suma esa cuenta a
+-- rym_privado.cuenta_demo y crea rym_privado.sembrar_ext_ventas, que el reinicio de la demo llama después
 -- de las demás extensiones (orden alfabético), y la ejecuta una vez.
 -- =========================================================================
+
+-- La familia del historial es una cuenta de prueba más: si no, sus pedidos
+-- contarían como datos de una persona real y el reinicio de la demo se
+-- negaría a correr con la cuenta superadmin@demo.ricoymas (y en la nube no
+-- habría otra). No puede entrar: su clave no es un hash válido.
+create or replace function rym_privado.cuenta_demo(p_email text) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_email = any (array['comprador@demo.ricoymas', 'propietario@demo.ricoymas', 'precios@demo.ricoymas',
+                              'operador@demo.ricoymas', 'superadmin@demo.ricoymas',
+                              'operaciones@demo.ricoymas', 'finanzas@demo.ricoymas', 'repartidor@demo.ricoymas',
+                              'familia.rodriguez@demo.ricoymas'])
+$$;
 
 -- Inserta una fila de semilla a partir de un JSON con todas sus columnas,
 -- salvo las generadas (ref_clave, …), que Postgres calcula.

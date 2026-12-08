@@ -108,21 +108,34 @@ const PAGINAS = {
   let pedidoNuevo = null;
 
   function esRemoto() { return t.modo === 'remoto'; }
-  /* Confirma el checkout y registra el pago con su referencia: en modo local
-     se escribe en el checkout; con backend, en el pago guiado de la
-     confirmación (un solo pago por checkout). `mala`: una referencia que se
-     rechaza con las mismas reglas y mensajes que el servidor. */
+  /* Confirma el checkout y registra el pago por Zelle con su referencia: en
+     modo local la referencia se escribe en el checkout; con backend, en el
+     pago guiado de la confirmación (un solo pago por checkout, en dos pasos:
+     #entrega y #pago). `mala`: una referencia que se rechaza con las mismas
+     reglas y mensajes que el servidor. */
   async function pagarCheckout(ref, mala) {
     const remoto = esRemoto();
-    const campo = remoto ? '#pg-ref' : '#chk-ref';
-    const boton = remoto ? '[data-reportar]' : '[data-confirmar]';
+    /* el destinatario guardado de la demo (o el primero) */
+    await p.locator('[name=dir]').first().waitFor({ timeout: 15000 });
+    if (!(await p.locator('[name=dir]:checked').count())) await p.locator('[name=dir]').first().check();
     if (remoto) {
+      await p.waitForFunction(() => { const b = document.querySelector('[data-continuar-pago]'); return b && !b.disabled; }, null, { timeout: 15000 });
+      await p.locator('[data-continuar-pago]').click();
+      await p.waitForURL(/#pago/, { timeout: 10000 });
+      await p.locator('[name=metodo][value=zelle]').check();
+      await p.locator('[data-acepta-terminos]').check();
+      await p.waitForFunction(() => { const b = document.querySelector('[data-confirmar]'); return b && !b.disabled; }, null, { timeout: 15000 });
       await p.locator('[data-confirmar]').click();
       await p.waitForURL('**/confirmacion.html*', { timeout: 15000 });
-      await p.selectOption('#pg-banco', '0134');
-      await p.fill('#pg-telefono', '0414-1234567');
-      await p.fill('#pg-cedula', 'V-12345678');
+      await p.waitForSelector('#pg-ref');
+      if (await p.locator('#pg-correo').count()) await p.fill('#pg-correo', 'maria.gonzalez@example.com');
+      if (await p.locator('#pg-titular').count()) await p.fill('#pg-titular', 'María González');
+    } else {
+      await p.locator('[name=metodo][value=Zelle]').check();
+      await p.locator('[data-acepta-terminos]').check();
     }
+    const campo = remoto ? '#pg-ref' : '#chk-ref';
+    const boton = remoto ? '[data-reportar]' : '[data-confirmar]';
     await p.waitForSelector(campo);
     if (mala) {
       await p.fill(campo, mala);
@@ -137,6 +150,16 @@ const PAGINAS = {
     return new URL(p.url()).searchParams.get('ids').split(',')[0];
   }
 
+  /* Con backend, el paquete se entrega al reparto de Rico y Más con la
+     referencia de su etiqueta; en modo local basta el botón. */
+  async function alReparto(id) {
+    if (!conServidor()) return;
+    const courier = p.locator('[data-form-despacho] [name=courier]');
+    await p.locator('[data-form-despacho]').waitFor({ timeout: 15000 });
+    if (await courier.count() && (await courier.inputValue()) !== 'rym') await courier.selectOption('rym');
+    await p.fill('[data-guia-numero]', 'RM-' + id.slice(-5));
+  }
+
   await prueba('visitante arma carrito y se fusiona al iniciar sesión', async () => {
     await reset();
     await p.goto(`${BASE}/app/tienda/producto.html?sku=SKU-TEC-0450`, { waitUntil: 'domcontentloaded' });
@@ -146,7 +169,7 @@ const PAGINAS = {
     await login('Comprador');
     await abrir('tienda/carrito');
     const t = await p.locator('#raiz').innerText();
-    if (!/Audífonos/.test(t)) throw new Error('el carrito del invitado no se fusionó');
+    if (!/toallas/i.test(t)) throw new Error('el carrito del invitado no se fusionó');
   });
 
   await prueba('el comprador crea un pedido desde el checkout', async () => {
@@ -154,7 +177,7 @@ const PAGINAS = {
     await p.locator('[data-checkout]').click();
     await p.waitForURL('**/checkout.html', { timeout: 8000 });
     /* la referencia se valida con las mismas reglas y mensajes que el servidor */
-    pedidoNuevo = await pagarCheckout('PM-999001', 'Nº 4455');
+    pedidoNuevo = await pagarCheckout('ZL-999001', 'Nº 4455');
     if (!/^RM-2026-\d{5}$/.test(pedidoNuevo)) throw new Error('id de pedido inválido: ' + pedidoNuevo);
   });
 
@@ -170,7 +193,7 @@ const PAGINAS = {
     if (!(await p.locator('#raiz').innerText()).includes(pedidoNuevo)) throw new Error('el seller no ve el pedido conciliado');
   });
 
-  await prueba('el seller acepta, prepara, genera guía y despacha', async () => {
+  await prueba('el seller acepta, prepara, genera la etiqueta y lo entrega al reparto', async () => {
     await abrir('seller/pedido?id=' + pedidoNuevo);
     await p.locator('[data-aceptar]').click(); await aviso('Pedido aceptado');
     /* la guía exige el picking completo */
@@ -178,7 +201,7 @@ const PAGINAS = {
     if (!(await p.locator('[data-err-pick]').innerText()).includes('picking')) throw new Error('permitió la guía sin picking');
     for (const c of await p.locator('[data-pick]').all()) await c.check();
     await p.locator('[data-guia]').click(); await aviso('generada');
-    if (conServidor()) await p.fill('[data-guia-numero]', 'ZM-1000001');   /* con backend, la guía real del courier */
+    await alReparto(pedidoNuevo);
     await p.locator('[data-despachar]').click(); await aviso('Entregado al courier');
     const t = await p.locator('#raiz').innerText();
     if (!/En camino/.test(t)) throw new Error('el pedido no quedó despachado');
@@ -259,22 +282,22 @@ const PAGINAS = {
   await prueba('producto nuevo: seller lo crea, moderación lo publica, la tienda lo vende', async () => {
     await login('Seller principal');
     await abrir('seller/producto');
-    await p.fill('[data-campo=nombre]', 'Compresor portátil 12V');
-    await p.fill('[data-campo=marca]', 'Black+Decker');
+    await p.fill('[data-campo=nombre]', 'Termo de acero 1 L');
+    await p.fill('[data-campo=marca]', 'Casa Fresca');
     await p.fill('[data-campo=precioUsd]', '38');
     await p.fill('[data-campo=stockFis]', '10');
-    await p.fill('[data-campo=descripcion]', 'Compresor de aire portátil para cauchos, con luz LED.');
+    await p.fill('[data-campo=descripcion]', 'Termo de acero inoxidable: mantiene el café caliente 12 horas.');
     await p.locator('[data-enviar]').click();
     await p.waitForURL('**/catalogo.html', { timeout: 8000 });
     await login('Superadministrador');
     await abrir('admin/moderacion');
-    const tarjeta = p.locator('#raiz article', { hasText: 'Compresor portátil' });
+    const tarjeta = p.locator('#raiz article', { hasText: 'Termo de acero' });
     if (!await tarjeta.count()) throw new Error('el producto no llegó a moderación');
     await tarjeta.locator('[data-aprobar]').click();
     await aviso('Producto publicado');
     await login('Comprador');
-    await abrir('tienda/resultados?q=compresor');
-    if (!(await p.locator('#raiz').innerText()).includes('Compresor portátil')) throw new Error('el producto aprobado no aparece en la tienda');
+    await abrir('tienda/resultados?q=termo');
+    if (!(await p.locator('#raiz').innerText()).includes('Termo de acero')) throw new Error('el producto aprobado no aparece en la tienda');
   });
 
   await prueba('el stock editado en línea se refleja en la tienda', async () => {
@@ -309,7 +332,7 @@ const PAGINAS = {
     await aviso('¡Gracias!');
     await abrir('tienda/reclamo?id=RM-2026-00431');
     await p.locator('[name=motivo][value="Producto incorrecto"]').check();
-    await p.fill('[data-desc]', 'Llegó un monitor de 22 pulgadas en lugar del de 24 que compré.');
+    await p.fill('[data-desc]', 'Llegó una cocina de una sola hornilla en lugar de la de 2 que compré.');
     if (conServidor()) {
       /* con servidor la evidencia sube de verdad (propósito «evidencia» del pedido) */
       await p.setInputFiles('[data-evidencias] [data-rym-archivo-input]:not([capture])', { name: 'caja.png', mimeType: 'image/png', buffer: PNG });
@@ -327,7 +350,7 @@ const PAGINAS = {
     const fila = p.locator('#raiz tr', { hasText: 'RM-2026-00431' });
     if (!/Congelado/i.test(await fila.innerText())) throw new Error('los fondos no quedaron congelados');
     await abrir('seller/disputas');
-    if (!(await p.locator('#raiz').innerText()).includes('monitor de 22 pulgadas')) throw new Error('el seller no ve el reclamo');
+    if (!(await p.locator('#raiz').innerText()).includes('una sola hornilla')) throw new Error('el seller no ve el reclamo');
   });
 
   await prueba('ops resuelve con devolución y la cierra al recibir el producto', async () => {
@@ -376,7 +399,7 @@ const PAGINAS = {
     await p.locator('[data-agregar]').click();
     await aviso('Agregado al carrito');
     await abrir('tienda/checkout');
-    const id = await pagarCheckout('PM-777001');
+    const id = await pagarCheckout('ZL-777001');
     await login('Finanzas');
     const fila = p.locator('#raiz tr', { hasText: id });
     await fila.locator('[data-rechazar-pago]').click();
@@ -398,7 +421,7 @@ const PAGINAS = {
     await p.locator('[data-aceptar]').click(); await aviso('Pedido aceptado');
     for (const c of await p.locator('[data-pick]').all()) await c.check();
     await p.locator('[data-guia]').click(); await aviso('generada');
-    if (conServidor()) await p.fill('[data-guia-numero]', 'ZM-1000002');
+    await alReparto('RM-2026-00434');
     await p.locator('[data-despachar]').click(); await aviso('Entregado al courier');
     await login('Operaciones');
     await abrir('admin/pedidos?q=00434');
@@ -420,7 +443,7 @@ const PAGINAS = {
   await prueba('cambiar el contenido de un producto publicado lo devuelve a moderación', async () => {
     await login('Seller principal');
     await abrir('seller/producto?sku=SKU-TEC-0301');
-    await p.fill('[data-campo=nombre]', 'Monitor 24" FHD 75Hz con parlantes');
+    await p.fill('[data-campo=nombre]', 'Cocina de inducción de 2 hornillas, edición familiar');
     await p.locator('[data-borrador]').click();
     await p.waitForURL('**/catalogo.html', { timeout: 15000 });
     await login('Comprador');
@@ -428,7 +451,7 @@ const PAGINAS = {
     if (!/no disponible/i.test(await p.locator('#raiz').innerText())) throw new Error('el cambio se publicó sin moderación');
     await login('Superadministrador');
     await abrir('admin/moderacion');
-    const tarjeta = p.locator('#raiz article', { hasText: 'con parlantes' });
+    const tarjeta = p.locator('#raiz article', { hasText: 'edición familiar' });
     if (!await tarjeta.count()) throw new Error('el cambio no llegó a moderación');
     await tarjeta.locator('[data-aprobar]').click();
     await aviso('Producto publicado');
@@ -439,7 +462,7 @@ const PAGINAS = {
     await p.evaluate(() => RYM.cerrarSesion());
     await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
-    const correo = 'prueba+' + Date.now() + '@correo-demo.ve';
+    const correo = 'prueba+' + Date.now() + '@ejemplo.com';
     await p.fill('#rg-nombre', 'Daniela Prueba');
     await p.fill('#rg-correo', correo);
     await p.fill('#rg-clave', 'clave-segura-1');

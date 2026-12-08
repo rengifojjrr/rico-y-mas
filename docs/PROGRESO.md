@@ -8,11 +8,11 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 | --- | --- |
 | H1. Base copiada | ✅ hecho |
 | H2. Renombrado y canario | ✅ hecho |
-| H3. Marca y limpieza de Venezuela | ⏳ en curso |
-| H4. Lógica de Cuba | pendiente |
-| H5. Combos, compra rápida y pagos | pendiente |
-| H6. Pantallas del concepto y celular | pendiente |
-| H7. Demo y E2E del recorrido completo | pendiente |
+| H3. Marca y limpieza de Venezuela | ✅ hecho en lo que ve el comprador; quedan restos en la liquidación al comercio (ver «Pendiente») |
+| H4. Lógica de Cuba | ✅ hecho |
+| H5. Combos, compra rápida y pagos | ✅ hecho |
+| H6. Pantallas del concepto y celular | ✅ hecho (13 pantallas); quedan editores de Backoffice (ver «Pendiente») |
+| H7. Demo y E2E del recorrido completo | ✅ recorrido en verde; ⏳ suites de navegador heredadas en adaptación |
 | H8. Nube | pendiente |
 | H9. Publicación y entrega | pendiente |
 
@@ -59,12 +59,80 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 - **Resultado:** las 33 suites en verde (1.680 comprobaciones), API y navegador, con backend local y en modo local.
 - Respaldo: `respaldo.yml` pasa a `docs/plantillas/` con las instrucciones en `docs/PRODUCCION.md`.
 
+## H3. Marca y limpieza de Venezuela (8/12/2026)
+
+- Marca: Open Sans y la titular del manual, paleta #B10B16 / #F8F2DB / #FFFFFF / #272321 (#F40000 solo en acentos de
+  promoción), logo recortado en círculo con transparencia (`assets/img/marca`), favicon e íconos de la PWA.
+- Solo dólares: fuera bolívares, tasa BCV, IGTF y sus tareas de cron. Montos con coma decimal («$1.234,50»), como el
+  concepto. Hora de Cuba (`America/Havana`). Códigos de pedido `RM-`. Documento del comercio: licencia o NIT de 11
+  dígitos; carnet de identidad de 11 dígitos; móviles de Cuba +53 5…; el comprador en el exterior, +1.
+- Textos, metadatos, ayuda y correos sin Venezuela. Créditos de imágenes en `CREDITS.md`; las 45 ilustraciones de
+  producto y combo son propias (empaques genéricos sin marcas).
+
+## H4. Lógica de Cuba (`20261025100000_rym_cuba.sql`)
+
+- Ubicación del comprador (provincia y municipio de `referencias/municipios-cuba.json`): la cabecera la pide, el
+  catálogo dice «No llega a …» y el carrito avisa y bloquea el pago de lo que no llega.
+- Destinatarios en Cuba con persona autorizada (mayor de edad) y carnet opcional; la dirección se copia al pedido.
+- Zonas de entrega por comercio y tipo (regular, pesado, refrigerado, express), con plazos y costo; franjas
+  horarias; sin domingos ni feriados.
+- Reparto de Rico y Más: vista del repartidor (`app/reparto/index`), entrega con foto obligatoria y nombre de quien
+  recibió, entrega fallida con motivo, reprogramación por el comprador y cancelación con reembolso a los 5 días sin
+  reprogramar (tarea `rym-entregas-cuba`); dirección con error y 72 horas para corregirla.
+
+## H5. Combos, compra rápida y pagos (`20261025110000_rym_compra.sql`, `20261025120000_rym_novedades.sql`)
+
+- Combos con su desglose y ahorro; «Más vendidos» por municipio y «Comprar de nuevo»; tope por pedido, ofertas con
+  fecha, envío gratis y precio por kilo o litro.
+- Pagos como Tumbo (reportados y conciliados), solo en dólares: Zelle, transferencia bancaria, Tropipay y efectivo en
+  la oficina de Miami; la tarjeta sale como «Próximamente». No hay ningún formulario que pida el número de una
+  tarjeta. Los datos de cobro son de la semilla («PENDIENTE») hasta que Finanzas ponga los reales.
+- `20261026100000_rym_correcciones.sql`: lo que encontraron las suites por la API en Cuba (11 arreglos).
+- `20261026110000_rym_ventas_demo.sql`: historial de ventas de comida (40 a 10 días atrás) para que «Más vendidos» y
+  «Recomendados» salgan de ventas, no de un orden fijo.
+
+## H6. Pantallas del concepto (13) y celular
+
+- Inicio, catálogo con filtros, categorías, combos, producto, carrito, entrega (07), pago (08), confirmación (09),
+  seguimiento (10), mi cuenta (11), compra rápida y tienda del vendedor (13), con la cabecera común y la barra de
+  abajo en el teléfono. Objetivos de 44 px.
+
+## H7. Demo y recorrido completo
+
+- `tools/e2e-recorrido.js` (en verde con backend local): municipio → búsqueda → producto y combo → «No llega» al
+  cambiar de municipio → destinatario nuevo con autorizado → franja → Zelle → Finanzas concilia → el vendedor prepara
+  y entrega al reparto → el repartidor entrega con foto al autorizado → el comprador ve «Entregado» con la foto.
+  Y la entrega fallida que a los 5 días sin reprogramar se cancela con reembolso (reloj simulado en la base local).
+- La semilla del modo local (`assets/js/rym-datos.js`) es la de Cuba, copiada de la del backend con los mismos SKU.
+- Suites de API: las 11 en verde contra la base local (1.277 comprobaciones).
+- Suites de navegador heredadas de Tumbo: en adaptación a Cuba (flujo de compra en dos pasos, Zelle, reparto propio).
+
 ## Decisiones
 
 - La huella se compara por resúmenes md5 por categoría (funciones, permisos, tablas, cron, buckets, políticas de
   storage); el detalle por función queda en el JSON para diagnosticar si algo cambia.
 - El número de archivos en los buckets de Tumbo no cuenta como cambio (lo mueven sus usuarios): se informa aparte.
+- Un solo checkout con dos pasos en la dirección (`#entrega` y `#pago`); la pantalla 08 es el paso 2.
+- «Retirar pedido» del concepto sale como «Próximamente»: no hay puntos de retiro reales que ofrecer.
+- El mapa del seguimiento es una ilustración con un enlace a OpenStreetMap, no un mapa en vivo (no hay rastreo GPS).
+- El seguimiento tiene 5 pasos (los del pedido real), no los del dibujo.
+- «Contactar tienda» abre un diálogo honesto (el chat del pedido o la ayuda), no un teléfono inventado.
+- En el pie, «Centro de ayuda» en vez de enlaces que no llevan a nada.
+- Las devoluciones las recoge el reparto de Rico y Más en la casa de la familia; no hay envío de vuelta por agencia.
+- Coma decimal en todos los montos, como el concepto.
+- Los SKU heredados (p. ej. `SKU-MOT-0832`) se conservan con productos de Cuba para no romper referencias; es un
+  código interno que el comprador no ve.
+
+## Pendiente
+
+- Liquidación al comercio: las cuentas de liquidación siguen con campos de Venezuela (Pago Móvil, RIF) en
+  `rym-mod-pagos-seller.js` y `rym-mod-pagos-admin.js`. Hay que definir con Juan cómo se le paga al comercio en
+  Cuba antes de rehacerlo.
+- Backoffice: editor de combos y de detalles del producto para el vendedor, y «Ajustes de logística» (zonas) con
+  pantalla; hoy existen solo por la API (`rym_combo_guardar`, `rym_zona_entrega_guardar`).
+- CI: añadir `generar_cuba.py --comprobar` y `generar_imagenes.py --comprobar`.
 
 ## Siguiente
 
-H3: marca (Open Sans, paleta, logo, íconos) y limpieza de Venezuela (moneda, impuestos, hora, documentos).
+Suites de navegador heredadas en verde en los dos modos; H8 (migraciones en la nube una a una con la huella de
+Tumbo); H9 (publicación, capturas e informe).

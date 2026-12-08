@@ -60,6 +60,8 @@ jobs:
         run: |
           python3 tools/generar_paginas.py --comprobar
           python3 tools/fuentes.py --comprobar
+          python3 tools/generar_cuba.py --comprobar
+          python3 tools/generar_imagenes.py --comprobar
 
       - name: Caché de Chromium
         id: cache-chromium
