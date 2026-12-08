@@ -206,6 +206,14 @@ function proximas() {
     const de014 = psql(`select count(*) from rym.productos where seller_id in ('SEL-014','SEL-022') and sku = any (array[${skusBaracoa.map(lit).join(',')}])`);
     ok(r.ok && de014 === '0', 'los más vendidos para Baracoa no traen lo que no llega allí', skusBaracoa.join(', '));
   } else ok(r.ok && Array.isArray(skusBaracoa), 'los más vendidos responden por municipio', r.texto);
+  if (BD) {
+    /* un pedido sin pagar (pago por verificar) no sube nada a la portada: el
+       juego de ollas de RM-2026-00433 pasa a 50 unidades y no aparece */
+    psql(`update rym.pedido_items set cant = 50 where pedido_id = 'RM-2026-00433' and sku = 'SKU-HOG-0234'`);
+    r = await rpc('rym_mas_vendidos', { p_municipio: PLAZA });
+    psql(`update rym.pedido_items set cant = 1 where pedido_id = 'RM-2026-00433' and sku = 'SKU-HOG-0234'`);
+    ok(r.ok && !(r.dato.skus || []).includes('SKU-HOG-0234'), 'los más vendidos no cuentan pedidos con el pago por verificar', JSON.stringify(r.dato));
+  } else omitida('los más vendidos no cuentan pedidos con el pago por verificar');
   r = await rpc('rym_carrito_mas_vendido', { p_sesion: s.comprador, p_municipio: PLAZA });
   ok(r.ok && Array.isArray(r.dato.agregados) && r.dato.agregados.length <= 6, 'compra rápida: agrega hasta 6 de los más vendidos que llegan', r.texto);
   r = await rpc('rym_carrito_mas_vendido', { p_sesion: s.comprador, p_municipio: null });

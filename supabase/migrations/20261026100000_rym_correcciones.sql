@@ -901,6 +901,44 @@ begin
   return jsonb_build_object('ok', true, 'usd', v_usd);
 end $$;
 
+-- 12. Los más vendidos cuentan solo ventas cobradas: como rym_cargar y el
+-- modo local, sin los pedidos con el pago por verificar (un pedido sin pagar
+-- no puede subir un producto a la portada) ni los que están en devolución.
+create or replace function public.rym_mas_vendidos(p_municipio text default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  m rym.municipios;
+  v_alc text;
+  v_h integer;
+  v_skus jsonb;
+begin
+  select * into m from rym.municipios where id = p_municipio;
+  foreach v_alc in array array['municipio', 'general'] loop
+    continue when v_alc = 'municipio' and m.id is null;
+    foreach v_h in array array[1, 24, 168, 720] loop
+      select coalesce(jsonb_agg(x.sku order by x.u desc, x.sku), '[]'::jsonb) into v_skus
+      from (select i.sku, sum(i.cant) as u
+            from rym.pedido_items i
+            join rym.pedidos pe on pe.id = i.pedido_id
+            join rym.productos p on p.sku = i.sku
+            where pe.creado > now() - make_interval(hours => v_h)
+              and pe.estado in ('por_aceptar', 'preparando', 'listo', 'despachado', 'entregado', 'cerrado')
+              and (v_alc = 'general' or pe.destino ->> 'municipio_id' = m.id)
+              and rym_privado.vendible(p, m)
+            group by i.sku
+            order by sum(i.cant) desc, i.sku
+            limit 12) x;
+      if jsonb_array_length(v_skus) >= 4 then
+        return jsonb_build_object('horas', v_h, 'alcance', v_alc, 'skus', v_skus);
+      end if;
+    end loop;
+  end loop;
+  return jsonb_build_object('horas', null, 'alcance', 'catalogo', 'skus', coalesce((
+    select jsonb_agg(x.sku order by x.resenas desc, x.sku) from (
+      select p.sku, p.resenas from rym.productos p where rym_privado.vendible(p, m)
+      order by p.resenas desc, p.sku limit 12) x), '[]'::jsonb));
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Permisos: por firma exacta, las públicas que se redefinen aquí
 -- ---------------------------------------------------------------------------
@@ -916,5 +954,8 @@ revoke all on function public.rym_disputa_envio_vuelta(text, text, numeric, text
 grant execute on function public.rym_disputa_envio_vuelta(text, text, numeric, text[]) to anon, authenticated;
 revoke all on function public.rym_sistema(text) from public;
 grant execute on function public.rym_sistema(text) to anon, authenticated;
+
+revoke all on function public.rym_mas_vendidos(text) from public;
+grant execute on function public.rym_mas_vendidos(text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
