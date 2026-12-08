@@ -17,11 +17,9 @@
  *
  *   node tools/e2e-recorrido.js http://localhost:8099
  */
-const path = require('path');
-const fs = require('fs');
-const os = require('os');
 const { execFileSync } = require('child_process');
 const { iniciar } = require('./e2e-comun');
+const { fotoEntregaDemo } = require('./foto-entrega-demo');
 
 const BD = process.env.RYM_PGDATABASE || '';
 function psql(sql) {
@@ -36,12 +34,6 @@ const ARROZ = 'RYM-DES-0001';        // Mercado Familiar, llega a toda La Habana
 const COMBO = 'RYM-COM-0001';        // Combo Despensa básica, del mismo comercio
 const PAN = 'RYM-EXP-0001';          // Bodegón Express: solo reparte en Plaza
 
-/* Una foto de verdad (PNG de 1×1) para la prueba de entrega. */
-function fotoEntrega() {
-  const f = path.join(os.tmpdir(), 'rym-foto-entrega.png');
-  fs.writeFileSync(f, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64'));
-  return f;
-}
 
 (async () => {
   const t = await iniciar();
@@ -187,7 +179,8 @@ function fotoEntrega() {
     await t.abrir('reparto/index');
     await p.locator(`[data-entregado="${pedido}"]`).click();
     const m = p.locator('.rym-modal');
-    await m.locator('[data-foto-input]').last().setInputFiles(fotoEntrega());
+    /* la «foto»: una ilustración propia de la caja en la puerta (tools/foto-entrega-demo.js) */
+    await m.locator('[data-foto-input]').last().setInputFiles(await fotoEntregaDemo(t.navegador));
     await m.locator('[data-foto-estado]', { hasText: 'Foto lista' }).waitFor({ timeout: 20000 });
     await m.locator('[name=quien][value=autorizado]').check();
     if ((await m.locator('[name=recibio_nombre]').inputValue()) !== 'Rafael Martínez Ruiz') throw new Error('no propone el nombre del autorizado');

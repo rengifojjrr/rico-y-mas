@@ -29,6 +29,8 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
   `tools/generar_imagenes.py` (formas planas, etiquetas genéricas como «ARROZ 1 kg»).
 - Seguimiento del pedido: ilustración propia del recorrido, sin mapa de terceros ni posición inventada de un
   repartidor.
+- «Foto» de la entrega en la demo y en las capturas: ilustración propia (una caja de Rico y Más en una puerta),
+  dibujada por `tools/foto-entrega-demo.js` con las ilustraciones de productos de arriba. No es una foto de nadie.
 
 ## Datos
 

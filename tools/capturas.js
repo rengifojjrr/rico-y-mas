@@ -4,7 +4,8 @@
  *
  * Antes hay que correr tools/e2e-recorrido.js contra la misma base (deja un
  * pedido entregado con foto, el de la captura del seguimiento). Esta
- * herramienta crea además un pedido (el de la confirmación) y no reinicia la
+ * herramienta crea además un pedido por tamaño (el de la confirmación), lo
+ * lleva hasta el reparto (el de la vista del repartidor) y no reinicia la
  * demo. Solo contra una base local:
  *
  *   RYM_PGDATABASE=rym_local RYM_SUPABASE_URL=http://127.0.0.1:54351 RYM_SUPABASE_KEY=$K \
@@ -72,6 +73,40 @@ const COMBO = 'RYM-COM-0001';
     }
     await p.waitForSelector('#raiz > *', { timeout: 15000 });
   }
+  async function aviso(p, texto) {
+    await p.locator('.rym-toast', { hasText: texto }).first().waitFor({ timeout: 15000 });
+  }
+  /* El pedido de la confirmación sigue hasta el reparto, para que la vista del
+     repartidor (13) tenga una entrega: Finanzas concilia el pago y el comercio
+     lo prepara y lo entrega al reparto de Rico y Más (en escritorio). */
+  async function alReparto(pago, pedido) {
+    const { ctx, p } = await contexto(1280, 900);
+    await entrar(p, 'finanzas');
+    await abrir(p, 'admin/conciliacion');
+    const fila = p.locator('tr', { hasText: pago }).first();
+    await fila.waitFor({ timeout: 15000 });
+    await fila.locator('[data-conciliar]').click();
+    const ok = p.locator('.rym-modal [data-ok]');
+    if (await ok.count()) await ok.click();
+    await aviso(p, 'Pago conciliado');
+    await entrar(p, 'seller');
+    await abrir(p, 'seller/pedido?id=' + pedido);
+    await p.locator('[data-aceptar]').click();
+    await aviso(p, 'Pedido aceptado');
+    await p.locator('[data-pick]').first().waitFor({ timeout: 15000 });
+    for (const c of await p.locator('[data-pick]').all()) await c.check();
+    await p.locator('[data-guia]').click();
+    await aviso(p, 'generada');
+    const form = p.locator('[data-form-despacho]');
+    await form.waitFor({ timeout: 15000 });
+    const courier = form.locator('[name=courier]');
+    if (await courier.count() && (await courier.evaluate((s) => s.value)) !== 'rym') await courier.selectOption('rym');
+    const guia = form.locator('[name=guia]');
+    if (await guia.count()) await guia.fill('RM-' + pedido.slice(-5));
+    await form.locator('[data-despachar]').click();
+    await aviso(p, 'Entregado al courier');
+    await ctx.close();
+  }
   async function foto(p, nombre, sufijo) {
     const f = path.join(SALIDA, `${nombre}-${sufijo}.png`);
     await p.screenshot({ path: f, fullPage: sufijo === 'movil' });
@@ -117,12 +152,22 @@ const COMBO = 'RYM-COM-0001';
     await p.waitForLoadState('networkidle').catch(() => {});
     await p.waitForTimeout(800);
     await foto(p, '09-confirmacion', sufijo);
+    const confirmacion = new URL(p.url());
+    const pago = confirmacion.searchParams.get('pago');
+    let pedido = (confirmacion.searchParams.get('ids') || '').split(',')[0];
+    if (!pedido) pedido = await p.evaluate(() => (RYM.pedidos ? RYM.pedidos() : []).map((x) => x.id).sort().pop());
+    if (await p.locator('#pg-correo').count()) await p.fill('#pg-correo', 'cliente.miami@example.com');
+    if (await p.locator('#pg-titular').count()) await p.fill('#pg-titular', 'María González');
+    await p.fill('#pg-ref', 'ZL' + Date.now().toString().slice(-8));
+    await p.locator('[data-reportar]').click();
+    await aviso(p, 'Pago reportado');
     await abrir(p, 'tienda/pedido?id=' + entregado);
     await foto(p, '10-seguimiento', sufijo);
     await abrir(p, 'tienda/cuenta');
     await foto(p, '11-cuenta', sufijo);
     await abrir(p, 'tienda/seller?id=SEL-014');
     await foto(p, '12-tienda-vendedor', sufijo);
+    await alReparto(pago, pedido);
     await entrar(p, 'repartidor');
     await abrir(p, 'reparto/index');
     await foto(p, '13-repartidor', sufijo);

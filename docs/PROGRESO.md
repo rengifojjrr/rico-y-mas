@@ -13,7 +13,7 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
 | H5. Combos, compra rápida y pagos | ✅ hecho |
 | H6. Pantallas del concepto y celular | ✅ hecho (13 pantallas y los editores de Backoffice) |
 | H7. Demo y E2E del recorrido completo | ✅ recorrido y suites de navegador en verde en los dos modos |
-| H8. Nube | ⏳ método probado en local (ver «H8»); falta aplicar |
+| H8. Nube | ✅ 27 migraciones con la huella igual, funciones de borde y suites contra la nube |
 | H9. Publicación y entrega | pendiente |
 
 ## H1. Base copiada (8/12/2026)
@@ -139,6 +139,32 @@ Encargo: [`PROMPT-INICIAL.md`](PROMPT-INICIAL.md). Si la conversación se corta,
   cambia en `pg_trgm` y `unaccent`, que en la nube ya existen en `extensions` (`if not exists` no hace nada).
 - El proyecto tiene pg-safeupdate en las conexiones de la API (rechaza `UPDATE`/`DELETE` sin `WHERE`) y la base
   local no: se revisaron las 25 migraciones y no hay ninguna sentencia así.
+
+## H8. Nube (hecho, 8/12/2026)
+
+- **Huella doble.** Antes de la primera migración se tomó la línea base de dos consultas de solo SELECT:
+  `tools/comparar-huella-tumbo.sql` (9 categorías de Tumbo) y `tools/huella-ajena.sql` (11 categorías de todo lo que
+  no es de Rico y Más: 1.916 funciones, 668 relaciones, 469 políticas, 184 disparadores, 30 trabajos de pg_cron,
+  18 buckets, 10 extensiones, 6 disparadores de eventos, 27 permisos por omisión, 27 esquemas y 31 roles). Después
+  de **cada** migración se compararon las 20 categorías: las 27 veces salió `TODO_IGUAL`.
+- **27 migraciones aplicadas** una a una: la descarga con pg_net (`rym_descargar_migraciones`), las 25 del repo (commit `2bb09f3`, cada una
+  verificada por sha256 antes de ejecutarse) y `20261208100000_rym_carnets_rls` (ver abajo).
+- **Estado en la nube:** 143 tablas en `rym`/`rym_privado`, 700 funciones, 12 trabajos `rym-*` en pg_cron (cada uno
+  solo llama a `rym_privado.correr_tarea('<tarea>')`), 3 buckets (`rym-publico` público; `rym-espera` y
+  `rym-privado` privados), la demo sembrada (9 cuentas, 45 productos, 20 pedidos, 168 municipios).
+- **Funciones de borde:** `rym-archivos` y `rym-envios` desplegadas con `verify_jwt = false`, como `tumbo-archivos` y
+  `tumbo-envios` (autentican con la sesión de Rico y Más, el secreto de la tarea o la clave de servicio). Las 25
+  funciones de borde ajenas siguen con la misma versión y el mismo hash. `rym-envios` responde 401/403 sin
+  autorización; `rym-archivos` sube y firma (el recorrido E2E entrega con foto contra la nube).
+- **Configuración:** `assets/js/rym-config.js` ya apunta al proyecto con la clave publicable (`sb_publishable_…`).
+- **Asesores de Supabase (solo lo de `rym`):** seguridad: 0 `function_search_path_mutable`; `rls_enabled_no_policy`
+  (141, por diseño: nadie lee las tablas directo) y `*_security_definer_function_executable` (285 + 285: el diseño de
+  RPC, igual que Tumbo). Rendimiento: 20 claves foráneas sin índice (catálogos pequeños y columnas que casi no se
+  filtran) y 114 índices «sin uso» (la base es nueva y casi no tiene tráfico): no se tocan ahora.
+- **RLS en carnets.** El asesor no lo marca (`rym_privado` no se expone), pero `carnets_direccion` y `carnets_pedido`
+  eran las únicas tablas de Rico y Más sin RLS y guardan el dato más sensible. La migración
+  `20261208100000_rym_carnets_rls` lo activa; las funciones que las leen son `security definer` del mismo dueño y
+  siguen igual (probado en local con el canario y api-cuentas, api-integracion y api-integracion2).
 
 ## Decisiones
 
