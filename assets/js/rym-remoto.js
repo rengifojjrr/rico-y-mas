@@ -252,9 +252,12 @@
           garantiaQuien: r.garantia_quien || null, origen: r.origen || '', contenidoCaja: r.contenido_caja || '',
           pesoKg: num(r.peso_kg), largoCm: num(r.largo_cm), anchoCm: num(r.ancho_cm), altoCm: num(r.alto_cm),
           iva: r.iva || 'general', precioMinimo: num(r.precio_minimo), stockMinimo: r.stock_minimo == null ? null : r.stock_minimo,
-          /* Cuba: tipo de envío y etiquetas (el catálogo público aún no los trae: «regular») */
+          /* Cuba: tipo de envío y etiquetas (producto_extra_json en el servidor) */
           tipoEnvio: r.tipo_envio || 'regular', marcaPropia: !!r.marca_propia, precioAnteriorUsd: num(r.precio_anterior_usd),
-          topePedido: r.tope_pedido == null ? null : r.tope_pedido, ofertaHasta: r.oferta_hasta || null, envioGratis: !!r.envio_gratis
+          topePedido: r.tope_pedido == null ? null : r.tope_pedido, ofertaHasta: r.oferta_hasta || null, envioGratis: !!r.envio_gratis,
+          /* compra: contenido neto (precio por kilo o litro) y el desglose del combo */
+          contenidoNeto: num(r.contenido_neto), contenidoUnidad: r.contenido_unidad || null,
+          esCombo: !!r.es_combo, comboContenido: Array.isArray(r.combo_contenido) ? r.combo_contenido : []
         };
       }),
       /* catálogo (ola 1): árbol de categorías, atributos, más vendidos, favoritos y avisos */

@@ -54,7 +54,7 @@ NOMBRE = re.compile(r'^[a-z][a-z0-9-]*$')
 
 # --- Buscadores --------------------------------------------------------------
 # Solo lo público de la tienda se indexa; todo lo demás lleva noindex.
-INDEXABLES = {'tienda/inicio', 'tienda/resultados', 'tienda/producto', 'tienda/seller'}
+INDEXABLES = {'tienda/inicio', 'tienda/resultados', 'tienda/producto', 'tienda/seller', 'tienda/categorias', 'tienda/combos'}
 AREAS_INDEXABLES = {'ayuda', 'legal'}
 # Las que muestran lo que dice su consulta: sin dirección canónica fija.
 DINAMICAS = {'tienda/producto', 'tienda/seller', 'tienda/resultados'}
@@ -71,6 +71,10 @@ PAGINAS = {
                         'plazo de entrega y pago protegido.'),
     'tienda/seller': ('Tienda del comercio', 'Tienda de un comercio homologado por Rico y Más: sus productos, '
                       'horario y políticas.'),
+    'tienda/categorias': ('Categorías', 'Despensa, carnes, lácteos, frutas, bebidas, café, limpieza y hogar: '
+                          'todo lo que tu familia en Cuba necesita, con entrega a domicilio.'),
+    'tienda/combos': ('Combos familiares', 'Combos de despensa, desayuno y limpieza para tu familia en Cuba: '
+                      'lo básico de la casa en una sola compra, más barato que por separado.'),
     'tienda/carrito': ('Carrito', None), 'tienda/checkout': ('Pagar', None), 'tienda/confirmacion': ('Pedido recibido', None),
     'tienda/pedidos': ('Mis pedidos', None), 'tienda/pedido': ('Pedido', None), 'tienda/reclamo': ('Reclamo', None),
     'tienda/cuenta': ('Mi cuenta', None), 'tienda/direcciones': ('Direcciones', None), 'tienda/favoritos': ('Favoritos', None),
@@ -108,6 +112,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-crecimiento-moderacion.js': ['admin'],
     'rym-mod-crecimiento-riesgo.js': ['admin'],
     'rym-mod-crecimiento-seller.js': ['seller', 'admin/marketing'],
+    'rym-mod-compra-tienda.js': ['tienda'],
     'rym-mod-crecimiento-tienda.js': ['tienda'],
     'rym-mod-cuba-tienda.js': ['tienda'],
     'rym-mod-catalogo-seller.js': ['seller'],

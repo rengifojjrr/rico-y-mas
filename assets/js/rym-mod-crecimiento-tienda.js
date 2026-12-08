@@ -1,8 +1,8 @@
 /* =========================================================================
    Rico y Más — Backoffice y crecimiento (ola 2): tienda
    -------------------------------------------------------------------------
-   · Portada (gancho inicio.secciones): banners programados y colecciones
-     destacadas del equipo de marketing.
+   · Portada (ganchos inicio.colecciones e inicio.publicidad): colecciones
+     destacadas y banners programados del equipo de marketing.
    · tienda/coleccion?id=<slug>: la página de una colección.
    · Ficha (gancho producto.compra): las ofertas vigentes (precio anterior
      tachado, relámpago con cuenta regresiva y unidades, descuento por
@@ -27,6 +27,8 @@
   /* La misma tarjeta del catálogo (imagen, colores y corazón de favoritos),
      con la oferta y el origen de la visita. */
   function tarjeta(p, oferta, origen) {
+    /* sin oferta programada: la tarjeta del catálogo (con el botón «+») */
+    if (!oferta && RYM.cat && RYM.cat.tarjeta) return RYM.cat.tarjeta(p);
     var disp = p.stockFis - p.stockRes;
     return '<div class="relative min-w-0">' +
       '<a data-crec-tarjeta="' + esc(p.sku) + '" class="group flex flex-col gap-2 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 hover:border-secondary hover:shadow-nivel-2 transition min-w-0" href="' +
@@ -57,17 +59,33 @@
     marca: 'bg-primary-container text-on-primary', calido: 'bg-warning-container text-on-warning-container',
     fresco: 'bg-secondary-container text-on-secondary-container', oscuro: 'bg-carbon text-white'
   };
+  /* Ilustración de un banner sin imagen subida: la del producto al que lleva
+     o, si lleva a los combos, la del combo de despensa. */
+  function ilustracionBanner(b) {
+    var m = /tienda\/producto\.html\?(?:.*&)?sku=([A-Za-z0-9_-]+)/.exec(b.enlace || '');
+    var p = m ? RYM.producto(decodeURIComponent(m[1])) : null;
+    var cls = 'w-28 h-28 sm:w-40 sm:h-40 object-contain rounded-2xl bg-white/95 p-2 shadow-nivel-2';
+    if (p) return UI.imgProducto(p, cls);
+    if (/tienda\/combos\.html/.test(b.enlace || '')) return '<img src="' + href('assets/img/combo-despensa.svg') + '" alt="" loading="lazy" class="' + cls + '"/>';
+    return '';
+  }
   function banner(b) {
     var enlace = conOrigen(b.enlace, 'banner');
-    return '<article data-banner="' + b.id + '" class="relative overflow-hidden rounded-card ' + (TONOS[b.tono] || TONOS.marca) + ' p-5 sm:p-6 min-w-0">' +
+    var oscuro = !b.tono || b.tono === 'marca' || b.tono === 'oscuro';
+    var dibujo = b.imagen ? '' : ilustracionBanner(b);
+    return '<article data-banner="' + b.id + '" class="relative overflow-hidden rounded-card ' + (TONOS[b.tono] || TONOS.marca) + ' p-5 sm:p-6 min-w-0 flex items-center gap-4">' +
       (b.imagen ? '<img src="' + esc(C().urlPublica(b.imagen)) + '" alt="" ' +
         'class="absolute inset-0 w-full h-full object-cover opacity-30" loading="lazy"/>' : '') +
-      '<div class="relative z-10 max-w-xl">' +
-        '<p class="font-headline-sm text-headline-sm mb-1">' + esc(b.titulo) + '</p>' +
+      '<div class="relative z-10 flex-1 min-w-0">' +
+        /* lo que lleva a la vitrina de un comercio es publicidad; lo de la casa, no */
+        '<p class="inline-flex items-center px-2.5 h-6 mb-2 rounded-full bg-white text-carbon font-label-sm text-[12px] font-bold">' +
+          (/tienda\/(producto|seller)\.html/.test(b.enlace || '') ? 'Patrocinado' : 'Rico y Más') + '</p>' +
+        '<p class="font-titular italic font-extrabold text-[26px] sm:text-[32px] leading-[1.05] mb-1.5">' + esc(b.titulo) + '</p>' +
         (b.texto ? '<p class="font-body-sm text-body-sm opacity-90 mb-3">' + esc(b.texto) + '</p>' : '') +
-        (enlace ? '<a class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-btn bg-warning text-on-warning font-label-md text-label-md" href="' +
+        (enlace ? '<a class="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-full font-label-md text-label-md font-bold ' +
+          (oscuro ? 'bg-white text-primary' : 'bg-primary text-on-primary') + '" href="' +
           href(enlace) + '">' + esc(b.boton || 'Ver más') + ic('arrow_forward', 'text-[18px]') + '</a>' : '') +
-      '</div></article>';
+      '</div>' + (dibujo ? '<div class="relative z-10 shrink-0" aria-hidden="true">' + dibujo + '</div>' : '') + '</article>';
   }
   function seccionColeccion(k, max) {
     var prods = (k.skus || []).map(function (sku) { return RYM.producto(sku); })
@@ -78,16 +96,26 @@
       '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-3"><h2 class="min-w-0 font-headline-md text-headline-md text-primary-container">' + esc(k.titulo) + '</h2>' +
       UI.enlace('Ver la colección', href('app/tienda/coleccion.html?id=' + encodeURIComponent(k.slug))) + '</div>' +
       (k.descripcion ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">' + esc(k.descripcion) + '</p>' : '') +
-      '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + prods.map(function (p) { return tarjeta(p, of[p.sku], 'coleccion'); }).join('') + '</div></section>';
+      '<div class="grid grid-cols-2 sm:grid-cols-3 ' + (prods.length > 4 ? 'lg:grid-cols-6' : 'lg:grid-cols-4') + ' gap-3">' + prods.map(function (p) { return tarjeta(p, of[p.sku], 'coleccion'); }).join('') + '</div></section>';
   }
-  APP.gancho('inicio.secciones', function () {
-    if (!C().remoto()) return '';
+  /* El inicio pinta las colecciones después de las categorías («Los
+     favoritos de la familia» es la primera) y la publicidad más abajo,
+     bajo «Descubre algo rico» (pantalla 12 del concepto). */
+  function portada() {
+    if (!C().remoto()) return null;
     var r = C().datos('portada', function () { return RYM.apiPublica('rym_marketing_portada', {}); }, 60000);
-    if (!r.listo || !r.dato) return '';
-    var d = r.dato;
-    return ((d.banners || []).length ? '<section data-portada-banners class="grid gap-3 mb-6 ' + (d.banners.length > 1 ? 'md:grid-cols-2' : '') + '">' +
-        d.banners.slice(0, 4).map(banner).join('') + '</section>' : '') +
-      (d.colecciones || []).slice(0, 3).map(function (k) { return seccionColeccion(k, 4); }).join('');
+    return r.listo && r.dato ? r.dato : null;
+  }
+  APP.gancho('inicio.colecciones', function () {
+    var d = portada();
+    if (!d) return '';
+    return (d.colecciones || []).slice(0, 2).map(function (k, i) { return seccionColeccion(k, i === 0 ? 6 : 4); }).join('');
+  });
+  APP.gancho('inicio.publicidad', function () {
+    var d = portada();
+    if (!d || !(d.banners || []).length) return '';
+    return '<section data-portada-banners class="mb-8"><h2 class="font-headline-md text-headline-md text-primary-container mb-3">Descubre algo rico</h2>' +
+      '<div class="grid gap-3 ' + (d.banners.length > 1 ? 'md:grid-cols-2' : '') + '">' + d.banners.slice(0, 4).map(banner).join('') + '</div></section>';
   });
 
   /* =====================================================================

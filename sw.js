@@ -20,7 +20,7 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-45344f31fc1c2691';
+var VERSION = 'rym-f15f2ba3c4e058db';
 var PRECACHE = [
   "index.html",
   "sin-conexion.html",
@@ -49,6 +49,7 @@ var PRECACHE = [
   "assets/js/vendor/qrcode-generator/qrcode.js",
   "assets/js/rym-mod-archivos.js",
   "assets/js/rym-mod-catalogo.js",
+  "assets/js/rym-mod-compra-tienda.js",
   "assets/js/rym-mod-comunicacion-chat.js",
   "assets/js/rym-mod-comunicacion-confianza.js",
   "assets/js/rym-mod-comunicacion-cuenta.js",
@@ -80,6 +81,8 @@ var PRECACHE = [
   "app/tienda/direcciones.html",
   "app/tienda/favoritos.html",
   "app/tienda/seller.html",
+  "app/tienda/categorias.html",
+  "app/tienda/combos.html",
   "app/tienda/notificaciones.html",
   "app/tienda/resenas.html",
   "app/tienda/soporte.html",

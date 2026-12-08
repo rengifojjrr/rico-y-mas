@@ -187,6 +187,39 @@
      quedaba de 50 px. «Entregar en…» y «Devoluciones y pedidos» aparecen
      cuando hay sitio. Los desplegables, en el teléfono, ocupan el ancho de
      la cabecera (no cuelgan del botón: se salían por la izquierda). */
+  function barraTienda() {
+    var vista = document.body.getAttribute('data-vista') || '';
+    var cat = params().get('cat') || '';
+    var id = params().get('id') || '';
+    var raiz = RYM.cat && cat ? RYM.cat.raizDe(cat) : cat;
+    return [
+      { id: 'categorias', texto: 'Categorías', icono: 'menu', href: 'app/tienda/categorias.html', activo: vista === 'tienda/categorias' },
+      { id: 'ofertas', texto: 'Ofertas', href: 'app/tienda/coleccion.html?id=ofertas', activo: vista === 'tienda/coleccion' && id === 'ofertas' },
+      { id: 'combos', texto: 'Combos familiares', href: 'app/tienda/combos.html', activo: vista === 'tienda/combos' },
+      { id: 'alimentos', texto: 'Alimentos', href: 'app/tienda/resultados.html?cat=despensa', activo: vista === 'tienda/resultados' && ['despensa', 'carnes', 'lacteos', 'frutas', 'cafe-dulces'].indexOf(raiz) >= 0 },
+      { id: 'bebidas', texto: 'Bebidas', href: 'app/tienda/resultados.html?cat=bebidas', activo: vista === 'tienda/resultados' && raiz === 'bebidas' },
+      { id: 'hogar', texto: 'Hogar', href: 'app/tienda/resultados.html?cat=hogar', activo: vista === 'tienda/resultados' && ['hogar', 'limpieza', 'aseo'].indexOf(raiz) >= 0 },
+      { id: 'de-nuevo', texto: 'Comprar de nuevo', href: 'app/tienda/cuenta.html#vuelve-a-comprar', activo: false }
+    ];
+  }
+  /* Búsquedas rápidas bajo la cabecera (ajuste público chips_rapidos; sin
+     servidor o mientras llega, las del concepto). Solo en la tienda. */
+  var CHIPS = ['Huevo', 'Pollo', 'Arroz', 'Aceite', 'Café', 'Leche', 'Frijoles', 'Detergente'];
+  function chipsRapidos() {
+    var a = RYM.crec && RYM.crec.ajustesPublicos ? RYM.crec.ajustesPublicos() : null;
+    var lista = a && Array.isArray(a.chips_rapidos) ? a.chips_rapidos.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 12) : CHIPS;
+    if (!lista.length) return '';
+    var buscado = document.body.getAttribute('data-vista') === 'tienda/resultados' ? (params().get('q') || '').toLowerCase() : '';
+    return '<div class="bg-surface-container-lowest border-b border-outline-variant" data-chips-rapidos><div class="max-w-[1280px] mx-auto px-4">' +
+      '<div class="rym-tira gap-2 py-2 -mx-3 px-3" aria-label="Búsquedas rápidas">' +
+      lista.map(function (t) {
+        var activo = buscado === t.toLowerCase();
+        return '<a class="inline-flex items-center min-h-[36px] px-4 rounded-full border font-label-md text-[14px] font-semibold whitespace-nowrap ' +
+          (activo ? 'bg-primary border-primary text-on-primary' : 'border-primary/40 text-primary bg-white hover:bg-primary/5') + '"' + (activo ? ' aria-current="true"' : '') +
+          ' href="' + href('app/tienda/resultados.html?q=' + encodeURIComponent(t)) + '">' + esc(t) + '</a>';
+      }).join('') + '</div></div></div>';
+  }
+
   function cabeceraTienda(s, panel) {
     var carrito = RYM.carrito();
     var vuelta = panel && ROLES[panel.rol]
@@ -214,9 +247,10 @@
             'class="w-full min-w-0 h-10 px-0 border-0 bg-transparent text-on-surface font-body-md text-body-md outline-none focus:ring-0"/>' +
           '<button class="inline-flex items-center justify-center h-9 w-9 shrink-0 rounded-full bg-primary text-on-primary" aria-label="Buscar">' + ic('search', 'text-[20px]') + '</button></form>' +
         '<div class="sm:relative shrink-0" data-menu-cuenta>' +
-          '<button class="flex flex-col items-start justify-center min-h-[44px] leading-tight px-2 rounded hover:bg-white/10" data-cuenta-btn aria-expanded="false" aria-controls="rym-panel-cuenta">' +
+          '<button class="flex items-center gap-1 min-h-[44px] leading-tight px-2 rounded hover:bg-white/10" data-cuenta-btn aria-expanded="false" aria-controls="rym-panel-cuenta">' +
+            ic('person', 'text-[26px] shrink-0') + '<span class="flex flex-col items-start">' +
             '<span class="text-[12px] text-white/90">' + (s || vuelta ? 'Hola, ' + esc((s || panel).nombre.split(' ')[0]) : 'Hola, identifícate') + '</span>' +
-            '<span class="text-[13px] font-bold flex items-center">Cuenta ' + ic('expand_more', 'text-[16px]') + '</span></button>' +
+            '<span class="text-[13px] font-bold flex items-center">Mi cuenta ' + ic('expand_more', 'text-[16px]') + '</span></span></button>' +
           '<div data-cuenta-panel id="rym-panel-cuenta" hidden class="absolute left-2 right-2 sm:left-auto sm:right-0 top-full mt-1 sm:w-64 max-h-[75vh] overflow-y-auto overscroll-contain rounded-card border border-outline-variant bg-surface-container-lowest text-on-surface shadow-nivel-3 py-2 z-50">' +
           (s
             ? '<a class="' + item + '" href="' + href('app/tienda/pedidos.html') + '">Mis pedidos</a>' +
@@ -240,8 +274,8 @@
         (vuelta ? '<a data-volver-panel class="flex items-center gap-1 min-h-[44px] px-2 rounded hover:bg-white/10 shrink-0" href="' + vuelta.href + '">' +
           ic('arrow_back', 'text-[20px]') + '<span class="flex flex-col leading-tight"><span class="hidden sm:block text-[12px] text-white/90">Volver al</span>' +
           '<span class="text-[13px] font-bold">' + esc(vuelta.texto) + '</span></span></a>' : '') +
-        (s ? '<a class="hidden lg:flex flex-col justify-center min-h-[44px] leading-tight px-2 rounded hover:bg-white/10 shrink-0" href="' + href('app/tienda/pedidos.html') + '">' +
-          '<span class="text-[12px] text-white/90">Devoluciones</span><span class="text-[13px] font-bold">y pedidos</span></a>' : '') +
+        (vuelta ? '' : '<a class="hidden lg:flex items-center gap-1.5 min-h-[44px] px-2 rounded hover:bg-white/10 shrink-0 text-[13px] font-bold" href="' + href('app/tienda/pedidos.html') + '">' +
+          ic('inventory_2', 'text-[24px]') + 'Mis pedidos</a>') +
         (s ? '<div class="shrink-0">' + campanita(s) + '</div>' : '') +
         /* la insignia cuelga del icono (no del enlace): con el texto «Carrito» al lado ya no lo tapa */
         (vuelta ? '' : '<a class="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-1.5 rounded hover:bg-white/10 shrink-0" href="' + href('app/tienda/carrito.html') + '" aria-label="Carrito (' + nCarrito + ')">' +
@@ -252,16 +286,19 @@
       (ub ? '<div class="lg:hidden border-t border-white/20"><button type="button" data-ubicacion-abrir class="w-full flex items-center gap-1.5 min-h-[44px] px-4 text-left font-label-md text-[14px] text-on-primary" aria-label="' + esc(lugar) + '">' +
         ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0 truncate">' + (ub.propuesta ? 'Elige tu ubicación · ' : 'Entregar en ') + '<strong>' + esc(ub.m.nombre + ', ' + ub.m.provincia) + '</strong></span>' +
         ic('expand_more', 'text-[18px] ml-auto shrink-0') + '</button></div>' : '') +
-      /* categorías: se desplazan a lo ancho con el borde que se desvanece
-         (data-desborda); «Ver todo» queda fijo a la derecha */
-      '<nav class="bg-marfil" aria-label="Categorías"><div class="max-w-[1280px] mx-auto px-4 flex items-center gap-1">' +
-        '<div class="rym-tira flex-1 min-w-0 gap-1 -ml-3">' +
-        cats.map(function (c) {
-          return '<a class="inline-flex items-center h-11 px-3 rounded font-label-md text-[14px] font-semibold text-primary hover:bg-primary/5 whitespace-nowrap" href="' +
-            href('app/tienda/resultados.html?cat=' + c.id) + '">' + esc(c.nombre) + '</a>';
-        }).join('') + '</div>' +
-        '<a class="shrink-0 inline-flex items-center gap-0.5 h-11 px-3 -mr-3 rounded font-label-md text-[14px] font-bold text-primary hover:bg-primary/5 whitespace-nowrap" href="' + href('app/tienda/resultados.html') + '">Ver todo' + ic('chevron_right', 'text-[18px]') + '</a>' +
-      '</div></nav>' +
+      /* la barra del concepto: Categorías, Ofertas, Combos familiares,
+         Alimentos, Bebidas, Hogar y Comprar de nuevo; se desplaza a lo ancho
+         en el teléfono (data-desborda) */
+      '<nav class="bg-marfil" aria-label="Secciones de la tienda"><div class="max-w-[1280px] mx-auto px-4">' +
+        '<div class="rym-tira gap-1 -mx-3 lg:justify-center">' +
+        barraTienda().map(function (x, i) {
+          var activo = x.activo ? ' aria-current="page"' : '';
+          return (i ? '<span class="hidden lg:block self-center w-px h-5 bg-primary/30" aria-hidden="true"></span>' : '') +
+            '<a data-barra="' + x.id + '"' + activo + ' class="inline-flex items-center gap-1 h-11 px-3 lg:px-4 rounded font-label-md text-[15px] font-bold text-primary hover:bg-primary/5 whitespace-nowrap' +
+            (x.activo ? ' underline underline-offset-4 decoration-2' : '') + '" href="' + href(x.href) + '">' +
+            (x.icono ? ic(x.icono, 'text-[22px]') : '') + esc(x.texto) + (x.id === 'categorias' ? ic('expand_more', 'text-[18px]') : '') + '</a>';
+        }).join('') + '</div></div></nav>' +
+      chipsRapidos() +
     '</header>';
   }
 
@@ -293,7 +330,31 @@
         'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full border border-primary text-primary font-label-md text-label-md hover:bg-primary/5">' +
         ic('install_mobile', 'text-[18px]') + 'Instalar la app de Rico y Más</button></div>' +
       '<div class="max-w-[1280px] mx-auto px-4"><div class="border-t border-primary/40 py-3 flex flex-wrap justify-between gap-2 font-body-sm text-body-sm">' +
-        '<span>Sabor que une a la familia.</span><span>© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</span></div></div></footer>';
+        '<span>Sabor que une a la familia.</span><span>© 2026 Rico y Más' + (DEMO ? ' · beta de demostración' : '') + '</span></div></div></footer>' +
+      barraInferior(s);
+  }
+  /* En el teléfono: Inicio, Categorías, Combos, Carrito y Cuenta fijos abajo
+     (objetivos de 56 px); el espaciador evita que tape el final del pie. */
+  function barraInferior(s) {
+    var vista = document.body.getAttribute('data-vista') || '';
+    var n = RYM.carrito().reduce(function (t, i) { return t + i.cant; }, 0);
+    var items = [
+      ['home', 'Inicio', 'app/tienda/inicio.html', ['tienda/inicio']],
+      ['grid_view', 'Categorías', 'app/tienda/categorias.html', ['tienda/categorias', 'tienda/resultados']],
+      ['redeem', 'Combos', 'app/tienda/combos.html', ['tienda/combos']],
+      ['shopping_cart', 'Carrito', 'app/tienda/carrito.html', ['tienda/carrito', 'tienda/checkout']],
+      ['person', 'Cuenta', s ? 'app/tienda/cuenta.html' : 'index.html', ['tienda/cuenta', 'tienda/pedidos', 'tienda/pedido', 'tienda/direcciones', 'tienda/favoritos']]
+    ];
+    return '<div class="h-16 lg:hidden" aria-hidden="true"></div>' +
+      '<nav data-barra-inferior aria-label="Navegación principal" class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-surface-container-lowest border-t border-outline-variant shadow-nivel-3" style="padding-bottom: env(safe-area-inset-bottom)">' +
+      '<ul class="grid grid-cols-5">' + items.map(function (x) {
+        var activo = x[3].indexOf(vista) >= 0;
+        return '<li><a class="flex flex-col items-center justify-center gap-0.5 h-14 font-label-md text-[12px] font-bold ' + (activo ? 'text-primary' : 'text-on-surface-variant') + '" href="' + href(x[2]) + '"' +
+          (activo ? ' aria-current="page"' : '') + (x[0] === 'shopping_cart' ? ' aria-label="Carrito (' + n + ')"' : '') + '>' +
+          '<span class="relative inline-flex">' + ic(x[0], 'text-[24px]' + (activo ? ' ic-lleno' : '')) +
+          (x[0] === 'shopping_cart' && n ? '<span class="absolute -top-1 -right-2.5 min-w-[18px] h-[18px] inline-flex items-center justify-center px-1 rounded-full bg-primary text-on-primary text-[11px] leading-none">' + n + '</span>' : '') +
+          '</span>' + x[1] + '</a></li>';
+      }).join('') + '</ul></nav>';
   }
 
   /* ---------------------------------------------------------------------

@@ -247,22 +247,63 @@
       String(clases || 'w-full h-40 object-cover').replace('object-cover', 'object-contain') + ' rounded-lg bg-white"/>';
   };
 
-  /* o: {min, max, variantes} de la familia (opcional) */
+  /* Contenido neto legible («1 kg», «425 g», «1,5 L») y precio por kilo o
+     litro cuando ayuda a comparar (más de una unidad de peso o volumen). */
+  function contenidoTexto(p) {
+    if (!p || p.contenidoNeto == null || !p.contenidoUnidad) return '';
+    var n = Number(p.contenidoNeto);
+    return (p.contenidoUnidad === 'u' ? n + (n === 1 ? ' unidad' : ' unidades') : numero(n) + ' ' + p.contenidoUnidad);
+  }
+  function precioPorUnidad(p) {
+    if (!p || !p.contenidoNeto || !p.contenidoUnidad || p.esCombo) return '';
+    var f = { g: 1000, kg: 1, lb: 2.20462, oz: 35.274, ml: 1000, L: 1 }[p.contenidoUnidad];
+    if (!f) return '';
+    var unidad = /^(ml|L)$/.test(p.contenidoUnidad) ? 'L' : 'kg';
+    var por = p.precioUsd / (Number(p.contenidoNeto) / f);
+    return RYM.fmtUsd(por) + '/' + unidad;
+  }
+  /* Etiquetas del producto: Oferta (con fecha de fin), Express, Envío gratis y marca propia. */
+  function ofertaVigente(p) { return !!(p && p.precioAnteriorUsd && p.precioAnteriorUsd > p.precioUsd); }
+  function fechaCortaIso(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] : ''; }
+  function etiquetas(p, grande) {
+    var t = [];
+    var cls = 'inline-flex items-center gap-0.5 px-1.5 rounded font-label-sm ' + (grande ? 'text-[12px] h-6' : 'text-[11px] h-5') + ' font-bold ';
+    if (ofertaVigente(p) && !p.esCombo) t.push('<span data-etiqueta="oferta" class="' + cls + 'bg-white text-primary border-2 border-promo">Oferta' + (p.ofertaHasta ? ' · antes del ' + fechaCortaIso(p.ofertaHasta) : '') + '</span>');
+    if (p.esCombo && ofertaVigente(p)) t.push('<span data-etiqueta="ahorro" class="' + cls + 'bg-white text-primary border-2 border-promo">Ahorras ' + esc(RYM.fmtUsd(p.precioAnteriorUsd - p.precioUsd)) + '</span>');
+    if (p.tipoEnvio === 'express') t.push('<span data-etiqueta="express" class="' + cls + 'bg-primary-container text-on-primary">' + ic('bolt', 'text-[14px]') + 'Express</span>');
+    if (p.envioGratis) t.push('<span data-etiqueta="envio-gratis" class="' + cls + 'bg-tertiary-container text-on-tertiary-container">Envío gratis</span>');
+    if (p.marcaPropia) t.push('<span data-etiqueta="marca-propia" class="' + cls + 'bg-marfil text-primary border border-primary/30">Rico y Más</span>');
+    return t.length ? '<span class="flex flex-wrap gap-1">' + t.join('') + '</span>' : '';
+  }
+  function precioConAnterior(p, grande) {
+    return '<span class="flex flex-wrap items-baseline gap-x-2">' +
+      '<span class="' + (grande ? 'font-headline-md text-headline-md' : 'text-[20px] leading-7') + ' font-bold text-primary">' + esc(RYM.fmtPrecio(p.precioUsd)) + '</span>' +
+      (ofertaVigente(p) ? '<s class="font-body-sm text-body-sm text-on-surface-variant" aria-label="Antes ' + esc(RYM.fmtUsd(p.precioAnteriorUsd)) + '">' + esc(RYM.fmtUsd(p.precioAnteriorUsd)) + '</s>' : '') +
+      '</span>';
+  }
+
+  /* o: {min, max, variantes} de la familia (opcional). La tarjeta del
+     concepto: foto, nombre, contenido, precio grande, corazón y el botón «+»
+     que agrega uno al carrito sin salir de la página. */
   function tarjeta(p, o) {
     o = o || {};
     var disp = disponible(p);
     var variantes = o.variantes || 1;
     var desde = variantes > 1 && o.min != null && o.max != null && o.min < o.max;
     var ub = RYM.ubicacion, nl = ub && disp > 0 ? ub.noLlega(p) : '';
-    return '<div class="relative">' +
-      '<a class="group flex flex-col gap-2 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
+    var cont = contenidoTexto(p), ppu = precioPorUnidad(p);
+    var mas = disp > 0 && !nl && variantes < 2;
+    return '<div class="relative" data-tarjeta="' + esc(p.sku) + '">' +
+      '<a class="group flex flex-col gap-1.5 h-full rounded-card border border-outline-variant bg-surface-container-lowest p-3 pb-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
         href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' +
         UI.imgProducto(p) +
-        '<span class="font-body-sm text-body-sm text-on-surface leading-snug line-clamp-2 group-hover:text-secondary">' + esc(p.nombre) + '</span>' +
+        etiquetas(p) +
+        '<span class="font-body-md text-body-md font-semibold text-on-surface leading-snug line-clamp-2 group-hover:text-secondary">' + esc(p.nombre) + '</span>' +
+        (cont ? '<span class="font-body-sm text-body-sm text-on-surface-variant -mt-1">' + esc(cont) + (ppu ? ' · ' + esc(ppu) : '') + '</span>' : '') +
         estrellasReales(p.rating, p.resenas) +
-        (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
-                 '<span class="font-body-md text-body-md font-bold text-on-surface">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
-               : UI.precio(p.precioUsd)) +
+        '<span class="mt-auto pr-12">' + (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
+                 '<span class="text-[20px] leading-7 font-bold text-primary">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
+               : precioConAnterior(p)) + '</span>' +
         (variantes > 1 ? '<span class="font-body-sm text-body-sm text-secondary">' + variantes + ' opciones</span>' : '') +
         (p.condicion && p.condicion !== 'nuevo' ? '<span class="font-label-sm text-label-sm text-on-surface-variant">' + esc(CONDICION[p.condicion] || p.condicion) + '</span>' : '') +
         /* sin fecha fija: el plazo depende del municipio (la ficha lo promete); lo que no llega a la ubicación, se dice */
@@ -270,6 +311,8 @@
           : '<span class="font-body-sm text-body-sm ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
             (disp > 3 ? (ub ? 'Llega a ' + esc(ub.municipio().nombre) : 'Entrega a domicilio en Cuba') : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span>') + '</a>' +
       corazon(p.sku, 'absolute top-3 right-3') +
+      (mas ? '<button type="button" data-mas="' + esc(p.sku) + '" class="absolute bottom-3 right-3 inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary text-on-primary shadow-nivel-2 hover:bg-primary-container" aria-label="Agregar ' + esc(p.nombre) + ' al carrito">' +
+        ic('add', 'text-[26px]') + '</button>' : '') +
       '</div>';
   }
   UI.tarjetaProducto = function (p) { return tarjeta(p); };
@@ -699,44 +742,70 @@
       '<span class="font-label-md text-label-md text-on-surface">' + esc(nombre) + '</span>' +
       '<span class="font-body-sm text-body-sm text-on-surface-variant">' + esc(detalle) + '</span></a>';
   }
+  /* Portada (pantalla 01 del concepto): héroe, barra de confianza, las 8
+     categorías en círculos, las colecciones del equipo (o, sin servidor, los
+     favoritos), la franja de combos, los más vendidos del municipio, la
+     publicidad, los comercios y, al pie, anúnciate y las novedades. */
+  var HEROE = ['arroz', 'aceite', 'cafe', 'frijoles', 'leche', 'huevos'];
   function vInicio(q, s) {
     var cat = RYM.catalogoPublico();
-    var vendidos = agruparFamilias(masVendidos()).slice(0, 8);
-    var novedades = !vendidos.length;
-    var destacados = novedades ? agruparFamilias(cat).slice(0, 8) : vendidos;
+    var CO = RYM.compra || null;
     var sellers = RYM.estado.sellers.filter(function (x) { return x.estado === 'aprobado'; });
     function titulo(t, extra) {
-      return '<div class="flex flex-wrap items-end justify-between gap-2 mb-4"><h2 class="font-headline-md text-headline-md text-primary-container">' + esc(t) + '</h2>' + (extra || '') + '</div>';
+      return '<div class="flex flex-wrap items-end justify-between gap-2 mb-3"><h2 class="font-headline-md text-headline-md text-primary-container">' + esc(t) + '</h2>' + (extra || '') + '</div>';
     }
+    var colecciones = APP.ganchos('inicio.colecciones', { sesion: s, catalogo: cat });
+    /* sin servidor (modo local) no hay colecciones: los primeros del catálogo */
+    if (!colecciones) {
+      var favs = agruparFamilias(cat).slice(0, 6);
+      colecciones = favs.length ? '<section class="mb-8" data-favoritos-familia>' + titulo('Los favoritos de la familia',
+        UI.enlace('Ver todos', href('app/tienda/resultados.html'))) + grilla(favs.map(tarjetaFamilia), 'lg:grid-cols-6') + '</section>' : '';
+    }
+    var circulos = CO ? CO.categoriasVisibles(CO.OCHO_INICIO) : raices().slice(0, 8);
     return '' +
-    '<section class="rounded-card bg-primary-container text-on-primary p-6 sm:p-8 mb-6 relative overflow-hidden">' +
-      '<div class="max-w-xl relative z-10">' +
-      '<h1 class="font-headline-lg text-headline-lg mb-2">Compra con respaldo en Rico y Más</h1>' +
-      '<p class="font-body-md text-body-md text-white/90 mb-4">Precios en dólares, pago protegido y seguimiento de cada pedido hasta la puerta de tu familia en Cuba.</p>' +
-      '<a class="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-btn bg-warning text-on-warning font-label-md text-label-md" href="' + href('app/tienda/resultados.html') + '">' +
-      ic('search', 'text-[18px]') + 'Explorar el catálogo</a></div>' +
-      /* (dentro de la sección: un icono que se sale lo recorta y la sección queda «cortada») */
-      ic('storefront', 'absolute right-6 top-1/2 -translate-y-1/2 text-[140px] leading-none text-white/5 hidden sm:block') + '</section>' +
-
-    APP.ganchos('inicio.secciones', { sesion: s, catalogo: cat }) +
-
-    /* solo las categorías con productos (una vacía lleva a resultados vacíos)
-       y, al final, «Todo el catálogo», que completa la fila */
-    '<section class="mb-8" aria-label="Categorías"><div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">' +
-      raices().map(function (c) {
-        return { c: c, n: cat.filter(function (p) { return enCategoria(p, c.id); }).length };
-      }).filter(function (x) { return x.n > 0; }).map(function (x) {
-        return mosaicoCategoria(href('app/tienda/resultados.html?cat=' + x.c.id), x.c.icono, x.c.nombre, x.n + ' producto' + (x.n === 1 ? '' : 's'));
-      }).join('') +
-      mosaicoCategoria(href('app/tienda/resultados.html'), 'apps', 'Todo el catálogo', cat.length + ' producto' + (cat.length === 1 ? '' : 's')) +
-      '</div></section>' +
-
-    (destacados.length ? '<section class="mb-8" data-destacados="' + (novedades ? 'novedades' : 'vendidos') + '">' +
-      titulo(novedades ? 'Novedades' : 'Los más vendidos',
-        UI.enlace('Ver todo', href('app/tienda/resultados.html?orden=' + (novedades ? 'novedades' : 'vendidos')))) +
-      grilla(destacados.map(tarjetaFamilia)) + '</section>' : '') +
-
-    (sellers.length ? '<section>' + titulo('Comercios en Rico y Más') +
+    /* héroe */
+    '<section data-heroe class="relative overflow-hidden rounded-card bg-marfil mb-4 grid md:grid-cols-[1.05fr_1fr] items-center">' +
+      '<div class="relative z-10 p-6 sm:p-10">' +
+        '<p class="font-label-md text-label-md font-bold uppercase tracking-wider text-primary mb-1">Tu mercado, más cerca</p>' +
+        '<h1 class="font-titular italic font-extrabold text-[40px] sm:text-[56px] leading-[1.02] text-primary mb-3">Sabor que une<br/>a la familia.</h1>' +
+        '<p class="font-body-lg text-body-lg text-on-surface mb-5">Todo para tu mesa y tu hogar, en un solo lugar. Compras desde fuera y lo entregamos a tu familia en Cuba.</p>' +
+        '<a class="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-primary text-on-primary font-label-md text-[17px] font-bold shadow-nivel-2 hover:bg-primary-container" href="' + href('app/tienda/categorias.html') + '">Explorar productos' + ic('arrow_forward', 'text-[20px]') + '</a>' +
+      '</div>' +
+      '<div class="relative md:h-full md:min-h-[300px] bg-primary rounded-t-[32px] md:rounded-t-none md:rounded-l-[140px] flex items-center justify-center px-4 py-4 md:p-6" aria-hidden="true">' +
+        '<div class="grid grid-cols-6 md:grid-cols-3 gap-1.5 sm:gap-3 w-full max-w-[440px]">' +
+        HEROE.map(function (n) {
+          return '<img src="' + href('assets/img/' + n + '.svg') + '" alt="" width="128" height="128" class="w-full aspect-square rounded-xl md:rounded-2xl bg-white/95 p-1 md:p-1.5 shadow-nivel-2"/>';
+        }).join('') + '</div></div>' +
+    '</section>' +
+    /* barra de confianza */
+    '<ul data-confianza class="grid grid-cols-3 gap-1 rounded-card bg-marfil px-2 py-2 mb-8 text-center">' +
+      [['shopping_cart', 'Compra fácil', 'app/ayuda/comprar.html'], ['verified_user', 'Pago protegido', 'app/ayuda/compra-protegida.html'], ['local_shipping', 'Sigue tu pedido', 'app/ayuda/envios.html']].map(function (x, i) {
+        return '<li class="' + (i ? 'border-l border-primary/30' : '') + '"><a class="flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 min-h-[44px] px-1 font-label-md text-label-md font-bold text-on-surface hover:text-primary" href="' + href(x[2]) + '">' +
+          ic(x[0], 'text-[26px] text-primary') + '<span>' + x[1] + '</span></a></li>';
+      }).join('') + '</ul>' +
+    /* categorías en círculos */
+    (circulos.length ? '<section class="mb-8" aria-labelledby="t-compra-cat">' +
+      '<div class="flex flex-wrap items-end justify-between gap-2 mb-3"><h2 id="t-compra-cat" class="font-headline-md text-headline-md text-primary-container">Compra por categoría</h2>' +
+        UI.enlace('Ver todas', href('app/tienda/categorias.html')) + '</div>' +
+      '<div class="grid grid-cols-4 lg:grid-cols-8 gap-x-2 gap-y-4" data-circulos>' +
+      circulos.map(function (c) {
+        var destino = c.id === 'combos' ? 'app/tienda/combos.html' : 'app/tienda/resultados.html?cat=' + encodeURIComponent(c.id);
+        return '<a data-circulo="' + esc(c.id) + '" class="group flex flex-col items-center gap-1.5 text-center" href="' + href(destino) + '">' +
+          '<span class="inline-flex items-center justify-center w-[72px] h-[72px] sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-marfil ring-2 ring-transparent group-hover:ring-primary transition overflow-hidden">' +
+          '<img src="' + (CO ? CO.imgCategoria(c.id) : href('assets/img/producto-01.svg')) + '" alt="" loading="lazy" width="112" height="112" class="w-[82%] h-[82%] object-contain"/></span>' +
+          '<span class="font-label-md text-[13px] sm:text-label-md font-bold text-on-surface group-hover:text-primary leading-tight">' + esc(c.nombre) + '</span></a>';
+      }).join('') + '</div></section>' : '') +
+    colecciones +
+    /* franja de combos */
+    '<a data-franja-combos class="group mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-card bg-primary text-on-primary px-5 py-3 sm:py-2 hover:bg-primary-container transition" href="' + href('app/tienda/combos.html') + '">' +
+      '<img src="' + href('assets/img/combo-despensa.svg') + '" alt="" width="72" height="72" class="hidden sm:block w-[72px] h-[72px] rounded-full bg-white/95 p-1"/>' +
+      '<span class="font-titular italic font-extrabold text-[24px] sm:text-[28px] leading-tight">Combos para compartir</span>' +
+      '<span class="font-body-md text-body-md text-white/90 sm:border-l sm:border-white/40 sm:pl-5 flex-1 min-w-[200px]">Ahorra en tus productos favoritos para toda la familia.</span>' +
+      '<span class="inline-flex items-center gap-1 min-h-[44px] px-5 rounded-full bg-white text-primary font-label-md text-label-md font-bold">Ver combos' + ic('chevron_right', 'text-[20px]') + '</span></a>' +
+    /* los más vendidos del municipio, con «Añadir lo más vendido» */
+    (CO ? CO.bloqueMasVendidos(6) : '') +
+    APP.ganchos('inicio.publicidad', { sesion: s }) +
+    (sellers.length ? '<section class="mb-8">' + titulo('Comercios en Rico y Más') +
       '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
       sellers.map(function (x) {
         return '<a class="flex gap-3 rounded-card border border-outline-variant bg-surface-container-lowest p-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' +
@@ -745,7 +814,25 @@
           '<span class="block font-body-sm text-body-sm text-on-surface-variant mb-1">' + esc(x.ciudad) + ' · ' + esc(antiguedad(x)) + '</span>' +
           insignia(x) +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant mt-1.5 line-clamp-2">' + esc(x.descripcion) + '</span></span></a>';
-      }).join('') + '</div></section>' : '');
+      }).join('') + '</div></section>' : '') +
+    /* anúnciate (pantalla 12) */
+    '<section data-anunciate class="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card bg-marfil px-5 py-4">' +
+      ic('storefront', 'text-[48px] text-primary') +
+      '<div class="flex-1 min-w-[220px] sm:border-l sm:border-primary/30 sm:pl-6"><h2 class="font-headline-sm text-headline-sm font-bold text-primary">Haz crecer tu marca con nosotros</h2>' +
+        '<p class="font-body-md text-body-md text-on-surface">Conecta tus productos con nuevos hogares.</p></div>' +
+      '<a class="inline-flex items-center min-h-[44px] px-6 rounded-full border-2 border-primary text-primary font-label-md text-label-md font-bold hover:bg-primary/5" href="' + href('app/ayuda/vendedores.html') + '">Quiero anunciarme</a>' +
+    '</section>' +
+    /* novedades por correo (pantalla 12), con consentimiento expreso */
+    '<section data-novedades-bloque class="rounded-card bg-primary text-on-primary px-5 py-5">' +
+      '<form data-novedades class="flex flex-wrap items-center gap-x-6 gap-y-3" novalidate>' +
+        '<h2 class="flex items-center gap-3 font-titular italic font-extrabold text-[24px] sm:text-[28px] leading-tight flex-1 min-w-[240px]">' + ic('mail', 'text-[36px] not-italic') + 'Las mejores novedades, directo a ti</h2>' +
+        '<div class="flex flex-col gap-2 flex-1 min-w-[260px]">' +
+          '<div class="flex gap-2"><label for="nov-correo" class="sr-only">Tu correo electrónico</label>' +
+          '<input id="nov-correo" name="correo" type="email" autocomplete="email" required maxlength="120" placeholder="Tu correo electrónico" class="flex-1 min-w-0 min-h-[44px] rounded-full border-0 px-4 text-on-surface bg-white"/>' +
+          '<button type="submit" class="min-h-[44px] px-5 rounded-full bg-marfil text-primary font-label-md text-label-md font-bold hover:bg-white">Suscribirme</button></div>' +
+          '<label class="flex items-start gap-2 font-body-sm text-body-sm text-white"><input type="checkbox" name="acepta" required class="mt-0.5 w-5 h-5 shrink-0 accent-white"/>' +
+          '<span>Acepto recibir por correo las novedades y ofertas de Rico y Más. Puedo darme de baja cuando quiera. <a class="underline font-semibold" href="' + href('app/ayuda/privacidad.html') + '">Privacidad</a></span></label>' +
+        '</div></form></section>';
   }
 
   /* =====================================================================
@@ -1120,6 +1207,13 @@
   CAT.api = api;
   CAT.abrirVisor = abrirVisor;
   CAT.corazon = corazon;
+  CAT.tarjeta = tarjeta;
+  CAT.grilla = grilla;
+  CAT.etiquetas = etiquetas;
+  CAT.precioConAnterior = precioConAnterior;
+  CAT.contenidoTexto = contenidoTexto;
+  CAT.precioPorUnidad = precioPorUnidad;
+  CAT.ofertaVigente = ofertaVigente;
   CAT.masVendidos = masVendidos;
   CAT.alternativas = alternativas;
   CAT.norm = norm;
