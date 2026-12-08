@@ -246,9 +246,11 @@ const json = (consulta) => JSON.parse(psql(consulta) || 'null');
   ok(pv.ok && pv.dato.destino.provincia === 'Artemisa' && pv.dato.destino.municipio_id === 'ART-artemisa' && pv.dato.destino.fuente === 'elegido' &&
      pv.dato.origen.ciudad === 'La Habana' && pv.dato.opciones.length > 0 && !('subtotal_usd' in pv.dato),
     'un visitante ve la promesa al municipio que elige (desde dónde envía y en cuántos días)', pv.texto.slice(0, 200));
+  /* sin ubicación guardada en la cuenta (otra suite puede haberla dejado), manda la dirección predeterminada */
+  if (BD) psql(`update rym.usuarios set ubicacion_municipio = null where id = (select id from rym.usuarios where email = 'comprador@demo.ricoymas')`);
   const pc = await rpc('rym_envio_promesa', { p_sesion: s.comprador, p_sku: 'SKU-MOT-0832', p_estado: null });
   ok(pc.ok && pc.dato.destino.municipio_id === 'HAB-plaza-de-la-revolucion' && pc.dato.destino.fuente === 'direccion' && pc.dato.opciones[0].codigo === 'rym:regular',
-    'al comprador se le promete a su dirección predeterminada (Plaza de la Revolución, La Habana: con el reparto de Rico y Más)', pc.texto.slice(0, 200));
+    'al comprador se le promete a su dirección predeterminada (Plaza de la Revolución, La Habana: con el reparto de Rico y Más)', pc.texto.slice(0, 200) + ' … ' + JSON.stringify(pc.dato && { fuente: pc.dato.destino.fuente, mun: pc.dato.destino.municipio_id, op: (pc.dato.opciones[0] || {}).codigo }));
   const px = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-ELE-1045', p_estado: null });
   ok(!px.ok && /Producto no disponible/.test(px.texto), 'un producto sin publicar no tiene promesa', px.texto);
 

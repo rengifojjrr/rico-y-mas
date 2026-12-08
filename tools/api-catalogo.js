@@ -170,9 +170,10 @@ function psql(consulta) {
   ok(pub.productos.every((p) => p.rating === null && p.resenas === 0) && pub.sellers.every((x) => x.rating === null && x.resenas === 0),
     'la tienda no recibe valoraciones inventadas: sin reseñas reales no hay estrellas');
   ok(pub.sellers.every((x) => x.kyc_verificado === false), 'los sellers de la semilla no están verificados');
-  ok(pub.mas_vendidos[0] === 'SKU-MOT-0832' && !pub.mas_vendidos.includes('SKU-HOG-0234') &&
+  /* la semilla de ventas (20261026110000): lo más vendido es comida; el arroz va primero (11 unidades) */
+  ok(pub.mas_vendidos[0] === 'RYM-DES-0001' && pub.mas_vendidos.slice(0, 6).every((k) => /^RYM-/.test(k)) && !pub.mas_vendidos.includes('SKU-HOG-0234') &&
      pub.mas_vendidos.every((k) => pub.productos.some((p) => p.sku === k)),
-    'los más vendidos salen de unidades vendidas de verdad (sin pagos por verificar)', JSON.stringify(pub.mas_vendidos));
+    'los más vendidos salen de unidades vendidas de verdad (sin pagos por verificar) y son comida', JSON.stringify(pub.mas_vendidos));
   const cComp = await carga(s.comp);
   ok(Array.isArray(cComp.favoritos) && Array.isArray(cComp.alertas), 'el comprador recibe sus favoritos y sus avisos');
   const cVend = await carga(s.vend);
