@@ -374,13 +374,6 @@
   /* ---------------------------------------------------------------------
      Menús
      ------------------------------------------------------------------- */
-  APP.nav('pie', { texto: 'Centro de ayuda', href: 'app/ayuda/inicio.html', orden: 10 });
-  APP.nav('pie', { texto: 'Compra Protegida', href: 'app/ayuda/compra-protegida.html', orden: 20 });
-  APP.nav('pie', { texto: 'Devoluciones', href: 'app/ayuda/devoluciones.html', orden: 30 });
-  APP.nav('pie', { texto: 'Vende en Rico y Más', href: 'app/ayuda/vendedores.html', orden: 40 });
-  APP.nav('pie', { texto: 'Términos', href: 'app/ayuda/terminos.html', orden: 50 });
-  APP.nav('pie', { texto: 'Privacidad', href: 'app/ayuda/privacidad.html', orden: 60 });
-  APP.nav('pie', { texto: 'Contacto', href: 'app/ayuda/contacto.html', orden: 70 });
 
   APP.nav('cuenta', { id: 'notificaciones', texto: 'Preferencias de avisos', descripcion: 'Qué avisos recibir por correo y WhatsApp',
     icono: 'notifications', href: 'app/tienda/notificaciones.html', roles: ['comprador'] });

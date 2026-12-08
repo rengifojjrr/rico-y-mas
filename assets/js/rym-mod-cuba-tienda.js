@@ -229,8 +229,12 @@
         ic('beach_access', 'text-[18px] shrink-0') + '<span>El comercio está de vacaciones' + (r.vacaciones.hasta ? ' hasta el ' + esc(RYM.log.fecha(r.vacaciones.hasta, true)) : '') +
         ' y no recibe pedidos por ahora.' + (r.vacaciones.mensaje ? ' «' + esc(r.vacaciones.mensaje) + '»' : '') + '</span></p>';
     }
+    /* Los días: los del servidor (preparación del comercio + zona), los mismos
+       que promete el checkout; sin él, los de la zona. */
+    var o = r && r.opciones && r.opciones[0];
+    var dias = o ? { min: o.dias_min, max: o.dias_max } : { min: z && z.dias_min, max: z && z.dias_max };
     return '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-tertiary font-semibold" data-promesa-texto>' + ic('local_shipping', 'text-[18px] shrink-0') +
-      '<span>Llega a ' + esc(m.nombre) + (z ? ' en ' + z.dias_min + '–' + z.dias_max + ' días · ' + zonaTexto(z) : '') + '</span></p>' +
+      '<span>Llega a ' + esc(m.nombre) + (z ? ' en ' + dias.min + '–' + dias.max + ' días · ' + zonaTexto(z) : '') + '</span></p>' +
       '<p class="ml-6 font-body-sm text-body-sm text-on-surface-variant">' + (t !== 'regular' ? 'Envío ' + esc(TIPOS[t].toLowerCase()) + ' · ' : '') +
         'A domicilio de 8:00 a 20:00. ' + (z && z.ejemplo ? '<span class="text-[12px]">Tarifa de ejemplo.</span> ' : '') + cambiar + '</p>';
   }

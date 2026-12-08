@@ -216,19 +216,19 @@
     var L = RYM.log;
     var dv = d && d.devolucion;
     if (!dv) return '';
-    var estado = { instrucciones: 'Pendiente de envío', en_transito: 'En camino de vuelta', recibida: 'Recibida por el comercio', cerrada: 'Cerrada' }[dv.estado] || dv.estado;
+    var estado = { instrucciones: 'Pendiente de recogida', en_transito: 'En camino de vuelta', recibida: 'Recibida por el comercio', cerrada: 'Cerrada' }[dv.estado] || dv.estado;
     return L.tarjeta(ic('assignment_return', 'text-[20px] align-middle') + ' Devolución', '<p class="mb-2">' + L.chip(estado, dv.estado === 'cerrada' ? 'verde' : 'ambar') + '</p>' +
       '<p class="font-body-sm text-body-sm text-on-surface mb-2" data-instrucciones>' + esc(dv.instrucciones) + '</p>' +
       (dv.oficina ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Agencia: <strong>' + esc(dv.oficina.nombre) + '</strong> · ' + esc(dv.oficina.direccion) +
         ', ' + esc(dv.oficina.ciudad) + (dv.oficina.horario ? ' · ' + esc(dv.oficina.horario) : '') + '</p>' : '') +
-      (dv.guia ? '<p class="font-body-sm text-body-sm">Enviada con ' + esc(dv.courier_nombre || dv.courier) + ' · guía <span class="font-data-mono text-data-mono">' + esc(dv.guia) + '</span></p>' : '') +
+      (dv.guia ? '<p class="font-body-sm text-body-sm">Recogida por ' + esc(dv.courier_nombre || dv.courier) + ' · referencia <span class="font-data-mono text-data-mono">' + esc(dv.guia) + '</span></p>' : '') +
       (dv.inspeccion ? '<p class="font-body-sm text-body-sm mt-1">Inspección: <strong>' + esc({ apto: 'llegó en buen estado', danado: 'llegó dañado', incompleto: 'llegó incompleto' }[dv.inspeccion]) + '</strong></p>' : '') +
       (p.estado === 'devolucion' && ['instrucciones', 'en_transito'].indexOf(dv.estado) >= 0
-        ? '<form data-devolucion-guia class="mt-3 grid sm:grid-cols-[1fr_1fr_auto] gap-2 items-end">' +
-          '<label class="block"><span class="block font-label-md text-label-md mb-1">Courier</span>' + L.selectCourier('courier', dv.courier || null, { soloCourier: true }) + '</label>' +
-          '<label class="block"><span class="block font-label-md text-label-md mb-1">Guía del envío</span><input name="guia" maxlength="40" value="' + esc(dv.guia || '') +
-          '" class="' + L.CLASE_INPUT + ' font-data-mono"/></label>' +
-          btn(dv.guia ? 'Actualizar guía' : 'Registrar guía', { estilo: 'primario', tipo: 'submit', icono: 'send' }) + '</form>' : ''),
+        /* en Cuba recoge el reparto de Rico y Más: solo se registra la referencia que deja el repartidor */
+        ? '<form data-devolucion-guia class="mt-3 grid sm:grid-cols-[1fr_auto] gap-2 items-end"><input type="hidden" name="courier" value="rym"/>' +
+          '<label class="block"><span class="block font-label-md text-label-md mb-1">Referencia de la recogida</span><input name="guia" maxlength="40" value="' + esc(dv.guia || '') +
+          '" placeholder="La que deja el repartidor de Rico y Más" class="' + L.CLASE_INPUT + ' font-data-mono"/></label>' +
+          btn(dv.guia ? 'Actualizar referencia' : 'Registrar la recogida', { estilo: 'primario', tipo: 'submit', icono: 'send' }) + '</form>' : ''),
       ' data-devolucion');
   }
 

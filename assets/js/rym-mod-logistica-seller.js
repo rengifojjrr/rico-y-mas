@@ -523,18 +523,18 @@
     var etq = 'block font-label-md text-label-md text-on-surface mb-1 whitespace-nowrap';
     return '<div class="grid grid-cols-2 @xl:grid-cols-[1.4fr_1.4fr_.8fr_.6fr_auto] gap-x-3 gap-y-2 items-end mb-3 @xl:mb-2 rounded-btn border border-outline-variant bg-surface-container-lowest p-3 @xl:p-0 @xl:border-0 @xl:bg-transparent" data-delivery-fila>' +
       '<label class="block col-span-2 @xl:col-span-1"><span class="' + etq + '">Municipio</span><input data-d="municipio" maxlength="60" value="' + esc(x.municipio || '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/></label>' +
-      '<label class="block col-span-2 @xl:col-span-1"><span class="' + etq + '">Estado</span><select data-d="estado" class="' + L.CLASE_SELECT + '"' + dis + '>' +
+      '<label class="block col-span-2 @xl:col-span-1"><span class="' + etq + '">Provincia</span><select data-d="estado" class="' + L.CLASE_SELECT + '"' + dis + '>' +
         L.estados().map(function (e) { return '<option' + (e.estado === estado ? ' selected' : '') + '>' + esc(e.estado) + '</option>'; }).join('') + '</select></label>' +
       '<label class="block"><span class="' + etq + '">Tarifa (USD)</span><input data-d="costo_usd" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="' + esc(x.costo_usd != null ? String(x.costo_usd) : '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/></label>' +
       '<label class="block"><span class="' + etq + '">Días</span><input data-d="dias" type="number" inputmode="numeric" min="0" max="5" value="' + esc(x.dias != null ? String(x.dias) : '1') + '" class="' + L.CLASE_INPUT + '"' + dis + '/></label>' +
-      (editable ? '<button type="button" data-quitar-delivery aria-label="Quitar ' + esc(x.municipio || 'este municipio') + '" class="col-span-2 @xl:col-span-1 inline-flex items-center justify-center gap-1 h-10 px-3 rounded-btn text-error hover:bg-error-container font-label-md text-label-md border border-outline-variant @xl:border-0">' +
+      (editable ? '<button type="button" data-quitar-delivery aria-label="Quitar ' + esc(x.municipio || 'este municipio') + '" class="col-span-2 @xl:col-span-1 inline-flex items-center justify-center gap-1 h-11 px-3 rounded-btn text-error hover:bg-error-container font-label-md text-label-md border border-outline-variant @xl:border-0">' +
           ic('delete', 'text-[18px]') + 'Quitar</button>' : '<span class="hidden @xl:block"></span>') + '</div>';
   }
 
   function vEnvios(q, s) {
     var L = RYM.log;
     var cab = titulo('Configuración de envíos');
-    if (!L.remoto()) return cab + L.avisoServidor('Aquí configuras desde dónde envías, qué couriers aceptas, tu delivery propio, el retiro en tienda, el envío gratis y el modo vacaciones.');
+    if (!L.remoto()) return cab + L.avisoServidor('Aquí configuras desde dónde preparas los pedidos, tu delivery propio, el envío gratis y el modo vacaciones.');
     var d = L.dato('seller:envios', 'rym_envio_config', {});
     if (L.error('seller:envios')) return cab + L.errorHtml(L.error('seller:envios'));
     if (!d) return cab + L.cargandoHtml('Cargando tu configuración…');
@@ -542,41 +542,35 @@
     var ed = !!d.editable;
     var dis = ed ? '' : ' disabled';
     var refs = d.referencias || {};
-    var curs = (refs.couriers || []).filter(function (x) { return x.tipo === 'courier'; });
-    var conCobro = curs.filter(function (x) { return x.cobro_destino; }).map(function (x) { return x.nombre; });
+    var zonas = (refs.zonas || []).map(function (z) { return z.nombre; });
     return cab +
       (!ed ? '<p class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant bg-surface-container-low rounded-btn px-3 py-2 mb-4">' + ic('visibility', 'text-[18px]') +
         'Solo el seller principal cambia la configuración de envíos.</p>' : '') +
       (!d.guardada ? '<p class="flex items-center gap-2 font-body-sm text-body-sm text-on-secondary-container bg-secondary-container rounded-btn px-3 py-2 mb-4">' + ic('info', 'text-[18px]') +
-        'Aún no guardaste tu configuración: los compradores ven la de omisión (todos los couriers y 1 día de preparación).</p>' : '') +
+        'Aún no guardaste tu configuración: los compradores ven la de omisión (reparto de Rico y Más y 1 día de preparación).</p>' : '') +
       (d.vacaciones_activas ? '<p class="flex items-center gap-2 font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2 mb-4" data-vacaciones-activas>' +
         ic('beach_access', 'text-[18px]') + 'Modo vacaciones activo: tu tienda no recibe pedidos nuevos.</p>' : '') +
       '<form data-form-envios class="grid lg:grid-cols-2 gap-4 items-start" novalidate>' +
       L.tarjeta('Origen y preparación',
-        L.campo('Estado desde el que envías', '<select name="origen_estado" class="' + L.CLASE_SELECT + '"' + dis + '>' + (refs.estados || []).map(function (e) {
+        L.campo('Provincia desde la que envías', '<select name="origen_estado" class="' + L.CLASE_SELECT + '"' + dis + '>' + (refs.estados || []).map(function (e) {
           return '<option' + (e.estado === c.origen_estado ? ' selected' : '') + '>' + esc(e.estado) + '</option>';
         }).join('') + '</select>') +
-        L.campo('Ciudad', '<input name="origen_ciudad" maxlength="60" value="' + esc(c.origen_ciudad || '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/>') +
+        L.campo('Municipio', '<input name="origen_ciudad" maxlength="60" value="' + esc(c.origen_ciudad || '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/>') +
         L.campo('Días hábiles de preparación', '<input name="dias_preparacion" type="number" inputmode="numeric" min="1" max="10" value="' + esc(String(c.dias_preparacion || 1)) + '" class="' + L.CLASE_INPUT + '"' + dis + '/>',
-          'Desde que se confirma el pago hasta que entregas el paquete. Cuenta para tu plazo de despacho y para la promesa al comprador.') +
+          'Desde que se confirma el pago hasta que el pedido está listo para el repartidor. Se suma a los días de la zona en la promesa al comprador.') +
         L.campo('Envío gratis desde (USD)', '<input name="gratis_desde_usd" type="number" inputmode="decimal" min="1" step="1" value="' + esc(c.gratis_desde_usd != null ? String(c.gratis_desde_usd) : '') +
           '" placeholder="Sin envío gratis" class="' + L.CLASE_INPUT + '"' + dis + '/>', 'Tú asumes el costo del envío cuando el pedido llega a ese monto.')) +
-      L.tarjeta('Couriers que aceptas',
-        '<div class="grid sm:grid-cols-2 gap-2 mb-3">' + curs.map(function (x) {
-          return '<label class="flex items-center gap-2 p-2 rounded-btn border border-outline-variant font-body-sm text-body-sm"><input type="checkbox" name="couriers" value="' + esc(x.codigo) + '"' +
-            ((c.couriers || []).indexOf(x.codigo) >= 0 ? ' checked' : '') + dis + ' class="w-5 h-5 rounded border-outline text-secondary"/>' + esc(x.nombre) +
-            '<span class="ml-auto text-on-surface-variant">' + [x.agencia ? 'agencia' : '', x.domicilio ? 'domicilio' : ''].filter(Boolean).join(' · ') + '</span></label>';
-        }).join('') + '</div>' +
-        '<label class="flex items-start gap-2 font-body-sm text-body-sm mb-1"><input type="checkbox" name="cobro_destino"' + (c.cobro_destino ? ' checked' : '') + dis + ' class="mt-0.5 w-5 h-5 shrink-0 rounded border-outline text-secondary"/>' +
-        '<span>Ofrecer <strong>cobro en destino</strong>: el comprador paga el envío al retirar en la agencia' + (conCobro.length ? ' (' + esc(conCobro.join(', ')) + ')' : '') + '.</span></label>') +
+      L.tarjeta('Reparto de Rico y Más',
+        '<p class="font-body-sm text-body-sm text-on-surface mb-2">El repartidor de Rico y Más recoge tus pedidos y los entrega en la dirección del destinatario, con la tarifa y el plazo de su zona.</p>' +
+        (zonas.length ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Zonas de entrega: ' + esc(zonas.join(' · ')) + '.</p>' : '') +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">Las tarifas, los plazos y las zonas los ajusta el equipo de Rico y Más.</p>') +
       L.tarjeta('Delivery propio',
-        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Los municipios a los que llevas con tu propio repartidor, con su tarifa.</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Opcional: los municipios a los que llevas con tu propio repartidor, con su tarifa. Donde no llegas, entrega Rico y Más.</p>' +
         '<div data-delivery class="@container">' + (c.delivery || []).map(function (x) { return filaDelivery(x, ed, c.origen_estado); }).join('') + '</div>' +
         (ed ? btn('Agregar municipio', { icono: 'add', attr: 'data-agregar-delivery', clase: 'w-full sm:w-auto' }) : '')) +
       L.tarjeta('Retiro en tienda',
-        '<label class="flex items-center gap-2 font-body-sm text-body-sm mb-3"><input type="checkbox" name="retiro_tienda"' + (c.retiro_tienda ? ' checked' : '') + dis + ' class="w-5 h-5 rounded border-outline text-secondary"/>El comprador puede retirar en mi local</label>' +
-        L.campo('Dirección del local', '<input name="retiro_direccion" maxlength="300" value="' + esc(c.retiro_direccion || '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/>') +
-        L.campo('Horario', '<input name="retiro_horario" maxlength="120" value="' + esc(c.retiro_horario || '') + '" placeholder="Lun a vie, 9 am a 5 pm" class="' + L.CLASE_INPUT + '"' + dis + '/>')) +
+        '<p class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant" data-retiro-pronto>' + ic('schedule', 'text-[18px]') +
+        'Próximamente: por ahora todos los pedidos se entregan a domicilio.</p>') +
       L.tarjeta('Modo vacaciones',
         '<label class="flex items-center gap-2 font-body-sm text-body-sm mb-3"><input type="checkbox" name="vacaciones"' + (d.vacaciones_activas ? ' checked' : '') + dis + ' class="w-5 h-5 rounded border-outline text-secondary"/>Pausar las ventas (los compradores ven el aviso)</label>' +
         L.campo('De vacaciones hasta el', '<input name="vacaciones_hasta" type="date" value="' + esc(d.vacaciones_activas ? c.vacaciones_hasta || '' : '') + '" class="' + L.CLASE_INPUT + '"' + dis + '/>', 'Opcional: al día siguiente vuelves a recibir pedidos sin hacer nada.') +
@@ -616,13 +610,12 @@
         origen_estado: v('origen_estado'), origen_ciudad: v('origen_ciudad'),
         dias_preparacion: Number(v('dias_preparacion')) || 1,
         gratis_desde_usd: v('gratis_desde_usd') ? Number(v('gratis_desde_usd')) : null,
-        couriers: Array.prototype.filter.call(f.querySelectorAll('[name=couriers]'), function (x) { return x.checked; }).map(function (x) { return x.value; }),
-        cobro_destino: ch('cobro_destino'),
+        couriers: [], cobro_destino: false,
         delivery: Array.prototype.map.call(cont.querySelectorAll('[data-delivery-fila]'), function (r) {
           var g = function (k) { return r.querySelector('[data-d=' + k + ']').value.trim(); };
           return { municipio: g('municipio'), estado: g('estado') || null, costo_usd: g('costo_usd') === '' ? null : Number(g('costo_usd')), dias: g('dias') === '' ? 1 : Number(g('dias')) };
         }).filter(function (x) { return x.municipio || x.costo_usd != null; }),
-        retiro_tienda: ch('retiro_tienda'), retiro_direccion: v('retiro_direccion') || null, retiro_horario: v('retiro_horario') || null,
+        retiro_tienda: false, retiro_direccion: null, retiro_horario: null,
         vacaciones: ch('vacaciones'), vacaciones_hasta: v('vacaciones_hasta') || null, vacaciones_mensaje: v('vacaciones_mensaje') || null
       };
       UI.accion(f.querySelector('[data-guardar-envios]'), function () { return L.accion('rym_envio_config_guardar', { p_datos: datos }); }, function () {

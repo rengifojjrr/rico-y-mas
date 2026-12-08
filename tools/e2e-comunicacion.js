@@ -102,7 +102,7 @@ async function sesionApi(email) {
   await prueba('el pie de la tienda lleva al centro de ayuda y a los documentos legales', async () => {
     await abrir('tienda/inicio');
     const enlaces = await p.locator('[data-pie-enlaces] a').allInnerTexts();
-    for (const e of ['Centro de ayuda', 'Compra Protegida', 'Devoluciones', 'Términos', 'Privacidad', 'Contacto']) {
+    for (const e of ['Centro de ayuda', 'Compra Protegida', 'Devoluciones', 'Términos y condiciones', 'Privacidad', 'Contacto']) {
       if (!enlaces.includes(e)) throw new Error('falta «' + e + '» en el pie: ' + enlaces.join(', '));
     }
     await p.locator('[data-pie-enlaces] a', { hasText: 'Centro de ayuda' }).click();

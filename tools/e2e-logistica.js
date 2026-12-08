@@ -134,34 +134,25 @@ function psql(consulta) {
     await p.locator('[data-vacaciones-activas]').waitFor({ state: 'detached', timeout: 15000 });
   }, /status of 400/);
 
-  await pruebaSolo('remoto', 'con retiro en tienda la ficha promete el envío al estado del comprador y ofrece el retiro aparte; el delivery lleva su estado', async () => {
+  await pruebaSolo('remoto', 'el delivery propio toma la provincia de origen; el retiro en tienda dice «Próximamente»; la ficha promete los días de preparación más los de la zona', async () => {
     await login('seller');
     await abrir('seller/envios');
     await esperar('[data-form-envios]');
+    if (await p.locator('[name=couriers], [name=retiro_tienda], [name=cobro_destino]').count()) throw new Error('quedan couriers, cobro en destino o retiro en tienda de Tumbo');
+    if (!/Próximamente/.test(await texto('[data-retiro-pronto]'))) throw new Error('el retiro en tienda no dice «Próximamente»');
     await p.locator('[data-agregar-delivery]').click();
     const fila = p.locator('[data-delivery-fila]').last();
-    if ((await fila.locator('[data-d=estado]').inputValue()) !== 'Distrito Capital') throw new Error('la zona nueva no toma el estado de origen');
-    if (await fila.locator('[data-d=estado] option[value=""]').count()) throw new Error('la zona de delivery se puede dejar sin estado');
+    if ((await fila.locator('[data-d=estado]').inputValue()) !== 'La Habana') throw new Error('el municipio nuevo no toma la provincia de origen');
+    if (await fila.locator('[data-d=estado] option[value=""]').count()) throw new Error('el delivery se puede dejar sin provincia');
     await fila.locator('[data-quitar-delivery]').click();
-    await p.locator('[name=retiro_tienda]').check();
-    await p.fill('[name=retiro_direccion]', 'Av. Principal de Pruebas, local 4');
     await p.locator('[data-guardar-envios]').click();
     await aviso('Configuración guardada');
     await login('comprador');
+    await p.evaluate(() => localStorage.setItem('rym.ubicacion.v1', JSON.stringify({ id: 'HAB-plaza-de-la-revolucion', t: Date.now() })));
     await abrir('tienda/producto?sku=SKU-MOT-0832');
-    await esperar('[data-promesa-estado]');
-    await p.selectOption('[data-promesa-estado]', 'Zulia');
-    await p.locator('[data-promesa-texto]', { hasText: 'a Zulia' }).waitFor({ timeout: 15000 });
+    await p.locator('[data-promesa-texto]', { hasText: 'Plaza de la Revolución' }).waitFor({ timeout: 15000 });
     const t1 = await texto('[data-promesa-texto]');
-    if (!/Envía desde Caracas · llega en \d+(–\d+)? días? hábil(es)? a Zulia/.test(t1) || /1 días/.test(t1)) throw new Error('promesa inesperada: ' + t1);
-    if (!/retíralo sin costo en su tienda de Caracas/i.test(await texto('[data-promesa-tienda]'))) throw new Error('el retiro en tienda no aparece aparte');
-    await p.evaluate(() => localStorage.removeItem('rym.envio.estado.v1'));
-    await login('seller');
-    await abrir('seller/envios');
-    await esperar('[data-form-envios]');
-    await p.locator('[name=retiro_tienda]').uncheck();
-    await p.locator('[data-guardar-envios]').click();
-    await aviso('Configuración guardada');
+    if (!/Llega a Plaza de la Revolución en 2–4 días/.test(t1)) throw new Error('promesa inesperada (1 día de preparación + 1–3 de la zona): ' + t1);
   });
 
   await pruebaSolo('remoto', 'el operador ve la configuración de envíos sin poder cambiarla', async () => {

@@ -72,7 +72,7 @@
        menú lateral ({vista, texto, icono, roles, orden}); 'cuenta' → menú y
        mosaicos de la cuenta del comprador ({id, texto, descripcion, icono,
        href, orden}; un id igual al de un mosaico fijo lo reemplaza); 'pie' →
-       enlaces del pie de la tienda ({texto, href, orden}).
+       sin uso: el pie de la tienda es fijo, el del concepto (pieTienda).
      · APP.gancho(nombre, fn) / APP.ganchos(nombre, ctx): HTML que los
        módulos agregan en puntos fijos de las vistas; fn recibe el contexto
        de la vista. Un gancho que falla se ignora (y queda en la consola).
@@ -303,28 +303,25 @@
   }
 
   function pieTienda(s) {
-    var enlaces = navDe('pie', s);
     var col = function (titulo, items) {
       return '<div><p class="font-headline-sm text-[18px] font-bold text-primary mb-2">' + titulo + '</p><ul class="space-y-0.5">' +
         items.map(function (i) {
           return '<li><a class="inline-flex items-center min-h-[36px] text-on-surface hover:text-primary hover:underline" href="' + href(i[1]) + '">' + i[0] + '</a></li>';
         }).join('') + '</ul></div>';
     };
-    return '<footer class="bg-marfil text-on-surface mt-12">' +
+    return '<footer data-pie-enlaces class="bg-marfil text-on-surface mt-12">' +
       '<div class="max-w-[1280px] mx-auto px-4 py-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] font-body-sm text-body-sm">' +
         '<div class="flex items-center gap-5">' +
           /* sobre marfil, el logo va en un campo blanco limpio */
           '<span class="shrink-0 inline-flex items-center justify-center w-24 h-24 rounded-full bg-white"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="80" height="80" alt="Rico y Más" class="w-20 h-20"/></span>' +
           '<p class="pl-5 border-l border-primary/40 font-titular italic font-extrabold text-[22px] leading-tight text-primary">Tu mercado, más cerca de tu familia.</p></div>' +
         col('Compra', [['Catálogo', 'app/tienda/categorias.html'], ['Ofertas', 'app/tienda/coleccion.html?id=ofertas'], ['Combos', 'app/tienda/combos.html']]) +
-        col('Ayuda', [['Mis pedidos', 'app/tienda/pedidos.html'], ['Entregas', 'app/ayuda/envios.html'], ['Devoluciones', 'app/ayuda/devoluciones.html']]) +
-        col('Conócenos', [['Sobre nosotros', 'app/ayuda/inicio.html'], ['Contacto', 'app/ayuda/contacto.html'], ['Vende con nosotros', 'app/ayuda/vendedores.html']]) +
+        col('Ayuda', [['Mis pedidos', 'app/tienda/pedidos.html'], ['Entregas', 'app/ayuda/envios.html'], ['Devoluciones', 'app/ayuda/devoluciones.html'],
+          ['Compra Protegida', 'app/ayuda/compra-protegida.html']]) +
+        /* (el concepto dice «Sobre nosotros»: lleva al centro de ayuda, que es lo que hay) */
+        col('Conócenos', [['Centro de ayuda', 'app/ayuda/inicio.html'], ['Contacto', 'app/ayuda/contacto.html'], ['Vende con nosotros', 'app/ayuda/vendedores.html']]) +
       '</div>' +
       (DEMO ? '<p class="max-w-[1280px] mx-auto px-4 pb-4 font-body-sm text-body-sm text-on-surface-variant">Versión beta: datos ficticios y operaciones simuladas. Aquí no se mueve dinero real ni se hacen entregas reales.</p>' : '') +
-      (enlaces.length ? '<nav data-pie-enlaces aria-label="Más de Rico y Más" class="max-w-[1280px] mx-auto px-4 pb-2 flex flex-wrap gap-x-5 font-body-sm text-body-sm">' +
-        enlaces.map(function (i) {
-          return '<a class="inline-flex items-center min-h-[44px] text-on-surface hover:text-primary hover:underline" href="' + esc(enlace(i.href)) + '">' + esc(i.texto) + '</a>';
-        }).join('') + '</nav>' : '') +
       /* «Instalar la app»: lo muestra rym-plataforma.js cuando el navegador la ofrece */
       '<div class="max-w-[1280px] mx-auto px-4 pb-4"><button type="button" data-instalar hidden ' +
         'class="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full border border-primary text-primary font-label-md text-label-md hover:bg-primary/5">' +
