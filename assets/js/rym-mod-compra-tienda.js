@@ -234,7 +234,7 @@
     var ub = RYM.ubicacion, nl = ub && disp > 0 ? ub.noLlega(p) : '';
     return '<article data-combo="' + esc(p.sku) + '" class="relative flex flex-col rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<div class="flex items-start justify-between gap-2 mb-2"><h2 class="font-headline-md text-headline-md text-primary-container pr-10">' +
-        '<a class="hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+/i, '')) + '</a></h2></div>' +
+        '<a class="rym-tocable hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+/i, '')) + '</a></h2></div>' +
       CAT().corazon(p.sku, 'absolute top-3 right-3') +
       UI.imgProducto(p, 'w-full h-44 object-contain') +
       '<ul class="mt-3 mb-3 space-y-1" aria-label="Lo que trae">' + (p.comboContenido || []).map(function (x) {

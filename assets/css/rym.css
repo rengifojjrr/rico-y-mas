@@ -125,7 +125,7 @@ button[aria-busy="true"] { opacity: .65; cursor: progress; }
 /* «Saltar al contenido»: fuera de la vista hasta que el teclado lo enfoca */
 .rym-saltar {
   position: absolute; left: 12px; top: -60px; z-index: 9600;
-  padding: 10px 16px; border-radius: 8px;
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px;
   background: #fff; color: var(--rym-rojo); font: 600 14px/1.2 'Open Sans', system-ui, sans-serif;
   box-shadow: 0 4px 20px rgba(11, 37, 69, .25); text-decoration: underline;
 }
@@ -205,7 +205,8 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
 .rym-tocable { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
 @media (pointer: coarse) {
   .rym-tocable,
-  .min-h-\[24px\], .min-h-\[28px\], .min-h-\[32px\], .min-h-\[36px\], .min-h-\[40px\], .min-h-\[42px\] { min-height: 44px; }
+  .min-h-\[24px\], .min-h-\[28px\], .min-h-\[32px\], .min-h-\[36px\], .min-h-\[40px\], .min-h-\[42px\],
+  .lg\:min-h-\[32px\], .lg\:min-h-\[36px\], .lg\:min-h-\[40px\] { min-height: 44px; }
   /* campos y botones de 32-40 px de alto */
   :is(input, select):is(.h-8, .h-9, .h-10) { height: 44px; }
   :is(a, button):is(.h-8, .h-9, .h-10) { height: 44px; }
@@ -226,6 +227,8 @@ button[aria-busy="true"]:disabled { opacity: .65; cursor: progress; }
   :where(#raiz, .rym-modal, [data-rym-propio]) :is(a, button):is(.p-1, .p-1\.5, .p-2):has(> .material-symbols-outlined:only-child):not(.block):not(.flex):not(.w-full):not(.hidden) {
     display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
   }
+  /* las migas de pan («Inicio / Combos / …») */
+  nav[aria-label="Ruta"] a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   /* los <summary> que abren y cierran (filtros, preguntas frecuentes) */
   :where(#raiz, .rym-modal, [data-rym-propio]) summary { min-height: 44px; }
   :where(#raiz, .rym-modal, [data-rym-propio]) :where(summary) { padding-top: 12px; padding-bottom: 12px; }

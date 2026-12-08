@@ -1096,10 +1096,10 @@
         (disp > 0
           ? '<div class="flex items-stretch gap-2 sm:gap-3 mb-2">' +
               '<div class="shrink-0 inline-flex items-center rounded-btn border border-outline-variant bg-surface-container-lowest" data-cantidad>' +
-                '<button type="button" data-cant-menos class="inline-flex items-center justify-center w-10 sm:w-11 h-12 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
+                '<button type="button" data-cant-menos class="inline-flex items-center justify-center w-11 h-12 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
                 '<label class="sr-only" for="rym-cant">Cantidad</label>' +
-                '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="1" class="w-10 sm:w-12 h-12 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
-                '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-10 sm:w-11 h-12 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
+                '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="1" class="w-11 sm:w-12 h-12 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
+                '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-11 h-12 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
               '<button type="button" data-agregar aria-label="Agregar al carrito" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 rounded-full bg-primary text-on-primary font-label-md text-[16px] font-bold whitespace-nowrap hover:bg-primary-container transition">' +
                 ic('shopping_cart', 'text-[20px]') + '<span class="sm:hidden">Agregar</span><span class="hidden sm:inline">Agregar al carrito</span></button>' +
               (corazon(p.sku, '') ? '<span class="shrink-0 inline-flex items-center">' + corazon(p.sku, '') + '</span>' : '') +
