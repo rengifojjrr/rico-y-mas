@@ -8,7 +8,8 @@
    la entrega fallida con «Reprogramar», la dirección con error con
    «Corregir dirección» y, al entregarse, la foto y quién recibió. También
    la cancelación, el reclamo «no llegó», las novedades y la devolución.
-   Sin mapas. En modo local se conserva el seguimiento original.
+   El mapa es una ilustración fija con el municipio (nunca la posición del
+   repartidor) y un enlace a OpenStreetMap centrado en el municipio.
    ========================================================================= */
 (function () {
   'use strict';
@@ -80,6 +81,7 @@
       default: return p.estado;
     }
   }
+  RYM.estadoComprador = estadoComprador;
   /* «Listo para retiro» solo si se retira en la tienda */
   function opcionesEstado(p) { return { retiro: /^retiro en tienda/i.test(String((p.envio || {}).courier || '')) }; }
   var BOTON = 'inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-btn font-label-md text-label-md whitespace-nowrap ';
@@ -262,36 +264,116 @@
   }
   RYM.textoEventoComprador = textoEvento;
 
-  /* Los pasos del pedido: en el teléfono, en vertical (antes una barra de
-     560 px que se desplazaba a lo ancho, con la última etapa fuera de la
-     vista); desde sm, en horizontal. */
-  /* Hechos: ✓ azul; el actual: un anillo de acento con su punto (no un ✓:
-     «✓ Pago por verificar» se leía «pago verificado»); los que faltan, gris.
-     nombre(e): el texto de cada paso. */
-  function pasosPedido(pasos, idx, nombre) {
-    function circulo(i, tam) {
-      if (i < idx) return '<span class="inline-flex items-center justify-center shrink-0 ' + tam + ' rounded-full bg-secondary text-on-secondary">' + ic('check', 'text-[16px]') + '</span>';
-      if (i === idx) return '<span class="inline-flex items-center justify-center shrink-0 ' + tam + ' rounded-full border-2 border-secondary bg-surface-container-lowest">' +
-        '<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span></span>';
-      return '<span class="inline-flex items-center justify-center shrink-0 ' + tam + ' rounded-full bg-surface-container-high text-on-surface-variant">' + ic('circle', 'text-[16px]') + '</span>';
-    }
-    return '<section aria-label="Progreso del pedido" data-pasos-pedido class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 mb-4">' +
-      '<ol class="sm:hidden">' + pasos.map(function (e, i) {
-        var hecho = i <= idx;
-        return '<li class="flex gap-3"' + (i === idx ? ' aria-current="step"' : '') + '>' +
-          '<span class="flex flex-col items-center">' + circulo(i, 'w-7 h-7') +
-          (i < pasos.length - 1 ? '<span class="w-0.5 flex-1 min-h-[12px] ' + (i < idx ? 'bg-secondary' : 'bg-outline-variant') + '"></span>' : '') + '</span>' +
-          '<span class="pb-3 pt-0.5 font-body-sm text-body-sm ' + (i === idx ? 'font-semibold text-on-surface' : hecho ? 'text-on-surface' : 'text-on-surface-variant') + '">' +
-          esc(nombre(e)) + (i === idx ? ' <span class="font-normal text-on-surface-variant">· estado actual</span>' : '') + '</span></li>';
-      }).join('') + '</ol>' +
-      '<ol class="hidden sm:flex">' + pasos.map(function (e, i) {
-        var hecho = i <= idx;
-        /* la línea va del centro de un paso al del siguiente, detrás de los círculos */
-        return '<li class="relative flex-1 flex flex-col items-center gap-1 text-center"' + (i === idx ? ' aria-current="step"' : '') + '>' +
-          (i < pasos.length - 1 ? '<span aria-hidden="true" class="absolute top-4 left-1/2 w-full h-0.5 ' + (i < idx ? 'bg-secondary' : 'bg-outline-variant') + '"></span>' : '') +
-          '<span class="relative">' + circulo(i, 'w-8 h-8') + '</span>' +
-          '<span class="px-1 font-label-md text-label-md ' + (i === idx ? 'font-bold text-on-surface' : hecho ? 'text-on-surface' : 'text-on-surface-variant') + '">' + esc(nombre(e)) + '</span></li>';
-      }).join('') + '</ol></section>';
+  /* =====================================================================
+     10 · Seguimiento: el titular según el estado, el mapa ilustrado del
+     municipio (fijo: no muestra al repartidor), la entrega estimada, lo
+     comprado y, a la derecha, los pasos con su hora y «Contactar soporte».
+     ===================================================================== */
+  var DEMO_SEG = !(window.RYM_CONFIG && window.RYM_CONFIG.demo === false);
+  function tituloSeguimiento(p, visible) {
+    return {
+      por_pagar: 'Tu pedido espera tu pago', c_recibido: 'Estamos verificando tu pago', c_pago: 'Pago confirmado: ya lo preparan',
+      preparando: 'Estamos preparando tu pedido', despachado: 'Tu pedido está en camino', c_fallida: 'No pudimos entregar tu pedido',
+      c_reprogramado: 'Tu entrega está reprogramada', c_direccion: 'Revisa la dirección de entrega', entregado: 'Tu pedido fue entregado',
+      cancelado: 'Pedido cancelado', c_reembolso: 'Pedido cancelado y reembolsado', devolucion: 'Tu devolución está en curso'
+    }[visible] || 'Sigue tu pedido';
+  }
+  var PASOS_SEG = [
+    ['Pedido recibido', null],
+    ['Pago confirmado', /pago (conciliado|confirmado|verificado)|conciliad/i],
+    ['En preparación', /aceptad|preparaci/i],
+    ['En camino', /despach|en camino|reparto|repartidor/i],
+    ['Entregado', /entregad|recibi[óo]/i]
+  ];
+  function indiceSeg(p) {
+    var e = p.estado;
+    if (e === 'pago_por_verificar') return 0;
+    if (e === 'por_aceptar') return 1;
+    if (e === 'preparando' || e === 'listo') return 2;
+    if (e === 'despachado') return 3;
+    if (['entregado', 'cerrado', 'devolucion'].indexOf(e) >= 0) return 4;
+    return -1;
+  }
+  function horaPaso(p, i) {
+    if (i === 0) return p.creado;
+    var re = PASOS_SEG[i][1];
+    var t = (p.timeline || []).find(function (x) { return re.test(String(x.texto || '')); });
+    return t ? t.fecha : '';
+  }
+  function pasosSeg(p) {
+    var idx = indiceSeg(p);
+    if (idx < 0) return '<p class="font-body-md text-body-md text-on-surface-variant">Este pedido ya no sigue en curso.</p>';
+    return '<ol data-pasos-pedido aria-label="Progreso del pedido" class="mt-1">' + PASOS_SEG.map(function (x, i) {
+      var hecho = i < idx || (i === idx && i === 4), aqui = i === idx && !hecho;
+      var hora = i <= idx ? horaPaso(p, i) : '';
+      return '<li class="flex gap-4"' + (i === idx ? ' aria-current="step"' : '') + '>' +
+        '<span class="flex flex-col items-center">' +
+          (hecho ? '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">' + ic('check', 'text-[22px]') + '</span>'
+            : aqui ? '<span class="inline-flex items-center justify-center w-9 h-9 rounded-full border-[3px] border-primary bg-surface-container-lowest shrink-0"><span class="w-4 h-4 rounded-full bg-primary"></span></span>'
+            : '<span class="w-9 h-9 rounded-full border-[3px] border-outline-variant bg-surface-container-lowest shrink-0"></span>') +
+          (i < PASOS_SEG.length - 1 ? '<span class="w-1 flex-1 min-h-[22px] rounded-full ' + (i < idx ? 'bg-primary' : 'bg-outline-variant') + '"></span>' : '') + '</span>' +
+        '<span class="pb-4 pt-1 min-w-0"><span class="block font-body-lg text-body-lg font-bold ' + (aqui ? 'text-primary' : hecho ? 'text-on-surface' : 'text-on-surface-variant') + '">' + x[0] + '</span>' +
+          '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + (i <= idx ? esc(hora || (aqui ? 'Ahora' : 'Hecho')) : 'Pendiente') + '</span></span></li>';
+    }).join('') + '</ol>';
+  }
+
+  /* El mapa: una ilustración fija (calles, parques, el comercio y el pin de
+     destino) con el nombre del municipio; el enlace abre OpenStreetMap
+     centrado en el punto aproximado del municipio (municipios-cuba.json). */
+  function mapaSeg(p, d, e) {
+    var dest = p.destino || {};
+    var m = dest.municipio_id && RYM.cuba && RYM.cuba.municipio ? RYM.cuba.municipio(dest.municipio_id) : null;
+    var nombre = dest.municipio || (m && m.nombre) || '';
+    var enCamino = ['despachado', 'entregado', 'cerrado'].indexOf(p.estado) >= 0;
+    var calles = '';
+    [60, 140, 220, 300].forEach(function (y) { calles += '<rect x="0" y="' + y + '" width="800" height="16" rx="3" fill="#FFFFFF"/>'; });
+    [90, 230, 380, 520, 670].forEach(function (x) { calles += '<rect x="' + x + '" y="0" width="16" height="360" rx="3" fill="#FFFFFF"/>'; });
+    var parques = [[110, 80, 100, 56], [400, 160, 100, 56], [690, 236, 90, 60], [250, 236, 110, 60]].map(function (r) {
+      return '<rect x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" rx="14" fill="#CFE3B4"/>';
+    }).join('');
+    var ruta = 'M150 112 L150 152 L388 152 L388 232 L612 232 L612 280';
+    var svg = '<svg viewBox="0 0 800 360" class="w-full h-full" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa ilustrativo de la entrega' + (nombre ? ' en ' + esc(nombre) : '') + '">' +
+      '<rect width="800" height="360" fill="#F8F2DB"/>' + calles + parques +
+      '<path d="' + ruta + '" fill="none" stroke="#B10B16" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"' + (enCamino ? '' : ' stroke-dasharray="4 16" opacity="0.7"') + '/>' +
+      '<circle cx="150" cy="104" r="30" fill="#B10B16"/><path d="M136 96h28l-3 -8h-22z M138 98v16h24v-16" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="M612 300c0 0 -26 -30 -26 -48a26 26 0 0 1 52 0c0 18 -26 48 -26 48z" fill="#B10B16"/><circle cx="612" cy="252" r="10" fill="#FFFFFF"/>' +
+      '</svg>';
+    var estimada = '';
+    if (['entregado', 'cerrado'].indexOf(p.estado) >= 0) estimada = 'Entregado' + (p.entregadoEl ? ' el ' + String(p.entregadoEl).split(' ')[0] : '');
+    else if (p.entregaEstado === 'reprogramada' && p.fechaEntrega) estimada = RYM.log.fecha(p.fechaEntrega) + (p.franja ? ' · ' + p.franja : '');
+    else if (e && e.fecha_prometida) estimada = (e.fecha_minima && e.fecha_minima !== e.fecha_prometida ? RYM.log.fecha(e.fecha_minima) + ' – ' : '') + RYM.log.fecha(e.fecha_prometida) + (p.franja ? ' · ' + p.franja : '');
+    else estimada = p.franja ? 'Franja ' + p.franja : 'Al confirmar tu pago';
+    return '<section data-mapa-seguimiento class="relative overflow-hidden rounded-card border border-outline-variant bg-marfil h-[260px] sm:h-[320px] shadow-nivel-1">' + svg +
+      '<div data-entrega-estimada class="absolute top-3 right-3 left-3 sm:left-auto sm:max-w-[60%] flex items-center gap-3 rounded-card bg-surface-container-lowest/95 px-4 py-3 shadow-nivel-2">' +
+        ic('event', 'text-[30px] text-primary shrink-0') + '<span class="min-w-0"><span class="block font-body-md text-body-md font-bold text-on-surface">' +
+        (['entregado', 'cerrado'].indexOf(p.estado) >= 0 ? 'Entrega' : 'Entrega estimada') + '</span>' +
+        '<span class="block font-titular font-extrabold text-[18px] sm:text-[24px] leading-tight text-primary">' + esc(estimada) + '</span>' +
+        (p.estado === 'pago_por_verificar' ? '<span class="block font-body-sm text-[12px] text-on-surface-variant">El plazo cuenta desde que confirmamos tu pago.</span>' : '') + '</span></div>' +
+      '<div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">' +
+        '<span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest/95 px-3 py-1.5 font-body-sm text-body-sm text-on-surface">' + ic('location_on', 'text-[18px] text-primary') +
+          esc(nombre ? nombre + (dest.provincia ? ', ' + dest.provincia : '') : 'Cuba') + ' · mapa ilustrativo</span>' +
+        (m && m.lat != null ? '<a data-mapa-osm class="inline-flex items-center gap-1 min-h-[36px] rounded-full bg-surface-container-lowest/95 px-3 font-label-md text-label-md font-bold text-primary hover:underline" target="_blank" rel="noopener" href="' +
+          esc('https://www.openstreetmap.org/?mlat=' + m.lat + '&mlon=' + m.lng + '#map=14/' + m.lat + '/' + m.lng) + '">' + ic('map', 'text-[18px]') + 'Ver en OpenStreetMap</a>' : '') +
+      '</div></section>';
+  }
+  function productosSeg(p) {
+    var u = p.items.reduce(function (t, i) { return t + i.cant; }, 0);
+    var cont = RYM.cat && RYM.cat.contenidoTexto;
+    return '<section data-productos-pedido class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 shadow-nivel-1">' +
+      '<div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4">' +
+        '<div class="min-w-0"><h2 class="flex items-center gap-2 font-body-lg text-body-lg font-bold text-on-surface mb-3">' + ic('shopping_cart', 'text-[24px] text-primary') +
+          p.items.length + ' producto' + (p.items.length === 1 ? '' : 's') + ' · ' + u + ' unidad' + (u === 1 ? '' : 'es') + '</h2>' +
+          '<ul class="grid grid-cols-3 sm:grid-cols-4 gap-3">' + p.items.slice(0, 8).map(function (i) {
+            var pr = RYM.producto(i.sku) || { nombre: i.nombre, img: i.img };
+            var c = cont ? cont(pr) : '';
+            return '<li class="min-w-0">' + UI.imgProducto(pr, 'w-full aspect-square object-contain rounded-btn bg-marfil/40') +
+              '<span class="block mt-1 font-body-sm text-body-sm font-bold text-on-surface leading-tight line-clamp-2">' + esc(pr.nombre || i.sku) + '</span>' +
+              '<span class="block font-body-sm text-[12px] text-on-surface-variant">' + (c ? esc(c) + ' · ' : '') + i.cant + ' unidad' + (i.cant === 1 ? '' : 'es') + '</span></li>';
+          }).join('') + '</ul></div>' +
+        '<div class="sm:border-l sm:border-outline-variant sm:pl-6 flex sm:flex-col items-center sm:items-start justify-between gap-3">' +
+          '<p><span class="block font-body-md text-body-md text-on-surface">Total</span><span class="block font-titular font-extrabold text-[32px] sm:text-[40px] leading-none text-primary rym-num">' + esc(RYM.fmtTotalPedido(p)) + '</span></p>' +
+          '<a href="#detalle-pedido" class="inline-flex items-center gap-1 min-h-[48px] px-5 rounded-full bg-primary text-on-primary font-body-md text-body-md font-bold hover:brightness-110">Ver detalle' + ic('chevron_right', 'text-[22px]') + '</a></div>' +
+      '</div></section>';
   }
 
   /* Una fila de importe: el concepto se parte si hace falta y el monto, no. */
@@ -309,18 +391,11 @@
     }
     var d = L.remoto() ? L.dato('comprador:pedido:' + p.id, 'rym_pedido_envio', { p_id: p.id }) : null;
     var disp = p.disputaId ? RYM.disputa(p.disputaId) : null;
-    var pasos = ['pago_por_verificar', 'por_aceptar', 'preparando', 'despachado', 'entregado'];
-    var idx = pasos.indexOf(p.estado === 'listo' ? 'preparando' : p.estado);
-    if (['cerrado', 'devolucion'].indexOf(p.estado) >= 0) idx = pasos.length - 1;
     var solicitud = d && d.solicitudes && d.solicitudes.find(function (x) { return x.estado === 'pendiente'; });
     var cancelable = L.remoto() ? (d ? d.cancelable : null)
       : (['pago_por_verificar', 'por_aceptar', 'preparando', 'listo'].indexOf(p.estado) >= 0 ? 'directo' : null);
     var noLlego = d && d.no_llego;
     var estadoVisible = estadoComprador(p), opcEstado = opcionesEstado(p);
-    var nombrePaso = function (e) {
-      return UI.nombreEstado(e === p.estado || (e === 'preparando' && p.estado === 'listo') ? estadoVisible
-        : { pago_por_verificar: 'c_recibido', por_aceptar: 'c_pago' }[e] || e, opcEstado);
-    };
 
     /* Las acciones (confirmar recepción, cancelar…) van arriba en el
        teléfono, justo después del progreso; en lg, bajo el detalle. Sin
@@ -344,11 +419,15 @@
              en este mismo pedido); sin él, el de la demo */
           (L.remoto() ? '' : btn('Descargar recibo (demo)', { icono: 'download', attr: 'data-recibo', clase: 'w-full' }));
 
-    return '<a class="inline-flex items-center gap-1 min-h-[40px] font-label-md text-label-md text-secondary hover:underline mb-1" href="' + href('app/tienda/pedidos.html') + '">' +
-      ic('arrow_back', 'text-[16px]') + 'Mis pedidos</a>' +
-      tituloSeccion('Pedido ' + p.id, UI.badge(estadoVisible, opcEstado)) +
-
-      (idx >= 0 && p.estado !== 'cancelado' ? pasosPedido(pasos, idx, nombrePaso) : '') +
+    var envioD = d && d.envio;
+    var cliente = s && (s.nombre || s.email);
+    return '<nav aria-label="Ruta" class="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface-variant mb-1">' +
+        '<a class="inline-flex items-center min-h-[40px] text-primary hover:underline" href="' + href('app/tienda/cuenta.html') + '">' + ic('home', 'text-[22px] mr-1') + 'Mi cuenta</a><span aria-hidden="true">/</span>' +
+        '<a class="inline-flex items-center min-h-[40px] hover:underline" href="' + href('app/tienda/pedidos.html') + '">Mis pedidos</a><span aria-hidden="true">/</span>' +
+        '<span class="font-semibold text-on-surface rym-id">' + esc(p.id) + '</span></nav>' +
+      '<div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5"><h1 class="font-titular font-extrabold italic text-[34px] sm:text-[52px] leading-none text-primary">' + esc(tituloSeguimiento(p, estadoVisible)) + '</h1>' +
+        '<span class="inline-flex flex-wrap items-center gap-2">' + UI.badge(estadoVisible, opcEstado) +
+        (DEMO_SEG ? '<span class="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-marfil text-primary font-label-md text-label-md font-bold">' + ic('local_shipping', 'text-[18px]') + 'Pedido de demostración</span>' : '') + '</span></div>' +
 
       (L.remoto() && L.error('comprador:pedido:' + p.id) ? L.errorHtml(L.error('comprador:pedido:' + p.id)) : '') +
 
@@ -359,13 +438,26 @@
 
       '<div class="mb-4 empty:hidden">' + entregaCuba(p, d) + '</div>' +
 
-      /* teléfono: acciones, detalle y el resto; lg: el resto a la izquierda
-         y, a la derecha, el detalle y las acciones */
-      '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:gap-x-6 items-start">' +
-        (acciones ? '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 space-y-2 min-w-0 lg:col-start-2 lg:row-start-2" data-acciones-pedido>' +
-          '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Acciones</h2>' + acciones + '</section>' : '') +
+      /* el mapa y lo comprado a la izquierda; a la derecha, los pasos con su
+         hora, «Contactar soporte» y las acciones */
+      '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6 items-start mb-6">' +
+        '<div class="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">' + mapaSeg(p, d, envioD) + productosSeg(p) + '</div>' +
+        /* en el teléfono, primero los pasos y las acciones (pagar, confirmar…) */
+        '<div class="space-y-4 min-w-0 order-first lg:order-none lg:col-start-2 lg:row-start-1">' +
+          '<section data-seguimiento class="rounded-card border border-outline-variant bg-surface-container-lowest p-5 shadow-nivel-1">' +
+            '<p class="font-titular font-extrabold text-[28px] leading-tight text-primary rym-id">' + esc(p.id) + '</p>' +
+            (cliente ? '<p class="font-body-md text-body-md text-on-surface">Cliente: <strong>' + esc(s.nombre || '') + '</strong></p>' +
+              (s.email ? '<p class="font-body-sm text-body-sm text-on-surface-variant break-all">' + esc(s.email) + '</p>' : '') : '') +
+            '<hr class="my-4 border-outline-variant"/>' + pasosSeg(p) +
+            '<a data-contactar-soporte class="mt-2 inline-flex w-full items-center justify-center gap-2 min-h-[52px] px-4 rounded-btn border-2 border-primary text-primary font-body-lg text-body-lg font-bold hover:bg-primary/5" href="' +
+              href(L.remoto() ? 'app/tienda/soporte.html?pedido=' + encodeURIComponent(p.id) : 'app/ayuda/contacto.html') + '">' + ic('support_agent', 'text-[24px]') + 'Contactar soporte</a></section>' +
+          (acciones ? '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 space-y-2" data-acciones-pedido>' +
+            '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Acciones</h2>' + acciones + '</section>' : '') +
+        '</div></div>' +
 
-        '<aside class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 min-w-0 lg:col-start-2 lg:row-start-1">' +
+      /* el detalle (importes, quién recibe, la franja y el pago) y la línea de tiempo completa */
+      '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6 items-start">' +
+        '<aside id="detalle-pedido" class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 min-w-0 scroll-mt-4 lg:col-start-2 lg:row-start-1">' +
           '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-2">Detalle</h2>' +
           '<div class="space-y-1">' +
           p.items.map(function (i) {
@@ -373,7 +465,6 @@
             return filaImporte(esc(pr ? pr.nombre : i.sku) + ' <span class="rym-num">× ' + i.cant + '</span>', '<strong>' + esc(RYM.fmtUsd(i.precioUsd * i.cant)) + '</strong>');
           }).join('') +
           filaImporte('Envío', esc(RYM.fmtUsd(p.envio.costoUsd)), 'font-body-sm text-body-sm text-on-surface-variant') +
-          /* lo cobrado (pagos, ola 1): descuentos, IGTF (solo si lo hubo) y el total en dólares */
           ((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0) ? filaImporte('Descuentos', '−' + esc(RYM.fmtUsd((p.descuentoUsd || 0) + (p.descuentoRymUsd || 0))), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           (p.igtfUsd > 0 ? filaImporte('Recargo del método de pago', esc(RYM.fmtUsd(p.igtfUsd)), 'font-body-sm text-body-sm text-on-surface-variant') : '') +
           '</div>' +
@@ -384,7 +475,7 @@
             (p.ref ? 'ref. <span class="font-data-mono text-data-mono rym-id">' + esc(p.ref) + '</span>' : estadoVisible === 'por_pagar' ? 'por pagar' : 'sin referencia') + '</p>' +
         '</aside>' +
 
-      '<div class="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">' +
+      '<div class="space-y-4 min-w-0 lg:col-start-1 lg:row-start-1">' +
         '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
           '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-3">Línea de tiempo</h2>' +
           '<ol class="space-y-3">' + p.timeline.slice().reverse().filter(function (t) { return textoEvento(t.texto); }).map(function (t) {
