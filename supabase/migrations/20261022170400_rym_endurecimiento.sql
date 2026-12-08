@@ -863,7 +863,7 @@ begin
     if (select count(*) from rym.productos where seller_id = yo.seller_id) >= 150 then
       raise exception 'Tu catálogo llegó al tope de la beta (150 productos).';
     end if;
-    v_categoria := coalesce(v_categoria, 'tecnologia');
+    v_categoria := coalesce(v_categoria, 'despensa');
     v_sku := 'SKU-' || upper(left(v_categoria, 3)) || '-' || rym_privado.folio(nextval('rym_privado.seq_sku'), 4);
     v_estado := case when v_enviar then 'en_revision' else 'borrador' end;
     insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, estado, img, descripcion)

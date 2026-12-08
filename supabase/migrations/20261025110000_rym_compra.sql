@@ -784,6 +784,169 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- 8. Semilla de la demo: la vitrina de Cuba
+-- ---------------------------------------------------------------------------
+-- Corre justo después de la del catálogo (orden alfabético de
+-- sembrar_extensiones: catalogo < catalogo_cuba < comunicacion), así que las
+-- subcategorías ya existen y crecimiento y logística ven lo de aquí:
+--   · las categorías ocultas (equipos y ferretería);
+--   · los productos de equipo y hogar de la semilla base, con su ilustración
+--     y su subcategoría;
+--   · la comida, la limpieza y el bodegón express (~40 productos en total),
+--     con los precios del concepto, ofertas con fecha de fin, marca propia,
+--     topes, envío gratis y contenido neto;
+--   · los tres combos (precio fijo; el stock sale de sus componentes);
+--   · las direcciones y los pedidos sembrados con los datos de Cuba.
+-- Todo es inventado: marcas, comercios y personas de demostración.
+create function rym_privado.sembrar_ext_catalogo_cuba(p_auditoria boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_hoy date := rym_privado.hoy();
+  c record;
+  v_destino jsonb;
+begin
+  update rym.categorias set visible = id not in ('energia', 'electrodomesticos', 'ferreteria')
+  where padre is null;
+
+  -- equipo y hogar (semilla base): ilustración y subcategoría
+  update rym.productos p
+  set img = x.img, categoria = x.cat, tipo_envio = 'regular', imagenes = '[]'::jsonb
+  from (values ('SKU-MOT-0832', 'olla-multiuso', 'hogar-cocina'), ('SKU-MOT-0777', 'ventilador', 'hogar'),
+               ('SKU-ELE-1045', 'horno', 'hogar-cocina'), ('SKU-MAN-0021', 'cafetera', 'hogar-utensilios'),
+               ('SKU-TEC-0301', 'cocina-induccion', 'hogar-cocina'), ('SKU-TEC-0450', 'toallas', 'hogar-textil'),
+               ('SKU-TEC-0512', 'olla-presion', 'hogar-utensilios'), ('SKU-HOG-0110', 'licuadora', 'hogar-cocina'),
+               ('SKU-HOG-0234', 'juego-ollas', 'hogar-utensilios')) x (sku, img, cat)
+  where p.sku = x.sku;
+
+  insert into rym.productos (sku, seller_id, nombre, marca, marca_propia, categoria, precio_usd, precio_anterior_usd, oferta_hasta,
+                             stock_fis, estado, img, tipo_envio, tope_pedido, envio_gratis, contenido_neto, contenido_unidad,
+                             iva, descripcion, specs)
+  select x.sku, x.seller, x.nombre, x.marca, x.propia, x.cat, x.precio, x.antes,
+         case when x.dias is not null then v_hoy + x.dias end,
+         x.stock, 'publicado', x.img, x.tipo, x.tope, x.gratis, x.neto, x.unidad, 'exento', x.descr, x.specs::jsonb
+  from (values
+    -- Mercado Familiar: despensa
+    ('RYM-DES-0001', 'SEL-014', 'Arroz blanco 1 kg', 'Mercado Familiar', true, 'despensa-granos', 2.90, null::numeric, null::integer, 120, 'arroz', 'regular', 10, false, 1, 'kg',
+     'Arroz blanco de grano largo, limpio y listo para cocinar.', '{"Presentación": "1 kg", "Grano": "Largo"}'),
+    ('RYM-DES-0002', 'SEL-014', 'Aceite vegetal 1 L', 'Girasol Dorado', false, 'despensa-aceites', 4.50, 4.90, 10, 90, 'aceite', 'regular', 6, false, 1, 'L',
+     'Aceite vegetal para freír y cocinar.', '{"Presentación": "1 L"}'),
+    ('RYM-DES-0003', 'SEL-014', 'Frijoles negros 425 g', 'Mercado Familiar', true, 'despensa-conservas', 2.50, null, null, 150, 'frijoles', 'regular', null, false, 425, 'g',
+     'Frijoles negros cocidos, listos para calentar y servir.', '{"Presentación": "Lata de 425 g"}'),
+    ('RYM-DES-0004', 'SEL-014', 'Azúcar refino 1 kg', 'Dulzura', false, 'despensa-aceites', 2.50, null, null, 100, 'azucar', 'regular', null, false, 1, 'kg',
+     'Azúcar blanca refinada.', '{"Presentación": "1 kg"}'),
+    ('RYM-DES-0005', 'SEL-014', 'Espaguetis 500 g', 'Trigal', false, 'despensa-granos', 1.60, null, null, 80, 'espaguetis', 'regular', null, false, 500, 'g',
+     'Pasta de trémola de trigo, cocción en 9 minutos.', '{"Presentación": "500 g"}'),
+    ('RYM-DES-0006', 'SEL-014', 'Atún en aceite 170 g', 'Mar Azul', false, 'despensa-conservas', 2.40, 2.90, 6, 60, 'atun', 'regular', null, false, 170, 'g',
+     'Lomitos de atún en aceite vegetal.', '{"Presentación": "Lata de 170 g"}'),
+    ('RYM-DES-0007', 'SEL-014', 'Saco de arroz 10 kg', 'Mercado Familiar', true, 'despensa-granos', 24.90, null, null, 25, 'saco-arroz', 'pesado', 2, true, 10, 'kg',
+     'Saco de arroz blanco para el mes de toda la familia. Envío gratis.', '{"Presentación": "Saco de 10 kg"}'),
+    -- Mercado Familiar: lácteos, carnes, frutas, café y bebidas
+    ('RYM-LAC-0001', 'SEL-014', 'Huevos frescos (30)', 'Granja Familiar', false, 'lacteos', 8.90, null, null, 40, 'huevos', 'regular', 4, false, 30, 'u',
+     'Cartón de 30 huevos frescos de granja.', '{"Presentación": "30 unidades"}'),
+    ('RYM-LAC-0002', 'SEL-014', 'Leche entera 1 L', 'Vaquita', false, 'lacteos', 3.20, null, null, 80, 'leche', 'regular', null, false, 1, 'L',
+     'Leche entera de larga duración: no necesita frío hasta abrirla.', '{"Presentación": "1 L"}'),
+    ('RYM-LAC-0003', 'SEL-014', 'Leche en polvo 1 kg', 'Vaquita', false, 'lacteos', 11.50, 12.90, 12, 35, 'leche-polvo', 'regular', 4, false, 1, 'kg',
+     'Leche entera en polvo, rinde 8 litros.', '{"Presentación": "Bolsa de 1 kg"}'),
+    ('RYM-LAC-0004', 'SEL-014', 'Queso gouda 1 kg', 'Vaquita', false, 'lacteos', 9.90, null, null, 20, 'queso', 'refrigerado', null, false, 1, 'kg',
+     'Queso gouda en pieza, llega refrigerado.', '{"Presentación": "1 kg"}'),
+    ('RYM-CAR-0001', 'SEL-014', 'Muslos de pollo 4,5 kg (caja)', 'Granja Familiar', false, 'carnes-pollo', 17.90, 19.90, 5, 30, 'pollo', 'refrigerado', 3, false, 4.5, 'kg',
+     'Caja de muslos de pollo congelados, llega en frío.', '{"Presentación": "Caja de 4,5 kg", "Conservación": "Congelado"}'),
+    ('RYM-CAR-0002', 'SEL-014', 'Picadillo de pollo 1 kg', 'Granja Familiar', false, 'carnes-pollo', 3.50, null, null, 50, 'picadillo', 'refrigerado', null, false, 1, 'kg',
+     'Picadillo de pollo congelado, en paquete de 1 kg.', '{"Presentación": "1 kg", "Conservación": "Congelado"}'),
+    ('RYM-CAR-0003', 'SEL-014', 'Lomo de cerdo 1 kg', 'Granja Familiar', false, 'carnes-cerdo', 7.90, null, null, 25, 'cerdo', 'refrigerado', null, false, 1, 'kg',
+     'Lomo de cerdo limpio, llega refrigerado.', '{"Presentación": "1 kg", "Conservación": "Refrigerado"}'),
+    ('RYM-CAR-0004', 'SEL-014', 'Salchichas 500 g', 'Doña Carmen', false, 'carnes-cerdo', 3.20, null, null, 45, 'salchichas', 'refrigerado', null, false, 500, 'g',
+     'Salchichas de cerdo y pollo, paquete de 500 g.', '{"Presentación": "500 g", "Conservación": "Refrigerado"}'),
+    ('RYM-FRU-0001', 'SEL-014', 'Papa 5 kg', 'Del Campo', false, 'frutas', 6.90, null, null, 30, 'papa', 'regular', null, false, 5, 'kg',
+     'Papa fresca seleccionada, en saco de 5 kg.', '{"Presentación": "5 kg"}'),
+    ('RYM-FRU-0002', 'SEL-014', 'Plátano macho 2 kg', 'Del Campo', false, 'frutas', 3.90, null, null, 35, 'platano', 'regular', null, false, 2, 'kg',
+     'Plátano macho verde, para tostones o hervido.', '{"Presentación": "2 kg"}'),
+    ('RYM-CAF-0001', 'SEL-014', 'Café molido 250 g', 'Cafetal Serrano', false, 'cafe-dulces', 5.50, null, null, 70, 'cafe', 'regular', 6, false, 250, 'g',
+     'Café molido de tueste oscuro, para la cafetera de todos los días.', '{"Presentación": "250 g"}'),
+    ('RYM-CAF-0002', 'SEL-014', 'Galletas de soda 200 g', 'Crujiente', false, 'cafe-dulces', 2.90, null, null, 90, 'galletas', 'regular', null, false, 200, 'g',
+     'Galletas de soda para el desayuno o la merienda.', '{"Presentación": "200 g"}'),
+    ('RYM-CAF-0003', 'SEL-014', 'Chocolate en polvo 400 g', 'Cacao Real', false, 'cafe-dulces', 4.20, null, null, 40, 'chocolate', 'regular', null, false, 400, 'g',
+     'Chocolate en polvo para preparar con leche.', '{"Presentación": "400 g"}'),
+    ('RYM-BEB-0001', 'SEL-014', 'Agua mineral 1,5 L (6)', 'Manantial', false, 'bebidas', 5.40, null, null, 50, 'agua', 'pesado', null, false, 9, 'L',
+     'Seis botellas de agua mineral natural de 1,5 L.', '{"Presentación": "6 × 1,5 L"}'),
+    ('RYM-BEB-0002', 'SEL-014', 'Refresco de cola 355 ml (24)', 'Cola Tropical', false, 'bebidas', 14.90, null, null, 30, 'refresco-caja', 'pesado', null, false, 8.52, 'L',
+     'Caja de 24 latas de refresco de cola.', '{"Presentación": "24 × 355 ml"}'),
+    ('RYM-BEB-0003', 'SEL-014', 'Jugo de mango 1 L', 'Huerta Dulce', false, 'bebidas', 2.30, null, null, 60, 'jugo-mango', 'regular', null, false, 1, 'L',
+     'Néctar de mango de larga duración.', '{"Presentación": "1 L"}'),
+    -- Limpieza y Hogar La Ceiba: todo el país
+    ('RYM-LIM-0001', 'SEL-009', 'Detergente en polvo 1 kg', 'Espumita', false, 'limpieza', 3.50, null, null, 100, 'detergente', 'regular', 6, false, 1, 'kg',
+     'Detergente en polvo para lavar a mano o en lavadora.', '{"Presentación": "1 kg"}'),
+    ('RYM-LIM-0002', 'SEL-009', 'Jabón de lavar (3)', 'Espumita', false, 'limpieza', 2.20, null, null, 120, 'jabon-lavar', 'regular', null, false, 3, 'u',
+     'Tres barras de jabón de lavar ropa.', '{"Presentación": "3 barras"}'),
+    ('RYM-LIM-0003', 'SEL-009', 'Lavavajillas 750 ml', 'Brillo', false, 'limpieza', 2.60, 2.90, 8, 80, 'lavavajillas', 'regular', null, false, 750, 'ml',
+     'Lavavajillas líquido con aroma a limón.', '{"Presentación": "750 ml"}'),
+    ('RYM-LIM-0004', 'SEL-009', 'Cloro 1 L', 'Brillo', false, 'limpieza', 1.80, null, null, 90, 'cloro', 'regular', null, false, 1, 'L',
+     'Cloro para desinfectar pisos, baños y ropa blanca.', '{"Presentación": "1 L"}'),
+    ('RYM-ASE-0001', 'SEL-009', 'Papel higiénico (12)', 'Suavecito', false, 'aseo', 6.90, null, null, 60, 'papel-higienico', 'regular', null, true, 12, 'u',
+     'Doce rollos de papel higiénico doble hoja. Envío gratis.', '{"Presentación": "12 rollos"}'),
+    ('RYM-ASE-0002', 'SEL-009', 'Jabón de tocador (4)', 'Aroma', false, 'aseo', 3.20, null, null, 80, 'jabon-tocador', 'regular', null, false, 4, 'u',
+     'Cuatro jabones de tocador con glicerina.', '{"Presentación": "4 × 90 g"}'),
+    ('RYM-ASE-0003', 'SEL-009', 'Pasta dental 100 ml', 'Sonrisa', false, 'aseo', 2.10, null, null, 90, 'pasta-dental', 'regular', null, false, 100, 'ml',
+     'Pasta dental con flúor.', '{"Presentación": "100 ml"}'),
+    -- Bodegón Express El Vedado: Plaza de la Revolución, en el día
+    ('RYM-EXP-0001', 'SEL-022', 'Pan de molde 500 g', 'Panadería del Barrio', false, 'despensa', 2.70, null, null, 25, 'pan', 'express', null, false, 500, 'g',
+     'Pan de molde blanco, horneado hoy.', '{"Presentación": "500 g"}'),
+    ('RYM-EXP-0002', 'SEL-022', 'Huevos frescos (12)', 'Granja Familiar', false, 'lacteos', 3.90, null, null, 30, 'huevos-12', 'express', null, false, 12, 'u',
+     'Una docena de huevos frescos, en el día.', '{"Presentación": "12 unidades"}'),
+    ('RYM-EXP-0003', 'SEL-022', 'Refresco de cola 1,5 L', 'Cola Tropical', false, 'bebidas', 2.20, null, null, 40, 'refresco', 'express', null, false, 1.5, 'L',
+     'Refresco de cola en botella de 1,5 L.', '{"Presentación": "1,5 L"}')
+  ) as x (sku, seller, nombre, marca, propia, cat, precio, antes, dias, stock, img, tipo, tope, gratis, neto, unidad, descr, specs);
+
+  -- los combos: precio fijo; su stock y el «antes» salen de los componentes
+  insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, estado, img, tipo_envio, iva, descripcion)
+  values
+    ('RYM-COM-0001', 'SEL-014', 'Combo Despensa básica', 'Mercado Familiar', 'combos', 19.90, 0, 'publicado', 'combo-despensa', 'regular', 'exento',
+     'Lo básico de la despensa para la semana: arroz, aceite, frijoles, azúcar y espaguetis.'),
+    ('RYM-COM-0002', 'SEL-014', 'Combo Desayuno en familia', 'Mercado Familiar', 'combos', 14.90, 0, 'publicado', 'combo-desayuno', 'regular', 'exento',
+     'Café, leche y galletas para los desayunos de la familia.'),
+    ('RYM-COM-0003', 'SEL-009', 'Combo Limpieza esencial', 'Limpieza y Hogar La Ceiba', 'combos', 12.90, 0, 'publicado', 'combo-limpieza', 'regular', 'exento',
+     'Detergente, jabón de lavar, lavavajillas y cloro para la casa.');
+  insert into rym.combos (sku, por) values ('RYM-COM-0001', 'Semilla de la demo'), ('RYM-COM-0002', 'Semilla de la demo'),
+                                           ('RYM-COM-0003', 'Semilla de la demo');
+  insert into rym.combo_items (combo_sku, sku, cant) values
+    ('RYM-COM-0001', 'RYM-DES-0001', 3), ('RYM-COM-0001', 'RYM-DES-0002', 1), ('RYM-COM-0001', 'RYM-DES-0003', 2),
+    ('RYM-COM-0001', 'RYM-DES-0004', 1), ('RYM-COM-0001', 'RYM-DES-0005', 1),
+    ('RYM-COM-0002', 'RYM-CAF-0001', 1), ('RYM-COM-0002', 'RYM-LAC-0002', 2), ('RYM-COM-0002', 'RYM-CAF-0002', 2),
+    ('RYM-COM-0003', 'RYM-LIM-0001', 2), ('RYM-COM-0003', 'RYM-LIM-0002', 2), ('RYM-COM-0003', 'RYM-LIM-0003', 1),
+    ('RYM-COM-0003', 'RYM-LIM-0004', 1);
+  perform set_config('rym.combo_sync', 'on', true);
+  update rym.productos set es_combo = true where sku in ('RYM-COM-0001', 'RYM-COM-0002', 'RYM-COM-0003');
+  perform set_config('rym.combo_sync', '', true);
+  perform rym_privado.combo_refrescar(x) from unnest(array['RYM-COM-0001', 'RYM-COM-0002', 'RYM-COM-0003']) x;
+
+  -- las direcciones de la compradora de la demo, con los datos de Cuba
+  update rym.direcciones d
+  set provincia_id = x.prov, municipio_id = x.muni, entre_calles = x.entre, reparto = x.reparto,
+      telefono_alterno = x.alterno, autorizado_nombre = x.aut, autorizado_telefono = x.aut_tel
+  from (values ('d0000000-0000-4000-8000-000000000001'::uuid, 'HAB', 'HAB-plaza-de-la-revolucion', 'entre L y M', 'Vedado',
+                '+5378301234', 'Luis Gómez Pérez', '+5354567890'),
+               ('d0000000-0000-4000-8000-000000000002'::uuid, 'SCU', 'SCU-santiago-de-cuba', 'entre San Félix y Carnicería', 'Los Hoyos',
+                null, null, null)) x (id, prov, muni, entre, reparto, alterno, aut, aut_tel)
+  where d.id = x.id;
+
+  -- los pedidos sembrados van a la casa de mamá (Plaza de la Revolución)
+  v_destino := jsonb_build_object(
+    'nombre', 'Casa de mamá', 'linea', 'Calle 23 #456, apto 3', 'entre_calles', 'entre L y M', 'reparto', 'Vedado', 'parroquia', 'Vedado',
+    'municipio', 'Plaza de la Revolución', 'municipio_id', 'HAB-plaza-de-la-revolucion', 'ciudad', 'Plaza de la Revolución',
+    'provincia', 'La Habana', 'provincia_id', 'HAB', 'estado', 'La Habana', 'codigo', '',
+    'referencia', 'Edificio de fachada azul, frente al parque',
+    'destinatario', 'Marta Gómez Pérez', 'telefono_destinatario', '+5352345678', 'telefono', '+5352345678',
+    'telefono_alterno', '+5378301234', 'autorizado_nombre', 'Luis Gómez Pérez', 'autorizado_telefono', '+5354567890');
+  update rym.pedidos
+  set destino = v_destino, tipo_envio = 'regular', franja = '9:00 a 13:00',
+      recibio_nombre = case when estado in ('entregado', 'cerrado') then 'Marta Gómez Pérez' end,
+      recibio_quien = case when estado in ('entregado', 'cerrado') then 'destinatario' end
+  where id in ('RM-2026-00415', 'RM-2026-00422', 'RM-2026-00428', 'RM-2026-00431', 'RM-2026-00433', 'RM-2026-00434');
+  update rym.pedido_items i set img = p.img from rym.productos p
+  where p.sku = i.sku and i.pedido_id in ('RM-2026-00415', 'RM-2026-00422', 'RM-2026-00428', 'RM-2026-00431', 'RM-2026-00433', 'RM-2026-00434');
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Permisos: por firma exacta, solo las nuevas
 -- ---------------------------------------------------------------------------
 revoke all on function public.rym_producto_detalles(text, text, jsonb) from public;
@@ -799,5 +962,25 @@ grant execute on function public.rym_comprar_de_nuevo(text, text) to anon, authe
 revoke all on function public.rym_sugerencias(text[], text) from public;
 grant execute on function public.rym_sugerencias(text[], text) to anon, authenticated;
 revoke execute on all functions in schema rym_privado from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Carga inicial: la demo queda como la deja el reinicio (sin datos reales
+-- todavía, es la primera vez que se aplica).
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if rym_privado.reinicio_borra_reales() is null then
+    truncate rym.notificaciones_leidas, rym.notificaciones, rym.liquidaciones,
+             rym.disputas, rym.pedido_eventos, rym.pedido_items, rym.reembolsos, rym.pedidos,
+             rym.carrito_items restart identity;
+    delete from rym.direcciones d
+    where d.usuario_id in (select u.id from rym.usuarios u where rym_privado.cuenta_demo(u.email));
+    delete from rym.productos where sku is not null;
+    delete from rym.seller_documentos where seller_id is not null;
+    delete from rym.sellers_kyc where seller_id is not null;
+    perform rym_privado.sembrar(false);
+    perform rym_privado.sembrar_extensiones(false);
+  end if;
+end $$;
 
 notify pgrst, 'reload schema';

@@ -561,7 +561,7 @@ begin
     -- Alta (el operador fija el precio inicial; moderación lo revisa)
     if char_length(v_nombre) < 4 then raise exception 'El nombre necesita al menos 4 caracteres.'; end if;
     if v_precio is null then raise exception 'El precio debe ser mayor que cero.'; end if;
-    v_categoria := coalesce(v_categoria, 'tecnologia');
+    v_categoria := coalesce(v_categoria, 'despensa');
     v_sku := 'SKU-' || upper(left(v_categoria, 3)) || '-' || lpad(nextval('rym_privado.seq_sku')::text, 4, '0');
     v_estado := case when v_enviar then 'en_revision' else 'borrador' end;
     insert into rym.productos (sku, seller_id, nombre, marca, categoria, precio_usd, stock_fis, estado, img, descripcion)

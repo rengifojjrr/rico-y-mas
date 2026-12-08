@@ -2540,14 +2540,14 @@ create function rym_privado.sembrar_ext_cuentas(p_auditoria boolean) returns voi
 language plpgsql security definer set search_path = '' as $$
 begin
   update rym.direcciones
-  set estado = 'Miranda', parroquia = 'Chacao', referencia = 'Frente a la plaza, edificio de fachada blanca',
-      destinatario = 'María González', cedula_destinatario = null, telefono_destinatario = '+5353456789',
-      telefono = '+13055550102'
+  set estado = 'La Habana', parroquia = 'Vedado', referencia = 'Edificio de fachada azul, frente al parque',
+      destinatario = 'Marta Gómez Pérez', cedula_destinatario = null, telefono_destinatario = '+5352345678',
+      telefono = '+5352345678'
   where id = 'd0000000-0000-4000-8000-000000000001';
   update rym.direcciones
-  set estado = 'Distrito Capital', parroquia = 'El Recreo', referencia = 'Recepción del piso 6, horario de oficina',
-      destinatario = 'María González', cedula_destinatario = null, telefono_destinatario = '+5352345678',
-      telefono = '+13055550101'
+  set estado = 'Santiago de Cuba', parroquia = 'Los Hoyos', referencia = 'Casa de puerta verde, al lado de la bodega',
+      destinatario = 'Rafael Gómez Ruiz', cedula_destinatario = null, telefono_destinatario = '+5353456789',
+      telefono = '+5353456789'
   where id = 'd0000000-0000-4000-8000-000000000002';
 end $$;
 

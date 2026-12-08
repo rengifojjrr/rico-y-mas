@@ -4607,7 +4607,7 @@ begin
           v_hoy - interval '1 day', v_hoy + interval '14 days', 'violeta', true, 'Semilla de la demo')
   returning id into v_campana;
   insert into rym.colecciones (slug, titulo, descripcion, skus, desde, hasta, orden, campana_id, demo, por)
-  select 'para-estrenar', 'Para estrenar en casa y en la oficina',
+  select 'para-estrenar', 'Para estrenar en casa',
          'Una selección de la demo: productos de comercios de prueba.',
          array(select p.sku from rym.productos p where p.sku in ('SKU-TEC-0450', 'SKU-TEC-0301', 'SKU-HOG-0110', 'SKU-HOG-0234')
                and p.estado = 'publicado' order by p.sku),
@@ -4618,9 +4618,9 @@ begin
           'app/tienda/coleccion.html?id=para-estrenar', 'Ver la colección', 'marca',
           v_hoy - interval '1 day', v_hoy + interval '14 days', 10, v_campana, true, 'Semilla de la demo');
   -- un cupón del comercio de la demo (lo financia ese comercio de prueba)
-  if exists (select 1 from rym.sellers where id = 'SEL-014') and not exists (select 1 from rym.cupones where codigo = 'TECH5' and activo) then
+  if exists (select 1 from rym.sellers where id = 'SEL-014') and not exists (select 1 from rym.cupones where codigo = 'FAMILIA5' and activo) then
     insert into rym.cupones (codigo, descripcion, tipo, valor, minimo_usd, usos_max, usos_por_usuario, desde, hasta, financia, seller_id, demo, por)
-    values ('TECH5', '5 % en productos de TechElectro (cupón de la demo)', 'porcentaje', 5, 30, 500, 3,
+    values ('FAMILIA5', '5 % en productos de Mercado Familiar (cupón de la demo)', 'porcentaje', 5, 30, 500, 3,
             v_hoy - interval '1 day', v_hoy + interval '30 days', 'seller', 'SEL-014', true, 'Semilla de la demo');
   end if;
   -- una oferta programada (empieza en dos días: no cambia los precios de hoy)

@@ -640,89 +640,60 @@ create function rym_privado.sembrar_catalogo_base() returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   insert into rym.categorias (id, nombre, icono, orden, padre) values
-    ('auto-cauchos',       'Cauchos',                    'tire_repair',           11, 'automotriz'),
-    ('auto-baterias',      'Baterías',                   'battery_charging_full', 12, 'automotriz'),
-    ('auto-repuestos',     'Repuestos y filtros',        'build',                 13, 'automotriz'),
-    ('auto-accesorios',    'Accesorios para el carro',   'directions_car',        14, 'automotriz'),
-    ('tec-celulares',      'Celulares',                  'smartphone',            21, 'tecnologia'),
-    ('tec-computacion',    'Computación y monitores',    'computer',              22, 'tecnologia'),
-    ('tec-audio',          'Audio',                      'headphones',            23, 'tecnologia'),
-    ('tec-accesorios',     'Accesorios tecnológicos',    'cable',                 24, 'tecnologia'),
-    ('hogar-linea-blanca', 'Línea blanca',               'kitchen',               31, 'hogar'),
-    ('hogar-cocina',       'Pequeños electrodomésticos', 'blender',               32, 'hogar'),
-    ('hogar-utensilios',   'Ollas y utensilios',         'soup_kitchen',          33, 'hogar'),
-    ('salud-cuidado',      'Cuidado personal',           'spa',                   41, 'salud'),
-    ('salud-equipos',      'Equipos de salud',           'medical_services',      42, 'salud'),
-    ('moda-ropa',          'Ropa',                       'checkroom',             51, 'moda'),
-    ('moda-calzado',       'Calzado',                    'steps',                 52, 'moda'),
-    ('moda-accesorios',    'Accesorios de moda',         'watch',                 53, 'moda')
+    ('despensa-granos',    'Arroz, granos y pastas',         'grain',           21, 'despensa'),
+    ('despensa-aceites',   'Aceites, azúcar y condimentos',  'water_drop',      22, 'despensa'),
+    ('despensa-conservas', 'Conservas',                      'inventory_2',     23, 'despensa'),
+    ('carnes-pollo',       'Pollo',                          'egg_alt',         31, 'carnes'),
+    ('carnes-cerdo',       'Cerdo y embutidos',              'kebab_dining',    32, 'carnes'),
+    ('hogar-cocina',       'Cocina y equipos pequeños',      'blender',         91, 'hogar'),
+    ('hogar-utensilios',   'Ollas y utensilios',             'soup_kitchen',    92, 'hogar'),
+    ('hogar-textil',       'Textiles del hogar',             'dry_cleaning',    93, 'hogar')
   on conflict (id) do nothing;
 
   insert into rym.categoria_atributos (categoria, clave, nombre, tipo, opciones, unidad, ayuda, obligatorio, filtrable, orden) values
-    ('automotriz',         'compatibilidad',    'Vehículos compatibles', 'texto',  '{}', null, 'Ej.: Corolla 2009-2014', false, false, 90),
-    ('auto-cauchos',       'medida',            'Medida',                'texto',  '{}', null, 'Ej.: 185/60 R14', true, false, 1),
-    ('auto-cauchos',       'rin',               'Rin',                   'opcion', array['13', '14', '15', '16', '17', '18', '19', '20'], 'pulg.', null, true, true, 2),
-    ('auto-cauchos',       'indice_carga',      'Índice de carga',       'texto',  '{}', null, 'Ej.: 82H', false, false, 3),
-    ('auto-cauchos',       'tipo',              'Tipo',                  'opcion', array['Radial', 'Convencional'], null, null, false, true, 4),
-    ('auto-baterias',      'amperaje',          'Capacidad',             'numero', '{}', 'Ah', 'Ej.: 65', true, true, 1),
-    ('auto-baterias',      'voltaje',           'Voltaje',               'opcion', array['6 V', '12 V', '24 V'], null, null, true, true, 2),
-    ('auto-baterias',      'polaridad',         'Polaridad',             'opcion', array['Izquierda', 'Derecha'], null, null, false, true, 3),
-    ('auto-repuestos',     'numero_parte',      'Número de parte',       'texto',  '{}', null, 'Código del fabricante', false, false, 1),
-    ('tecnologia',         'modelo',            'Modelo',                'texto',  '{}', null, null, false, false, 90),
-    ('tec-celulares',      'almacenamiento',    'Almacenamiento',        'opcion', array['32 GB', '64 GB', '128 GB', '256 GB', '512 GB', '1 TB'], null, null, true, true, 1),
-    ('tec-celulares',      'ram',               'Memoria RAM',           'opcion', array['2 GB', '3 GB', '4 GB', '6 GB', '8 GB', '12 GB', '16 GB'], null, null, false, true, 2),
-    ('tec-celulares',      'color',             'Color',                 'texto',  '{}', null, null, true, true, 3),
-    ('tec-celulares',      'red',               'Red',                   'opcion', array['4G', '5G'], null, null, false, true, 4),
-    ('tec-celulares',      'liberado',          'Liberado',              'si_no',  '{}', null, null, false, false, 5),
-    ('tec-computacion',    'pantalla',          'Pantalla',              'numero', '{}', 'pulg.', 'Ej.: 24', false, true, 1),
-    ('tec-computacion',    'resolucion',        'Resolución',            'opcion', array['HD', 'Full HD', '2K', '4K'], null, null, false, true, 2),
-    ('tec-computacion',    'procesador',        'Procesador',            'texto',  '{}', null, null, false, false, 3),
-    ('tec-audio',          'conexion',          'Conexión',              'opcion', array['Bluetooth', 'Cable', 'Bluetooth y cable'], null, null, true, true, 1),
-    ('tec-audio',          'autonomia',         'Autonomía',             'numero', '{}', 'h', null, false, false, 2),
-    ('tec-accesorios',     'compatibilidad',    'Compatible con',        'texto',  '{}', null, null, false, false, 1),
-    ('hogar',              'material',          'Material',              'texto',  '{}', null, null, false, false, 90),
-    ('hogar-linea-blanca', 'capacidad',         'Capacidad',             'texto',  '{}', null, 'Ej.: 14 pies, 12 kg', true, false, 1),
-    ('hogar-linea-blanca', 'voltaje',           'Voltaje',               'opcion', array['110 V', '220 V'], null, null, true, true, 2),
-    ('hogar-linea-blanca', 'color',             'Color',                 'texto',  '{}', null, null, false, true, 3),
-    ('hogar-cocina',       'potencia',          'Potencia',              'numero', '{}', 'W', null, false, true, 1),
-    ('hogar-cocina',       'voltaje',           'Voltaje',               'opcion', array['110 V', '220 V'], null, null, false, true, 2),
-    ('hogar-utensilios',   'piezas',            'Piezas',                'numero', '{}', null, null, false, true, 1),
-    ('salud',              'registro_sanitario','Registro sanitario',    'texto',  '{}', null, 'Si el producto lo exige', false, false, 90),
-    ('salud-cuidado',      'presentacion',      'Presentación',          'texto',  '{}', null, 'Ej.: 400 ml', true, false, 1),
-    ('salud-equipos',      'uso',               'Uso',                   'opcion', array['Doméstico', 'Profesional'], null, null, false, true, 1),
-    ('moda',               'genero',            'Para',                  'opcion', array['Dama', 'Caballero', 'Unisex', 'Niños'], null, null, false, true, 90),
-    ('moda-ropa',          'talla',             'Talla',                 'opcion', array['XS', 'S', 'M', 'L', 'XL', 'XXL'], null, null, true, true, 1),
-    ('moda-ropa',          'color',             'Color',                 'texto',  '{}', null, null, true, true, 2),
-    ('moda-ropa',          'material',          'Material',              'texto',  '{}', null, null, false, false, 3),
-    ('moda-calzado',       'talla',             'Talla',                 'opcion', array['34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'], null, null, true, true, 1),
-    ('moda-calzado',       'color',             'Color',                 'texto',  '{}', null, null, false, true, 2),
-    ('moda-accesorios',    'color',             'Color',                 'texto',  '{}', null, null, false, true, 1)
+    ('despensa',          'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 1 kg, 425 g', false, false, 90),
+    ('despensa-granos',   'grano',        'Tipo',          'opcion', array['Arroz', 'Frijoles', 'Pastas', 'Harinas'], null, null, false, true, 1),
+    ('carnes',            'conservacion', 'Conservación',  'opcion', array['Refrigerado', 'Congelado'], null, null, false, true, 1),
+    ('carnes',            'corte',        'Corte',         'texto',  '{}', null, 'Ej.: muslos, lomo, picadillo', false, false, 2),
+    ('lacteos',           'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 1 L, 30 unidades', false, false, 90),
+    ('bebidas',           'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 1,5 L, 355 ml (24)', false, false, 90),
+    ('bebidas',           'tipo_bebida',  'Tipo',          'opcion', array['Agua', 'Refresco', 'Jugo', 'Malta'], null, null, false, true, 1),
+    ('cafe-dulces',       'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 250 g', false, false, 90),
+    ('limpieza',          'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 1 kg, 750 ml', false, false, 90),
+    ('aseo',              'presentacion', 'Presentación',  'texto',  '{}', null, 'Ej.: 100 ml, 12 rollos', false, false, 90),
+    ('hogar',             'material',     'Material',      'texto',  '{}', null, null, false, false, 90),
+    ('hogar-cocina',      'potencia',     'Potencia',      'numero', '{}', 'W', null, false, true, 1),
+    ('hogar-cocina',      'voltaje',      'Voltaje',       'opcion', array['110 V', '220 V'], null, null, false, true, 2),
+    ('hogar-utensilios',  'piezas',       'Piezas',        'numero', '{}', null, null, false, true, 1),
+    ('energia',           'capacidad',    'Capacidad',     'texto',  '{}', null, 'Ej.: 300 Wh, 20 000 mAh', false, false, 1),
+    ('electrodomesticos', 'voltaje',      'Voltaje',       'opcion', array['110 V', '220 V'], null, null, true, true, 1),
+    ('ferreteria',        'material',     'Material',      'texto',  '{}', null, null, false, false, 1)
   on conflict (categoria, clave) do nothing;
 
+  -- Sinónimos de la búsqueda (sin tildes, como se normaliza lo que se busca).
   insert into rym.sinonimos (termino, grupo)
   select t, g from (values
-    (1, array['caucho', 'cauchos', 'neumatico', 'neumaticos', 'llanta', 'llantas', 'goma', 'gomas']),
-    (2, array['celular', 'celulares', 'telefono', 'telefonos', 'movil', 'moviles', 'smartphone', 'smartphones']),
-    (3, array['nevera', 'neveras', 'refrigerador', 'refrigeradores', 'heladera', 'heladeras', 'frigorifico']),
-    (4, array['audifonos', 'auriculares', 'cascos', 'headphones']),
-    (5, array['computadora', 'computadoras', 'computador', 'laptop', 'laptops', 'portatil', 'portatiles', 'pc']),
-    (6, array['bateria', 'baterias', 'acumulador', 'acumuladores']),
-    (7, array['carro', 'carros', 'auto', 'autos', 'vehiculo', 'vehiculos', 'automovil', 'coche']),
-    (8, array['televisor', 'televisores', 'tv', 'television', 'tele']),
-    (9, array['lavadora', 'lavadoras', 'lavarropas']),
-    (10, array['cocina', 'cocinas', 'estufa', 'estufas']),
-    (11, array['franela', 'franelas', 'camiseta', 'camisetas', 'remera', 'playera']),
-    (12, array['zapato', 'zapatos', 'calzado', 'calzados']),
-    (13, array['cartera', 'carteras', 'bolso', 'bolsos']),
-    (14, array['corneta', 'cornetas', 'parlante', 'parlantes', 'altavoz', 'bocina']),
-    (15, array['olla', 'ollas', 'cacerola', 'cacerolas']),
-    (16, array['licuadora', 'licuadoras', 'blender']),
-    (17, array['monitor', 'monitores', 'pantalla', 'pantallas']),
-    (18, array['aire acondicionado', 'split', 'aires']),
-    (19, array['repuesto', 'repuestos', 'pieza', 'piezas', 'autoparte', 'autopartes']),
-    (20, array['cargador', 'cargadores']),
-    (21, array['teclado', 'teclados']),
-    (22, array['crema', 'cremas', 'locion', 'lociones'])
+    (1, array['frijol', 'frijoles', 'judia', 'judias', 'habichuela', 'habichuelas', 'porotos']),
+    (2, array['refresco', 'refrescos', 'soda', 'sodas', 'gaseosa', 'gaseosas']),
+    (3, array['detergente', 'detergentes', 'jabon en polvo']),
+    (4, array['papel higienico', 'papel sanitario', 'papel de bano']),
+    (5, array['picadillo', 'carne molida']),
+    (6, array['galleta', 'galletas', 'galletica', 'galleticas']),
+    (7, array['huevo', 'huevos', 'carton de huevos']),
+    (8, array['cocina de induccion', 'hornilla', 'hornillas', 'fogon', 'fogones']),
+    (9, array['ventilador', 'ventiladores', 'abanico', 'abanicos']),
+    (10, array['olla', 'ollas', 'cacerola', 'cacerolas', 'caldero', 'calderos']),
+    (11, array['licuadora', 'licuadoras', 'batidora', 'batidoras']),
+    (12, array['platano', 'platanos', 'banana', 'bananas', 'guineo', 'guineos']),
+    (13, array['pasta', 'pastas', 'espagueti', 'espaguetis', 'fideos']),
+    (14, array['pasta dental', 'crema dental', 'dentifrico']),
+    (15, array['champu', 'champus', 'shampoo']),
+    (16, array['cloro', 'lejia', 'hipoclorito']),
+    (17, array['salchicha', 'salchichas', 'perro caliente', 'perros calientes']),
+    (18, array['pollo', 'pollos', 'muslo', 'muslos', 'cuartos de pollo']),
+    (19, array['refrigerador', 'refrigeradores', 'nevera', 'neveras', 'frigorifico']),
+    (20, array['toalla', 'toallas']),
+    (21, array['papa', 'papas', 'patata', 'patatas'])
   ) as s (g, terminos), unnest(s.terminos) t
   on conflict (termino) do nothing;
 end $$;
@@ -936,7 +907,7 @@ begin
     if (select count(*) from rym.productos where seller_id = yo.seller_id) >= 150 then
       raise exception 'Tu catálogo llegó al tope de la beta (150 productos).';
     end if;
-    v_categoria := coalesce(v_categoria, 'tecnologia');
+    v_categoria := coalesce(v_categoria, 'despensa');
     v_marca := case when d ? 'marca' then trim(coalesce(d ->> 'marca', '')) else coalesce(pa.marca, '') end;
     v_desc := case when d ? 'descripcion' then trim(coalesce(d ->> 'descripcion', '')) else coalesce(pa.descripcion, '') end;
     if pa.sku is not null then
@@ -2655,7 +2626,7 @@ begin
   update rym.productos set rating = null, resenas = 0 where rating is not null or resenas <> 0;
   update rym.sellers
   set rating = null, resenas = 0, horario = null, politicas = null
-  where id in ('SEL-014', 'SEL-009', 'SEL-021', 'SEL-017');
+  where id in ('SEL-014', 'SEL-009', 'SEL-022', 'SEL-021', 'SEL-017');
   update rym.sellers set logo = null, portada = null where logo is not null or portada is not null;
   update rym.seller_documentos set estado = 'pendiente', observacion = null, revisado_por = null
   where archivo_id is null and estado <> 'pendiente';
