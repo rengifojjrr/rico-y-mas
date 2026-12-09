@@ -259,7 +259,7 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
   `generar_paginas.py` escribe la lista de fotos en `rym-ui.js` y falla si un producto de la demo no tiene ni foto ni
   ilustración (antes eso era un 404 silencioso). Las 67 nuevas tienen ilustración de respaldo
   (`tools/generar_imagenes.py`).
-- **Fotos (106 de 112):** las de Wikimedia Commons se descartaron (Juan: «están horribles»; eran fotos de
+- **Fotos (111 de 112):** las de Wikimedia Commons se descartaron (Juan: «están horribles»; eran fotos de
   aficionado). Las que hay son fotografía profesional y real:
   - 64 de Foodiesfeed (CC0, comida). Se descartó todo lo que el propio sitio marca como generado con IA:
     descripción «AI-generated», etiqueta «ai food photography», autor «AI-Generated Food Photography» o cuadradas de
@@ -268,7 +268,8 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
     permite el uso comercial y la modificación sin exigir crédito, pero prohíbe venderlas o montar con ellas un banco
     que compita. Se acredita igual al fotógrafo. Su `robots.txt` cierra la búsqueda, pero no el sitemap ni las
     páginas de foto: se eligió desde el sitemap (24 403 fotos).
-  - 3 de rawpixel por Openverse (CC0).
+  - 8 de rawpixel por Openverse (CC0): arroz, saco de arroz, arroz de 5 lb, ventilador, bolsas de basura, latas
+    de refresco (tapas verdes, sin marca), malta (botellas sin etiqueta) y mayonesa (un plato con mayonesa encima).
 
   Revisadas una a una a tamaño completo, sin marcas a la vista: los textos que se ven son genéricos, como «Brown
   Sugar» en el sobre de azúcar. Se descartaron las que confundían: un refresco que parecía cerveza, un ventilador
@@ -278,10 +279,9 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
 - **Fuentes que no se usan:** StockSnap, Pexels, Pixabay, Rawpixel (su sitio) y Kaboompics bloquean a los agentes de
   Claude en su `robots.txt`, y Unsplash quedó denegado. Openverse sin clave da unas 200 consultas al día; se agotó el
   9/12 a las 00:37 UTC.
-- **Lo que falta (6 productos, con su ilustración):** ventilador, bolsas de basura, refresco de cola en lata (24),
-  malta, mayonesa y carne de almuerzo en lata. No hay foto libre y bonita sin marca en Foodiesfeed ni en Burst; se
-  buscan en Openverse cuando renueve su cuota. Con una clave gratis de Pexels (la pide Juan; va como secreto, nunca en
-  el repo) se completarían en minutos.
+- **Lo que falta (1 producto, con su ilustración):** carne de almuerzo en lata. No hay foto libre y bonita sin marca
+  en Foodiesfeed ni en Burst, y en Openverse se agotó la cuota antes de verla. Se descartaron latas de refresco con
+  marcas de cola a la vista y botellas de malta con etiqueta.
 - **Lo aproximado (para que Juan lo sepa):**
   - malanga y yuca muestran raíces (zanahoria, chirivía), no malanga ni yuca;
   - guayaba muestra un puesto de frutas tropicales;
@@ -289,7 +289,10 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
   - olla de presión, olla multiuso y cocina de inducción, ollas y sartenes al fuego;
   - chícharos, garbanzos secos;
   - frijoles colorados, un guiso de frijoles;
-  - vinagre, un aliño casero en frasco.
+  - vinagre, un aliño casero en frasco;
+  - refresco de cola en lata, tapas de latas verdes (no se ve el refresco);
+  - malta, botellas ámbar sin etiqueta (parecen de cerveza);
+  - mayonesa, un plato con mayonesa por encima.
 
   Cuando haya fotos del producto real, se cambian por las del vendedor.
 - **Pruebas ajustadas al catálogo:** conteos de `verificar-rls` (42→109 y 45→112) y de `api-catalogo` (carnes 12,
