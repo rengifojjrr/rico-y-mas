@@ -71,6 +71,7 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `azucar-morena.webp` | Samantha Hurley / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/sugar-being-added-to-cup-of-coffee) |
 | `azucar.webp` | Flat Lay Photos / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/sugar-and-spoons) |
 | `banana.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/cuban-bananas-close-up) |
+| `bolsas-basura.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/8733735/photo-image-public-domain-people-man) |
 | `boniato.webp` | Matthew Henry / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/sweet-potato-pile) |
 | `cafe-grano.webp` | Jakub Kapusnak / Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/premium-coffee-beans-in-packaging) |
 | `cafe.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/dreamy-flatwhite-coffee-with-perfect-latte-art-3) |
@@ -126,8 +127,10 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `limon.webp` | Matthew Henry / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/lime-slices-pile) |
 | `maiz-lata.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/corn-cobs) |
 | `malanga.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/organic-root-crops-and-other-vegetables) |
+| `malta.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/5914713/image-public-domain-free-beer) |
 | `mango.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/exotic-coconut-rice-and-beans-dessert-with-mango-3) |
 | `mantequilla.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/appetizer-with-toasted-bread-and-whipped-butter) |
+| `mayonesa.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/5923112/photo-image-public-domain-food-free) |
 | `melocotones.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/peaches-and-leaves) |
 | `mermelada.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/bread-with-jam-close-up) |
 | `miel.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/honey-pie-crust) |
@@ -149,6 +152,7 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `pure-tomate.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/tender-beef-with-tomato-sauce) |
 | `queso-crema.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/red-currant-marmalade-for-breakfast) |
 | `queso.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/parmesan-cheese-close-up) |
+| `refresco-caja.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/5927016/photo-image-public-domain-green-free) |
 | `refresco.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/toasted-beef-pastrami-with-soda) |
 | `res-molida.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/frying-ground-beef-burger-meat) |
 | `saco-arroz.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/5909615/image-background-public-domain-hand) |
@@ -160,6 +164,7 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `toallas.webp` | Farah / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/folded-dusty-blue-and-pink-towels) |
 | `tocino.webp` | Shopify Partners / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/bacon-and-eggs-breakfast) |
 | `tomate.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/tomatoes-and-other-freshly-harvested-vegetables) |
+| `ventilador.webp` | rawpixel | CC0 | [rawpixel](https://www.rawpixel.com/image/6029896/white-fan-free-public-domain-cc0-photo) |
 | `vinagre.webp` | Sheila Pedraza Burk / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/home-made-garlic-salad-dressing) |
 | `yogur.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/pouring-traditional-iranian-yogurt-drink-doogh) |
 | `yuca.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/parsley-root-and-brussel-sprouts-at-a-market) |
