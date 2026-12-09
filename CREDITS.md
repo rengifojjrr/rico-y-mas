@@ -98,7 +98,7 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `escoba.webp` | Shopify Partners / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/floor-cleaning-supplies) |
 | `espaguetis.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/pasta-spaghetti-with-basil-and-wooden-spoon-on-a-rusty-metallic-background-3) |
 | `esponjas.webp` | Shopify Partners / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/pink-green-and-yellow-cleaning-sponge) |
-| `frijoles-rojos.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/healthy-chili) |
+| `frijoles-rojos.webp` | Shared Food / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/healthy-chili) |
 | `frijoles.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/lentils-tricolora) |
 | `galletas-dulces.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/peanut-butter-chocolate-chip-cookies) |
 | `galletas.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/cream-cracker-biscuit-with-apple-jam) |
@@ -116,14 +116,14 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `juego-ollas.webp` | Avelino Calvar Martinez / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/white-onions-being-saved-in-a-frying-pan) |
 | `jugo-mango.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/strawberry-mango-peach-smoothies) |
 | `jugo-naranja.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/pouring-orange-juice-on-picnic) |
-| `lavavajillas.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/yellow-soap-and-cleaning-sponge) |
+| `lavavajillas.webp` | Shopify Partners / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/yellow-soap-and-cleaning-sponge) |
 | `leche-condensada.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/vietnamese-coffee-with-condensed-milk-ca-phe-sua-da) |
 | `leche-express.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/milk-and-lemons) |
-| `leche-polvo.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/milk-and-brownies) |
+| `leche-polvo.webp` | Sarah Pflug / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/milk-and-brownies) |
 | `leche.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/coffee-latte-with-more-milk-aside) |
 | `lentejas.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/red-lentils-in-a-wooden-spoon) |
-| `licuadora.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/healthy-ginger-pear-smoothie) |
-| `limon.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/lime-slices-pile) |
+| `licuadora.webp` | Brodie / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/healthy-ginger-pear-smoothie) |
+| `limon.webp` | Matthew Henry / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/lime-slices-pile) |
 | `maiz-lata.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/corn-cobs) |
 | `malanga.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/organic-root-crops-and-other-vegetables) |
 | `mango.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/exotic-coconut-rice-and-beans-dessert-with-mango-3) |
@@ -132,19 +132,19 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `mermelada.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/bread-with-jam-close-up) |
 | `miel.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/honey-pie-crust) |
 | `mozzarella.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/pizza-close-up) |
-| `olla-multiuso.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/stove-top-and-pan-filled-with-onions-and-peppers) |
-| `olla-presion.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/scooping-soup-on-stove) |
+| `olla-multiuso.webp` | Avelino Calvar Martinez / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/stove-top-and-pan-filled-with-onions-and-peppers) |
+| `olla-presion.webp` | Sarah Pflug / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/scooping-soup-on-stove) |
 | `pan-cubano.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/whole-wheat-cereal-bread) |
 | `pan.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/banana-bread-with-butter-and-milk) |
-| `panales.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/babys-room) |
+| `panales.webp` | Lisa Johnson / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/babys-room) |
 | `papa.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/potatoes-at-market-aerial) |
-| `papel-higienico.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/three-rolls-of-toilet-paper-on-white-tile-wall) |
-| `pasta-dental.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/person-holds-a-wooden-toothbrush-and-toothpaste-over-a-sink) |
+| `papel-higienico.webp` | Matthew Henry / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/three-rolls-of-toilet-paper-on-white-tile-wall) |
+| `pasta-dental.webp` | Avelino Calvar Martinez / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/person-holds-a-wooden-toothbrush-and-toothpaste-over-a-sink) |
 | `pechuga.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/chicken-breast-with-spinach-and-potato-gnocchi) |
 | `picadillo.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/paleo-ground-beef-with-vegetables) |
 | `pimiento.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/bell-peppers-and-other-fresh-vegetables-in-a-store) |
 | `platano.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/green-bananas-for-cooking) |
-| `pollo-entero.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/roasted-turkey) |
+| `pollo-entero.webp` | Sarah Pflug / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/roasted-turkey) |
 | `pollo.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/chicken-legs-with-tomatoes-peppers-and-oranges-2) |
 | `pure-tomate.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/tender-beef-with-tomato-sauce) |
 | `queso-crema.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/red-currant-marmalade-for-breakfast) |
@@ -155,11 +155,11 @@ Lo que no tiene foto todavía usa su ilustración (`assets/img/<img>.svg`).
 | `sal.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/himalayan-salt-on-a-spoon) |
 | `salchichas.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/man-grilling-sausages) |
 | `sardinas.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/grilled-headless-sardines) |
-| `suavizante.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/folded-towels-placed-on-couch) |
+| `suavizante.webp` | Farah / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/folded-towels-placed-on-couch) |
 | `te-negro.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/afternoon-black-tea-in-a-white-teapot) |
-| `toallas.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/folded-dusty-blue-and-pink-towels) |
-| `tocino.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/bacon-and-eggs-breakfast) |
+| `toallas.webp` | Farah / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/folded-dusty-blue-and-pink-towels) |
+| `tocino.webp` | Shopify Partners / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/bacon-and-eggs-breakfast) |
 | `tomate.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/tomatoes-and-other-freshly-harvested-vegetables) |
-| `vinagre.webp` | el que firma en Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/home-made-garlic-salad-dressing) |
+| `vinagre.webp` | Sheila Pedraza Burk / Burst | Licencia Burst | [Burst](https://www.shopify.com/stock-photos/photos/home-made-garlic-salad-dressing) |
 | `yogur.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/pouring-traditional-iranian-yogurt-drink-doogh) |
 | `yuca.webp` | Foodiesfeed | CC0 | [Foodiesfeed](https://www.foodiesfeed.com/free-food-photo/parsley-root-and-brussel-sprouts-at-a-market) |
