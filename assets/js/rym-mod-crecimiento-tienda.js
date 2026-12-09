@@ -66,7 +66,7 @@
     var p = m ? RYM.producto(decodeURIComponent(m[1])) : null;
     var cls = 'w-28 h-28 sm:w-40 sm:h-40 object-contain rounded-2xl bg-white/95 p-2 shadow-nivel-2';
     if (p) return UI.imgProducto(p, cls);
-    if (/tienda\/combos\.html/.test(b.enlace || '')) return '<img src="' + href('assets/img/combo-despensa.svg') + '" alt="" loading="lazy" class="' + cls + '"/>';
+    if (/tienda\/combos\.html/.test(b.enlace || '')) return '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" loading="lazy" class="' + cls + '"/>';
     return '';
   }
   function banner(b) {

@@ -24,9 +24,10 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
 
 ## Imágenes
 
-- Productos, combos, comercios, avatares y documentos de la demo (`assets/img/*.svg`): ilustraciones propias hechas
-  para este sitio, sin fotos de productos ni marcas reales. Las 45 de productos y combos se generan con
-  `tools/generar_imagenes.py` (formas planas, etiquetas genéricas como «ARROZ 1 kg»).
+- Comercios, avatares y documentos de la demo (`assets/img/*.svg`): ilustraciones propias hechas para este sitio.
+  Las de productos y combos (`tools/generar_imagenes.py`, formas planas con etiquetas genéricas como «ARROZ 1 kg»)
+  quedan como respaldo: la tienda usa la foto de `assets/img/fotos/` cuando existe.
+- Fotos de producto (`assets/img/fotos/`): ver la tabla de abajo.
 - Seguimiento del pedido: ilustración propia del recorrido, sin mapa de terceros ni posición inventada de un
   repartidor.
 - «Foto» de la entrega en la demo y en las capturas: ilustración propia (una caja de Rico y Más en una puerta),
@@ -37,3 +38,14 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
 - Provincias y municipios de Cuba (`referencias/municipios-cuba.json`): división político-administrativa vigente,
   dato público. Las coordenadas de las cabeceras son aproximadas y solo sirven para ordenar.
 - Todo lo demás de la demo (comercios, productos, precios, personas, teléfonos, direcciones) es inventado.
+
+## Fotos de producto (`assets/img/fotos/`)
+
+Fotos de ejemplo para que la demo se vea como la tienda real: **no son del producto exacto** que se vende (las
+marcas de la demo son inventadas). Vienen de bancos de fotos libres a través de [Openverse](https://openverse.org)
+y se recortaron a 640 × 640 px. La mayoría son CC0 (dominio público: se pueden usar y modificar sin pedir permiso);
+igual se acredita cada una. Si alguna es CC BY o CC BY-SA, su recorte conserva esa licencia y la atribución de la
+tabla. Ninguna muestra una marca a la vista.
+
+| Archivo | Autor | Licencia | Original |
+|---|---|---|---|

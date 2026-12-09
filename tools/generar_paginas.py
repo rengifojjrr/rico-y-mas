@@ -404,7 +404,7 @@ def precache(paginas, mods):
     return vistas_lista
 
 
-def huella(archivos_html):
+def huella(archivos_html, sustitutos=None):
     """La versión: huella de todo lo que el service worker puede guardar (menos
     RED_PRIMERO, que siempre se pide a la red)."""
     h = hashlib.sha256()
@@ -421,6 +421,9 @@ def huella(archivos_html):
             rutas.add(r)
     for r in sorted(rutas - set(RED_PRIMERO)):
         h.update(r.encode('utf-8') + b'\0')
+        if sustitutos and r in sustitutos:
+            h.update(hashlib.sha256(sustitutos[r].encode('utf-8')).digest())
+            continue
         with open(os.path.join(RAIZ, r), 'rb') as f:
             h.update(hashlib.sha256(f.read()).digest())
     for r in sorted(archivos_html):
@@ -456,6 +459,28 @@ def robots():
             'Allow: %s/\n\nSitemap: %s/sitemap.xml\n' % (prefijo, SITIO))
 
 
+def ui_con_fotos():
+    """rym-ui.js con la lista de fotos reales de producto (assets/img/fotos/*.webp) al día."""
+    with open(os.path.join(RAIZ, 'assets/js/rym-ui.js'), encoding='utf-8') as f:
+        s = f.read()
+    carpeta = os.path.join(RAIZ, 'assets/img/fotos')
+    nombres = sorted(f[:-5] for f in os.listdir(carpeta) if re.match(r'^[a-z0-9][a-z0-9-]{2,39}\.webp$', f)) if os.path.isdir(carpeta) else []
+    nuevo, n = re.subn(r"var FOTOS = '[^']*'\.split\(' '\);", "var FOTOS = '%s'.split(' ');" % ' '.join(nombres), s)
+    if n != 1:
+        raise SystemExit('generar_paginas: falta «var FOTOS = \'…\'.split(\' \');» en assets/js/rym-ui.js')
+    return nuevo
+
+
+def imagenes_sin_archivo():
+    """Productos de la demo (assets/js/rym-datos.js) cuya imagen no tiene ni foto ni ilustración: la tienda
+    pediría un archivo que no existe (404 en consola)."""
+    with open(os.path.join(RAIZ, 'assets/js/rym-datos.js'), encoding='utf-8') as f:
+        nombres = set(re.findall(r"""\bimg['"]?\s*:\s*['"]([a-z0-9][a-z0-9-]{2,39})['"]""", f.read()))
+    return sorted(n for n in nombres
+                  if not os.path.exists(os.path.join(RAIZ, 'assets/img/fotos/%s.webp' % n))
+                  and not os.path.exists(os.path.join(RAIZ, 'assets/img/%s.svg' % n)))
+
+
 def generar():
     """{ruta relativa: contenido} de todo lo que se genera."""
     mods = modulos()
@@ -464,7 +489,9 @@ def generar():
     for area, nombres in paginas.items():
         for n in nombres:
             salida['app/%s/%s.html' % (area, n)] = pagina(area, n, mods, '__VERSION__')
-    version = huella(salida)
+    ui = ui_con_fotos()
+    version = huella(salida, {'assets/js/rym-ui.js': ui})
+    salida['assets/js/rym-ui.js'] = ui
     for r in list(salida):
         salida[r] = salida[r].replace('__VERSION__', version)
     salida['sw.js'] = SW % {'version': version, 'cacheable': json.dumps(CACHEABLE), 'red_primero': json.dumps(RED_PRIMERO),
@@ -476,6 +503,11 @@ def generar():
 
 def principal():
     comprobar = '--comprobar' in sys.argv[1:]
+    faltan = imagenes_sin_archivo()
+    if faltan:
+        print('generar_paginas: %d productos sin imagen (ni assets/img/fotos/<img>.webp ni assets/img/<img>.svg): %s'
+              % (len(faltan), ', '.join(faltan[:8]) + ('…' if len(faltan) > 8 else '')))
+        sys.exit(1)
     salida, version, n_mods = generar()
     distintos = []
     for r, contenido in sorted(salida.items()):

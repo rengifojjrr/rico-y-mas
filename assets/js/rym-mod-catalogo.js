@@ -390,6 +390,8 @@
 
   function galeriaHtml(p) {
     var fotos = imagenesDe(p);
+    /* sin fotos subidas, la foto de la demo también se amplía */
+    if (!fotos.length && UI.conFoto(p.img)) fotos = [{ url: UI.srcImg(p.img) }];
     if (!fotos.length) return UI.imgProducto(p, 'w-full aspect-square object-cover');
     return '<div data-galeria>' +
       '<div data-zoom class="relative overflow-hidden rounded-lg bg-white border border-outline-variant aspect-square">' +
@@ -873,7 +875,7 @@
       '<div class="relative md:h-full md:min-h-[300px] bg-primary rounded-t-[32px] md:rounded-t-none md:rounded-l-[140px] flex items-center justify-center px-4 py-4 md:p-6" aria-hidden="true">' +
         '<div class="grid grid-cols-6 md:grid-cols-3 gap-1.5 sm:gap-3 w-full max-w-[440px]">' +
         HEROE.map(function (n) {
-          return '<img src="' + href('assets/img/' + n + '.svg') + '" alt="" width="128" height="128" class="w-full aspect-square rounded-xl md:rounded-2xl bg-white/95 p-1 md:p-1.5 shadow-nivel-2"/>';
+          return '<img src="' + esc(UI.srcImg(n)) + '" alt="" width="128" height="128" class="w-full aspect-square rounded-xl md:rounded-2xl bg-white/95 ' + (UI.conFoto(n) ? 'object-cover' : 'p-1 md:p-1.5') + ' shadow-nivel-2"/>';
         }).join('') + '</div></div>' +
     '</section>' +
     /* barra de confianza */
@@ -891,7 +893,7 @@
         var destino = c.id === 'combos' ? 'app/tienda/combos.html' : 'app/tienda/resultados.html?cat=' + encodeURIComponent(c.id);
         return '<a data-circulo="' + esc(c.id) + '" class="group flex flex-col items-center gap-1.5 text-center" href="' + href(destino) + '">' +
           '<span class="inline-flex items-center justify-center w-[72px] h-[72px] sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-full bg-marfil ring-2 ring-transparent group-hover:ring-primary transition overflow-hidden">' +
-          '<img src="' + (CO ? CO.imgCategoria(c.id) : href('assets/img/producto-01.svg')) + '" alt="" loading="lazy" width="112" height="112" class="w-[82%] h-[82%] object-contain"/></span>' +
+          '<img src="' + (CO ? CO.imgCategoria(c.id) : href('assets/img/producto-01.svg')) + '" alt="" loading="lazy" width="112" height="112" class="' + (CO && CO.fotoCategoria(c.id) ? 'w-full h-full object-cover' : 'w-[82%] h-[82%] object-contain') + '"/></span>' +
           '<span class="font-label-md text-[13px] sm:text-label-md font-bold text-on-surface group-hover:text-primary leading-tight">' + esc(c.nombre) + '</span></a>';
       }).join('') + '</div></section>' : '') +
     colecciones +

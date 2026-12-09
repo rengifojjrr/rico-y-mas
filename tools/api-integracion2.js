@@ -102,7 +102,7 @@ function jsonTodo(consulta) {
   return psql(consulta).split('\n').filter((l) => /^\{/.test(l.trim())).map((l) => JSON.parse(l)).reduce((a, b) => Object.assign(a, b), {});
 }
 const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
-const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Havana' }); /* hoy en Cuba */
 
 (async () => {
   let fallos = 0;

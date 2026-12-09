@@ -15,7 +15,12 @@ Nace de una copia de Tumbo Market (`rengifojjrr/Marketplace`, commit `b95edf5`) 
   - GitHub Pages como Tumbo;
   - la copia del código;
   - pagos como Tumbo (reportados y conciliados);
-  - lo legal y OFAC ya está cubierto.
+  - lo legal y OFAC ya está cubierto;
+  - cada entrega se fusiona en `main` sin preguntar (Juan, 9/12/2026), con la CI en verde: GitHub Pages publica
+    desde `main`;
+  - la demo debe verse como la real: fotos reales y **bonitas** de producto (de bancos de fotos libres, con calidad
+    de tienda; nada de fotos de aficionado) aunque no sean del producto exacto, sin marcas a la vista y con crédito
+    en `CREDITS.md`.
 - **Excepción a la regla 3 de abajo,** autorizada por Juan el 8/12/2026: las migraciones de esta app se aplican sin
   esperar su «aplica». Antes tienen que pasar en verde el canario (`tools/canario-aislamiento.js`), las pruebas en el
   Supabase local y el SELECT del estado vivo. Se aplican una a una y, después de cada una, se comprueba la huella de

@@ -192,13 +192,14 @@ function psql(consulta) {
     ok(!skus(await buscar(q)).includes(sku), `lo que no está publicado no aparece (${sku})`);
   }
   const fCarnes = await buscar(null, { categoria: 'carnes' });
-  ok(fCarnes.total === 4 && fCarnes.resultados.every((x) => ['carnes', 'carnes-pollo', 'carnes-cerdo'].includes(x.categoria)) &&
+  /* 4 de la semilla y 8 del catálogo ampliado (20261209100000_rym_catalogo_ampliado.sql) */
+  ok(fCarnes.total === 12 && fCarnes.resultados.every((x) => ['carnes', 'carnes-pollo', 'carnes-cerdo'].includes(x.categoria)) &&
      fCarnes.resultados.some((x) => x.categoria !== 'carnes'), 'filtro por categoría (con sus subcategorías)', fCarnes.total);
   const fPrecio = await buscar(null, { precio_min: '50', precio_max: '100' }, 'precio_asc');
   const precios = fPrecio.resultados.map((x) => Number(x.precio_usd));
   ok(precios.length > 0 && precios.every((v) => v >= 50 && v <= 100) && precios.every((v, i) => !i || precios[i - 1] <= v),
     'filtro por precio y orden de menor a mayor', precios.join(','));
-  ok(skus(await buscar(null, { marcas: ['cafetal serrano'] })).join() === 'RYM-CAF-0001', 'filtro por marca');
+  ok(skus(await buscar(null, { marcas: ['cafetal serrano'] })).sort().join() === 'RYM-CAF-0001,RYM-CAF-0004,RYM-CAF-0009', 'filtro por marca');
   const fCiudad = await buscar(null, { ciudades: ['santa clara'] });
   ok(fCiudad.total > 0 && fCiudad.resultados.every((x) => x.seller_id === 'SEL-009'), 'filtro por ciudad del seller', fCiudad.total);
   ok((await buscar(null, { condiciones: ['usado'] })).total === 0, 'filtro por condición');
@@ -751,9 +752,10 @@ function psql(consulta) {
   const r9 = await R.reiniciar(rpc, s.superadmin);
   const c9 = await carga(s.comprador);
   const p9 = await carga(null);
+  const n14 = (await carga(s.seller)).productos.filter((p) => p.seller_id === 'SEL-014').length;
   ok(r9.ok && c9.favoritos.length === 0 && c9.alertas.length === 0 && p9.sellers.every((x) => !x.kyc_verificado && !x.logo_url) &&
-     p9.catalogo.categorias.length > 13 && (await carga(s.seller)).productos.filter((p) => p.seller_id === 'SEL-014').length === 32,
-    'el reinicio deja la demo limpia: sin favoritos, sin verificaciones ni logos y con el árbol de categorías', r9.texto);
+     p9.catalogo.categorias.length > 13 && n14 === 87 /* 32 de la semilla y 55 del catálogo ampliado */,
+    'el reinicio deja la demo limpia: sin favoritos, sin verificaciones ni logos y con el árbol de categorías', r9.texto || 'SEL-014 tiene ' + n14 + ' productos');
   if (s.vreal) {
     ok(psql(`select kyc_verificado || '|' || (select count(*) from rym.seller_documentos where seller_id = 'SEL-990') from rym.sellers where id = 'SEL-990'`) === 'false|0' &&
        !p9.sellers.some((x) => x.id === 'SEL-990' && x.kyc_verificado),

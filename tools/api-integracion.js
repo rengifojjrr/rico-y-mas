@@ -90,7 +90,7 @@ function psql(consulta) {
   return r.stdout.trim();
 }
 const lit = (v) => "'" + String(v).replace(/'/g, "''") + "'";
-const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Havana' }); /* hoy en Cuba */
 const ACTIVOS = ['por_aceptar', 'preparando', 'listo', 'despachado'];
 
 (async () => {

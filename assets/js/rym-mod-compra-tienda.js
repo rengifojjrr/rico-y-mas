@@ -29,7 +29,8 @@
     combos: 'combo-despensa', despensa: 'arroz', carnes: 'pollo', lacteos: 'huevos', frutas: 'platano',
     bebidas: 'refresco', 'cafe-dulces': 'cafe', limpieza: 'detergente', hogar: 'juego-ollas', aseo: 'papel-higienico'
   };
-  function imgCategoria(id) { return href('assets/img/' + (IMG_CATEGORIA[id] || 'producto-01') + '.svg'); }
+  function imgCategoria(id) { return UI.srcImg(IMG_CATEGORIA[id] || 'producto-01'); }
+  function fotoCategoria(id) { return UI.conFoto(IMG_CATEGORIA[id] || 'producto-01'); }
   /* Las 8 de la portada y de la página de categorías, en el orden del concepto. */
   var OCHO_INICIO = ['combos', 'despensa', 'carnes', 'lacteos', 'bebidas', 'cafe-dulces', 'limpieza', 'hogar'];
   var OCHO_CATEGORIAS = ['despensa', 'carnes', 'lacteos', 'frutas', 'bebidas', 'cafe-dulces', 'limpieza', 'hogar'];
@@ -198,7 +199,7 @@
         var n = contar(c.id);
         return '<a data-categoria="' + esc(c.id) + '" class="group flex flex-col rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden hover:border-secondary hover:shadow-nivel-2 transition" href="' +
           href('app/tienda/resultados.html?cat=' + encodeURIComponent(c.id)) + '">' +
-          '<img src="' + imgCategoria(c.id) + '" alt="" loading="lazy" class="w-full aspect-[4/3] object-contain bg-marfil"/>' +
+          '<img src="' + esc(imgCategoria(c.id)) + '" alt="" loading="lazy" class="w-full aspect-[4/3] ' + (fotoCategoria(c.id) ? 'object-cover' : 'object-contain') + ' bg-marfil"/>' +
           '<span class="flex items-center justify-between gap-2 p-3"><span class="min-w-0"><span class="block font-headline-sm text-[18px] font-bold text-on-surface group-hover:text-secondary">' + esc(c.nombre) + '</span>' +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + n + ' producto' + (n === 1 ? '' : 's') + '</span></span>' +
           ic('chevron_right', 'text-[24px] text-primary shrink-0') + '</span></a>';
@@ -258,7 +259,7 @@
       '<section class="rounded-card bg-marfil p-5 sm:p-8 mb-5 grid sm:grid-cols-[1fr_auto] items-center gap-4 overflow-hidden">' +
         '<div><h1 class="font-headline-lg text-[34px] sm:text-[44px] leading-tight italic font-bold text-primary">Más para tu familia.<br/>Menos vueltas.</h1>' +
         '<p class="font-body-lg text-body-lg text-on-surface mt-2">Combina tus favoritos en una sola compra.</p></div>' +
-        '<img src="' + href('assets/img/combo-despensa.svg') + '" alt="" class="hidden sm:block w-48 h-48"/></section>' +
+        '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" class="hidden sm:block w-48 h-48 ' + (UI.conFoto('combo-despensa') ? 'object-cover rounded-full shadow-nivel-2' : '') + '"/></section>' +
       '<div role="tablist" aria-label="Tipo de combo" class="flex flex-wrap gap-2 mb-4 p-1.5 rounded-full bg-marfil w-fit max-w-full">' +
       PESTANAS.map(function (t) {
         var activo = t[0] === actual;
@@ -277,7 +278,7 @@
   });
 
   RYM.compra = {
-    IMG_CATEGORIA: IMG_CATEGORIA, OCHO_INICIO: OCHO_INICIO, imgCategoria: imgCategoria, categoriasVisibles: categoriasVisibles,
+    IMG_CATEGORIA: IMG_CATEGORIA, OCHO_INICIO: OCHO_INICIO, imgCategoria: imgCategoria, fotoCategoria: fotoCategoria, categoriasVisibles: categoriasVisibles,
     masVendidos: masVendidos, bloqueMasVendidos: bloqueMasVendidos, anadirLoMasVendido: anadirLoMasVendido,
     sugerencias: sugerencias, pestanaDe: pestanaDe, contar: contar
   };

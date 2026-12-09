@@ -101,6 +101,10 @@ function proximas() {
   }
   return r;
 }
+/* Hoy en Cuba (AAAA-MM-DD): entre las 0:00 y las 5:00 UTC el día UTC ya es mañana en La Habana. */
+function hoyCuba() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Havana' });
+}
 
 (async () => {
   let fallos = 0;
@@ -173,7 +177,7 @@ function proximas() {
     ok(desp['RYM-DES-0001'] - antes['RYM-DES-0001'] === 3, 'el combo reserva sus productos (3 de arroz)', JSON.stringify([antes, desp]));
   } else omitida('el combo reserva sus productos');
   r = await rpc('rym_pago_reportar', { p_sesion: s.comprador, p_id: compra.pago,
-    p_datos: { referencia: 'ZL-CUBA-1', fecha: new Date().toISOString().slice(0, 10), correo: 'tia@ejemplo.com', titular: 'Ana Rojas' } });
+    p_datos: { referencia: 'ZL-CUBA-1', fecha: hoyCuba(), correo: 'tia@ejemplo.com', titular: 'Ana Rojas' } });
   ok(r.ok, 'el comprador reporta el pago por Zelle', r.texto);
   r = await rpc('rym_conciliar_pago', { p_sesion: s.finanzas, p_id: compra.pago });
   ok(r.ok, 'Finanzas concilia el pago', r.texto);
@@ -271,7 +275,7 @@ function proximas() {
 
   const fechas = proximas();
   const domingo = fechas.find((f) => f.domingo);
-  r = await rpc('rym_entrega_reprogramar', { p_sesion: s.comprador, p_pedido: EN_CAMINO, p_fecha: new Date().toISOString().slice(0, 10), p_franja: '9:00 a 13:00' });
+  r = await rpc('rym_entrega_reprogramar', { p_sesion: s.comprador, p_pedido: EN_CAMINO, p_fecha: hoyCuba(), p_franja: '9:00 a 13:00' });
   ok(!r.ok && /entre mañana/.test(r.texto), 'no se reprograma para hoy', r.texto);
   r = await rpc('rym_entrega_reprogramar', { p_sesion: s.comprador, p_pedido: EN_CAMINO, p_fecha: domingo.iso, p_franja: '9:00 a 13:00' });
   ok(!r.ok && /domingo/.test(r.texto), 'no se reprograma un domingo', r.texto);

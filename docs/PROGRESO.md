@@ -245,6 +245,28 @@ publican y a qué precio, y que el marketplace se vea lleno con las fotos del pr
   muestra fotos de otros sitios (dibuja el empaque); fuera del visor, la foto por URL se ve.
 - De paso: la ayuda de la carga masiva decía «IVA general (16 %)» (resto de Tumbo); ahora «hoy 0 %», como la ficha.
 
+## Catálogo ampliado y fotos (9/12/2026)
+
+Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales y bonitas (no del producto exacto).
+
+- **Catálogo: de 45 a 112 productos** (`20261209100000_rym_catalogo_ampliado.sql`): 67 productos genéricos de comida,
+  aseo y limpieza de los tres comercios de la demo, con marcas inventadas. `rym_privado.sembrar_ext_catalogo_lleno`
+  los vuelve a sembrar en cada reinicio de la demo. El modo local (`rym-datos.js`, versión 8) lleva los mismos.
+- **Nube:** aplicada el 9/12 después de pasar el canario, las 12 suites de API sobre una base local limpia y el SELECT
+  del estado vivo (sin SKU repetidos; SEL-009, SEL-014 y SEL-022 aprobados y de prueba). Después: 112 productos (109
+  publicados), todos indexados, y la huella de Tumbo y de lo ajeno igual en las 20 categorías.
+- **Imágenes:** `assets/img/fotos/<img>.webp` (si existe) gana sobre la ilustración `assets/img/<img>.svg`.
+  `generar_paginas.py` escribe la lista de fotos en `rym-ui.js` y falla si un producto de la demo no tiene ni foto ni
+  ilustración (antes eso era un 404 silencioso). Las 67 nuevas tienen ilustración de respaldo
+  (`tools/generar_imagenes.py`).
+- **Fotos:** las de Wikimedia Commons se descartaron (Juan: «están horribles»; eran fotos de aficionado, con fondos
+  y luces distintos). Se usan fotos de banco CC0 (StockSnap y Rawpixel, por Openverse), con crédito en `CREDITS.md`.
+  Openverse sin clave deja una consulta por minuto.
+- **Pruebas ajustadas al catálogo:** conteos de `verificar-rls` (42→109 y 45→112) y de `api-catalogo` (carnes 12,
+  marca Cafetal Serrano con 3 productos, SEL-014 con 87). Corregido de paso: `api-cuba`, `api-integracion` y
+  `api-integracion2` usaban la fecha UTC (o UTC−4 de Venezuela) como «hoy»; entre las 0:00 y las 5:00 UTC fallaban.
+  Ahora usan la fecha de La Habana.
+
 ## Decisiones
 
 - La huella se compara por resúmenes md5 por categoría (funciones, permisos, tablas, cron, buckets, políticas de

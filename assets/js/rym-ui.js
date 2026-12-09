@@ -116,9 +116,19 @@
       ' text-primary">' + esc(RYM.fmtPrecio(usd)) + '</span>';
   }
 
+  /* Fotos reales de la demo (assets/img/fotos/<nombre>.webp, libres; créditos en CREDITS.md). La lista la escribe
+     tools/generar_paginas.py a partir de la carpeta: lo que no tiene foto usa su ilustración (assets/img/<nombre>.svg). */
+  var FOTOS = ''.split(' ');
+  var CON_FOTO = {};
+  FOTOS.forEach(function (n) { if (n) CON_FOTO[n] = true; });
+  function conFoto(n) { return !!CON_FOTO[n]; }
+  function srcImg(n) {
+    n = n || 'producto-01';
+    return base() + (CON_FOTO[n] ? 'assets/img/fotos/' + n + '.webp' : 'assets/img/' + n + '.svg');
+  }
   function imgProducto(p, clases) {
-    return '<img src="' + base() + 'assets/img/' + esc(p.img || 'producto-01') + '.svg" alt="' +
-      esc(p.nombre) + '" loading="lazy" class="' + (clases || 'w-full h-40 object-cover') + ' rounded-lg bg-surface-container"/>';
+    return '<img src="' + esc(srcImg(p.img)) + '" alt="' + esc(p.nombre) + '" loading="lazy" class="' +
+      (clases || 'w-full h-40 object-cover') + ' rounded-lg ' + (conFoto(p.img) ? 'bg-white' : 'bg-surface-container') + '"/>';
   }
 
   function tarjetaProducto(p) {
@@ -572,7 +582,7 @@
   window.UI = {
     esc: esc, ic: ic, href: href, base: base,
     badge: badge, nombreEstado: nombreEstado, estrellas: estrellas, precio: precio,
-    imgProducto: imgProducto, tarjetaProducto: tarjetaProducto,
+    imgProducto: imgProducto, tarjetaProducto: tarjetaProducto, srcImg: srcImg, conFoto: conFoto,
     kpi: kpi, vacio: vacio, tabla: tabla, td: td, btn: btn,
     enlace: enlace, chip: chip, claseChip: claseChip, avisoPrueba: avisoPrueba, explicacion: explicacion, fechaHora: fechaHora, correo: correo,
     toast: toast, modal: modal, confirmar: confirmar, pedir2fa: pedir2fa,

@@ -51,20 +51,20 @@ async function sesion(email) {
 /* Filas visibles esperadas sobre la semilla recién reiniciada ('4+' = al menos 4).
    La semilla de Cuba: 13 categorías raíz (10 visibles y 3 ocultas; rym_cargar
    las manda todas y la interfaz filtra), 5 comercios (3 aprobados: SEL-009,
-   SEL-014 y SEL-022), 45 productos (42 publicados de comercios aprobados; los
-   otros 3 son de SEL-014: borrador, en revisión y pausado) y 4 documentos del
+   SEL-014 y SEL-022), 112 productos (109 publicados de comercios aprobados, 67 de ellos del catálogo
+   ampliado; los otros 3 son de SEL-014: borrador, en revisión y pausado) y 4 documentos del
    expediente por comercio. */
 /* La demo de Cuba: 20 pedidos (6 de la compradora de prueba y el historial de ventas de
    rym_ventas_demo), 13 de SEL-014 (el comercio del seller y su operador); 4 liquidaciones, 1 de SEL-014. */
 const ESPERADO = {
-  anon:       { categorias: 13, sellers: 3, productos: 42, pedidos: 0, eventos: 0, direcciones: 0 },
-  comprador:  { sellers: 3, productos: 42, pedidos: 6, direcciones: 2, carrito: 0, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  seller:     { sellers: 3, productos: 45, pedidos: 13, disputas: 1, liquidaciones: 1, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
-  precios:    { productos: 45, pedidos: 0, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 0, eventos: 0 },
-  operador:   { productos: 45, pedidos: 13, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  superadmin: { sellers: 5, productos: 45, pedidos: 20, disputas: 1, liquidaciones: 4, kyc: 5, docs: 20, notificaciones: 1, eventos: '4+', direcciones: 0 },
-  ops:        { sellers: 5, productos: 42, pedidos: 20, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
-  finanzas:   { sellers: 5, productos: 42, pedidos: 20, disputas: 0, liquidaciones: 4, kyc: 5, docs: 0, notificaciones: 1, eventos: '4+' }
+  anon:       { categorias: 13, sellers: 3, productos: 109, pedidos: 0, eventos: 0, direcciones: 0 },
+  comprador:  { sellers: 3, productos: 109, pedidos: 6, direcciones: 2, carrito: 0, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  seller:     { sellers: 3, productos: 112, pedidos: 13, disputas: 1, liquidaciones: 1, kyc: 1, docs: 4, notificaciones: 2, eventos: 0, direcciones: 0 },
+  precios:    { productos: 112, pedidos: 0, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 0, eventos: 0 },
+  operador:   { productos: 112, pedidos: 13, disputas: 0, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  superadmin: { sellers: 5, productos: 112, pedidos: 20, disputas: 1, liquidaciones: 4, kyc: 5, docs: 20, notificaciones: 1, eventos: '4+', direcciones: 0 },
+  ops:        { sellers: 5, productos: 109, pedidos: 20, disputas: 1, liquidaciones: 0, kyc: 0, docs: 0, notificaciones: 1, eventos: 0 },
+  finanzas:   { sellers: 5, productos: 109, pedidos: 20, disputas: 0, liquidaciones: 4, kyc: 5, docs: 0, notificaciones: 1, eventos: '4+' }
 };
 
 /* Registro de un comprador de prueba: desde la ola 1 de cuentas el
