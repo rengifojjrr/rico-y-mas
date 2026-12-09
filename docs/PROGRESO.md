@@ -280,8 +280,9 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
   Claude en su `robots.txt`, y Unsplash quedó denegado. Openverse sin clave da unas 200 consultas al día; se agotó el
   9/12 a las 00:37 UTC.
 - **Lo que falta (1 producto, con su ilustración):** carne de almuerzo en lata. No hay foto libre y bonita sin marca
-  en Foodiesfeed ni en Burst, y en Openverse se agotó la cuota antes de verla. Se descartaron latas de refresco con
-  marcas de cola a la vista y botellas de malta con etiqueta.
+  en Foodiesfeed ni en Burst, y en Openverse solo salen anuncios antiguos con marca (SPAM, Liebig, Rex) y fotos de
+  archivo en blanco y negro. Se descartaron también latas de refresco con marcas de cola a la vista y botellas de
+  malta con etiqueta.
 - **Lo aproximado (para que Juan lo sepa):**
   - malanga y yuca muestran raíces (zanahoria, chirivía), no malanga ni yuca;
   - guayaba muestra un puesto de frutas tropicales;
