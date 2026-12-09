@@ -45,6 +45,7 @@ real del equipo con su verificación en dos pasos (TOTP).
 | Backoffice | Superadministrador | `superadmin@demo.ricoymas` | Sí |
 | Backoffice | Operaciones | `operaciones@demo.ricoymas` | Sí |
 | Backoffice | Finanzas | `finanzas@demo.ricoymas` | Sí |
+| Reparto | Repartidor | `repartidor@demo.ricoymas` | — |
 
 También puedes entrar **como invitado** (navegas la tienda y armas carrito) o
 **registrarte** como comprador: la cuenta queda creada al instante y solo ve
@@ -53,19 +54,23 @@ aplicación.
 
 ## Un recorrido que puedes probar completo
 
-1. **Comprador**: agrega un producto al carrito → checkout → registra la
-   referencia de pago. El pedido nace «pago por verificar».
-2. **Finanzas**: concílialo en la cola de conciliación.
-3. **Seller principal u Operador**: acéptalo, marca el picking, genera la
-   etiqueta y despáchalo con el número de guía del courier.
-4. **Comprador**: ve el seguimiento y confirma la recepción → los fondos
-   quedan retenidos por la ventana de reclamo.
-5. **Finanzas**: cierra la ventana y prepara la liquidación; otra persona la
-   aprueba y se paga con la referencia → el seller ve su liquidación en
-   Finanzas.
-6. ¿Problema? El comprador abre un **reclamo** (asistente de 3 pasos): congela
-   los fondos, el seller responde y **Operaciones** decide; el reembolso se
-   refleja en las tres superficies.
+1. **Comprador**: elige dónde se entrega (por ejemplo, Plaza de la
+   Revolución, La Habana). Busca y agrega productos o un combo. Si cambia a
+   un municipio adonde algo no llega, la tienda lo marca «No llega» y lo saca
+   del carrito.
+2. **Comprador**, en el checkout: el destinatario en Cuba, con una persona
+   autorizada a recibir, y la franja de entrega. Paga (por ejemplo, con Zelle)
+   y reporta la referencia. El pedido nace «pago por verificar».
+3. **Finanzas**: concilia el pago en la cola de conciliación.
+4. **Seller principal u Operador**: acepta el pedido, lo prepara y lo entrega
+   al reparto de Rico y Más.
+5. **Repartidor** (app de Reparto): entrega con foto a la persona autorizada,
+   o registra que no se pudo entregar.
+6. **Comprador**: ve «Entregado» con la foto y quién recibió. Si la entrega
+   falló, puede reprogramarla; a los 5 días sin reprogramar se cancela con
+   reembolso.
+7. ¿Problema? El comprador abre un **reclamo**: congela los fondos, el seller
+   responde y **Operaciones** decide.
 
 Todo deja rastro en **Auditoría** (Backoffice) y genera notificaciones en la
 campanita de cada rol.
