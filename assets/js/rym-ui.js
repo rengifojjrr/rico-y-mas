@@ -118,7 +118,7 @@
 
   /* Fotos reales de la demo (assets/img/fotos/<nombre>.webp, libres; créditos en CREDITS.md). La lista la escribe
      tools/generar_paginas.py a partir de la carpeta: lo que no tiene foto usa su ilustración (assets/img/<nombre>.svg). */
-  var FOTOS = ''.split(' ');
+  var FOTOS = 'aceite aceite-oliva agua-garrafon aguacate ajo alas arroz arroz-5 atun avena banana cafe cafe-grano calabaza cebolla cereal chocolate chorizo combo-desayuno combo-despensa comino espaguetis frijoles galletas galletas-dulces garbanzos harina huevos huevos-12 jamon jugo-mango jugo-naranja leche leche-condensada leche-express lentejas maiz-lata mango mantequilla melocotones mermelada mozzarella pan pan-cubano papa pechuga picadillo pimiento platano pollo pure-tomate queso queso-crema res-molida saco-arroz sal salchichas sardinas te-negro tomate yogur'.split(' ');
   var CON_FOTO = {};
   FOTOS.forEach(function (n) { if (n) CON_FOTO[n] = true; });
   function conFoto(n) { return !!CON_FOTO[n]; }

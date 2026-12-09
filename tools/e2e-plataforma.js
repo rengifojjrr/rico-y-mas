@@ -91,7 +91,7 @@ function hoyCuba() {
 /* Un servidor estático propio para el service worker: rym-config.js es el de
    la prueba (el backend local o ninguno), nunca el de la nube. */
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp',
   '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
 function servidor(sitio) {
   /* sitio.config: lo que sirve como rym-config.js; sitio.extra[ruta]: texto
