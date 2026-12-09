@@ -88,7 +88,7 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await abrir('tienda/resultados?orden=precio_asc');
     await servidor();
     const nombres = await p.locator('#raiz main a[href*="producto.html"] .line-clamp-2').allInnerTexts();
-    if (!/Espaguetis 500 g/.test(nombres[0] || '')) throw new Error('el más barato ($1,60) no va primero: ' + nombres[0]);
+    if (!/Sal fina 1 kg/.test(nombres[0] || '')) throw new Error('el más barato ($0,90, del catálogo ampliado) no va primero: ' + nombres[0]);
     if (/Mejor valorados/.test(await texto())) throw new Error('queda el orden por valoración');
   });
 
