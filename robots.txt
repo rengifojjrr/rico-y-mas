@@ -1,0 +1,15 @@
+# Rico y Más: lo genera tools/generar_paginas.py.
+# Los buscadores solo leen el robots.txt de la raíz del dominio: con el sitio en una
+# subcarpeta (GitHub Pages de un proyecto) manda la etiqueta robots de cada página.
+User-agent: *
+Disallow: /rico-y-mas/app/seller/
+Disallow: /rico-y-mas/app/admin/
+Disallow: /rico-y-mas/app/acceso/
+Disallow: /rico-y-mas/supabase/
+Disallow: /rico-y-mas/tools/
+Disallow: /rico-y-mas/docs/
+Disallow: /rico-y-mas/referencias/
+Disallow: /rico-y-mas/tokens/
+Allow: /rico-y-mas/
+
+Sitemap: https://rengifojjrr.github.io/rico-y-mas/sitemap.xml

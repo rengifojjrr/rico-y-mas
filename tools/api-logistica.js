@@ -1,0 +1,860 @@
+#!/usr/bin/env node
+/**
+ * Pruebas por la API de la ola 1 de logística y operación: cotización
+ * (contrato cotizar_envio), promesa de la ficha, configuración de envíos del
+ * comercio y modo vacaciones, el recorrido del pedido con sus plazos (SLA),
+ * guías con foto, etiquetas, despacho por lotes, incidencias, cancelaciones
+ * (comercio, Operaciones y solicitud del comprador), reclamo «no llegó»,
+ * autoconfirmación, devoluciones con inspección, notas internas, detalle 360,
+ * panel de Operaciones, configuración de la plataforma y permisos por rol.
+ *
+ *   RYM_SUPABASE_URL=… RYM_SUPABASE_KEY=… node tools/api-logistica.js
+ *
+ * Reinicia la demo (como superadmin) al empezar y al terminar. Con
+ * RYM_PGDATABASE (solo en local) prueba además lo que depende del tiempo
+ * (mueve los plazos por SQL y corre rym_privado.tarea_sla()), los
+ * contratos internos y crea las cuentas de apoyo (un superadministrador
+ * real, otro comprador y un seller de otro comercio); sin ella esas pruebas
+ * se informan como omitidas. Contra la nube: RYM_NUBE=1 y, para lo que pide
+ * sesión elevada, RYM_SUPERADMIN=correo:clave[:secreto TOTP].
+ */
+const path = require('path');
+const R = require('./reinicio-comun');
+const { spawnSync } = require('child_process');
+
+const URL_BASE = (process.env.RYM_SUPABASE_URL || '').replace(/\/+$/, '');
+const CLAVE = process.env.RYM_SUPABASE_KEY;
+if (!URL_BASE || !CLAVE) { console.error('Faltan RYM_SUPABASE_URL y RYM_SUPABASE_KEY'); process.exit(2); }
+const LOCAL = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(URL_BASE);
+if (!LOCAL && process.env.RYM_NUBE !== '1') {
+  console.error('Ese backend no es local y la prueba reinicia su demo para todos. Confírmalo con RYM_NUBE=1.');
+  process.exit(2);
+}
+const BD = process.env.RYM_PGDATABASE || '';
+/* Las cuentas reales con 2FA (ola 1 de cuentas), si ese módulo existe. */
+let C2 = null;
+try { C2 = require(path.join(__dirname, 'cuentas-comun')); } catch (e) { C2 = null; }
+
+const verde = (s) => `\x1b[32m${s}\x1b[0m`;
+const rojo = (s) => `\x1b[31m${s}\x1b[0m`;
+const amarillo = (s) => `\x1b[33m${s}\x1b[0m`;
+const CUENTAS = {
+  comprador: 'comprador@demo.ricoymas', seller: 'propietario@demo.ricoymas', precios: 'precios@demo.ricoymas',
+  operador: 'operador@demo.ricoymas', superadmin: 'superadmin@demo.ricoymas',
+  ops: 'operaciones@demo.ricoymas', finanzas: 'finanzas@demo.ricoymas'
+};
+const APOYO = {
+  real: { email: 'superadmin-pruebas@rym-local.test', clave: 'clave-superadmin-pruebas-1' },
+  otro: { email: 'otro-logistica@rym-local.test', clave: 'clave-otro-logistica-1' },
+  sel9: { email: 'seller-009-logistica@rym-local.test', clave: 'clave-seller-009-1' },
+  opsReal: { email: 'ops-logistica@rym-local.test', clave: 'clave-ops-logistica-1' }
+};
+const CAB = { apikey: CLAVE, authorization: 'Bearer ' + CLAVE, 'content-type': 'application/json' };
+const CASA = 'd0000000-0000-4000-8000-000000000001';
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function rpc(fn, args) {
+  const r = await fetch(`${URL_BASE}/rest/v1/rpc/${fn}`, { method: 'POST', headers: CAB, body: JSON.stringify(args || {}) });
+  const texto = await r.text();
+  let dato = null;
+  try { dato = JSON.parse(texto); } catch (e) { }
+  return { ok: r.ok, status: r.status, texto, dato };
+}
+async function funcion(sesion, cuerpo) {
+  const r = await fetch(`${URL_BASE}/functions/v1/rym-archivos`, {
+    method: 'POST', headers: { apikey: CLAVE, 'content-type': 'application/json', 'x-rym-sesion': sesion || '' }, body: JSON.stringify(cuerpo)
+  });
+  const texto = await r.text();
+  let dato = null;
+  try { dato = JSON.parse(texto); } catch (e) { }
+  return { ok: r.ok && dato && !dato.error, status: r.status, texto, dato };
+}
+/* Sube una foto (PNG) con el propósito y la entidad indicados: el id. */
+async function subir(sesion, proposito, entidad) {
+  const p = await funcion(sesion, { accion: 'subir', proposito, entidad, tipo: 'image/png', bytes: PNG.length, nombre: 'prueba.png' });
+  if (!p.ok) throw new Error('no se pudo preparar la subida: ' + p.texto);
+  await fetch(p.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: PNG });
+  const c = await funcion(sesion, { accion: 'confirmar', id: p.dato.id });
+  if (!c.ok) throw new Error('no se pudo confirmar la subida: ' + c.texto);
+  return p.dato.id;
+}
+async function sesion(email, clave) {
+  const r = await rpc('rym_acceder', { p_email: email, p_clave: clave || 'demo1234' });
+  if (!r.ok || !r.dato || !r.dato.sesion) throw new Error('acceso falló para ' + email + ': ' + r.texto);
+  return r.dato.sesion;
+}
+function psql(consulta) {
+  const r = spawnSync('psql', ['-h', process.env.PGHOST || '/tmp', '-p', process.env.PGPORT || '54322', '-U', 'postgres',
+    '-d', BD, '-X', '-At', '-v', 'ON_ERROR_STOP=1'], { input: consulta, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error((r.stderr || '').trim());
+  return r.stdout.trim();
+}
+const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+const json = (consulta) => JSON.parse(psql(consulta) || 'null');
+
+(async () => {
+  let fallos = 0;
+  const ok = (cond, texto, detalle) => {
+    if (cond) process.stdout.write(verde('✓ ') + texto + '\n');
+    else { fallos++; process.stdout.write(rojo('✗ ') + texto + (detalle ? rojo('  → ' + String(detalle).slice(0, 240)) : '') + '\n'); }
+  };
+  const omitida = (texto, motivo) => process.stdout.write(amarillo('– ') + texto + amarillo('  (' + (motivo || 'sin RYM_PGDATABASE') + ')') + '\n');
+  const SIN_REAL = 'sin un superadministrador real: RYM_PGDATABASE o RYM_SUPERADMIN';
+
+  const s = {};
+  for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);
+  const r0 = await R.reiniciar(rpc, s.superadmin);
+  ok(r0.ok, 'superadmin reinicia la demo', r0.texto);
+
+  /* Cuentas de apoyo */
+  if (BD) {
+    const hash = (c) => `extensions.crypt(${lit(c)}, extensions.gen_salt('bf', 4))`;
+    psql(`insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.real.email)}, ${hash(APOYO.real.clave)}, 'Dueña de Pruebas', 'superadmin')
+            on conflict (email) do update set rol = 'superadmin', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
+          insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.otro.email)}, ${hash(APOYO.otro.clave)}, 'Otra Compradora', 'comprador')
+            on conflict (email) do update set rol = 'comprador', seller_id = null, activo = true, clave_hash = excluded.clave_hash;
+          insert into rym.usuarios (email, clave_hash, nombre, rol, seller_id) values (${lit(APOYO.sel9.email)}, ${hash(APOYO.sel9.clave)}, 'Seller de La Ceiba', 'seller', 'SEL-009')
+            on conflict (email) do update set rol = 'seller', seller_id = 'SEL-009', activo = true, clave_hash = excluded.clave_hash;
+          insert into rym.usuarios (email, clave_hash, nombre, rol) values (${lit(APOYO.opsReal.email)}, ${hash(APOYO.opsReal.clave)}, 'Operaciones de Pruebas', 'ops')
+            on conflict (email) do update set rol = 'ops', seller_id = null, activo = true, clave_hash = excluded.clave_hash;`);
+    if (C2 && psql(`select to_regclass('rym.usuarios_2fa') is not null`) === 't') {
+      psql(`delete from rym.usuarios_2fa where usuario_id in (select id from rym.usuarios where email in (${lit(APOYO.real.email)}, ${lit(APOYO.opsReal.email)}))`);
+      /* cuentas que crea la prueba: se les activa la verificación en dos pasos */
+      s.real = (await C2.cuentaElevada(rpc, APOYO.real.email, APOYO.real.clave, null, { activar: true })).sesion;
+      s.opsReal = (await C2.cuentaElevada(rpc, APOYO.opsReal.email, APOYO.opsReal.clave, null, { activar: true })).sesion;
+    } else {
+      s.real = await sesion(APOYO.real.email, APOYO.real.clave);
+      s.opsReal = await sesion(APOYO.opsReal.email, APOYO.opsReal.clave);
+    }
+    s.otro = await sesion(APOYO.otro.email, APOYO.otro.clave);
+    s.sel9 = await sesion(APOYO.sel9.email, APOYO.sel9.clave);
+  } else if (process.env.RYM_SUPERADMIN && C2) {
+    const [correo, clave, secreto] = process.env.RYM_SUPERADMIN.split(':');
+    s.real = (await C2.cuentaElevada(rpc, correo, clave, secreto)).sesion;
+  } else if (process.env.RYM_SUPERADMIN) {
+    const i = process.env.RYM_SUPERADMIN.indexOf(':');
+    s.real = await sesion(process.env.RYM_SUPERADMIN.slice(0, i), process.env.RYM_SUPERADMIN.slice(i + 1));
+  }
+
+  /* Ayudantes de pedidos */
+  let refN = 100000 + Math.floor(Math.random() * 800000);
+  /* en Cuba se entrega a domicilio (sin agencias ni retiro): la casa de la demo, en Plaza de la Revolución */
+  async function crearPedido(ses, sku) {
+    await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku || 'SKU-TEC-0450', p_cant: 1 });
+    const r = await rpc('rym_crear_pedido', { p_sesion: ses, p_envio_tipo: 'domicilio', p_direccion_id: CASA,
+      p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
+    if (!r.ok) throw new Error('no se pudo crear el pedido: ' + r.texto);
+    return r.dato[0];
+  }
+  /* Con la opción de envío elegida en el checkout de Pagos (la clave es el id
+     de cotizar_envio); el checkout de antes toma la primera del contrato. */
+  async function crearPedidoCon(ses, clave, sku) {
+    await rpc('rym_carrito_poner', { p_sesion: ses, p_sku: sku || 'SKU-TEC-0450', p_cant: 1 });
+    const datos = { entrega: 'domicilio', direccion_id: CASA, metodo: 'zelle', envios: { 'SEL-014': clave } };
+    const c = await rpc('rym_checkout_cotizar', { p_sesion: ses, p_datos: datos });
+    if (!c.ok) throw new Error('no se pudo cotizar: ' + c.texto);
+    const r = await rpc('rym_checkout_crear', { p_sesion: ses, p_datos: Object.assign({ acepta_terminos: true }, datos,
+      { esperado: { total_usd: c.dato.total_usd } }) });
+    if (!r.ok) throw new Error('no se pudo crear el pedido: ' + r.texto);
+    return r.dato.pedidos[0];
+  }
+  const ORDEN = ['pago_por_verificar', 'por_aceptar', 'preparando', 'listo'];
+  async function hastaEstado(id, estado) {
+    const desde = ORDEN.indexOf(await estadoDe(id));
+    const paso = (e) => ORDEN.indexOf(e) > desde && ORDEN.indexOf(e) <= ORDEN.indexOf(estado);
+    if (paso('por_aceptar')) {
+      const c = await rpc('rym_conciliar_pago', { p_sesion: s.finanzas, p_id: id });
+      if (!c.ok) throw new Error('conciliar ' + id + ': ' + c.texto);
+    }
+    if (paso('preparando')) {
+      const a = await rpc('rym_aceptar_pedido', { p_sesion: s.operador, p_id: id });
+      if (!a.ok) throw new Error('aceptar ' + id + ': ' + a.texto);
+    }
+    if (paso('listo')) {
+      const l = await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: id, p_peso: 1.5 });
+      if (!l.ok) throw new Error('listo ' + id + ': ' + l.texto);
+    }
+  }
+  const envio = (ses, id) => rpc('rym_pedido_envio', { p_sesion: ses, p_id: id });
+  const estadoDe = async (id) => {
+    const r = await rpc('rym_cargar', { p_sesion: s.superadmin });
+    const p = (r.dato.pedidos || []).find((x) => x.id === id);
+    return p ? p.estado : null;
+  };
+  const tarea = () => (BD ? JSON.parse(psql('select rym_privado.tarea_sla()')) : null);
+
+  /* ================= Contrato cotizar_envio (Cuba: el reparto de Rico y Más por zonas) ================= */
+  const CLAVES = ['codigo', 'tipo', 'courier', 'servicio', 'costo_usd', 'dias_min', 'dias_max', 'retiro', 'descripcion'];
+  const PLAZA = { municipio_id: 'HAB-plaza-de-la-revolucion' };
+  const cot = (seller, destino, items) => json(`select rym_privado.cotizar_envio(${lit(seller)}, ${lit(JSON.stringify(destino))}, ${lit(JSON.stringify(items))})`);
+  if (BD) {
+    const sinCobro = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    ok(sinCobro.length > 0 && !sinCobro.some((o) => o.cobro_destino), 'el cobro en destino no aparece (la semilla no lo ofrece)');
+    psql(`update rym.envio_config set cobro_destino = true where seller_id = 'SEL-014'`);
+    const plaza = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const pesada = cot('SEL-014', PLAZA, [{ sku: 'RYM-BEB-0001', cant: 1 }]);
+    const fria = cot('SEL-014', PLAZA, [{ sku: 'RYM-CAR-0001', cant: 1 }]);
+    const mixta = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }, { sku: 'RYM-BEB-0001', cant: 1 }]);
+    const todas = plaza.concat(pesada, fria);
+    ok([plaza, pesada, fria].every((l) => l.length === 1 && l.every((o) => CLAVES.every((k) => k in o) && o.id === o.codigo && o.tipo === 'domicilio' && o.courier_codigo === 'rym')) &&
+       plaza[0].id === 'rym:regular' && pesada[0].id === 'rym:pesado' && fria[0].id === 'rym:refrigerado',
+      'cotizar_envio devuelve las opciones con las claves del contrato (en Cuba, la entrega a domicilio de Rico y Más, con id estable por tipo de envío)', JSON.stringify(plaza).slice(0, 200));
+    ok(todas.every((o) => !o.cobro_destino && o.retiro === false && Number(o.costo_usd) > 0),
+      'aunque el comercio marque el cobro en destino, en Cuba el envío se paga con la compra (desde el exterior) y no hay retiro', JSON.stringify(todas.map((o) => [o.id, o.cobro_destino, o.costo_usd])));
+    psql(`update rym.envio_config set cobro_destino = false where seller_id = 'SEL-014'`);
+    ok(todas.every((o) => o.dias_min >= 1 && o.dias_max >= o.dias_min && /^\d{4}-\d{2}-\d{2}$/.test(o.fecha_max)),
+      'cada opción trae sus días hábiles y la fecha estimada');
+    const q9 = (dest) => cot('SEL-009', dest, [{ sku: 'SKU-HOG-0110', cant: 1 }])[0] || {};
+    const hab = q9({ municipio_id: 'HAB-playa' });
+    const artMay = q9({ municipio: 'san jose de las lajas' });
+    const cab = q9({ municipio: 'Matanzas', provincia: 'matanzas' });
+    const resto = q9({ municipio: 'cardenas' });
+    ok(Number(hab.costo_usd) < Number(artMay.costo_usd) && Number(artMay.costo_usd) < Number(cab.costo_usd) && Number(cab.costo_usd) < Number(resto.costo_usd) &&
+       resto.dias_max > hab.dias_max && hab.alcance === 'habana' && artMay.alcance === 'artemisa_mayabeque' && cab.alcance === 'cabeceras' && resto.alcance === 'resto',
+      'la zona tarifaria sale del municipio de destino (La Habana < Artemisa y Mayabeque < cabeceras < resto, escrito sin tildes o con su provincia)',
+      [hab, artMay, cab, resto].map((o) => o.alcance + ' ' + o.costo_usd).join(', '));
+    ok(Number(pesada[0].costo_usd) > Number(plaza[0].costo_usd) && mixta.length === 1 && mixta[0].id === 'rym:pesado' && Number(mixta[0].costo_usd) === Number(pesada[0].costo_usd),
+      'lo pesado cuesta más: la tarifa es por tipo de envío y un envío mixto paga la del más exigente', JSON.stringify(mixta.map((o) => [o.id, o.costo_usd])));
+    const gratis = cot('SEL-014', PLAZA, [{ sku: 'SKU-MOT-0832', cant: 1 }]);
+    ok(gratis.length === 1 && Number(gratis[0].costo_usd) === 0 && gratis[0].gratis === true && Number(gratis[0].costo_original_usd) === Number(plaza[0].costo_usd) &&
+       Number(gratis[0].gratis_desde_usd) <= 70, 'desde el monto de la zona el envío es gratis y dice cuánto costaba', JSON.stringify(gratis[0]).slice(0, 200));
+    const etiqueta = cot('SEL-014', PLAZA, [{ sku: 'RYM-DES-0007', cant: 1 }]);
+    const etiquetaMixta = cot('SEL-014', PLAZA, [{ sku: 'RYM-DES-0007', cant: 1 }, { sku: 'RYM-BEB-0001', cant: 1 }]);
+    ok(etiqueta.length === 1 && Number(etiqueta[0].costo_usd) === 0 && etiqueta[0].gratis === true && etiquetaMixta.length === 1 && Number(etiquetaMixta[0].costo_usd) > 0,
+      'lo que lleva la etiqueta «Envío gratis» no paga envío (si todo el envío la lleva)', JSON.stringify([etiqueta[0] && etiqueta[0].costo_usd, etiquetaMixta[0] && etiquetaMixta[0].costo_usd]));
+    const desconocido = json(`select rym_privado.opciones_envio('SEL-014', '{}', '[]')`);
+    ok(desconocido.opciones.length === 0 && /municipio/.test(desconocido.no_llega || '') && desconocido.destino.estimado === true,
+      'un destino sin municipio conocido no se cotiza: pide elegir el municipio (y lo marca como estimado)', desconocido.no_llega);
+    const fuera = json(`select rym_privado.opciones_envio('SEL-014', '{"municipio_id": "GTM-baracoa"}', '[{"sku": "SKU-TEC-0450", "cant": 1}]')`);
+    ok(fuera.opciones.length === 0 && /no llega a Baracoa/.test(fuera.no_llega || ''), 'a un municipio que el comercio no cubre no hay opción (y dice por qué)', fuera.no_llega);
+    ok(psql(`select rym_privado.sumar_habiles('2026-12-24', 1)`) === '2026-12-28' && psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`) === '2026-10-26',
+      'los días hábiles saltan fines de semana y feriados nacionales de Cuba (Navidad)');
+  } else {
+    omitida('cotizar_envio: claves del contrato, zonas, tipo de envío, envío gratis, cobertura y días hábiles');
+  }
+  for (const fn of ['cotizar_envio', 'opciones_envio', 'envio_asegurar', 'tarea_sla', 'sembrar_ext_logistica', 'cancelar_logistica', 'despachar_envio']) {
+    const r = await rpc(fn, {});
+    ok(!r.ok, `el interno ${fn} no se invoca desde la API`, `${r.status}`);
+  }
+
+  /* ================= Referencias y promesa de la ficha ================= */
+  const refs = await rpc('rym_envio_referencias', {});
+  ok(refs.ok && ['rym', 'propio'].every((c) => refs.dato.couriers.some((k) => k.codigo === c)) && !refs.dato.couriers.some((k) => k.codigo === 'tienda') &&
+     refs.dato.estados.length === 16 && refs.dato.couriers.every((k) => !('url_rastreo' in k)),
+    'cualquiera ve los repartos activos (sin el retiro en tienda) y las 16 provincias (sin la configuración interna)', refs.texto.slice(0, 160));
+  const pv = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-MOT-0832', p_estado: 'ART-artemisa' });
+  ok(pv.ok && pv.dato.destino.provincia === 'Artemisa' && pv.dato.destino.municipio_id === 'ART-artemisa' && pv.dato.destino.fuente === 'elegido' &&
+     pv.dato.origen.ciudad === 'La Habana' && pv.dato.opciones.length > 0 && !('subtotal_usd' in pv.dato),
+    'un visitante ve la promesa al municipio que elige (desde dónde envía y en cuántos días)', pv.texto.slice(0, 200));
+  /* sin ubicación guardada en la cuenta (otra suite puede haberla dejado), manda la dirección predeterminada */
+  if (BD) psql(`update rym.usuarios set ubicacion_municipio = null where id = (select id from rym.usuarios where email = 'comprador@demo.ricoymas')`);
+  const pc = await rpc('rym_envio_promesa', { p_sesion: s.comprador, p_sku: 'SKU-MOT-0832', p_estado: null });
+  ok(pc.ok && pc.dato.destino.municipio_id === 'HAB-plaza-de-la-revolucion' && pc.dato.destino.fuente === 'direccion' && pc.dato.opciones[0].codigo === 'rym:regular',
+    'al comprador se le promete a su dirección predeterminada (Plaza de la Revolución, La Habana: con el reparto de Rico y Más)', pc.texto.slice(0, 200) + ' … ' + JSON.stringify(pc.dato && { fuente: pc.dato.destino.fuente, mun: pc.dato.destino.municipio_id, op: (pc.dato.opciones[0] || {}).codigo }));
+  const px = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-ELE-1045', p_estado: null });
+  ok(!px.ok && /Producto no disponible/.test(px.texto), 'un producto sin publicar no tiene promesa', px.texto);
+
+  /* ================= Configuración de envíos del comercio ================= */
+  for (const rol of ['operador', 'precios', 'comprador', 'ops']) {
+    const r = await rpc('rym_envio_config_guardar', { p_sesion: s[rol], p_datos: { origen_estado: 'Villa Clara', origen_ciudad: 'Santa Clara', couriers: [] } });
+    ok(!r.ok, `${rol} no cambia la configuración de envíos de un comercio`, r.texto);
+  }
+  const lec = await rpc('rym_envio_config', { p_sesion: s.operador });
+  const lecP = await rpc('rym_envio_config', { p_sesion: s.precios });
+  ok(lec.ok && lec.dato.editable === false && lec.dato.config.origen_ciudad === 'La Habana' && !lecP.ok,
+    'el operador ve la configuración de su comercio sin poder editarla; el gestor de precios no la ve', lec.texto.slice(0, 120));
+  /* en Cuba entrega Rico y Más según la cobertura del comercio: sin couriers, delivery propio ni retiro (como la semilla) */
+  const base = { origen_estado: 'La Habana', origen_ciudad: 'La Habana', couriers: [], delivery: [], retiro_tienda: false, gratis_desde_usd: null,
+    dias_preparacion: 1, cobro_destino: false, vacaciones: false };
+  const semilla = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: base });
+  ok(semilla.ok, 'el comercio guarda su configuración tal como la siembra la demo (sin courier, delivery propio ni retiro: entrega Rico y Más)', semilla.texto);
+  /* el resto de la suite guarda la configuración de la semilla, sin formas de envío propias */
+  const conFila = { ...base };
+  const malos = [
+    [{ ...conFila, origen_estado: 'Narnia' }, /provincia desde la que envías/],
+    [{ ...conFila, couriers: ['inventado'] }, /no existe o no está activo/],
+    [{ ...conFila, dias_preparacion: 15 }, /de 1 a 10/],
+    [{ ...conFila, vacaciones: true, vacaciones_hasta: '2020-01-01' }, /fecha de regreso/]
+  ];
+  /* (las tarifas, los municipios y el retiro del delivery propio no tienen equivalente en Cuba: los reemplaza la cobertura, más abajo) */
+  const fallas = [];
+  for (const [d, re] of malos) {
+    const r = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: d });
+    if (r.ok || !re.test(r.texto)) fallas.push(re + ' → ' + r.texto.slice(0, 80));
+  }
+  ok(!fallas.length, 'la configuración se valida en el servidor (provincia de origen, repartos, días de preparación, vacaciones)', fallas.join(' | '));
+  const antesPrep = BD ? cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0] : null;
+  const nueva = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, dias_preparacion: 2 } });
+  ok(nueva.ok && nueva.dato.guardada && nueva.dato.config.dias_preparacion === 2 && nueva.dato.config.couriers.length === 0, 'el seller guarda su configuración', nueva.texto.slice(0, 160));
+  if (BD) {
+    const conPrep = cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0];
+    ok(antesPrep && conPrep && conPrep.dias_min === antesPrep.dias_min + 1 && conPrep.dias_max === antesPrep.dias_max + 1,
+      'la promesa suma los días de preparación del comercio (con 2 en vez de 1, un día más)',
+      JSON.stringify([antesPrep && [antesPrep.dias_min, antesPrep.dias_max], conPrep && [conPrep.dias_min, conPrep.dias_max]]));
+  }
+  await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: conFila });
+
+  /* La cobertura del comercio: a qué provincias y municipios llega con cada tipo de envío */
+  const cob0 = await rpc('rym_cobertura', { p_sesion: s.seller, p_seller: null });
+  ok(cob0.ok && ['HAB', 'ART', 'MAY'].every((p) => cob0.dato.some((c) => c.provincia_id === p && c.tipo === 'regular' && !c.municipio_id)) &&
+     !cob0.dato.some((c) => c.provincia_id === 'GTM'), 'el comercio ve su cobertura (la semilla: La Habana, Artemisa y Mayabeque)', cob0.texto.slice(0, 160));
+  for (const rol of ['precios', 'comprador']) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s[rol], p_seller: 'SEL-014', p_datos: [] });
+    ok(!r.ok, `${rol} no cambia la cobertura de un comercio`, r.texto);
+  }
+  if (s.sel9) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s.sel9, p_seller: 'SEL-014', p_datos: [] });
+    ok(!r.ok && /tu comercio/.test(r.texto), 'un comercio no toca la cobertura de otro', r.texto);
+  }
+  const malasCob = [
+    [[{ provincia_id: 'HAB', municipio_id: 'GTM-baracoa', tipo: 'regular' }], /no es de esa provincia/],
+    [[{ provincia_id: 'XYZ', tipo: 'regular' }], /provincia/],
+    [[{ provincia_id: 'HAB', tipo: 'en avión' }], /tipo de envío/]
+  ];
+  const fallasCob = [];
+  for (const [d, re] of malasCob) {
+    const r = await rpc('rym_cobertura_guardar', { p_sesion: s.seller, p_seller: null, p_datos: cob0.dato.concat(d) });
+    if (r.ok || !re.test(r.texto)) fallasCob.push(re + ' → ' + r.texto.slice(0, 80));
+  }
+  const cob1 = await rpc('rym_cobertura', { p_sesion: s.seller, p_seller: null });
+  ok(!fallasCob.length && cob1.dato.length === cob0.dato.length, 'la cobertura se valida en el servidor (provincia, municipio de esa provincia, tipo de envío) y un error no la borra', fallasCob.join(' | '));
+  const cobB = await rpc('rym_cobertura_guardar', { p_sesion: s.operador, p_seller: null, p_datos: cob0.dato.concat([{ provincia_id: 'GTM', municipio_id: 'GTM-baracoa', tipo: 'regular' }]) });
+  ok(cobB.ok && cobB.dato === cob0.dato.length + 1, 'el operador amplía la cobertura de su comercio a un municipio (Baracoa)', cobB.texto);
+  if (BD) {
+    const baracoa = cot('SEL-014', { municipio_id: 'GTM-baracoa' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const guantanamo = cot('SEL-014', { municipio_id: 'GTM-guantanamo' }, [{ sku: 'SKU-TEC-0450', cant: 1 }]);
+    const pesadoB = cot('SEL-014', { municipio_id: 'GTM-baracoa' }, [{ sku: 'RYM-DES-0007', cant: 1 }]);
+    ok(baracoa.length === 1 && baracoa[0].id === 'rym:regular' && baracoa[0].alcance === 'resto' && guantanamo.length === 0 && pesadoB.length === 0,
+      'la cotización sigue la cobertura: llega a Baracoa con envío regular, no al resto de Guantánamo ni con envío pesado', JSON.stringify([baracoa.length, guantanamo.length, pesadoB.length]));
+  }
+  const cobR = await rpc('rym_cobertura_guardar', { p_sesion: s.seller, p_seller: null, p_datos: cob0.dato });
+  ok(cobR.ok && cobR.dato === cob0.dato.length, 'y vuelve a la cobertura de la semilla', cobR.texto);
+  const pz = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'GTM-baracoa' });
+  ok(pz.ok && pz.dato.opciones.length === 0 && /no llega a Baracoa/.test(pz.dato.no_llega || ''),
+    'la ficha avisa que el comercio no llega al municipio elegido', pz.texto.slice(0, 200));
+  const vac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, vacaciones: true, vacaciones_mensaje: 'Volvemos pronto', vacaciones_hasta: null } });
+  const pvac = await rpc('rym_envio_promesa', { p_sesion: null, p_sku: 'SKU-TEC-0450', p_estado: 'HAB-playa' });
+  ok(vac.ok && vac.dato.vacaciones_activas && pvac.ok && pvac.dato.vacaciones && pvac.dato.vacaciones.mensaje === 'Volvemos pronto',
+    'el modo vacaciones se activa y la ficha lo avisa', pvac.texto.slice(0, 160));
+  await rpc('rym_carrito_poner', { p_sesion: s.comprador, p_sku: 'SKU-TEC-0450', p_cant: 1 });
+  const enVac = await rpc('rym_crear_pedido', { p_sesion: s.comprador, p_envio_tipo: 'domicilio', p_direccion_id: CASA, p_metodo: 'Zelle', p_ref: 'ZL-' + (refN++), p_total_usd: null });
+  ok(!enVac.ok && /de vacaciones/.test(enVac.texto), 'un comercio de vacaciones no recibe pedidos (el servidor lo rechaza aunque el checkout no lo sepa)', enVac.texto);
+  if (BD) {
+    let rechazo = '';
+    try { psql(`select rym_privado.cotizar_envio('SEL-014', '{"municipio_id": "HAB-playa"}', '[]')`); } catch (e) { rechazo = e.message; }
+    ok(/de vacaciones/.test(rechazo), 'cotizar_envio rechaza a un comercio de vacaciones con un mensaje para la persona', rechazo);
+  }
+  const fin = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: conFila });
+  ok(fin.ok && !fin.dato.vacaciones_activas, 'el seller vuelve de vacaciones', fin.texto.slice(0, 120));
+  if (BD) {
+    psql(`update rym.envio_config set vacaciones = true, vacaciones_hasta = rym_privado.hoy() - 1 where seller_id = 'SEL-014'`);
+    const ayer = psql(`select (rym_privado.hoy() - 1)::text`);
+    const vencida = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, dias_preparacion: 2, vacaciones: true, vacaciones_hasta: ayer } });
+    const sinVac = await rpc('rym_envio_config_guardar', { p_sesion: s.seller, p_datos: { ...conFila, vacaciones: false, vacaciones_hasta: 'no es una fecha' } });
+    ok(vencida.ok && vencida.dato.config.vacaciones === false && vencida.dato.config.dias_preparacion === 2 && sinVac.ok && !sinVac.dato.vacaciones_activas,
+      'con unas vacaciones ya vencidas el seller sigue guardando sus cambios (se dan por terminadas); sin vacaciones, la fecha no se valida',
+      vencida.texto.slice(0, 120) + ' | ' + sinVac.texto.slice(0, 80));
+  } else omitida('las vacaciones vencidas no impiden guardar la configuración');
+  await rpc('rym_carrito_quitar', { p_sesion: s.comprador, p_sku: 'SKU-TEC-0450' });
+
+  /* ================= Pedido: alta, conciliación y plazos ================= */
+  const A = await crearPedido(s.comprador);
+  if (BD) {
+    const e = json(`select to_jsonb(e) from rym.envios e where pedido_id = ${lit(A)}`);
+    /* el checkout (Pagos) elige por omisión la primera opción del contrato:
+       la que entrega en el estado del comprador y se paga ahora */
+    const primera = json(`select rym_privado.cotizar_envio('SEL-014', rym_privado.destino_pedido(p), '[{"sku": "SKU-TEC-0450", "cant": 1}]'::jsonb)
+                          from rym.pedidos p where p.id = ${lit(A)}`).find((o) => o.tipo === 'domicilio');
+    ok(e && primera && e.codigo === primera.codigo && e.codigo === psql(`select destino ->> 'opcion' from rym.pedidos where id = ${lit(A)}`) &&
+       e.fecha_prometida && e.dias_max >= e.dias_min && !e.aceptar_antes,
+      'al crear el pedido queda su envío: la opción (courier y servicio) que eligió el checkout y la promesa', JSON.stringify(e).slice(0, 200));
+    /* (que destino.opcion mande sobre el courier del pedido no tiene equivalente en Cuba: hay una sola opción por tipo de envío, la del reparto de Rico y Más) */
+  }
+  const desdeSalida = BD ? Number(psql('select coalesce(max(id), 0) from rym.salida')) : 0;
+  await hastaEstado(A, 'por_aceptar');
+  if (BD) {
+    const e = json(`select jsonb_build_object('horas', round(extract(epoch from aceptar_antes - now()) / 3600), 'despachar', despachar_antes > now()) from rym.envios where pedido_id = ${lit(A)}`);
+    ok(e.horas === 24 && e.despachar, 'al conciliar el pago corren los plazos: 24 h para aceptar y el despacho según los días de preparación', JSON.stringify(e));
+    const sal = psql(`select string_agg(destino || ':' || canal, ',' order by id) from rym.salida where id > ${desdeSalida} and plantilla = 'pedido_por_aceptar'`);
+    ok(/propietario@demo\.ricoymas:correo/.test(sal) && /operador@demo\.ricoymas:correo/.test(sal), 'el aviso «pedido por aceptar» queda en la bandeja para el seller y su operador', sal);
+  }
+  const colaS = await rpc('rym_envios_cola', { p_sesion: s.seller });
+  const colaO = await rpc('rym_envios_cola', { p_sesion: s.operador });
+  const colaC = await rpc('rym_envios_cola', { p_sesion: s.comprador });
+  const colaP = await rpc('rym_envios_cola', { p_sesion: s.precios });
+  ok(colaS.ok && colaS.dato.pedidos[A] && colaS.dato.pedidos[A].aceptar_antes && colaS.dato.metricas && colaO.ok && colaO.dato.pedidos[A] && !colaO.dato.metricas,
+    'el seller y el operador ven la cuenta regresiva de su cola (las métricas, solo el seller)', colaS.texto.slice(0, 160));
+  ok(colaC.ok && colaC.dato.pedidos[A] && !('aceptar_antes' in colaC.dato.pedidos[A]) && !('responsable' in colaC.dato.pedidos[A]) && !colaP.ok,
+    'el comprador ve el envío de sus pedidos sin lo interno; el gestor de precios no ve la cola', colaC.texto.slice(0, 160));
+  if (s.otro) {
+    const ajeno = await envio(s.otro, A);
+    const cola2 = await rpc('rym_envios_cola', { p_sesion: s.otro });
+    ok(!ajeno.ok && /no encontrado/.test(ajeno.texto) && cola2.ok && !cola2.dato.pedidos[A], 'otro comprador no ve el envío ni la cola de un pedido ajeno', ajeno.texto);
+    const r1 = await envio(s.sel9, A);
+    const r2 = await rpc('rym_envio_etiquetas', { p_sesion: s.sel9, p_ids: [A] });
+    const r3 = await rpc('rym_incidencia_reportar', { p_sesion: s.sel9, p_id: A, p_tipo: 'danado', p_detalle: 'intento de otro comercio' });
+    const r4 = await rpc('rym_despachar_guia', { p_sesion: s.sel9, p_id: A, p_datos: { courier: 'rym', guia: 'X12345' } });
+    ok([r1, r2, r3, r4].every((r) => !r.ok && /no encontrado/i.test(r.texto)), 'un seller de otro comercio no ve ni toca el pedido (responde «no encontrado»)', [r1, r2, r3, r4].map((r) => r.texto.slice(0, 50)).join(' | '));
+  } else omitida('aislamiento entre compradores y entre comercios');
+  const vistaSeller = await envio(s.seller, A);
+  ok(vistaSeller.ok && vistaSeller.dato.destinatario && vistaSeller.dato.destinatario.oculto === false && !!vistaSeller.dato.destinatario.direccion &&
+     vistaSeller.dato.destinatario.nombre === 'Marta Gómez Pérez' && vistaSeller.dato.destinatario.telefono, 'mientras el pedido está activo el seller ve el destinatario (nombre, teléfono, dirección)',
+    JSON.stringify(vistaSeller.dato && vistaSeller.dato.destinatario).slice(0, 200));
+  const cerrado = await envio(s.seller, 'RM-2026-00415');
+  const cerradoOps = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'RM-2026-00415' });
+  ok(cerrado.ok && cerrado.dato.destinatario.oculto === true && !cerrado.dato.destinatario.telefono && !cerrado.dato.destinatario.direccion &&
+     cerradoOps.ok && cerradoOps.dato.destinatario.oculto === true && /^••••/.test(cerradoOps.dato.destinatario.telefono || '••••') && /•••$/.test(cerradoOps.dato.comprador.nombre),
+    'con el pedido cerrado los datos de contacto se ocultan (el seller solo ve la ciudad; Operaciones, enmascarado)', JSON.stringify(cerrado.dato && cerrado.dato.destinatario));
+  if (BD) {
+    const cj = json(`select jsonb_build_object('cerrado', rym_privado.pedido_comercio_json('operador', p, to_jsonb(p)), 'ops', rym_privado.pedido_comercio_json('ops', p, to_jsonb(p)))
+                     from rym.pedidos p where p.id = 'RM-2026-00415'`);
+    const activo = psql(`select rym_privado.pedido_comercio_json('seller', p, to_jsonb(p)) ->> 'envio_dir' = p.envio_dir from rym.pedidos p where p.id = ${lit(A)}`);
+    ok(!('destino' in cj.cerrado) && !/Calle 23 #456/.test(cj.cerrado.envio_dir) && /Calle 23 #456/.test(cj.ops.envio_dir) && activo === 't',
+      'el contrato para la lista de pedidos del comercio (rym_cargar) quita la dirección de un pedido cerrado y la deja con el pedido activo', JSON.stringify(cj.cerrado.envio_dir));
+  } else omitida('contrato de la lista de pedidos del comercio');
+
+  await hastaEstado(A, 'listo');
+  if (BD) {
+    const e = json(`select jsonb_build_object('ref', e.referencia, 'guia_pedido', p.guia) from rym.envios e join rym.pedidos p on p.id = e.pedido_id where e.pedido_id = ${lit(A)}`);
+    ok(/^RM-GUIA-\d+$/.test(e.ref) && e.guia_pedido === null, 'marcar listo genera la referencia de la etiqueta de Rico y Más sin hacerla pasar por la guía del courier', JSON.stringify(e));
+  }
+  const etP = await rpc('rym_envio_etiquetas', { p_sesion: s.precios, p_ids: [A] });
+  const etC = await rpc('rym_envio_etiquetas', { p_sesion: s.comprador, p_ids: [A] });
+  const etO = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: [A] });
+  const etX = await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: ['RM-2026-00415'] });
+  ok(!etP.ok && !etC.ok && etO.ok && etO.dato[0].destinatario.nombre === 'Marta Gómez Pérez' && /^RM-GUIA-/.test(etO.dato[0].referencia) &&
+     etO.dato[0].remitente.nombre === 'Mercado Familiar' && !etX.ok && /no lleva etiqueta/.test(etX.texto),
+    'la etiqueta 10×15 (destinatario, remitente y referencia) la imprimen el comercio y Operaciones, solo de pedidos activos', etO.texto.slice(0, 160));
+  if (BD) {
+    const cuota = () => Number(psql(`select coalesce(sum(n), 0) from rym.cuotas_red where usuario_id = (select id from rym.usuarios where email = 'operador@demo.ricoymas')`));
+    const q0 = cuota();
+    await rpc('rym_envio_etiquetas', { p_sesion: s.operador, p_ids: [A] });
+    ok(cuota() === q0 + 1, 'imprimir etiquetas (que deja su rastro en la auditoría) cuenta en la cuota de escrituras de la cuenta', q0 + ' → ' + cuota());
+  }
+
+  /* ================= Despacho con referencia y foto ================= */
+  /* (en Cuba entrega el reparto de Rico y Más, que no da guía de courier: la guía es su referencia, opcional; la entrega lleva la foto del repartidor, en api-cuba.js) */
+  const d2 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: '<script>' } });
+  const d3 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: 'RM55501', foto: '00000000-0000-4000-8000-000000000000' } });
+  const d4 = await rpc('rym_despachar_guia', { p_sesion: s.precios, p_id: A, p_datos: { courier: 'rym', guia: 'RM55501' } });
+  const d5 = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'tienda' } });
+  ok(!d2.ok && /solo admite/.test(d2.texto) && !d3.ok && /foto del recibo/.test(d3.texto) && !d4.ok && !d5.ok && /courier activo/.test(d5.texto),
+    'el despacho valida la referencia, la foto debe estar subida, el gestor de precios no despacha y el retiro en tienda está apagado', [d2, d3, d5].map((r) => r.texto.slice(0, 60)).join(' | '));
+  const fotoA = await subir(s.operador, 'guia', A);
+  const desdeSalida2 = BD ? Number(psql('select coalesce(max(id), 0) from rym.salida')) : 0;
+  const dA = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: A, p_datos: { courier: 'rym', guia: 'rm 55501', foto: fotoA } });
+  const vA = await envio(s.comprador, A);
+  ok(dA.ok && dA.dato.guia === 'RM 55501' && vA.ok && vA.dato.envio.guia === 'RM 55501' && vA.dato.envio.courier_nombre === 'Reparto Rico y Más' &&
+     vA.dato.envio.rastreo === null && vA.dato.envio.guia_foto === fotoA && vA.dato.estado === 'despachado',
+    'despachado con su referencia y la foto del recibo: el comprador ve el reparto, la referencia y la foto (el rastreo, pendiente del patrón)', vA.texto.slice(0, 200));
+  if (BD) {
+    const sal = psql(`select string_agg(cuerpo, ' ') from rym.salida where id > ${desdeSalida2} and plantilla = 'pedido_despachado' and canal = 'correo'`);
+    ok(/Reparto Rico y Más/.test(sal) && /RM 55501/.test(sal), 'el aviso «pedido despachado» queda en la bandeja del comprador con el reparto y la referencia', sal.slice(0, 160));
+  }
+
+  /* ================= Patrón de rastreo (sesión elevada) ================= */
+  for (const rol of ['superadmin', 'ops', 'seller']) {
+    const r = await rpc('rym_courier_guardar', { p_sesion: s[rol], p_datos: { codigo: 'rym', nombre: 'Reparto Rico y Más', url_rastreo: 'https://rastreo.example/rym?ref={guia}' } });
+    ok(!r.ok && (rol === 'seller' || /cuentas de prueba/.test(r.texto)), `${rol} no cambia los repartos${rol === 'seller' ? '' : ' (las cuentas de prueba no tienen sesión elevada)'}`, r.texto);
+  }
+  if (s.real) {
+    const REPARTO = { codigo: 'rym', nombre: 'Reparto Rico y Más', agencia: false, domicilio: true, cobro_destino: false, activo: true, orden: 10,
+      nota: 'Reparto a domicilio de 8:00 a 20:00 (hora de Cuba).' };
+    const malo = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { codigo: 'rym', nombre: 'Reparto Rico y Más', url_rastreo: 'http://sin-guia.example' } });
+    const bueno = await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { ...REPARTO, url_rastreo: 'https://rastreo.example/rym?ref={guia}' } });
+    const vr = await envio(s.comprador, A);
+    ok(!malo.ok && /https:\/\//.test(malo.texto) && bueno.ok && vr.dato.envio.rastreo === 'https://rastreo.example/rym?ref=RM55501',
+      'un superadmin real configura el patrón de rastreo y el comprador recibe el enlace con su referencia', vr.texto.slice(0, 160));
+    await rpc('rym_courier_guardar', { p_sesion: s.real, p_datos: { ...REPARTO, url_rastreo: null } });
+  } else omitida('un superadmin real configura el patrón de rastreo', SIN_REAL);
+
+  /* ================= Reclamo «no llegó» ================= */
+  const nl0 = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: A, p_motivo: 'No llegó', p_descripcion: 'El paquete no ha llegado y el rastreo no se mueve.', p_evidencia: [] });
+  ok(!nl0.ok && /podrás reportar que no llegó/.test(nl0.texto), 'antes de la fecha prometida + 2 días hábiles no se puede reclamar «no llegó»', nl0.texto);
+  if (BD) {
+    psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = ${lit(A)}`);
+    const vnl = await envio(s.comprador, A);
+    const nlS = await rpc('rym_abrir_disputa', { p_sesion: s.seller, p_pedido: A, p_motivo: 'No llegó', p_descripcion: 'intento del seller de abrir el reclamo', p_evidencia: [] });
+    const nl1 = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: A, p_motivo: 'No llegó', p_descripcion: 'El paquete no ha llegado y el rastreo no se mueve.', p_evidencia: [] });
+    const fila = json(`select jsonb_build_object('estado', estado, 'liq', liquidacion, 'disp', disputa_id) from rym.pedidos where id = ${lit(A)}`);
+    ok(vnl.dato.no_llego.puede === true && !nlS.ok && nl1.ok && fila.estado === 'despachado' && fila.liq === 'congelado' && fila.disp === nl1.dato,
+      'pasado el plazo, el comprador abre el reclamo «no llegó»: el pedido sigue despachado y la liquidación se congela', nl1.texto);
+  } else omitida('reclamo «no llegó» pasado el plazo');
+
+  /* Con el reclamo abierto, el dinero lo decide el reclamo */
+  if (BD) {
+    const J = await crearPedido(s.comprador);
+    await hastaEstado(J, 'listo');
+    const dJ = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: J, p_datos: { courier: 'rym', guia: 'RM-RECLAMO-1' } });
+    psql(`update rym.envios set fecha_prometida = rym_privado.hoy() - 10 where pedido_id = ${lit(J)}`);
+    const dspJ = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: J, p_motivo: 'No llegó', p_descripcion: 'El paquete no ha llegado y el rastreo no se mueve.', p_evidencia: [] });
+    const fotoJ = await subir(s.ops, 'entrega', J);
+    const cfC = await rpc('rym_confirmar_entrega', { p_sesion: s.comprador, p_id: J });
+    const cfO = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: J, p_foto: fotoJ, p_nota: null });
+    const cvF = await rpc('rym_cerrar_ventana', { p_sesion: s.finanzas, p_id: J });
+    const fJ = json(`select jsonb_build_object('estado', estado, 'liq', liquidacion) from rym.pedidos where id = ${lit(J)}`);
+    ok(dJ.ok && dspJ.ok && !cfC.ok && /reclamo/.test(cfC.texto) && !cfO.ok && /reclamo/.test(cfO.texto) && !cvF.ok && fJ.estado === 'despachado' && fJ.liq === 'congelado',
+      'con el reclamo «no llegó» abierto ni el comprador ni Operaciones confirman la entrega: los fondos siguen congelados (no se cierra la ventana ni se liquidan)',
+      [dspJ.texto, cfC.texto, cfO.texto].map((x) => x.slice(0, 90)).join(' | '));
+    const caP = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: J, p_motivo: 'perdida_courier', p_detalle: 'El reparto confirmó la pérdida' });
+    const accJ = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: J })).dato.acciones;
+    ok(!caP.ok && /reclamo/.test(caP.texto) && !accJ.includes('confirmar_entrega') && !accJ.includes('cancelar_perdida') && accJ.includes('novedad'),
+      'tampoco se cancela por pérdida en el courier: el 360 no ofrece confirmar ni cancelar mientras el reclamo siga abierto', caP.texto);
+    const rsJ = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: dspJ.dato, p_decision: 'reembolso', p_nota: 'El reparto confirmó la pérdida' });
+    const reJ = json(`select jsonb_build_object('n', count(*), 'estado', (select estado from rym.pedidos where id = ${lit(J)}),
+                        'liquidado', (select liquidacion_id from rym.pedidos where id = ${lit(J)})) from rym.reembolsos where pedido_id = ${lit(J)}`);
+    ok(rsJ.ok && reJ.n === 1 && reJ.estado === 'reembolsado' && !reJ.liquidado, 'al resolver el reclamo con reembolso hay un solo reembolso y el comercio no cobró ese pedido', JSON.stringify(reJ));
+  } else omitida('con el reclamo abierto no se confirma la entrega ni se cancela por pérdida');
+
+  /* (Retiro en tienda: en Cuba no existe, Rico y Más entrega a domicilio; el retiro apagado se prueba arriba en el despacho
+     y la entrega con la foto y quién recibió, en api-cuba.js) */
+
+  /* ================= Autoconfirmación ================= */
+  if (BD) {
+    const desdeN = Number(psql('select coalesce(max(id), 0) from rym.notificaciones'));
+    psql(`update rym.envios set autoconfirmar_el = now() + interval '1 day', aviso_autoconfirmar_en = null where pedido_id = 'RM-2026-00431';
+          update rym.envios set autoconfirmar_el = now() - interval '1 minute' where pedido_id = ${lit(A)};`);
+    const t1 = tarea();
+    const aviso = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and texto like '%RM-2026-00431%se dará por recibido%'`);
+    ok(t1.avisos_autoconfirmacion >= 1 && aviso === '1' && await estadoDe(A) === 'despachado',
+      'antes de autoconfirmar se avisa al comprador; un pedido con reclamo «no llegó» no se autoconfirma', JSON.stringify(t1));
+    psql(`update rym.envios set autoconfirmar_el = now() - interval '1 minute' where pedido_id = 'RM-2026-00431'`);
+    const t2 = tarea();
+    const p431 = json(`select jsonb_build_object('estado', p.estado, 'liq', p.liquidacion, 'ev', (select texto from rym.pedido_eventos e where e.pedido_id = p.id order by e.id desc limit 1))
+                       from rym.pedidos p where p.id = 'RM-2026-00431'`);
+    ok(t2.autoconfirmados >= 1 && p431.estado === 'entregado' && p431.liq === 'retenido' && /automáticamente/.test(p431.ev),
+      'sin confirmación ni reclamo, la entrega se da por recibida sola (abre la ventana de reclamo)', JSON.stringify(p431));
+  } else omitida('aviso previo y autoconfirmación');
+
+  /* ================= SLA: recordatorio, escalado y cancelación ================= */
+  if (BD) {
+    const C = await crearPedido(s.comprador);
+    await hastaEstado(C, 'por_aceptar');
+    const desdeN = Number(psql('select coalesce(max(id), 0) from rym.notificaciones'));
+    psql(`update rym.envios set aceptar_antes = now() + interval '1 hour' where pedido_id = ${lit(C)}`);
+    tarea();
+    const rec = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and para = 'seller:SEL-014' and texto like '%${C}%vence pronto%'`);
+    psql(`update rym.envios set aceptar_antes = now() - interval '1 minute' where pedido_id = ${lit(C)}`);
+    tarea();
+    const esc = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and para = 'rol:ops' and texto like '%${C}%sin aceptar%'`);
+    ok(rec === '1' && esc === '1', 'la tarea de SLA recuerda al comercio antes del vencimiento y escala a Operaciones al vencer (una sola vez cada uno)', rec + '/' + esc);
+    psql(`update rym.envios set conciliado_en = now() - interval '49 hours' where pedido_id = ${lit(C)}`);
+    const t3 = tarea();
+    const can = json(`select jsonb_build_object('estado', (select estado from rym.pedidos where id = ${lit(C)}),
+                        'reembolso', (select count(*) from rym.reembolsos where pedido_id = ${lit(C)}),
+                        'canc', (select to_jsonb(c) from rym.cancelaciones c where pedido_id = ${lit(C)}))`);
+    ok(t3.cancelados >= 1 && can.estado === 'cancelado' && can.reembolso === 1 && can.canc.por === 'sistema' && can.canc.motivo === 'sin_aceptar' && can.canc.culpa_seller,
+      'sin aceptar en 48 h el pedido se cancela con reembolso y cuenta contra el comercio', JSON.stringify(can));
+    await hastaEstado('RM-2026-00434', 'preparando');
+    psql(`update rym.envios set despachar_antes = now() - interval '1 minute' where pedido_id = 'RM-2026-00434'`);
+    tarea();
+    const escD = psql(`select count(*) from rym.notificaciones where id > ${desdeN} and para = 'rol:ops' and texto like '%RM-2026-00434%plazo de despacho%'`);
+    ok(escD === '1', 'un despacho vencido se escala a Operaciones', escD);
+  } else {
+    omitida('recordatorio, escalado y cancelación por SLA');
+    await hastaEstado('RM-2026-00434', 'preparando');
+  }
+
+  /* ================= Solicitud de cancelación del comprador ================= */
+  const sc1 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'Lo conseguí en otra tienda' });
+  const sc2 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'otra vez' });
+  const v434 = await envio(s.seller, 'RM-2026-00434');
+  ok(sc1.ok && await estadoDe('RM-2026-00434') === 'preparando' && !sc2.ok && /Ya pediste/.test(sc2.texto) &&
+     v434.dato.solicitudes[0].estado === 'pendiente', 'ya aceptado, cancelar es una solicitud al comercio (no se cancela al momento ni se repite)', sc2.texto);
+  const ev434 = ((await rpc('rym_cargar', { p_sesion: s.operador })).dato.pedidos.find((x) => x.id === 'RM-2026-00434') || { pedido_eventos: [] }).pedido_eventos;
+  ok(ev434.some((e) => /Solicitud de cancelación/.test(e.texto) && e.actor === 'Comprador'),
+    'en la línea de tiempo que ve el comercio, las acciones del comprador figuran como «Comprador» (sin su nombre)', JSON.stringify(ev434.slice(-1)));
+  await rpc('rym_marcar_listo', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_peso: 2 });
+  const dBloq = await rpc('rym_despachar_guia', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_datos: { courier: 'rym', guia: 'RM77701' } });
+  ok(!dBloq.ok && /responde la solicitud/.test(dBloq.texto), 'con una solicitud pendiente el pedido no se despacha', dBloq.texto);
+  const rj0 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: null });
+  const rj1 = await rpc('rym_cancelacion_responder', { p_sesion: s.operador, p_id: 'RM-2026-00434', p_aprobar: false, p_nota: 'Ya está empacado y sale hoy' });
+  const rjC = await rpc('rym_cancelacion_responder', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_aprobar: true, p_nota: null });
+  ok(!rj0.ok && /por qué/.test(rj0.texto) && rj1.ok && !rjC.ok && (await envio(s.comprador, 'RM-2026-00434')).dato.solicitudes[0].estado === 'rechazada',
+    'el comercio rechaza la solicitud explicando por qué (el comprador no puede responderse solo)', rj0.texto);
+  const sc3 = await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: 'RM-2026-00434', p_motivo: 'Insisto' });
+  if (BD) {
+    psql(`update rym.solicitudes_cancelacion set vence = now() - interval '1 minute' where pedido_id = 'RM-2026-00434' and estado = 'pendiente'`);
+    const t4 = tarea();
+    const fin434 = json(`select jsonb_build_object('estado', (select estado from rym.pedidos where id = 'RM-2026-00434'),
+                           'sol', (select estado from rym.solicitudes_cancelacion where pedido_id = 'RM-2026-00434' order by id desc limit 1),
+                           'reemb', (select count(*) from rym.reembolsos where pedido_id = 'RM-2026-00434'),
+                           'stock', (select stock_res from rym.productos where sku = 'SKU-MOT-0777'))`);
+    ok(sc3.ok && t4.solicitudes >= 1 && fin434.estado === 'cancelado' && fin434.sol === 'automatica' && fin434.reemb === 1 && fin434.stock === 0,
+      'sin respuesta a tiempo la solicitud se aprueba sola: cancelado, stock liberado y reembolso en cola', JSON.stringify(fin434));
+  } else omitida('la solicitud sin respuesta se aprueba sola');
+  const D = await crearPedido(s.comprador);
+  await hastaEstado(D, 'preparando');
+  await rpc('rym_cancelar_pedido', { p_sesion: s.comprador, p_id: D, p_motivo: 'Me equivoqué' });
+  const ap = await rpc('rym_cancelacion_responder', { p_sesion: s.seller, p_id: D, p_aprobar: true, p_nota: null });
+  ok(ap.ok && await estadoDe(D) === 'cancelado' && (await envio(s.comprador, D)).dato.cancelacion.motivo === 'solicitud_comprador',
+    'el comercio aprueba la solicitud: el pedido se cancela (no cuenta como cancelación del comercio)', ap.texto);
+
+  /* ================= Cancelación por el comercio y por Operaciones ================= */
+  const E = await crearPedido(s.comprador);
+  await hastaEstado(E, 'por_aceptar');
+  const ceO = await rpc('rym_cancelar_seller', { p_sesion: s.operador, p_id: E, p_motivo: 'sin_stock', p_detalle: null });
+  const ceM = await rpc('rym_cancelar_seller', { p_sesion: s.seller, p_id: E, p_motivo: 'me arrepentí', p_detalle: null });
+  const reservaAntes = BD ? Number(psql(`select stock_res from rym.productos where sku = 'SKU-TEC-0450'`)) : 0;
+  const ceS = await rpc('rym_cancelar_seller', { p_sesion: s.seller, p_id: E, p_motivo: 'sin_stock', p_detalle: 'Se vendió en la tienda física' });
+  const vE = await envio(s.comprador, E);
+  ok(!ceO.ok && !ceM.ok && /motivo/.test(ceM.texto) && ceS.ok && vE.dato.estado === 'cancelado' && vE.dato.cancelacion.por === 'seller' &&
+     (!BD || Number(psql(`select stock_res from rym.productos where sku = 'SKU-TEC-0450'`)) === reservaAntes - 1),
+    'el seller principal cancela por falta de stock con motivo tipificado (libera la reserva); el operador no cancela', ceM.texto);
+  if (BD) ok(psql(`select count(*) from rym.reembolsos where pedido_id = ${lit(E)}`) === '1' && psql(`select culpa_seller from rym.cancelaciones where pedido_id = ${lit(E)}`) === 't',
+    'la cancelación del comercio crea el reembolso (el pago estaba verificado) y cuenta en sus métricas');
+  const metr = await rpc('rym_envio_metricas', { p_sesion: s.seller, p_seller: null });
+  ok(metr.ok && metr.dato.cancelaciones_seller >= 1, 'las métricas del comercio cuentan sus cancelaciones', metr.texto);
+  const F = await crearPedido(s.comprador);
+  await hastaEstado(F, 'preparando');
+  const co1 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'fraude', p_detalle: null });
+  const co2 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'perdida_courier', p_detalle: 'el reparto lo perdió' });
+  const co3 = await rpc('rym_cancelar_ops', { p_sesion: s.seller, p_id: F, p_motivo: 'fraude', p_detalle: 'intento del comercio' });
+  const co4 = await rpc('rym_cancelar_ops', { p_sesion: s.ops, p_id: F, p_motivo: 'fraude', p_detalle: 'El titular del Zelle no coincide con el comprador' });
+  const auF = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_antes: null, p_texto: F });
+  ok(!co1.ok && /detalle/.test(co1.texto) && !co2.ok && /despachado/.test(co2.texto) && !co3.ok && co4.ok && await estadoDe(F) === 'cancelado' &&
+     auF.dato.eventos.some((e) => e.accion === 'Cancelación por Operaciones' && /operaciones|ops/.test(e.actor)),
+    'Operaciones cancela con motivo tipificado y detalle (queda en la auditoría); la pérdida solo aplica a un despachado', co1.texto + ' | ' + co2.texto);
+
+  /* ================= Incidencias y novedades ================= */
+  /* (el aviso «llegó a la agencia» no tiene equivalente en Cuba: no hay agencias, Rico y Más entrega a domicilio) */
+  const G = await crearPedido(s.comprador, 'SKU-TEC-0450');
+  await hastaEstado(G, 'listo');
+  const agL = await rpc('rym_envio_en_agencia', { p_sesion: s.operador, p_id: G, p_oficina: null });
+  ok(!agL.ok, 'un envío a domicilio no se marca como «en la agencia»', agL.texto);
+  const dG = await rpc('rym_despachar_guia', { p_sesion: s.seller, p_id: G, p_datos: { courier: 'rym', guia: 'RM-900100' } });
+  ok(dG.ok, 'el comercio despacha con el reparto de Rico y Más', dG.texto);
+  const i1 = await rpc('rym_incidencia_reportar', { p_sesion: s.operador, p_id: G, p_tipo: 'sin_stock', p_detalle: 'ya salió pero falta' });
+  const i2 = await rpc('rym_incidencia_reportar', { p_sesion: s.operador, p_id: G, p_tipo: 'direccion_incorrecta', p_detalle: 'El móvil no responde y en esa dirección no la conocen' });
+  const i3 = await rpc('rym_incidencia_reportar', { p_sesion: s.comprador, p_id: G, p_tipo: 'danado', p_detalle: 'intento del comprador' });
+  const vG = await envio(s.comprador, G);
+  const vGs = await envio(s.seller, G);
+  ok(!i1.ok && i2.ok && !i3.ok && vG.dato.incidencias.length === 1 && vG.dato.incidencias[0].tipo === 'direccion_incorrecta' && vG.dato.incidencias[0].detalle === null &&
+     vGs.dato.incidencias[0].detalle === 'El móvil no responde y en esa dirección no la conocen',
+    'el comercio reporta incidencias según el estado; el comprador ve la novedad pero no el detalle interno', i1.texto);
+  const antesG = BD ? psql(`select fecha_prometida from rym.envios where pedido_id = ${lit(G)}`) : '';
+  const ir = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'retraso', p_detalle: 'El reparto reporta lluvias en la ruta', p_datos: { dias: 3 } });
+  if (BD) {
+    const despues = psql(`select fecha_prometida from rym.envios where pedido_id = ${lit(G)}`);
+    ok(ir.ok && despues === psql(`select rym_privado.sumar_habiles(${lit(antesG)}, 3)`), 'Operaciones registra un retraso del reparto y la fecha prometida corre 3 días hábiles', antesG + ' → ' + despues);
+  } else ok(ir.ok, 'Operaciones registra un retraso del reparto', ir.texto);
+  const reS = await rpc('rym_incidencia_registrar', { p_sesion: s.seller, p_id: G, p_tipo: 'reenvio', p_detalle: 'intento del comercio', p_datos: { courier: 'propio', guia: 'RP1' } });
+  const re0 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Se reenvía con el reparto de Rico y Más', p_datos: { courier: 'rym', guia: 'RM 55501' } });
+  const re1 = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'reenvio', p_detalle: 'Lo lleva el repartidor del comercio', p_datos: { courier: 'propio', guia: 'RP-REENVIO-1' } });
+  const vG2 = await envio(s.comprador, G);
+  ok(!reS.ok && !re0.ok && /ya está registrada/.test(re0.texto) && re1.ok && vG2.dato.envio.guia === 'RP-REENVIO-1' && vG2.dato.envio.courier === 'propio',
+    'un reenvío con referencia nueva (que no se repita) actualiza el envío que ve el comprador', re0.texto);
+  const per = await rpc('rym_incidencia_registrar', { p_sesion: s.ops, p_id: G, p_tipo: 'perdida', p_detalle: 'El repartidor no ubica el paquete', p_datos: null });
+  const inc = (await envio(s.seller, G)).dato.incidencias;
+  const propia = inc.find((x) => x.tipo === 'direccion_incorrecta');
+  const ajena = inc.find((x) => x.tipo === 'perdida');
+  const rs1 = await rpc('rym_incidencia_resolver', { p_sesion: s.operador, p_incidencia: ajena.id, p_nota: 'apareció' });
+  const rs2 = await rpc('rym_incidencia_resolver', { p_sesion: s.operador, p_incidencia: propia.id, p_nota: 'El comprador corrigió el teléfono' });
+  const rs3 = await rpc('rym_incidencia_resolver', { p_sesion: s.ops, p_incidencia: ajena.id, p_nota: 'El reparto lo ubicó en su almacén' });
+  ok(per.ok && !rs1.ok && /no encontrada/.test(rs1.texto) && rs2.ok && rs3.ok, 'el comercio resuelve solo sus incidencias; Operaciones, cualquiera', rs1.texto);
+
+  /* ================= Entrega confirmada por Operaciones con foto ================= */
+  const ec0 = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: G, p_foto: null, p_nota: null });
+  const fotoMala = await subir(s.operador, 'guia', G);
+  const ec1 = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: G, p_foto: fotoMala, p_nota: null });
+  const fotoEnt = await subir(s.ops, 'entrega', G);
+  const ecS = await rpc('rym_entrega_confirmar', { p_sesion: s.seller, p_id: G, p_foto: fotoEnt, p_nota: null });
+  const ecL = await rpc('rym_confirmar_entrega', { p_sesion: s.ops, p_id: G });
+  const ec2 = await rpc('rym_entrega_confirmar', { p_sesion: s.ops, p_id: G, p_foto: fotoEnt, p_nota: 'Firma de la destinataria' });
+  const vG3 = await envio(s.comprador, G);
+  ok(!ec0.ok && /foto/.test(ec0.texto) && !ec1.ok && !ecS.ok && !ecL.ok && /foto de la prueba/.test(ecL.texto) && ec2.ok && vG3.dato.estado === 'entregado' && vG3.dato.envio.entrega_foto === fotoEnt,
+    'Operaciones confirma una entrega a mano solo con la foto de la prueba (propósito «entrega»); el comercio no', ec0.texto);
+
+  /* ================= Despacho por lotes y despacho de antes ================= */
+  const H1 = await crearPedido(s.comprador);
+  const H2 = await crearPedidoCon(s.comprador, 'rym:regular');   /* con la opción del checkout */
+  await hastaEstado(H1, 'listo');
+  await hastaEstado(H2, 'listo');
+  const fotoLote = await subir(s.operador, 'guia', H1);
+  const lote = await rpc('rym_despachar_lote', { p_sesion: s.operador, p_lote: [{ id: H1, courier: 'rym', guia: 'RM-LOTE-1' }, { id: H2, courier: 'rym', guia: 'RM 55501' }], p_foto: fotoLote });
+  const r1 = (lote.dato || []).find((x) => x.id === H1), r2 = (lote.dato || []).find((x) => x.id === H2);
+  const vH1 = await envio(s.comprador, H1);
+  const vH1s = await envio(s.seller, H1);
+  ok(lote.ok && r1 && r1.ok && r2 && !r2.ok && /ya está registrada/.test(r2.error) && vH1.dato.envio.guia === 'RM-LOTE-1' && vH1.dato.envio.guia_foto === null &&
+     vH1s.dato.envio.guia_foto === fotoLote, 'el despacho por lotes despacha cada pedido por separado (uno con error no frena a los demás); la foto del lote no la ve el comprador', lote.texto.slice(0, 200));
+  /* (rym_despachar sin guía: con el reparto de Rico y Más no hay guía de courier que exigir; el despacho sin ella es el normal) */
+
+  /* ================= Devolución con inspección ================= */
+  const da = await rpc('rym_abrir_disputa', { p_sesion: s.comprador, p_pedido: G, p_motivo: 'Producto dañado', p_descripcion: 'El paquete llegó mojado y las toallas, manchadas.', p_evidencia: [] });
+  const dr = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: da.dato, p_decision: 'devolucion', p_nota: null });
+  const vD = await envio(s.comprador, G);
+  ok(da.ok && dr.ok && vD.dato.estado === 'devolucion' && vD.dato.devolucion && vD.dato.devolucion.paga === 'seller' &&
+     /Rico y Más/.test(vD.dato.devolucion.instrucciones) && !/agencia|cobro en destino/i.test(vD.dato.devolucion.instrucciones),
+    'al resolver con devolución quedan sus instrucciones (en Cuba, con el reparto de Rico y Más, sin agencias ni cobro en destino; y quién paga según el motivo)',
+    vD.dato && vD.dato.devolucion && vD.dato.devolucion.instrucciones);
+  const cd0 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: G, p_recibida: true });
+  const inT = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.seller, p_id: G, p_resultado: 'apto', p_nota: null, p_foto: null });
+  ok(!cd0.ok && /inspección/.test(cd0.texto) && !inT.ok && /aún no registra/.test(inT.texto),
+    'sin la inspección no hay reembolso, y el comercio no la registra como recibida antes de que el comprador la envíe', cd0.texto + ' | ' + inT.texto);
+  const dg0 = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'propio', p_guia: 'X1' });
+  const dg1 = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-01' });
+  const dgS = await rpc('rym_devolucion_guia', { p_sesion: s.seller, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-02' });
+  ok(!dg0.ok && dg1.ok && !dgS.ok && (await envio(s.seller, G)).dato.devolucion.estado === 'en_transito',
+    'el comprador registra la devolución entregada al reparto de Rico y Más con su referencia', dg1.texto);
+  const in0 = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: G, p_resultado: 'danado', p_nota: null, p_foto: null });
+  const inC = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.comprador, p_id: G, p_resultado: 'apto', p_nota: null, p_foto: null });
+  const in1 = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.operador, p_id: G, p_resultado: 'danado', p_nota: 'Llegó manchado y con la costura rota', p_foto: null });
+  ok(!in0.ok && /Describe el daño/.test(in0.texto) && !inC.ok && in1.ok, 'el comercio inspecciona la devolución al recibirla (dañado o incompleto exige la nota)', in0.texto);
+  const dgTarde = await rpc('rym_devolucion_guia', { p_sesion: s.comprador, p_id: G, p_courier: 'rym', p_guia: 'RM-DEV-03' });
+  const inOtra = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.seller, p_id: G, p_resultado: 'apto', p_nota: 'Quiero cambiar la inspección', p_foto: null });
+  const cdNo = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: G, p_recibida: false });
+  const accG = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: G })).dato.acciones;
+  ok(!dgTarde.ok && !inOtra.ok && /ya se inspeccionó/.test(inOtra.texto) && !cdNo.ok && /ya se recibió/.test(cdNo.texto) &&
+     accG.includes('devolucion_reembolsar') && !accG.includes('devolucion_no_llego'),
+    'ya recibida e inspeccionada, el comercio no la cambia y no se cierra como «no llegó» (el 360 solo ofrece el reembolso)', inOtra.texto + ' | ' + cdNo.texto);
+  const insMal = await rpc('rym_devolucion_instrucciones', { p_sesion: s.ops, p_id: G, p_datos: { paga: 'seller', oficina_id: 999999 } });
+  ok(!insMal.ok && /oficina/.test(insMal.texto), 'las instrucciones solo admiten oficinas que existen', insMal.texto);
+  const stockAntes = BD ? Number(psql(`select stock_fis from rym.productos where sku = 'SKU-TEC-0450'`)) : 0;
+  const cd = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: G, p_recibida: true });
+  ok(cd.ok && await estadoDe(G) === 'reembolsado' && (!BD || Number(psql(`select stock_fis from rym.productos where sku = 'SKU-TEC-0450'`)) === stockAntes),
+    'al cerrar con reembolso un producto que llegó dañado, el stock no se repone', cd.texto);
+  const r428 = await rpc('rym_resolver_disputa', { p_sesion: s.ops, p_id: 'DSP-0098', p_decision: 'devolucion', p_nota: null });
+  const acc428 = (await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: 'RM-2026-00428' })).dato.acciones;
+  const i428a = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_resultado: 'apto', p_nota: null, p_foto: null });
+  const i428b = await rpc('rym_devolucion_inspeccionar', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_resultado: 'apto', p_nota: 'El comprador la trajo a la oficina sin guía', p_foto: null });
+  const c428 = await rpc('rym_cerrar_devolucion', { p_sesion: s.ops, p_id: 'RM-2026-00428', p_recibida: true });
+  ok(r428.ok && acc428.includes('devolucion_no_llego') && !acc428.includes('devolucion_reembolsar') && !i428a.ok && /nota/.test(i428a.texto) && i428b.ok && c428.ok &&
+     await estadoDe('RM-2026-00428') === 'reembolsado',
+    'Operaciones registra una devolución que llegó sin guía dejando la nota, y entonces reembolsa', i428a.texto);
+
+  /* ================= Notas internas, responsable, 360 y panel ================= */
+  const notaTexto = 'Llamé al repartidor: confirma la entrega mañana temprano';
+  const n0 = await rpc('rym_nota_interna', { p_sesion: s.seller, p_id: A, p_texto: 'intento del comercio' });
+  const n1 = await rpc('rym_nota_interna', { p_sesion: s.ops, p_id: A, p_texto: notaTexto });
+  const v360 = await rpc('rym_pedido_360', { p_sesion: s.ops, p_id: A });
+  const cargaC = await rpc('rym_cargar', { p_sesion: s.comprador });
+  const envC = await envio(s.comprador, A);
+  ok(!n0.ok && n1.ok && v360.dato.notas[0].texto === notaTexto && v360.dato.linea.some((x) => x.tipo === 'nota' && x.interno) &&
+     !cargaC.texto.includes(notaTexto) && !envC.texto.includes(notaTexto),
+    'las notas internas las escribe y lee el equipo (en la línea de tiempo unificada); el comprador nunca las recibe', n0.texto);
+  const opsId = BD ? psql(`select id from rym.usuarios where email = 'operaciones@demo.ricoymas'`) : null;
+  const compId = BD ? psql(`select id from rym.usuarios where email = 'comprador@demo.ricoymas'`) : null;
+  if (BD) {
+    const as0 = await rpc('rym_operaciones_asignar', { p_sesion: s.ops, p_id: A, p_responsable: compId });
+    const as1 = await rpc('rym_operaciones_asignar', { p_sesion: s.ops, p_id: A, p_responsable: opsId });
+    const pan = await rpc('rym_operaciones_panel', { p_sesion: s.ops, p_filtros: { responsable: 'yo' } });
+    ok(!as0.ok && /no es del equipo/.test(as0.texto) && as1.ok && pan.ok && pan.dato.casos.some((c) => c.pedido_id === A && c.responsable),
+      'Operaciones asigna un responsable del equipo y filtra los casos asignados a sí', as0.texto);
+  } else omitida('asignación de responsables');
+  const panel = await rpc('rym_operaciones_panel', { p_sesion: s.ops, p_filtros: {} });
+  const panelNL = await rpc('rym_operaciones_panel', { p_sesion: s.ops, p_filtros: { bucket: 'no_llego' } });
+  ok(panel.ok && ['aceptar_vencido', 'despacho_vencido', 'sin_novedad', 'devolucion', 'incidencia', 'solicitud', 'no_llego'].every((k) => k in panel.dato.conteos) &&
+     (!BD || (panel.dato.conteos.no_llego >= 1 && panelNL.dato.casos.every((c) => c.buckets.includes('no_llego')) && panelNL.dato.casos.some((c) => c.pedido_id === A))),
+    'el panel de Operaciones da el semáforo por tipo de caso y filtra por cada uno', JSON.stringify(panel.dato && panel.dato.conteos));
+  for (const rol of ['seller', 'operador', 'comprador', 'finanzas', 'precios']) {
+    const a = await rpc('rym_pedido_360', { p_sesion: s[rol], p_id: A });
+    const b = await rpc('rym_operaciones_panel', { p_sesion: s[rol], p_filtros: {} });
+    const c = await rpc('rym_logistica_admin', { p_sesion: s[rol] });
+    const d = await rpc('rym_sla_revisar', { p_sesion: s[rol] });
+    ok(!a.ok && !b.ok && !c.ok && !d.ok, `${rol} no ve el detalle 360, el panel de Operaciones ni la configuración de la plataforma`);
+  }
+  const sla1 = await rpc('rym_sla_revisar', { p_sesion: s.ops });
+  const sla2 = await rpc('rym_sla_revisar', { p_sesion: s.ops });
+  ok(sla1.ok && sla2.ok && sla2.dato.reciente === true, 'Operaciones corre la revisión de SLA a pedido (como mucho una vez por minuto)', sla2.texto);
+  const mOps = await rpc('rym_envio_metricas', { p_sesion: s.ops, p_seller: 'SEL-014' });
+  const mTodos = await rpc('rym_envio_metricas', { p_sesion: s.ops, p_seller: null });
+  const mOp = await rpc('rym_envio_metricas', { p_sesion: s.operador, p_seller: null });
+  ok(mOps.ok && 'aceptados_a_tiempo' in mOps.dato && Array.isArray(mTodos.dato) && mTodos.dato.length >= 4 && !mOp.ok,
+    'Operaciones ve las métricas de cada comercio; el operador no', mOp.texto);
+
+  /* ================= Configuración de la plataforma (sesión elevada) ================= */
+  const adm = await rpc('rym_logistica_admin', { p_sesion: s.ops });
+  ok(adm.ok && adm.dato.editable === false && adm.dato.couriers.some((k) => k.codigo === 'rym') && adm.dato.estados.length === 16 &&
+     adm.dato.tarifas.length === 0 && adm.dato.oficinas.length === 0,
+    'Operaciones ve los repartos y las provincias, sin tarifas de courier ni oficinas inventadas (en Cuba, las tarifas son las zonas de entrega); con una cuenta de prueba, sin poder editar',
+    adm.texto.slice(0, 120));
+  const zon = await rpc('rym_zonas_entrega', { p_sesion: s.ops });
+  const ZH = zon.ok ? zon.dato.zonas.find((z) => z.tramo === 'habana' && z.tipo === 'regular') : null;
+  ok(ZH && ZH.ejemplo === true, 'las tarifas de las zonas de entrega se siembran como ejemplo', zon.texto.slice(0, 120));
+  const zDatos = ZH ? { id: ZH.id, nombre: ZH.nombre, tramo: ZH.tramo, tipo: ZH.tipo, municipios: [], gratis_desde_usd: ZH.gratis_desde_usd } : {};
+  for (const [fn, args] of [['rym_zona_entrega_guardar', { p_datos: { ...zDatos, tarifa_usd: 1, dias_min: 1, dias_max: 2 } }],
+    ['rym_oficina_guardar', { p_datos: { courier: 'rym', estado: 'Villa Clara', ciudad: 'Santa Clara', nombre: 'Oficina falsa', direccion: 'Una dirección inventada 123' } }],
+    ['rym_zona_estado', { p_estado: 'Villa Clara', p_zona: 'occidente' }], ['rym_feriado_guardar', { p_fecha: '2026-11-02', p_nombre: 'Prueba', p_activo: true }]]) {
+    const r = await rpc(fn, Object.assign({ p_sesion: s.ops }, args));
+    ok(!r.ok && /cuentas de prueba/.test(r.texto), `${fn}: las cuentas de prueba no cambian la configuración de la plataforma`, r.texto);
+  }
+  if (s.real && ZH) {
+    const tm = await rpc('rym_zona_entrega_guardar', { p_sesion: s.real, p_datos: { ...zDatos, tarifa_usd: Number(ZH.tarifa_usd), dias_min: 4, dias_max: 2 } });
+    const tb = await rpc('rym_zona_entrega_guardar', { p_sesion: s.real, p_datos: { ...zDatos, tarifa_usd: 3.9, dias_min: 1, dias_max: 2 } });
+    const ZH2 = ((await rpc('rym_zonas_entrega', { p_sesion: s.real })).dato.zonas || []).find((z) => z.id === ZH.id) || {};
+    const cotH = BD ? cot('SEL-014', PLAZA, [{ sku: 'SKU-TEC-0450', cant: 1 }])[0] : null;
+    /* la promesa suma los días de preparación del comercio a los de la zona */
+    const prepH = BD ? Number(psql(`select coalesce((select dias_preparacion from rym.envio_config where seller_id = 'SEL-014'), 1)`)) : 0;
+    ok(!tm.ok && /Revisa los días/.test(tm.texto) && tb.ok && ZH2.ejemplo === false && Number(ZH2.tarifa_usd) === 3.9 &&
+       (!BD || (Number(cotH.costo_usd) === 3.9 && cotH.dias_max === 2 + prepH)),
+      'un superadmin real cambia la tarifa de una zona (deja de ser de ejemplo), se validan sus días y la cotización la usa', tm.texto);
+    /* (las oficinas de courier y la región de cada provincia no tienen equivalente en Cuba: la tarifa sale del tramo del municipio, arriba) */
+    if (BD) {
+      const f = await rpc('rym_feriado_guardar', { p_sesion: s.real, p_fecha: '2026-10-26', p_nombre: 'Feriado de prueba', p_activo: true });
+      const habil = psql(`select rym_privado.sumar_habiles('2026-10-23', 1)`);
+      ok(f.ok && habil === '2026-10-27', 'un feriado nuevo deja de contar como día hábil', habil);
+      psql(`delete from rym.feriados where fecha = '2026-10-26';
+            update rym.zonas_entrega set tarifa_usd = ${Number(ZH.tarifa_usd)}, dias_min = ${ZH.dias_min}, dias_max = ${ZH.dias_max}, ejemplo = true, por = null where id = ${ZH.id};`);
+    }
+    const au = await rpc('rym_auditoria', { p_sesion: s.real, p_antes: null, p_texto: 'Zona de entrega' });
+    const antesTxt = String(ZH.tarifa_usd).replace('.', ',');
+    ok(au.ok && au.dato.eventos.some((e) => e.detalle.includes(ZH.nombre) && /3,90/.test(e.detalle) && e.detalle.includes(antesTxt)),
+      'cada cambio de tarifa queda en la auditoría con el valor anterior y el nuevo', au.texto.slice(0, 200));
+  } else omitida('un superadmin real cambia tarifas y feriados', SIN_REAL);
+
+  /* ================= Plazos (superadmin y Operaciones con sesión elevada) ================= */
+  const plDemo = await rpc('rym_logistica_plazos_guardar', { p_sesion: s.ops, p_valor: { sin_novedad_dias: 6 } });
+  const plSeller = await rpc('rym_logistica_plazos_guardar', { p_sesion: s.seller, p_valor: { sin_novedad_dias: 6 } });
+  const plAjuste = await rpc('rym_ajuste_guardar', { p_sesion: s.ops, p_clave: 'logistica', p_valor: {} });
+  ok(!plDemo.ok && /cuentas de prueba/.test(plDemo.texto) && !plSeller.ok && !plAjuste.ok, 'las cuentas de prueba y el comercio no cambian los plazos', plDemo.texto);
+  if (s.opsReal) {
+    const malos2 = [[{ cancelar_horas: 0 }, /va de 24 a 168/], [{ recordar_horas: 30 }, /va de 1 a 24/], [{ aceptar_horas: 6, recordar_horas: 6 }, /recordatorio/],
+      [{ autoconfirmar_dias: 3, aviso_autoconfirmar_dias: 3 }, /aviso previo/], [{ aceptar_horas: 12.5 }, /entero/], [{ inventado: 3 }, /no existe/],
+      [{ peso_defecto_kg: '1' }, /número/]];
+    const f2 = [];
+    for (const [v, re] of malos2) {
+      const r = await rpc('rym_logistica_plazos_guardar', { p_sesion: s.opsReal, p_valor: v });
+      if (r.ok || !re.test(r.texto)) f2.push(re + ' → ' + r.texto.slice(0, 80));
+    }
+    const plOk = await rpc('rym_logistica_plazos_guardar', { p_sesion: s.opsReal, p_valor: { sin_novedad_dias: 6, peso_defecto_kg: 1.5 } });
+    const adm3 = await rpc('rym_logistica_admin', { p_sesion: s.opsReal });
+    ok(!f2.length && plOk.ok && plOk.dato.sin_novedad_dias === 6 && plOk.dato.peso_defecto_kg === 1.5 && plOk.dato.aceptar_horas === 24 &&
+       adm3.dato.editable === true && adm3.dato.rangos.cancelar_horas[0] === 24,
+      'una cuenta real de Operaciones guarda los plazos, validados en su rango y entre sí', f2.join(' | ') || plOk.texto.slice(0, 160));
+    const auP = await rpc('rym_auditoria', { p_sesion: s.real || s.finanzas, p_antes: null, p_texto: 'Plazos de logística' });
+    ok(auP.ok && auP.dato.eventos.some((e) => /sin_novedad_dias/.test(e.detalle)), 'el cambio de plazos queda en la auditoría con el valor anterior y el nuevo', auP.texto.slice(0, 160));
+    await rpc('rym_logistica_plazos_guardar', { p_sesion: s.opsReal, p_valor: { sin_novedad_dias: 5, peso_defecto_kg: 1 } });
+  } else omitida('una cuenta real de Operaciones guarda los plazos', SIN_REAL);
+  if (BD) {
+    psql(`update rym.ajustes set valor = valor || '{"cancelar_horas": 0, "autoconfirmar_dias": 0}' where clave = 'logistica'`);
+    const lim = psql(`select rym_privado.logistica('cancelar_horas', 48) || '/' || rym_privado.logistica('autoconfirmar_dias', 10)`);
+    psql(`update rym.ajustes set valor = valor || '{"cancelar_horas": 48, "autoconfirmar_dias": 10}' where clave = 'logistica'`);
+    ok(lim === '24/3', 'un plazo fuera de rango guardado por otra vía se lleva a su límite (un 0 no cancela ni autoconfirma todo de inmediato)', lim);
+  } else omitida('los plazos fuera de rango se llevan a su límite');
+
+  /* ================= Auditoría y reinicio ================= */
+  const au2 = await rpc('rym_auditoria', { p_sesion: s.finanzas, p_antes: null, p_texto: null });
+  const acciones = new Set((au2.dato.eventos || []).map((e) => e.accion));
+  const faltan = ['Despacho al courier', 'Paquete listo', 'Configuración de envíos', 'Cancelación por el comercio', 'Cancelación por Operaciones', 'Nota interna',
+    'Novedad de envío', 'Incidencia reportada', 'Inspección de devolución', 'Etiquetas impresas', 'Solicitud de cancelación'].filter((a) => !acciones.has(a));
+  /* («Pedido en agencia» no tiene equivalente en Cuba: no hay agencias) */
+  ok(!faltan.length, 'las acciones de logística quedan en la auditoría', faltan.join(', '));
+  /* el seller real de pruebas sale de SEL-009: con una cuenta real en su
+     equipo, SEL-009 dejaría de ser un comercio de la demo para las demás
+     suites (Pagos y Catálogo no dejan que una cuenta de prueba toque los
+     datos de un comercio real) */
+  if (BD) psql(`update rym.usuarios set seller_id = null, rol = 'comprador', activo = false where email = ${lit(APOYO.sel9.email)}`);
+  const rf = await R.reiniciar(rpc, s.superadmin);
+  if (BD) {
+    const tras = json(`select jsonb_build_object('envios', (select count(*) from rym.envios), 'inc', (select count(*) from rym.incidencias),
+                         'notas', (select count(*) from rym.notas_pedido), 'sol', (select count(*) from rym.solicitudes_cancelacion),
+                         'cfg', (select to_jsonb(c) from rym.envio_config c where seller_id = 'SEL-014'),
+                         'p434', (select to_jsonb(e) from rym.envios e where pedido_id = 'RM-2026-00434'))`);
+    ok(rf.ok && tras.envios === 6 && tras.inc === 0 && tras.notas === 0 && tras.sol === 0 && tras.cfg.dias_preparacion === 1 && tras.cfg.couriers.length === 0 &&
+       !tras.cfg.vacaciones && tras.p434.aceptar_antes, 'el reinicio de la demo vuelve los envíos y la configuración de los comercios a la semilla (con los plazos desde hoy)', JSON.stringify(tras).slice(0, 200));
+  } else ok(rf.ok, 'superadmin reinicia la demo al terminar', rf.texto);
+
+  console.log('');
+  if (fallos) { console.log(rojo(`FALLOS: ${fallos}`)); process.exit(1); }
+  console.log(verde('✓ Logística verificada por la API: cotización, configuración, plazos, guías, incidencias, cancelaciones, devoluciones y Operaciones.'));
+})().catch((e) => { console.error(rojo(e.stack || e.message)); process.exit(1); });

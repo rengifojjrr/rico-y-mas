@@ -15,13 +15,54 @@ Nace de una copia de Tumbo Market (`rengifojjrr/Marketplace`, commit `b95edf5`) 
   - GitHub Pages como Tumbo;
   - la copia del código;
   - pagos como Tumbo (reportados y conciliados);
-  - lo legal y OFAC ya está cubierto.
+  - lo legal y OFAC ya está cubierto;
+  - cada entrega se fusiona en `main` sin preguntar (Juan, 9/12/2026), con la CI en verde: GitHub Pages publica
+    desde `main`;
+  - la demo debe verse como la real: fotos reales y **bonitas** de producto (de bancos de fotos libres, con calidad
+    de tienda; nada de fotos de aficionado) aunque no sean del producto exacto, sin marcas a la vista y con crédito
+    en `CREDITS.md`.
 - **Excepción a la regla 3 de abajo,** autorizada por Juan el 8/12/2026: las migraciones de esta app se aplican sin
   esperar su «aplica». Antes tienen que pasar en verde el canario (`tools/canario-aislamiento.js`), las pruebas en el
   Supabase local y el SELECT del estado vivo. Se aplican una a una y, después de cada una, se comprueba la huella de
   Tumbo.
 
 <!-- supabase-compartido:inicio -->
+## Cómo se trabaja en este repo (heredado de Tumbo)
+
+- **Sin framework:** HTML generado, Tailwind compilado y JS plano (`assets/js/rym-*.js`) que llama a
+  `/rest/v1/rpc/rym_*`. Las páginas de `app/` son cascarones generados por `tools/generar_paginas.py`:
+  **no se editan a mano**. El contenido vive en `assets/js/rym-vistas-*.js` y en los módulos
+  `assets/js/rym-mod-*.js`; las páginas nuevas se declaran en `tools/paginas/*.json`.
+- **Generar:** `npm run build` (estilos, páginas, service worker y sitemap). Si usas un icono nuevo,
+  `python3 tools/fuentes.py --recortar`. La CI comprueba que lo generado está al día
+  (`generar_paginas.py --comprobar`, `fuentes.py --comprobar`).
+- **Servidor:** cada cambio de datos pasa por una función `public.rym_*` (`security definer`, `search_path` vacío) que
+  valida sesión, rol, propiedad y estado en una sola transacción. Las tablas viven en `rym` (RLS activo y sin
+  políticas: nadie las lee directo). Los contratos entre dominios van en `rym_privado`.
+- **Migraciones:** solo agregan; una por dominio y ola; terminan con los permisos por firma exacta de sus `rym_*`
+  nuevas. Se aplican una a una (ver «Excepción a la regla 3» arriba).
+
+## Pruebas
+
+```bash
+npm ci                                                    # playwright, axe-core, tailwind
+tools/supabase-local/levantar.sh rym_local 54350 54351    # Postgres 16 + migraciones + PostgREST 12.2.3 + pasarela
+python3 -m http.server 8099 --bind 127.0.0.1              # el sitio
+K=$(node tools/supabase-local/pasarela.js --clave)
+RYM_PGDATABASE=rym_local RYM_SUPABASE_URL=http://127.0.0.1:54351 RYM_SUPABASE_KEY=$K \
+  node tools/verificar-todo.js http://localhost:8099      # API, navegador con backend y modo local
+node tools/canario-aislamiento.js                         # el canario: nada de Tumbo ni ajeno llega a la base
+```
+
+- `npm test` corre el canario y después las pruebas E2E en modo local (sin backend).
+- `tools/api-*.js` prueban reglas y permisos por la API; `tools/e2e-*.js`, el navegador (arnés `tools/e2e-comun.js`).
+- Las suites reinician la demo del backend que usan: contra la nube hace falta `RYM_NUBE=1`.
+- Con la base local (`RYM_PGDATABASE`) las suites crean cuentas reales de prueba con su 2FA.
+- Las suites que registran cuentas (`verificar-rls`, `api-cuentas`, `api-fundaciones`, `api-pagos`, `e2e-cuentas`; en
+  `verificar-beta`, solo su prueba de registro) se niegan a correr contra la nube sin `RYM_SUPERADMIN`: para el
+  servidor son personas reales y sus pedidos bloquean el reinicio de la demo (`tools/reinicio-comun.js`).
+- Huella de Tumbo: `tools/comparar-huella-tumbo.sql` (solo SELECT) después de cada migración aplicada en la nube.
+
 ## Supabase compartido: cada app toca solo lo suyo
 
 El proyecto de Supabase `vajbsfgojtunamhrzrpf` lo comparten varias apps de Juan (IAM-IGO, CEM, Tumbo (Marketplace), Pasarelas, Mi tienda, Cotizaciones interactivas, Registro forestal, FB 360, Orlando (KKG), Tabaco y otras).

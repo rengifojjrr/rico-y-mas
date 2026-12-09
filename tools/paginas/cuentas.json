@@ -1,0 +1,5 @@
+{
+  "seller": ["cuenta", "equipo"],
+  "admin": ["cuenta", "usuarios", "bandeja"],
+  "acceso": ["clave", "invitacion"]
+}
