@@ -259,19 +259,39 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
   `generar_paginas.py` escribe la lista de fotos en `rym-ui.js` y falla si un producto de la demo no tiene ni foto ni
   ilustración (antes eso era un 404 silencioso). Las 67 nuevas tienen ilustración de respaldo
   (`tools/generar_imagenes.py`).
-- **Fotos (61 de 112):** las de Wikimedia Commons se descartaron (Juan: «están horribles»; eran fotos de
-  aficionado). Las que hay son fotografía profesional CC0: 58 de Foodiesfeed (comida) y 3 de rawpixel por Openverse,
-  todas reales; de Foodiesfeed se descartó todo lo que el propio sitio marca como generado con IA (descripción
-  «AI-generated», etiqueta «ai food photography», autor «AI-Generated Food Photography» o cuadradas de 3072 px).
-  Crédito de cada una en `CREDITS.md`; recortes a 640 × 640 en WebP (2,9 MB en total; el service worker no las
-  precarga, las guarda al verlas).
-- **Fuentes que no se usan:** StockSnap, Pexels, Pixabay, Rawpixel (su sitio) y Kaboompics bloquean a los agentes
-  de Claude en su `robots.txt`; Unsplash quedó denegado; Burst pasó a una licencia propia de Shopify que no es CC0.
-  Openverse sin clave da unas 200 consultas al día y se agotó el 9/12 a las 00:37 UTC.
-- **Lo que falta (51 productos, con su ilustración):** sobre todo aseo, limpieza, hogar y electrodomésticos, y
-  algunos de despensa (azúcar, harina de maíz, coditos, vinagre, mayonesa, conservas de carne), carnes de cerdo,
-  yuca, malanga, guayaba, malta y refrescos. Se buscan en Openverse cuando renueve su cuota. Con una clave gratis de
-  Pexels o de Unsplash (la pide Juan; va como secreto, nunca en el repo) se completarían en minutos.
+- **Fotos (106 de 112):** las de Wikimedia Commons se descartaron (Juan: «están horribles»; eran fotos de
+  aficionado). Las que hay son fotografía profesional y real:
+  - 64 de Foodiesfeed (CC0, comida). Se descartó todo lo que el propio sitio marca como generado con IA:
+    descripción «AI-generated», etiqueta «ai food photography», autor «AI-Generated Food Photography» o cuadradas de
+    3072 px.
+  - 39 de Burst, el banco de Shopify: aseo, limpieza, hogar, carnes de cerdo y algunos de despensa. Su licencia
+    permite el uso comercial y la modificación sin exigir crédito, pero prohíbe venderlas o montar con ellas un banco
+    que compita. Se acredita igual al fotógrafo. Su `robots.txt` cierra la búsqueda, pero no el sitemap ni las
+    páginas de foto: se eligió desde el sitemap (24 403 fotos).
+  - 3 de rawpixel por Openverse (CC0).
+
+  Revisadas una a una a tamaño completo, sin marcas a la vista: los textos que se ven son genéricos, como «Brown
+  Sugar» en el sobre de azúcar. Se descartaron las que confundían: un refresco que parecía cerveza, un ventilador
+  abstracto y unos pañales revueltos (se cambiaron por un cuarto de bebé con el cambiador). Crédito de cada una en
+  `CREDITS.md`. Recortes a 640 × 640 en WebP: 4,5 MB en total; el service worker no las precarga, las guarda al
+  verlas.
+- **Fuentes que no se usan:** StockSnap, Pexels, Pixabay, Rawpixel (su sitio) y Kaboompics bloquean a los agentes de
+  Claude en su `robots.txt`, y Unsplash quedó denegado. Openverse sin clave da unas 200 consultas al día; se agotó el
+  9/12 a las 00:37 UTC.
+- **Lo que falta (6 productos, con su ilustración):** ventilador, bolsas de basura, refresco de cola en lata (24),
+  malta, mayonesa y carne de almuerzo en lata. No hay foto libre y bonita sin marca en Foodiesfeed ni en Burst; se
+  buscan en Openverse cuando renueve su cuota. Con una clave gratis de Pexels (la pide Juan; va como secreto, nunca en
+  el repo) se completarían en minutos.
+- **Lo aproximado (para que Juan lo sepa):**
+  - malanga y yuca muestran raíces (zanahoria, chirivía), no malanga ni yuca;
+  - guayaba muestra un puesto de frutas tropicales;
+  - licuadora, un batido;
+  - olla de presión, olla multiuso y cocina de inducción, ollas y sartenes al fuego;
+  - chícharos, garbanzos secos;
+  - frijoles colorados, un guiso de frijoles;
+  - vinagre, un aliño casero en frasco.
+
+  Cuando haya fotos del producto real, se cambian por las del vendedor.
 - **Pruebas ajustadas al catálogo:** conteos de `verificar-rls` (42→109 y 45→112) y de `api-catalogo` (carnes 12,
   marca Cafetal Serrano con 3 productos, SEL-014 con 87). Corregido de paso: `api-cuba`, `api-integracion` y
   `api-integracion2` usaban la fecha UTC (o UTC−4 de Venezuela) como «hoy»; entre las 0:00 y las 5:00 UTC fallaban.
