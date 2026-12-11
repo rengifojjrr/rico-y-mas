@@ -145,6 +145,7 @@ async function rpc(fn, args) {
 
   await prueba('las fechas de Logística salen en hora de Cuba aunque el navegador esté en otra zona', async () => {
     const ctx2 = await t.navegador.newContext({ timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
+    await require('./e2e-comun').prepararContexto(ctx2);
     try {
       /* (solo el formato: el sitio en modo local, sin backend) */
       await ctx2.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript',

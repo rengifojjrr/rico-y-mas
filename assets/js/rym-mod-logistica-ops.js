@@ -185,8 +185,17 @@
       ? '<p class="flex flex-wrap items-center gap-2 font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2 mb-4" data-reclamo-360>' +
         ic('gavel', 'text-[18px]') + '<span>Reclamo <strong>' + esc(d.disputa.id) + '</strong> (' + esc(d.disputa.motivo) + ') abierto: los fondos siguen congelados y la entrega, la pérdida o el reembolso se deciden en ' +
         '<a class="underline font-semibold" href="' + href('app/admin/disputas.html') + '">Disputas</a>.</span></p>' : '';
+    /* pagado y por aceptar: el sí o el no, arriba y en grande (en nombre del comercio) */
+    var decidir = ped.estado === 'por_aceptar' && !d.bloqueado
+      ? '<section data-decidir-pedido class="flex flex-wrap items-center gap-3 rounded-card border-2 border-secondary bg-surface-container-lowest p-4 mb-4">' +
+        ic('help', 'text-[28px] text-secondary shrink-0') +
+        '<div class="flex-1 min-w-[14rem]"><h2 class="font-headline-sm text-headline-sm text-on-surface">¿Aceptas este pedido?</h2>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant">Si dices que sí, ' + esc(d.seller.nombre) + ' lo prepara y avisamos a quien compró. ' +
+          'Si dices que no, se cancela, se libera el stock y el reembolso queda en Finanzas.</p></div>' +
+        '<div class="flex flex-wrap gap-2">' + btn('Sí, aceptar', { estilo: 'exito', icono: 'check', attr: 'data-360="aceptar"', clase: 'min-h-[44px]' }) +
+          btn('No aceptar', { estilo: 'peligro', icono: 'close', attr: 'data-360="cancelar"', clase: 'min-h-[44px]' }) + '</div></section>' : '';
     return volver + titulo('Pedido ' + ped.id, '<span class="flex flex-wrap items-center gap-2">' + sla + UI.badge(ped.estado) +
-        (ped.liquidacion ? UI.badge(ped.liquidacion) : '') + '</span>') + reclamo +
+        (ped.liquidacion ? UI.badge(ped.liquidacion) : '') + '</span>') + decidir + reclamo +
       '<div class="grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] gap-4 lg:gap-x-6 items-start">' +
       '<div class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 space-y-2 lg:col-start-2 lg:row-start-1" data-acciones-360>' +
         '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Acciones</h2>' +
@@ -304,6 +313,12 @@
     var L = RYM.log;
     var opcionesCourier = function (actual) { return L.selectCourier('courier', actual, { soloCourier: true }); };
     if (que === 'confirmar') return confirmarEntrega(id);
+    if (que === 'aceptar') {
+      return UI.confirmar('Aceptar el pedido ' + id, 'Pasa a preparación en ' + d.seller.nombre + ' y quien compró recibe el aviso.', { accion: 'Sí, aceptar', icono: 'check' }, function () {
+        UI.accion(null, function () { return L.accion('rym_aceptar_pedido_ops', { p_id: id }); },
+          function () { UI.toast('Pedido aceptado', 'Pasa a preparación en ' + d.seller.nombre + '.', 'inventory_2'); }, 'No se aceptó el pedido');
+      });
+    }
     if (que === 'agencia') {
       return L.modalFormulario('El paquete llegó a la agencia',
         L.campo('Oficina (opcional)', '<select name="oficina" class="' + L.CLASE_SELECT + '"><option value="">La que eligió el comprador</option>' +

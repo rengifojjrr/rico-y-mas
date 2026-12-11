@@ -20,7 +20,7 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-554274aeb611ac9e';
+var VERSION = 'rym-0d8a1139c18da1f1';
 var PRECACHE = [
   "index.html",
   "entrar.html",
@@ -66,6 +66,7 @@ var PRECACHE = [
   "assets/js/rym-mod-logistica-base.js",
   "assets/js/rym-mod-logistica-tienda.js",
   "assets/js/rym-mod-logistica.js",
+  "assets/js/rym-mod-mapa.js",
   "assets/js/rym-mod-pagos.js",
   "assets/js/rym-mod-plataforma.js",
   "app/tienda/inicio.html",

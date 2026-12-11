@@ -309,6 +309,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     };
     await nueva('Casa', 'HAB', 'HAB-plaza-de-la-revolucion', async (f) => {
       if (await f.locator('[name=carnet]').count()) throw new Error('el formulario pide el carnet sin que Logística lo exija');
+      /* el otro teléfono y la persona autorizada van plegados en «Más datos (opcional)» */
+      if (await f.locator('[name=autorizado_nombre]').isVisible()) throw new Error('la persona autorizada no está plegada en «Más datos»');
+      await f.locator('[data-dir-mas] summary').click();
       await f.locator('[name=autorizado_nombre]').fill('Luis Gómez Pérez');
       await f.locator('[name=autorizado_telefono]').fill('54567890');
     });
@@ -324,16 +327,18 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await f.locator('#dir-municipio').selectOption('SCU-santiago-de-cuba');
     await f.locator('[name=telefono_destinatario]').fill('123');
     await p.locator('.rym-modal [data-ok]').click();
-    if (!/móvil de quien recibe/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('no validó el teléfono');
-    /* un fijo de La Habana tampoco vale: el repartidor llama a un móvil */
-    await f.locator('[name=telefono_destinatario]').fill('+53 7 830 1234');
-    await p.locator('.rym-modal [data-ok]').click();
-    if (!/móvil de quien recibe/.test(await p.locator('.rym-modal [data-err]').innerText())) throw new Error('aceptó un teléfono fijo como móvil');
-    await f.locator('[name=telefono_destinatario]').fill('+53 5 255 0000');
+    /* el error sale debajo de su campo (no abajo del todo) y se va al corregir */
+    const errTel = f.locator('[data-err-campo=telefono_destinatario]');
+    if (!/teléfono de quien recibe/.test(await errTel.innerText())) throw new Error('no validó el teléfono junto al campo');
+    /* un teléfono de Estados Unidos vale (quien compra desde fuera puede poner el suyo) */
+    await f.locator('#dir-tel-pais').selectOption('1');
+    if (await errTel.count()) throw new Error('el error del teléfono no se fue al corregir');
+    await f.locator('[name=telefono_destinatario]').fill('305 555 0123');
     await p.locator('.rym-modal [data-ok]').click();
     await aviso('Dirección actualizada');
     const ofi = p.locator('[data-direccion]', { hasText: 'Oficina centro' });
-    if (!/Santiago de Cuba/.test(await ofi.innerText())) throw new Error('no se editó');
+    const tOfi = await ofi.innerText();
+    if (!/Santiago de Cuba/.test(tOfi) || !/\+1 305 555 0123/.test(tOfi)) throw new Error('no se editó con el teléfono de EE. UU.: ' + tOfi);
     await ofi.locator('[data-predeterminar-dir]').click();
     await aviso('Dirección predeterminada');
     await p.waitForFunction(() => /Predeterminada/.test([...document.querySelectorAll('[data-direccion]')].find((x) => /Oficina centro/.test(x.innerText)).innerText));

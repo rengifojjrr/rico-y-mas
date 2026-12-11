@@ -52,6 +52,7 @@ const COMBO = 'RYM-COM-0001';
     const movil = ancho < 1024;
     const ctx = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 2,
       hasTouch: movil, isMobile: movil, serviceWorkers: 'block', locale: 'es-ES', timezoneId: 'America/New_York' });
+    await require('./e2e-comun').prepararContexto(ctx);
     await ctx.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errores.push(e.message.split('\n')[0]));

@@ -581,6 +581,7 @@ function servidor(sitio) {
     : { supabaseUrl: '', supabaseKey: '' }, extra: {} };
   const { srv, url: SITIO } = await servidor(sitio);
   const ctxSw = await t.navegador.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'allow' });
+  await require('./e2e-comun').prepararContexto(ctxSw);
   /* por si acaso: nada de la nube */
   await ctxSw.route(/supabase\.co/, (r) => r.abort());
   const q = await ctxSw.newPage();

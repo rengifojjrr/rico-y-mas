@@ -32,6 +32,24 @@ const ETIQUETAS = {
   superadmin: 'Superadministrador', ops: 'Operaciones', finanzas: 'Finanzas', repartidor: 'Repartidor'
 };
 
+/* El mapa de la dirección (OpenStreetMap) sin salir a la red: teselas en
+   blanco y un buscador de mentira que responde un punto de Santiago de Cuba.
+   Y sin la hoja «¿A dónde enviamos?» al entrar (las suites eligen la
+   ubicación cuando la necesitan; tools/e2e-ubicacion.js prueba la hoja). */
+const PNG_BLANCO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
+async function prepararContexto(ctx, o) {
+  o = o || {};
+  if (!o.preguntarUbicacion) await ctx.addInitScript(() => { window.RYM_SIN_PREGUNTAR_UBICACION = true; });
+  await ctx.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG_BLANCO }));
+  await ctx.route('https://nominatim.openstreetmap.org/**', (r) => {
+    const u = r.request().url();
+    const cuerpo = /\/reverse/.test(u)
+      ? { address: { road: 'Calle Enramadas', house_number: '412', neighbourhood: 'Centro Histórico', city: 'Santiago de Cuba', state: 'Santiago de Cuba' } }
+      : [{ lat: '20.0217', lon: '-75.8294', display_name: 'Calle Enramadas, Santiago de Cuba, Cuba' }];
+    return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(cuerpo) });
+  });
+}
+
 async function iniciar(opciones) {
   opciones = opciones || {};
   const BASE = opciones.base || process.argv[2] || 'http://localhost:8000';
@@ -47,6 +65,7 @@ async function iniciar(opciones) {
   /* sin service worker (plataforma): las suites cambian rym-config.js con ctx.route, y lo que sirve un
      service worker no pasa por ahí; tools/e2e-plataforma.js prueba el suyo aparte */
   const ctx = await navegador.newContext({ viewport: { width: 1440, height: 950 }, serviceWorkers: opciones.serviceWorkers || 'block' });
+  await prepararContexto(ctx, opciones);
   const api = process.env.RYM_SUPABASE_URL || '';
   if (!externo && process.env.HTTPS_PROXY && /^https:/.test(api)) {
     await ctx.route(api + '/**', async (r) => {
@@ -177,4 +196,4 @@ async function iniciar(opciones) {
   return t;
 }
 
-module.exports = { iniciar, ETIQUETAS, verde, rojo, amarillo };
+module.exports = { iniciar, prepararContexto, ETIQUETAS, verde, rojo, amarillo };

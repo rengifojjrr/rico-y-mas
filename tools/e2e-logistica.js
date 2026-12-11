@@ -56,15 +56,16 @@ function psql(consulta) {
   });
 
   /* En Cuba la ficha no dice desde dónde envía el comercio sino a qué
-     municipio llega (la ubicación de la familia, por omisión Plaza de la
-     Revolución) y en cuántos días, sin prometer una fecha fija. */
+     municipio llega (la ubicación de la familia; sin elegirla, «El Capitolio»)
+     y en cuántos días, sin prometer una fecha fija. */
   await prueba('la ficha ya no promete una fecha fija de entrega', async () => {
     await abrir('tienda/producto?sku=SKU-MOT-0832');
     await esperar('[data-rym-envio-promesa] [data-promesa-texto]');
     const caja = await texto('[data-entrega-ubicacion]');
     if (/Recíbelo el|Llega el \d/.test(caja)) throw new Error('sigue la fecha fija: ' + caja.slice(0, 200));
-    if (!/Entrega en Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
-    if (!/Llega a Plaza de la Revolución en \d+–\d+ días/.test(await texto('[data-promesa-texto]'))) throw new Error('falta el plazo en días: ' + caja.slice(0, 200));
+    /* sin ubicación elegida no se nombra un municipio: «El Capitolio» (pedido de Sandy, 11/12) */
+    if (!/Entrega en El Capitolio/.test(caja) || /Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
+    if (!/Llega a El Capitolio en \d+–\d+ días/.test(await texto('[data-promesa-texto]'))) throw new Error('falta el plazo en días: ' + caja.slice(0, 200));
   });
 
   /* ================= Modo local ================= */

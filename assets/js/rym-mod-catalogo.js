@@ -719,9 +719,20 @@
         ic('restart_alt', 'text-[20px]') + 'Limpiar filtros</a>';
     }
 
-    var tarjetas = datos.familias.map(function (f) {
+    /* lo que no llega a la ubicación no se muestra (se puede ver igual) */
+    var UB = RYM.ubicacion, verNo = !!(UB && UB.verNoLlegan()), noLlegan = 0;
+    var familiasVer = datos.familias.filter(function (f) {
+      if (UB && UB.noLlega(f.rep)) { noLlegan++; return verNo; }
+      return true;
+    });
+    var tarjetas = familiasVer.map(function (f) {
       return tarjeta(f.rep, { min: f.min, max: f.max, variantes: f.miembros.length });
     });
+    var avisoNoLlegan = noLlegan ? '<p data-ocultos-no-llegan class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 px-3 py-2 rounded-btn bg-marfil font-body-sm text-body-sm text-on-surface">' +
+      ic('location_off', 'text-[18px] text-primary') + '<span>' + (verNo ? 'Ves también ' : '') + noLlegan + (noLlegan === 1 ? ' producto' : ' productos') + ' de esta lista ' +
+        (noLlegan === 1 ? 'no llega' : 'no llegan') + ' a <strong>' + esc(UB.municipio().nombre) + '</strong>' + (verNo ? '.' : ': no ' + (noLlegan === 1 ? 'lo' : 'los') + ' mostramos.') + '</span>' +
+      '<button type="button" data-ver-no-llegan="' + (verNo ? '0' : '1') + '" class="rym-tocable font-label-md text-label-md text-secondary hover:underline">' + (verNo ? 'Ocultarlos' : 'Verlos igual') + '</button>' +
+      '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar ubicación</button></p>' : '';
     function numeros(actual, total) {
       var n = [], i;
       for (i = 1; i <= total; i++) if (i === 1 || i === total || Math.abs(i - actual) <= 1) n.push(i);
@@ -783,8 +794,9 @@
           [['relevancia', q.get('q') ? 'Más relevantes' : 'Recomendados'], ['precio_asc', 'Menor precio'], ['precio_desc', 'Mayor precio'], ['novedades', 'Novedades'], ['vendidos', 'Más vendidos']].map(function (x) {
             return '<option value="' + x[0] + '"' + (o.orden === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
           }).join('') + '</select></label></div>' +
+          avisoNoLlegan +
           (tarjetas.length ? grilla(tarjetas, opciones.tienda ? 'xl:grid-cols-3' : 'xl:grid-cols-4') + paginacion
-            : UI.vacio('search_off', 'Sin resultados', opciones.vacio || (activos.length
+            : noLlegan ? paginacion : UI.vacio('search_off', 'Sin resultados', opciones.vacio || (activos.length
                 ? 'Ningún producto publicado coincide con la búsqueda y los filtros. Prueba quitando algún filtro.'
                 : 'Ningún producto publicado coincide con la búsqueda. Prueba con otra palabra o revisa cómo se escribe.'), vacio)) +
         '</div></div></div>';
@@ -792,6 +804,9 @@
 
   var hojaAbierta = false;
   function despuesBusqueda(raiz, q, fijos) {
+    raiz.querySelectorAll('[data-ver-no-llegan]').forEach(function (b) {
+      b.addEventListener('click', function () { RYM.ubicacion.verNoLlegan(b.getAttribute('data-ver-no-llegan') === '1'); RYM._avisar('propio'); });
+    });
     var form = raiz.querySelector('[data-precio-filtro]');
     raiz.querySelectorAll('[data-precio-filtro]').forEach(function (fm) {
       fm.addEventListener('submit', function (ev) {
@@ -858,7 +873,7 @@
     var colecciones = APP.ganchos('inicio.colecciones', { sesion: s, catalogo: cat });
     /* sin servidor (modo local) no hay colecciones: los primeros del catálogo */
     if (!colecciones) {
-      var favs = agruparFamilias(cat).slice(0, 6);
+      var favs = agruparFamilias(cat.filter(function (p) { return !(RYM.ubicacion && RYM.ubicacion.noLlega(p)); })).slice(0, 6);
       colecciones = favs.length ? '<section class="mb-8" data-favoritos-familia>' + titulo('Los favoritos de la familia',
         UI.enlace('Ver todos', href('app/tienda/resultados.html'))) + grilla(favs.map(tarjetaFamilia), 'lg:grid-cols-6') + '</section>' : '';
     }

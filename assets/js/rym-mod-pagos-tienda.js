@@ -299,8 +299,19 @@
        trae; un repintado en ese momento no debe volver a la predeterminada */
     if (actual && recien != null && String(recien) === String(actual) &&
         !dirs.some(function (d) { return String(d.id) === String(actual); })) return actual;
-    var pre = ok.find(function (d) { return d.predeterminada; }) || ok[0];
+    /* con una ubicación elegida en la tienda, primero las direcciones de ese municipio */
+    var UB = RYM.ubicacion, aqui = UB && !UB.propuesta() ? UB.actual() : null;
+    var enAqui = function (d) { return aqui && RYM.direcciones.campos(d).municipioId === aqui; };
+    var pre = ok.find(function (d) { return d.predeterminada && enAqui(d); }) || ok.find(enAqui) ||
+      ok.find(function (d) { return d.predeterminada; }) || ok[0];
     return pre ? pre.id : null;
+  }
+  /* Elegir a quién le llega también cambia la ubicación de la tienda (como en
+     Rappi): así el carrito avisa enseguida de lo que no llega a esa casa. */
+  function seguirDireccion(dirs, id) {
+    var d = dirs.find(function (x) { return String(x.id) === String(id); });
+    var m = d && RYM.direcciones.campos(d).municipioId;
+    if (m && RYM.ubicacion && RYM.ubicacion.actual() !== m) RYM.ubicacion.elegir(m).catch(function () { });
   }
   function tarjetasDestinatario(dirs, elegida) {
     var D = RYM.direcciones;
@@ -531,10 +542,10 @@
     var dirs = RYM.estado.direcciones[s.email] || [];
     var subtotal = parseFloat(form.getAttribute('data-subtotal'));
     function repintar() { RYM._avisar('propio'); }
-    enlazarDestinatarios(raiz, dirs, function (id) { if (id) pendiente.dir = id; repintar(); });
+    enlazarDestinatarios(raiz, dirs, function (id) { if (id) pendiente.dir = id; repintar(); setTimeout(function () { seguirDireccion(RYM.estado.direcciones[s.email] || [], id); }, 300); });
     form.addEventListener('change', function (ev) {
       var el = ev.target;
-      if (el.name === 'dir') { pendiente.dir = el.value; repintar(); }
+      if (el.name === 'dir') { pendiente.dir = el.value; repintar(); seguirDireccion(dirs, el.value); }
       else if (el.name === 'franja') pendiente.franja = el.value;
       else if (el.name === 'metodo') pendiente.metodo = el.value;
     });
@@ -683,6 +694,7 @@
   /* Los datos de cobro traen el texto de la semilla hasta que Finanzas pone
      los de verdad en Backoffice: se avisa sin esconder el método. */
   function cobroPendiente(x) {
+    if (x.id === 'tarjeta') return false;
     var b = x.beneficiario;
     if (!b || typeof b !== 'object' || !Object.keys(b).length) return true;
     return Object.keys(b).some(function (k) { return /PENDIENTE/i.test(String(b[k] || '')); });
@@ -708,16 +720,11 @@
           (recargo ? '<span class="block font-body-sm text-body-sm text-on-surface">Este método suma un recargo del ' + unido(recargo) + '.</span>' : '') +
           (cobroPendiente(x) ? '<span data-cobro-pendiente class="inline-flex items-center gap-1.5 rounded-full bg-warning-container text-on-warning-container px-3 py-1 font-label-md text-[13px] font-bold">' +
             ic('schedule', 'text-[16px]') + 'Datos de cobro pendientes de configurar</span>' : '') +
-          '<span class="block font-body-sm text-body-sm text-on-surface-variant">Al confirmar te mostramos el monto exacto y a quién pagar. Después escribes la referencia y Finanzas concilia el pago: desde ahí cuentan los días de entrega.</span>' +
+          '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + (x.id === 'tarjeta'
+            ? 'Al confirmar pagas con tu tarjeta en la página siguiente: el cobro se aprueba al momento y el comercio empieza a preparar.'
+            : 'Al confirmar te mostramos el monto exacto y a quién pagar. Después escribes la referencia y Finanzas concilia el pago: desde ahí cuentan los días de entrega.') + '</span>' +
           '<span class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface">' + ic('verified_user', 'text-[18px] text-primary shrink-0') + 'Tus datos de pago se mantienen protegidos</span></span>' : '') +
         '</label>';
-    }).join('') + lista.filter(function (x) { return !x.activo; }).map(function (x) {
-      return '<div data-metodo-proximamente="' + esc(x.id) + '" aria-disabled="true" class="flex flex-wrap items-center gap-3 min-h-[60px] px-4 py-3 rounded-card border-2 border-dashed border-outline-variant bg-surface-container-low">' +
-        '<span class="w-5 h-5 rounded-full border-2 border-outline-variant shrink-0" aria-hidden="true"></span>' +
-        ic(ICONO_METODO[x.id] || 'block', 'text-[28px] text-on-surface-variant shrink-0') +
-        '<span class="flex-1 min-w-[12rem]"><span class="block font-body-lg text-body-lg font-bold text-on-surface">' + esc(x.nombre) + '</span>' +
-        '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(x.instrucciones || 'Pronto podrás pagar así.') + '</span></span>' +
-        '<span class="inline-flex items-center h-8 px-3 rounded-full bg-marfil text-primary font-label-md text-[13px] font-bold">Próximamente</span></div>';
     }).join('') + '</fieldset>';
   }
 
@@ -786,17 +793,10 @@
   /* 07: cómo recibir, a quién, la franja y cómo llega cada entrega. */
   function formEntrega(c, cot, dirs, franjas) {
     return '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 shadow-nivel-1">' +
-        '<fieldset data-tipo-entrega class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"><legend class="sr-only">Cómo recibir el pedido</legend>' +
-          '<label class="flex items-center gap-3 min-h-[56px] px-4 rounded-btn bg-primary text-on-primary cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40">' +
-            '<input type="radio" name="tipo-entrega" value="domicilio" checked class="sr-only"/>' + ic('local_shipping', 'text-[28px] shrink-0') +
-            '<span class="flex-1 font-body-lg text-body-lg font-bold">Entrega a domicilio</span>' + ic('check_circle', 'text-[22px] shrink-0') + '</label>' +
-          '<label data-retiro-proximamente class="flex items-center gap-3 min-h-[56px] px-4 py-2 rounded-btn bg-marfil text-on-surface cursor-not-allowed">' +
-            '<input type="radio" name="tipo-entrega" value="retiro" disabled class="sr-only"/>' + ic('storefront', 'text-[28px] text-primary shrink-0') +
-            '<span class="min-w-0"><span class="block font-body-lg text-body-lg font-bold">Retirar pedido</span>' +
-            '<span class="block font-body-sm text-body-sm text-on-surface-variant">Próximamente. Por ahora llevamos todo a la casa de tu familia.</span></span></label>' +
-        '</fieldset>' +
+        '<p data-tipo-entrega class="flex items-center gap-2 mb-4 font-body-md text-body-md font-bold text-on-surface">' + ic('local_shipping', 'text-[24px] text-primary shrink-0') +
+          'Entrega a domicilio en toda Cuba, de 8:00 a 20:00</p>' +
         '<h2 class="font-headline-sm text-headline-sm text-on-surface">¿Quién recibe en Cuba?</h2>' +
-        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Con su móvil y la dirección en su municipio: el repartidor lo llama antes de llegar.</p>' +
+        '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Su teléfono (de Cuba o de otro país) y la dirección: el repartidor lo llama antes de llegar.</p>' +
         '<div data-chk-destinatarios>' + tarjetasDestinatario(dirs, c.dir) + '</div>' + htmlDestino(cot) + '</section>' +
       '<section class="rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden shadow-nivel-1">' +
         '<h2 class="bg-marfil px-5 py-3 font-titular font-extrabold text-[24px] leading-tight text-primary">Elige una franja de entrega</h2>' +
@@ -943,6 +943,7 @@
     });
     enlazarDestinatarios(raiz, RYM.estado.direcciones[s.email] || [], function (id) {
       if (id) { c.dir = id; c.dirRecien = id; c.envios = {}; }
+      setTimeout(function () { seguirDireccion(RYM.estado.direcciones[s.email] || [], id); }, 800);
       c.clave = null; c.error = null;
       cotizar();
       /* ya: sin esperar la cotización, para que no quede a la vista el
@@ -951,7 +952,7 @@
     });
     form.addEventListener('change', function (ev) {
       var el = ev.target;
-      if (el.name === 'dir') { c.dir = el.value; c.envios = {}; }
+      if (el.name === 'dir') { c.dir = el.value; c.envios = {}; seguirDireccion(RYM.estado.direcciones[s.email] || [], el.value); }
       else if (el.name === 'metodo') c.metodo = el.value;
       else if (el.name === 'franja') c.franja = el.value;
       else if (el.hasAttribute('data-envio-grupo')) c.envios[el.getAttribute('data-envio-grupo')] = el.value;
@@ -1155,7 +1156,9 @@
         (P().n(esp.iva_usd) > 0 ? P().filaMonto('IVA incluido', esc(P().usd(esp.iva_usd))) : '') +
       '</dl></details>';
 
+    var tarjetaPrimero = porPagar && conTarjeta;
     return '<div data-pago="' + esc(g.id) + '" data-metodo="' + esc(g.metodo && g.metodo.id) + '" class="space-y-4">' +
+      (tarjetaPrimero ? bloqueTarjeta(g) : '') +
       caja('<div class="flex flex-wrap items-center gap-x-2 gap-y-1"><h2 class="font-headline-sm text-headline-sm text-primary-container">Pago <span class="font-data-mono rym-id">' + esc(g.id) + '</span></h2>' +
           P().insignia('pago', g.estado) + '</div>' +
           (g.metodo ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">' + esc(g.metodo.nombre) + '</p>' : '<div class="mb-3"></div>') +
@@ -1166,7 +1169,7 @@
             (porPagar ? P().botonCopiar(valorCopiar, 'el monto') : '') + '</p>' +
             (P().n(esp.igtf_usd) > 0 ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Incluye el IGTF por pagar en divisas</p>' : '') + '</div>' +
           plazo + '</div>' + desglose) +
-      (porPagar ? (conTarjeta ? bloqueTarjeta(g) : bloqueBeneficiario(g)) : '') +
+      (porPagar && !conTarjeta ? bloqueBeneficiario(g) : '') +
       (g.puede_reportar && !conTarjeta ? formularioReporte(g) : '') +
       caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-2">Pedidos de este pago</h3>' +
         (g.pedidos || []).map(function (x) {
@@ -1177,11 +1180,11 @@
             '<span class="flex items-center gap-2">' + UI.badge(porPagar && x.estado === 'pago_por_verificar' ? 'por_pagar' : x.estado) + '<span class="font-body-sm text-body-sm font-bold rym-num">' +
               esc(x.monto_bs != null ? P().bs(x.monto_bs) : P().usd(x.total_usd)) + '</span></span></a>';
         }).join('')) +
-      ((g.eventos || []).length ? caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-2">Historial del pago</h3>' +
-        '<ol class="space-y-2">' + g.eventos.slice().reverse().map(function (e) {
+      ((g.eventos || []).length ? caja('<details data-historial-pago><summary class="cursor-pointer font-headline-sm text-headline-sm text-primary-container">Historial del pago</summary>' +
+        '<ol class="space-y-2 mt-2">' + g.eventos.slice().reverse().map(function (e) {
           return '<li class="flex gap-2 font-body-sm text-body-sm">' + ic(e.icono || 'info', 'text-[16px] text-secondary mt-0.5 shrink-0') +
             '<span class="min-w-0"><span class="block text-on-surface break-words">' + esc(e.texto) + '</span><span class="block text-on-surface-variant">' + esc(P().fecha(e.fecha)) + ' · ' + esc(e.actor) + '</span></span></li>';
-        }).join('') + '</ol>') : '') +
+        }).join('') + '</ol></details>') : '') +
       '</div>';
   }
 
@@ -1293,7 +1296,8 @@
         if (r.estado === 'completado') UI.toast('Pago aprobado', 'Tus pedidos pasan a los comercios.', 'check_circle');
         else decir(aviso, r.mensaje || 'Estamos confirmando el cobro con el banco. No vuelvas a pagar: te avisamos en unos minutos.');
         P().invalidar('pago');
-        return RYM.refrescar();
+        /* aprobado: la página pasa a «¡Gracias por tu compra!», que va arriba */
+        return RYM.refrescar().then(function () { if (r.estado === 'completado') window.scrollTo(0, 0); });
       }).catch(function (e) {
         decir(err, (e && e.message) || 'No pudimos cobrar con esta tarjeta.');
         boton.disabled = false;
@@ -1365,7 +1369,7 @@
   /* 09: «¡Gracias por tu compra!» con lo comprado, a quién y dónde, el
      resumen, la línea de estados y los dos botones; debajo, el pago guiado
      (el pedido avanza cuando Finanzas concilia el pago reportado). */
-  function heroConfirmacion(ids, pago) {
+  function heroConfirmacion(ids, pago, texto) {
     var peds = ids.map(function (id) { return RYM.pedido(id); }).filter(Boolean);
     var items = [];
     peds.forEach(function (p) { p.items.forEach(function (i) { items.push(i); }); });
@@ -1387,7 +1391,7 @@
       '<div class="flex flex-col sm:flex-row items-center justify-center gap-4 text-center sm:text-left">' +
         '<span class="inline-flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full border-[6px] border-primary text-primary shrink-0">' + ic('check', 'text-[48px] sm:text-[56px]') + '</span>' +
         '<div><h1 class="font-titular font-extrabold italic text-[36px] sm:text-[56px] leading-none text-primary">¡Gracias por tu compra!</h1>' +
-        '<p class="mt-2 font-body-lg text-body-lg text-on-surface">Ya recibimos tu pedido. Paga y repórtalo aquí abajo: te avisaremos cuando esté en camino.</p></div></div>' +
+        '<p class="mt-2 font-body-lg text-body-lg text-on-surface">' + esc(texto || 'Ya recibimos tu pedido: te avisaremos cuando esté en camino.') + '</p></div></div>' +
       '<p class="flex flex-wrap justify-center mt-5"><span data-numero-pedido class="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full bg-marfil px-5 py-2 font-body-lg text-body-lg">' +
         (DEMO_CHK ? '<span>Pedido de demostración</span><span class="w-px h-5 bg-primary/40" aria-hidden="true"></span>' : '') +
         ids.map(function (id) { return '<strong class="rym-id">' + esc(id) + '</strong>'; }).join(' · ') + '</span></p>' +
@@ -1425,11 +1429,26 @@
     var ids = (q.get('ids') || '').split(',').filter(function (id) { return /^RM-\d{4}-\d{5,}$/.test(id); });
     var pago = q.get('pago');
     if (P().remoto() && /^PAG-\d{4}-\d{5,}$/.test(pago || '')) {
-      return '<div class="max-w-5xl mx-auto">' + heroConfirmacion(ids, pago) +
-        '<div class="max-w-3xl mx-auto"><h2 class="font-titular font-extrabold text-[28px] sm:text-[36px] text-primary mb-1">Ahora, paga tu pedido</h2>' +
-        '<p class="font-body-md text-body-md text-on-surface-variant mb-4">Paga el monto exacto y repórtalo aquí mismo. Finanzas lo concilia y el comercio empieza a preparar.</p>' +
-        P().seccion(leerPago(pago), claveP(pago), pagoGuiado, 'Cargando los datos del pago…') + '</div>' +
-        bandaSabor() + '</div>';
+      var lp = leerPago(pago), gp = lp.listo ? lp.dato || {} : null;
+      var seccionPago = P().seccion(lp, claveP(pago), pagoGuiado, 'Cargando los datos del pago…');
+      /* pagado (tarjeta aprobada o verificado) o reportado: las gracias arriba y el comprobante debajo */
+      if (gp && (gp.estado === 'verificado' || gp.estado === 'reportado')) {
+        return '<div class="max-w-5xl mx-auto">' + heroConfirmacion(ids, pago, gp.estado === 'verificado'
+            ? 'Tu pago está confirmado y el comercio ya prepara tu pedido. Te avisamos cuando esté en camino.'
+            : 'Recibimos tu reporte de pago: Finanzas lo verifica y te avisamos cuando el comercio empiece a preparar.') +
+          '<div class="max-w-3xl mx-auto">' + seccionPago + '</div>' + bandaSabor() + '</div>';
+      }
+      /* por pagar (o vencido, rechazado, cancelado): el pago arriba, sin «gracias» todavía */
+      var conTarjetaC = gp && gp.metodo && gp.metodo.id === 'tarjeta';
+      var porPagarC = !gp || (gp.estado === 'pendiente' && !gp.vencido);
+      return '<div class="max-w-3xl mx-auto">' +
+        (porPagarC ? '<h1 class="font-titular font-extrabold text-[30px] sm:text-[40px] text-primary mb-1">Paga tu pedido</h1>' +
+          '<p data-numero-pedido class="font-body-md text-body-md text-on-surface-variant mb-4">' +
+            (conTarjetaC ? 'Paga con tu tarjeta para confirmarlo: el cobro se aprueba al momento y el comercio empieza a preparar. '
+              : 'Paga el monto exacto y repórtalo aquí mismo: Finanzas lo concilia y el comercio empieza a preparar. ') +
+            'Pedido ' + ids.map(function (id) { return '<strong class="rym-id">' + esc(id) + '</strong>'; }).join(' · ') + '.</p>'
+          : '<h1 class="font-titular font-extrabold text-[30px] sm:text-[40px] text-primary mb-4">Tu pago</h1>') +
+        seccionPago + '</div>';
     }
     /* sin una compra en la dirección (un enlace viejo o el historial): no se promete nada */
     if (!ids.length) {
