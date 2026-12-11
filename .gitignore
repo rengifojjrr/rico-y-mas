@@ -5,3 +5,14 @@ node_modules/
 __pycache__/
 .trabajo/
 .claude/worktrees/
+# Secretos: nunca en git (el repo es público y Pages sirve todo lo de main)
+.env
+.env.*
+!.env.ejemplo
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json

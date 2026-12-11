@@ -15,7 +15,10 @@
        ← {id, bucket, ruta, url_subida}
      POST {accion:'confirmar', id}            (después del PUT a url_subida)
        → rym_archivo_confirmar: lo que llegó debe ser lo autorizado y caber en
-         la cuota. Si no, borra el objeto y responde el motivo; si es una foto
+         la cuota. Responde «verificar» y esta función lee los primeros bytes
+         del objeto (firma.mjs) y vuelve con su tipo real: si no coincide con
+         el declarado (una página web con nombre de foto…), se descarta. Si
+         no vale, borra el objeto y responde el motivo; si es una foto
          pública, la mueve al bucket público y vuelve a confirmar
        ← {id, url_publica}   (relativa al proyecto, o null si es privado)
      POST {accion:'ver', id}
@@ -46,6 +49,8 @@
    los topes por red (escrituras y archivos de las cuentas demo) siguen
    siendo por persona.
    ========================================================================= */
+
+import { BYTES_FIRMA, tipoReal } from './firma.mjs';
 
 const URL_BASE = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/+$/, '');
 const SERVICIO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -122,6 +127,29 @@ async function storage(metodo: string, ruta: string, cuerpo: unknown): Promise<R
 
 type Objeto = { bucket: string; ruta: string };
 
+/* Los primeros bytes de un objeto (con la clave de servicio): su tipo real. */
+async function firmaDe(o: Objeto): Promise<string> {
+  const r = await fetch(`${URL_BASE}/storage/v1/object/${camino(o.bucket, o.ruta)}`, {
+    headers: { apikey: SERVICIO, authorization: `Bearer ${SERVICIO}`, range: `bytes=0-${BYTES_FIRMA - 1}` },
+  });
+  if (!r.ok || !r.body) {
+    await r.body?.cancel().catch(() => {});
+    throw new ErrorStorage(r.status === 404 || r.status === 400 ? 'not found' : `Storage respondió ${r.status}`, r.status);
+  }
+  const lector = r.body.getReader();
+  const cabeza = new Uint8Array(BYTES_FIRMA);
+  let n = 0;
+  while (n < BYTES_FIRMA) {
+    const { value, done } = await lector.read();
+    if (done || !value) break;
+    const parte = value.subarray(0, BYTES_FIRMA - n);
+    cabeza.set(parte, n);
+    n += parte.length;
+  }
+  await lector.cancel().catch(() => {});
+  return tipoReal(cabeza.subarray(0, n));
+}
+
 /* Borra objetos de Storage, agrupados por bucket. */
 async function borrar(objetos: Objeto[]): Promise<number> {
   const porBucket = new Map<string, string[]>();
@@ -178,8 +206,13 @@ Deno.serve(async (req: Request) => {
 
     if (datos.accion === 'confirmar') {
       if (!UUID.test(String(datos.id ?? ''))) return responder(404, { error: 'No encontramos ese archivo.' });
-      const confirmar = () => rpc('rym_archivo_confirmar', { p_sesion: sesion, p_id: datos.id }, red);
+      let firma: string | null = null;
+      const confirmar = () => rpc('rym_archivo_confirmar', { p_sesion: sesion, p_id: datos.id, p_firma: firma }, red);
       let r = await confirmar();
+      if (r.ok && r.dato.estado === 'verificar') {
+        firma = await firmaDe({ bucket: String(r.dato.bucket), ruta: String(r.dato.ruta) });
+        r = await confirmar();
+      }
       if (r.ok && r.dato.estado === 'mover') {
         const de = r.dato.de as Objeto, a = r.dato.a as Objeto;
         try {

@@ -28,7 +28,13 @@ Lo que genera (plataforma, ola 2):
     guardar) y la lista que guarda al instalarse (el armazón de la tienda).
   · sitemap.xml y robots.txt con la dirección pública del sitio
     (RYM_SITIO_URL o SITIO_POR_OMISION, la misma que el ajuste sitio_url).
+  · La política de contenido (CSP) de cada página, en una etiqueta meta
+    antes del primer script (POLITICA): también la de index.html, entrar.html
+    y sin-conexion.html, que se editan a mano pero cuya etiqueta mantiene este
+    script. Solo corren scripts del propio sitio y el «APP.montar();» del
+    cascarón, por su huella: ni scripts en línea, ni atributos on…=, ni eval.
 """
+import base64
 import glob
 import hashlib
 import html
@@ -41,6 +47,63 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO_POR_OMISION = 'https://ricoymass.com'
 SITIO = (os.environ.get('RYM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
 COLOR_TEMA = '#b10b16'
+
+# --- Política de contenido (CSP) ------------------------------------------------
+# GitHub Pages no deja poner cabeceras: va en <meta http-equiv>, que no admite
+# frame-ancestors ni report-uri. El backend es el de assets/js/rym-config.js
+# (si se restaura en otro proyecto, se cambia allí y se regenera); 127.0.0.1 y
+# localhost son el Supabase local de las pruebas (tools/supabase-local/): desde
+# el sitio publicado solo alcanzan la propia máquina de quien navega.
+# Los estilos en línea siguen permitidos (las vistas pintan con style=…): no
+# ejecutan código.
+MONTAR = 'APP.montar();'
+LOCALES = 'http://127.0.0.1:* http://localhost:*'
+
+# El pago con tarjeta (Square, Web Payments SDK) carga su script y su
+# formulario en un iframe de Square, solo en las dos páginas del pago guiado.
+# Los dominios son los que Square documenta para su CSP (producción y sandbox):
+# developer.squareup.com/docs/web-payments/content-security-policy
+SQ = 'https://web.squarecdn.com https://sandbox.web.squarecdn.com'
+SQUARE = {
+    'script-src': SQ,
+    'frame-src': SQ,
+    'connect-src': SQ + ' https://pci-connect.squareup.com https://pci-connect.squareupsandbox.com'
+                   ' https://o160250.ingest.sentry.io',
+    'style-src': SQ,
+    'font-src': 'https://square-fonts-production-f.squarecdn.com https://d1g145x70srn7h.cloudfront.net',
+}
+EXTRA = {'tienda/confirmacion': SQUARE, 'tienda/pago': SQUARE}
+
+
+def backend():
+    with open(os.path.join(RAIZ, 'assets', 'js', 'rym-config.js'), encoding='utf-8') as f:
+        m = re.search(r"supabaseUrl:\s*'([^']*)'", f.read())
+    url = (m.group(1) if m else '').rstrip('/')
+    if url and not re.match(r'^https://[a-z0-9.-]+$', url):
+        falla('supabaseUrl de assets/js/rym-config.js no es https://<host>: %s' % url)
+    return url
+
+
+def politica(en_linea=(), extra=None):
+    api = backend()
+    hosts = ((api + ' ') if api else '') + LOCALES
+    huellas = ''.join(" 'sha256-%s'" % base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode()
+                      for x in en_linea)
+    extra = extra or {}
+
+    def mas(d):
+        return (' ' + extra[d]) if d in extra else ''
+    marcos = ("frame-src %s" % extra['frame-src']) if 'frame-src' in extra else "frame-src 'none'"
+    return ("default-src 'self'; script-src 'self'%s%s; style-src 'self' 'unsafe-inline'%s; "
+            "img-src 'self' data: blob: %s; connect-src 'self' %s%s; font-src 'self'%s; "
+            "manifest-src 'self'; worker-src 'self'; %s; object-src 'none'; "
+            "base-uri 'self'; form-action 'self'") % (huellas, mas('script-src'), mas('style-src'), hosts,
+                                                      hosts, mas('connect-src'), mas('font-src'), marcos)
+
+
+def meta_politica(en_linea=(), vista=None):
+    return '<meta http-equiv="Content-Security-Policy" content="%s"/>' % politica(en_linea, EXTRA.get(vista))
+
 
 VISTAS = {
     'tienda':  ['inicio', 'resultados', 'producto', 'carrito', 'checkout',
@@ -165,6 +228,7 @@ PLANTILLA = """<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8"/>
+%(csp)s
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="%(robots)s"/>
 <title>%(titulo)s</title>
@@ -185,7 +249,7 @@ PLANTILLA = """<!DOCTYPE html>
 </head>
 <body class="bg-background text-on-background" data-vista="%(vista)s">
 <div id="raiz"></div>
-%(scripts)s<script>APP.montar();</script>
+%(scripts)s<script>%(montar)s</script>
 </body>
 </html>
 """
@@ -307,6 +371,7 @@ def pagina(area, n, mods, version):
         'robots': 'index, follow' if indexable else 'noindex, nofollow',
         'titulo': esc(titulo_completo), 'descripcion': esc(desc), 'color': COLOR_TEMA,
         'version': version, 'social': social, 'vista': vista, 'scripts': scripts,
+        'csp': meta_politica([MONTAR], vista), 'montar': MONTAR,
     }
 
 
@@ -444,7 +509,8 @@ def precache(paginas, mods):
              'assets/css/rym-tailwind.css', 'assets/css/rym.css', 'assets/fuentes/fuentes.css']
     lista += sorted(rel(f) for f in glob.glob(os.path.join(RAIZ, 'assets', 'fuentes', '*.woff2')))
     lista += ['assets/img/app/icono-32.png', 'assets/img/app/icono-180.png', 'assets/img/app/icono-192.png',
-              'assets/img/app/icono-512.png', 'assets/js/rym-config.js', 'assets/js/rym-plataforma.js']
+              'assets/img/app/icono-512.png', 'assets/js/rym-config.js', 'assets/js/rym-plataforma.js',
+              'assets/js/rym-raiz.js', 'assets/js/rym-acceso.js', 'assets/js/rym-sin-conexion.js']
     lista += ['assets/js/' + s for s in scripts_de('tienda', mods)]
     lista += ['app/tienda/%s.html' % n for n in paginas.get('tienda', [])]
     vistas_lista = []
@@ -531,6 +597,24 @@ def imagenes_sin_archivo():
                   and not os.path.exists(os.path.join(RAIZ, 'assets/img/%s.svg' % n)))
 
 
+A_MANO = ('index.html', 'entrar.html', 'sin-conexion.html')
+
+
+def con_politica(r):
+    """Una página a mano (A_MANO) con su etiqueta de la política al día. No puede
+    tener scripts en línea: los suyos van en assets/js."""
+    with open(os.path.join(RAIZ, r), encoding='utf-8') as f:
+        s = f.read()
+    if re.search(r'<script(?![^>]*\ssrc=)[^>]*>', s):
+        falla('%s tiene un script en línea: la política de contenido no lo deja correr (muévelo a assets/js)' % r)
+    if re.search(r'\son[a-z]+\s*=', s, re.I):
+        falla('%s tiene un atributo on…=: la política de contenido no lo deja correr (usa addEventListener)' % r)
+    nuevo, n = re.subn(r'<meta http-equiv="Content-Security-Policy" content="[^"]*"/>', lambda m: meta_politica(), s)
+    if n != 1:
+        falla('%s debe tener una (y solo una) etiqueta <meta http-equiv="Content-Security-Policy" content=""/>' % r)
+    return nuevo
+
+
 def generar():
     """{ruta relativa: contenido} de todo lo que se genera."""
     mods = modulos()
@@ -540,12 +624,14 @@ def generar():
         for n in nombres:
             salida['app/%s/%s.html' % (area, n)] = pagina(area, n, mods, '__VERSION__')
     ui = ui_con_fotos()
-    version = huella(salida, {'assets/js/rym-ui.js': ui})
+    a_mano = {r: con_politica(r) for r in A_MANO}
+    version = huella(salida, dict(a_mano, **{'assets/js/rym-ui.js': ui}))
     salida['assets/js/rym-ui.js'] = ui
     for r in list(salida):
         salida[r] = salida[r].replace('__VERSION__', version)
     salida['sw.js'] = SW % {'version': version, 'cacheable': json.dumps(CACHEABLE), 'red_primero': json.dumps(RED_PRIMERO),
                             'precache': json.dumps(precache(paginas, mods), indent=2, ensure_ascii=False)}
+    salida.update(a_mano)
     salida['sitemap.xml'] = sitemap(paginas)
     salida['robots.txt'] = robots()
     return salida, version, len(mods)

@@ -303,10 +303,13 @@ async function registrarComprador(rpc, datos) {
   ok(antes.every((r) => !r.ok), 'una foto sin confirmar no se sirve en público', antes.map((r) => r.status).join(','));
   const cAjeno = await funcion(s.operador, { accion: 'confirmar', id: f1.dato && f1.dato.id });
   ok(!cAjeno.ok && /No encontramos/.test(cAjeno.texto), 'nadie más confirma una subida ajena', cAjeno.texto);
+  /* Confirmar es cosa del servidor de archivos (que mira el contenido real):
+     el navegador no puede llamar a la confirmación por su cuenta. */
   const cRpc = await rpc('rym_archivo_confirmar', { p_sesion: s.seller, p_id: f1.dato && f1.dato.id });
+  const cRpc3 = await rpc('rym_archivo_confirmar', { p_sesion: s.seller, p_id: f1.dato && f1.dato.id, p_firma: 'image/png' });
   const accRpc = await rpc('rym_archivo_acceso', { p_sesion: null, p_id: f1.dato && f1.dato.id });
-  ok(cRpc.ok && cRpc.dato.estado === 'mover' && cRpc.dato.a.bucket === 'rym-publico' && !accRpc.ok,
-    'sin la función, la confirmación solo dice que hay que moverla: la foto aún no se publica', cRpc.texto);
+  ok(!cRpc.ok && !cRpc3.ok && !accRpc.ok,
+    'el navegador no puede confirmar una subida llamando a la base directamente (ni diciendo qué contiene)', cRpc.texto + ' | ' + cRpc3.texto);
   const c1 = await funcion(s.seller, { accion: 'confirmar', id: f1.dato && f1.dato.id });
   ok(c1.ok && /^\/storage\/v1\/object\/public\/rym-publico\/producto\//.test(c1.dato.url_publica || ''), 'al confirmarla, la foto pasa al bucket público con su URL', c1.texto);
   const c1b = await funcion(s.seller, { accion: 'confirmar', id: f1.dato && f1.dato.id });
@@ -355,6 +358,42 @@ async function registrarComprador(rpc, datos) {
   } else {
     omitida('lo que no coincide se borra de Storage al momento');
   }
+
+  /* El tipo declarado no basta: se mira la firma de los primeros bytes. Una
+     página web, un SVG o un script con nombre de foto o de PDF se descartan
+     y se borran, aunque el tipo y el tamaño declarados sean válidos. */
+  const disfrazados = [
+    ['seller', 'producto', 'SKU-MOT-0832', 'image/png', 'foto.png', '<html><body><script>alert(1)</script></body></html>'],
+    ['seller', 'producto', 'SKU-MOT-0832', 'image/jpeg', 'foto.jpg', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'],
+    ['comprador', 'comprobante', 'RM-2026-00434', 'application/pdf', 'pago.pdf', '<?php system($_GET["c"]); ?>'],
+    ['comprador', 'comprobante', 'RM-2026-00434', 'image/webp', 'pago.webp', 'RIFF\u0000\u0000\u0000\u0000HTML<script>alert(1)</script>'],
+    ['comprador', 'comprobante', 'RM-2026-00434', 'image/jpeg', 'pago.jpg', '%PDF-1.4 no es una foto']
+  ];
+  const malDisfraz = [];
+  for (const [rol, proposito, entidad, tipo, nombre, cuerpo] of disfrazados) {
+    const datos = Buffer.from(cuerpo + ' '.repeat(64), 'latin1');
+    const f = await funcion(s[rol], { accion: 'subir', proposito, entidad, tipo, bytes: datos.length, nombre });
+    const put = f.ok ? await fetch(f.dato.url_subida, { method: 'PUT', headers: { 'content-type': tipo }, body: datos }) : { ok: false };
+    const c = await funcion(s[rol], { accion: 'confirmar', id: f.dato && f.dato.id });
+    const borrado = !BD || !f.ok || !enStorage(f.dato.ruta);
+    if (!(f.ok && put.ok && !c.ok && /contenido del archivo no es/.test(c.texto) && borrado)) {
+      malDisfraz.push(`${nombre} (${cuerpo.slice(0, 12)}…): ${f.texto.slice(0, 60)} → ${c.texto.slice(0, 90)}${borrado ? '' : ' [sigue en Storage]'}`);
+    }
+  }
+  ok(!malDisfraz.length, `html, svg, php y otros disfrazados de foto o PDF se descartan y se borran (${disfrazados.length} casos)`, malDisfraz.join(' | '));
+  const vetados = [];
+  for (const tipo of ['image/svg+xml', 'text/html', 'application/x-php', 'application/octet-stream', 'image/gif']) {
+    const r = await funcion(s.seller, { accion: 'subir', proposito: 'producto', entidad: 'SKU-MOT-0832', tipo, bytes: 100, nombre: 'x' });
+    if (r.ok) vetados.push(tipo);
+  }
+  ok(!vetados.length, 'ni siquiera se firma la subida de un SVG, HTML, PHP o binario sin tipo', vetados.join(', '));
+  const pngReal = await funcion(s.seller, { accion: 'subir', proposito: 'producto', entidad: 'SKU-MOT-0832', tipo: 'image/png', bytes: PNG.length, nombre: 'real.png' });
+  if (pngReal.ok) await fetch(pngReal.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: PNG });
+  const cReal = await funcion(s.seller, { accion: 'confirmar', id: pngReal.dato && pngReal.dato.id });
+  const pdfReal = await funcion(s.comprador, { accion: 'subir', proposito: 'comprobante', entidad: 'RM-2026-00434', tipo: 'application/pdf', bytes: PDF.length, nombre: 'pago.pdf' });
+  if (pdfReal.ok) await fetch(pdfReal.dato.url_subida, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: PDF });
+  const cPdf = await funcion(s.comprador, { accion: 'confirmar', id: pdfReal.dato && pdfReal.dato.id });
+  ok(cReal.ok && cPdf.ok, 'una foto PNG y un PDF de verdad se siguen aceptando', cReal.texto + ' | ' + cPdf.texto);
 
   /* ================= Archivos: cuotas ================= */
   if (s.real) {

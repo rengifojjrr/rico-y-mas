@@ -301,6 +301,14 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
   `api-integracion2` usaban la fecha UTC (o UTC−4 de Venezuela) como «hoy»; entre las 0:00 y las 5:00 UTC fallaban.
   Ahora usan la fecha de La Habana.
 
+## Auditoría de seguridad (11/12/2026)
+
+Los 16 puntos del encargo de seguridad, con su prueba cada uno: el informe es `docs/SEGURIDAD.md` (tabla, punto por
+punto y la lista de lo que tiene que hacer Juan). Cinco migraciones nuevas (`20261211160000` a `20261211200000`:
+subidas, reparto, fuerza bruta, alertas y permisos) y la función de borde `rym-archivos` (v5), aplicadas en la nube
+una a una con la huella de Tumbo igual después de cada una. La política de contenido (CSP) va en todas las páginas
+y solo las dos de pago admiten Square. Las 45 suites, en verde contra la base local.
+
 ## Decisiones
 
 - La huella se compara por resúmenes md5 por categoría (funciones, permisos, tablas, cron, buckets, políticas de
@@ -325,5 +333,5 @@ Pedido de Juan: que la demo se vea como la tienda real, llena y con fotos reales
 ## Siguiente
 
 Lo que depende de Juan (ver el informe del PR): logo vectorial, tarifas, catálogo y comercios reales, datos de pago,
-secretos de correo y WhatsApp, dominio, respaldo, carnet, «Ley aplicable», pago al comercio en Cuba y los ajustes
+secretos de correo y WhatsApp, dominio, respaldo (y lo de `docs/SEGURIDAD.md`), carnet, «Ley aplicable», pago al comercio en Cuba y los ajustes
 `funciones_url` y `envios.funcion_url`.

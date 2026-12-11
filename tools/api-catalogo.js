@@ -744,7 +744,7 @@ function psql(consulta) {
     const nuevas = psql(`select coalesce(string_agg(f, ', '), '') from unnest(array['rym_buscar(text,jsonb,text,integer)', 'rym_kyc_archivo(text,text,integer)',
       'rym_precios_deshacer(text,uuid)', 'rym_importar_productos(text,jsonb,text,boolean,boolean,boolean)']) f
       where not has_function_privilege('anon', ('public.' || f)::regprocedure, 'execute') or has_function_privilege('public', ('public.' || f)::regprocedure, 'execute')`);
-    ok(nuevas === '', 'las funciones de la API tienen su permiso por firma exacta (anon y authenticated, no public)', nuevas);
+    ok(nuevas === '', 'las funciones de la API tienen su permiso por firma exacta (anon, no public)', nuevas);
   } else omitida('privilegios de rym_privado por SQL');
 
   /* ================= Reinicio ================= */

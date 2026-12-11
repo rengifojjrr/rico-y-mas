@@ -2,18 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vajbsfgojtunamhrzrpf.supabase.co http://127.0.0.1:* http://localhost:*; connect-src 'self' https://vajbsfgojtunamhrzrpf.supabase.co http://127.0.0.1:* http://localhost:*; font-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
 <title>Rico y Más</title>
 <meta name="theme-color" content="#b10b16"/>
 <link rel="canonical" href="https://ricoymass.com/app/tienda/inicio.html"/>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
-<script>
-/* La raíz del sitio (ricoymass.com) abre la tienda. El acceso vive en
-   entrar.html; un enlace viejo a index.html con consulta (?volver=, ?listo=,
-   ?registro=1, ?mfa=1, ?recuperar=1, ?correo=) sigue allí con la misma consulta. */
-location.replace(location.search ? 'entrar.html' + location.search + location.hash : 'app/tienda/inicio.html');
-</script>
+<script src="assets/js/rym-raiz.js"></script>
 <noscript><meta http-equiv="refresh" content="0; url=app/tienda/inicio.html"/></noscript>
 </head>
 <body>
