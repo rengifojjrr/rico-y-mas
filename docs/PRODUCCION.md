@@ -119,6 +119,14 @@ cada dominio en [docs/dominios/](dominios/).
 
 ## Apagar la demo cuando se lance
 
+> **Hecho el 11/12/2026** (pasos 1, 3 y 4): cuentas de prueba cerradas y sin
+> sesiones, `demo_activa = false` y `demo: false` en el sitio
+> ([`tools/lanzamiento-sin-demo.sql`](../tools/lanzamiento-sin-demo.sql), con su
+> prueba en una copia: `tools/prueba-lanzamiento-sin-demo.sql`). El paso 2
+> (comercios de la semilla) sigue pendiente hasta que llegue el inventario real.
+> Primera cuenta real de superadministración: invitación inicial a
+> `admin@ricoymass.com`.
+
 La demo son siete cuentas con contraseña pública (`demo1234`, código
 `123456`), los comercios y productos de la semilla y el botón «Reiniciar datos
 de la demo». Al lanzar:
