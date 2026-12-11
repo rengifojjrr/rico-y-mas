@@ -676,7 +676,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Ha
             'fin_sitio', pg_temp.intento(sf, 'sitio_url', '"https://rico-y-mas.ejemplo-atacante.net"'),
             'fin_envios', pg_temp.intento(sf, 'envios', '{"funcion_url": "https://atacante.example/functions/v1/rym-envios", "lote": 50, "max_intentos": 5}'),
             'admin_ajeno', pg_temp.intento(sa, 'sitio_url', '"https://rico-y-mas.ejemplo-atacante.net"'),
-            'admin_mismo', pg_temp.intento(sa, 'sitio_url', '"https://rengifojjrr.github.io/RicoYMas"'),
+            'admin_mismo', pg_temp.intento(sa, 'sitio_url', '"https://ricoymass.com/tienda"'),
             'umbral_alto', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 10000000}'),
             'umbral', pg_temp.intento(sf, 'reembolsos', '{"umbral_doble_usd": 1000}'),
             'tasa_url', pg_temp.intento(sf, 'tasa_bcv', '{"url": "https://tasa.atacante.example/v1", "horas_alerta": 24, "variacion_max_pct": 15}'),
@@ -698,7 +698,7 @@ const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Ha
         select pg_temp.probar(${lit(s.r_fin)}, ${lit(s.r_admin)});
         rollback;`);
       ok(/Solo el superadministrador/.test(aj.fin_sitio || '') && /Solo el superadministrador/.test(aj.fin_envios || '') &&
-         /dominio autorizado/.test(aj.admin_ajeno || '') && aj.admin_mismo === 'true' && aj.valor === 'https://rengifojjrr.github.io/rico-y-mas' &&
+         /dominio autorizado/.test(aj.admin_ajeno || '') && aj.admin_mismo === 'true' && aj.valor === 'https://ricoymass.com' &&
          /otro superadministrador/.test(aj.aprobar_fin || '') && aj.autorizado === 'true',
         'sitio_url y las direcciones de las funciones: solo el superadministrador, con doble aprobación de otro superadministrador y a un dominio autorizado',
         JSON.stringify(aj).slice(0, 300));

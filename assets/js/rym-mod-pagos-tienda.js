@@ -1138,6 +1138,7 @@
         ic('cancel', 'text-[18px] shrink-0') + '<span>Cancelaste los pedidos de este pago: no hay nada que pagar.</span></p>';
     }
     var porPagar = g.estado === 'pendiente' && !g.vencido && !g.contra_entrega;
+    var conTarjeta = !!(g.metodo && g.metodo.id === 'tarjeta');
     var plazo = porPagar && g.vence
       ? '<div><p class="font-label-caps text-label-caps uppercase text-on-surface-variant">Paga antes del</p>' +
         '<p class="font-body-md text-body-md font-bold text-on-surface">' + esc(P().fecha(g.vence)) + '</p>' +
@@ -1165,8 +1166,8 @@
             (porPagar ? P().botonCopiar(valorCopiar, 'el monto') : '') + '</p>' +
             (P().n(esp.igtf_usd) > 0 ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Incluye el IGTF por pagar en divisas</p>' : '') + '</div>' +
           plazo + '</div>' + desglose) +
-      (porPagar ? bloqueBeneficiario(g) : '') +
-      (g.puede_reportar ? formularioReporte(g) : '') +
+      (porPagar ? (conTarjeta ? bloqueTarjeta(g) : bloqueBeneficiario(g)) : '') +
+      (g.puede_reportar && !conTarjeta ? formularioReporte(g) : '') +
       caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-2">Pedidos de este pago</h3>' +
         (g.pedidos || []).map(function (x) {
           return '<a class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 border-b border-outline-variant last:border-0 hover:bg-surface-container-low px-1 rounded" href="' +
@@ -1184,7 +1185,124 @@
       '</div>';
   }
 
+  /* ---------------------------------------------------------------------
+     Pago con tarjeta (Square, Web Payments SDK). El formulario de la tarjeta
+     es un iframe de Square: Rico y Más nunca ve el número. El navegador
+     solo manda el token; el monto lo calcula el servidor (rym-square).
+     ------------------------------------------------------------------- */
+  var SQ_SDK = { sandbox: 'https://sandbox.web.squarecdn.com/v1/square.js', produccion: 'https://web.squarecdn.com/v1/square.js' };
+  var sqSdk = null;
+
+  function bloqueTarjeta(g) {
+    var esp = g.montos || {};
+    var monto = P().n(esp.esperado_usd).toFixed(2);
+    return caja('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">Paga con tarjeta</h3>' +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Visa, Mastercard, American Express o Discover. ' +
+        'Rico y Más nunca ve ni guarda los datos de tu tarjeta: los procesa Square.</p>' +
+      '<div data-sq-tarjeta class="min-h-[96px]"><p data-sq-cargando class="font-body-sm text-body-sm text-on-surface-variant">' +
+        ic('hourglass_top', 'text-[16px] align-middle') + ' Cargando el formulario seguro…</p></div>' +
+      '<p data-sq-error role="alert" class="hidden mt-2 font-body-sm text-body-sm text-error"></p>' +
+      '<p data-sq-aviso role="status" class="hidden mt-2 rounded-btn bg-secondary-container text-on-secondary-container px-3 py-2 font-body-sm text-body-sm"></p>' +
+      '<div class="rym-acciones mt-4">' + btn('Pagar ' + P().monto(esp.esperado_usd, 'USD'),
+        { estilo: 'primario', icono: 'lock', attr: 'data-sq-pagar data-monto="' + esc(monto) + '" disabled' }) + '</div>', 'rym-no-imprimir');
+  }
+
+  function sqLlamar(cuerpo) {
+    var C = window.RYM_CONFIG || {};
+    var base = String(C.supabaseUrl || '').replace(/\/+$/, '');
+    if (!base) return Promise.reject(new Error('El pago con tarjeta necesita el servidor de Rico y Más.'));
+    return fetch(base + '/functions/v1/rym-square', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: C.supabaseKey, 'x-rym-sesion': RYM._sesionToken() || '' },
+      body: JSON.stringify(cuerpo)
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (d) {
+        if (r.ok && d && !d.error) return d;
+        throw new Error((d && d.error) || 'No pudimos conectar con el pago con tarjeta. Inténtalo en un momento.');
+      });
+    });
+  }
+
+  function sqCargarSdk(entorno) {
+    if (window.Square && window.Square.payments) return Promise.resolve(window.Square);
+    if (sqSdk) return sqSdk;
+    sqSdk = new Promise(function (ok, mal) {
+      var s = document.createElement('script');
+      s.src = SQ_SDK[entorno === 'produccion' ? 'produccion' : 'sandbox'];
+      s.async = true;
+      s.onload = function () { if (window.Square && window.Square.payments) ok(window.Square); else mal(new Error('No se pudo cargar el formulario de pago.')); };
+      s.onerror = function () { sqSdk = null; mal(new Error('No se pudo cargar el formulario de pago. Revisa tu conexión.')); };
+      document.head.appendChild(s);
+    });
+    return sqSdk;
+  }
+
+  /* Quien compra, para la verificación del banco (3-D Secure). */
+  function sqContacto() {
+    var s = (RYM.sesion && RYM.sesion()) || {};
+    var partes = String(s.nombre || '').trim().split(/\s+/).filter(Boolean);
+    var c = {};
+    if (partes.length) { c.givenName = partes[0]; if (partes.length > 1) c.familyName = partes.slice(1).join(' '); }
+    if (s.email) c.email = String(s.email);
+    return c;
+  }
+
+  function montarTarjeta(c) {
+    var zona = c.querySelector('[data-sq-tarjeta]');
+    var boton = c.querySelector('[data-sq-pagar]');
+    var err = c.querySelector('[data-sq-error]');
+    var aviso = c.querySelector('[data-sq-aviso]');
+    var id = c.getAttribute('data-pago');
+    var tarjeta = null;
+    function decir(el, t) { el.textContent = t || ''; el.classList.toggle('hidden', !t); }
+    sqLlamar({ accion: 'config' }).then(function (cfg) {
+      if (!cfg.disponible) throw new Error('El pago con tarjeta todavía no está disponible. Escríbenos y te ayudamos a pagar por otro método.');
+      return sqCargarSdk(cfg.entorno).then(function (Sq) {
+        return Sq.payments(cfg.app_id, cfg.location_id).card();
+      });
+    }).then(function (card) {
+      if (!document.body.contains(zona)) { card.destroy(); return; }
+      tarjeta = card;
+      zona.innerHTML = '';
+      return card.attach(zona).then(function () { boton.disabled = false; });
+    }).catch(function (e) {
+      zona.innerHTML = '';
+      decir(err, (e && e.message) || 'No se pudo cargar el formulario de pago.');
+    });
+
+    boton.addEventListener('click', function () {
+      if (!tarjeta || boton.disabled) return;
+      decir(err, '');
+      decir(aviso, '');
+      boton.disabled = true;
+      boton.setAttribute('aria-busy', 'true');
+      var detalles = { amount: boton.getAttribute('data-monto'), currencyCode: 'USD', intent: 'CHARGE',
+        customerInitiated: true, sellerKeyedIn: false, billingContact: sqContacto() };
+      tarjeta.tokenize(detalles).then(function (t) {
+        if (!t || t.status !== 'OK' || !t.token) {
+          var motivo = t && t.errors && t.errors[0] && t.errors[0].message;
+          throw new Error(motivo ? 'Revisa los datos de la tarjeta: ' + motivo : 'Revisa los datos de la tarjeta.');
+        }
+        return sqLlamar({ accion: 'pagar', pago: id, token: t.token });
+      }).then(function (r) {
+        if (r.estado === 'fallido') {
+          decir(err, r.mensaje || 'No pudimos cobrar con esta tarjeta. Prueba con otra.');
+          boton.disabled = false;
+          return;
+        }
+        if (r.estado === 'completado') UI.toast('Pago aprobado', 'Tus pedidos pasan a los comercios.', 'check_circle');
+        else decir(aviso, r.mensaje || 'Estamos confirmando el cobro con el banco. No vuelvas a pagar: te avisamos en unos minutos.');
+        P().invalidar('pago');
+        return RYM.refrescar();
+      }).catch(function (e) {
+        decir(err, (e && e.message) || 'No pudimos cobrar con esta tarjeta.');
+        boton.disabled = false;
+      }).then(function () { boton.removeAttribute('aria-busy'); });
+    });
+  }
+
   function enlazarPago(raiz) {
+    raiz.querySelectorAll('[data-sq-tarjeta]').forEach(function (z) { montarTarjeta(z.closest('[data-pago]')); });
     raiz.querySelectorAll('[data-reportar]').forEach(function (b) {
       b.addEventListener('click', function () {
         var c = b.closest('[data-pago]');

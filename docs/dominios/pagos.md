@@ -338,6 +338,42 @@ sigue igual: la ventana cerrada deja el pedido elegible para la corrida.
    `configurado: true`) y revisar los métodos activos.
 4. Verificar cada formato de banco con un estado de cuenta real.
 
+## Pago con tarjeta (Square)
+
+Desde el 11/12/2026 (`supabase/migrations/20261211100000_rym_square.sql`,
+`supabase/functions/rym-square/`). El cobro cae en la cuenta de Square dueña
+de la aplicación «Rico y Más» (Nexo2one).
+
+- **Quien compra** elige «Tarjeta de crédito o débito» en el checkout; en la
+  página del pago ve el formulario de Square (un iframe de Square: Rico y Más
+  nunca ve ni guarda el número) y el botón «Pagar $X». El token de la tarjeta
+  va a la función `rym-square`; el **monto lo calcula la base**
+  (`rym_square_preparar`, con `pago_esperado`), nunca el navegador.
+- **Un intento por vez**: cada intento es una fila de `rym.square_cobros`; su
+  id es la clave de idempotencia y el `reference_id` del pago en Square. Un
+  solo intento «enviando» por pago (índice único) y, si uno quedó sin
+  respuesta, 10 minutos de espera antes de otro (no se cobra dos veces).
+- **Topes** contra la prueba de tarjetas robadas: 5 intentos por pago al día,
+  8 rechazos por comprador al día, 10 intentos por red a la hora.
+- **Verificación**: solo con `COMPLETED`, el monto exacto en USD y el pago
+  pendiente se verifica el pago por `verificar_pago` (el camino de la
+  conciliación: pedidos al comercio, asiento, aviso). El pago queda con la
+  referencia `SQ <id de Square>`. Un cobro por otro monto, repetido o de un
+  pago ya cerrado avisa a Finanzas («rol:finanzas») para revisarlo o
+  reembolsarlo en Square. La tarjeta no se reporta a mano.
+- **Aviso de Square** (webhook `payment.created` / `payment.updated`) en
+  `…/functions/v1/rym-square/webhook`: firma HMAC-SHA256 (URL + cuerpo)
+  comparada en tiempo constante, el pago se relee de la API de Square, solo
+  cuenta la location configurada y cada evento se aplica una vez
+  (`rym.square_eventos`).
+- **Sandbox**: con `RYM_SQUARE_ENV=sandbox` solo las cuentas de la demo
+  pueden pagar (un comprador real nunca «paga» con una tarjeta de prueba).
+- **Encender**: poner los secretos `RYM_SQUARE_*` (ver la cabecera de
+  `supabase/functions/rym-square/index.ts`), registrar el webhook en Square y
+  activar «Tarjeta» en admin → Métodos de pago. Pruebas:
+  `psql -f tools/prueba-square.sql` (base) y
+  `node --test tools/prueba-square-funcion.mjs` (firma, lectura del pago).
+
 ## Pendientes y dependencias de terceros
 
 - Datos reales de cobro (cuentas, Pago Móvil, Zelle, billetera USDT) y su
