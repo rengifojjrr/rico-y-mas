@@ -42,7 +42,7 @@ const { iniciar } = require('./e2e-comun');
       APP.nav('seller', { vista: 'seller/otra', texto: 'Solo del operador', icono: 'science', roles: ['operador'] });
     });
     await repintar();
-    const nav = await p.locator('#raiz aside nav').innerText();
+    const nav = await require('./e2e-comun').textoMenu(p);
     const pos = ['Panel', 'Prueba de módulo', 'Catálogo'].map((x) => nav.indexOf(x));
     if (pos.some((i) => i < 0) || !(pos[0] < pos[1] && pos[1] < pos[2])) throw new Error('orden inesperado: ' + nav.replace(/\n/g, ' | '));
     if (/Solo del operador/.test(nav)) throw new Error('el seller ve una entrada de otro rol');

@@ -398,14 +398,14 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await abrir('seller/cuenta');
     await p.locator('[data-bloque="2fa"]').waitFor();
     await p.waitForFunction(() => /cuenta de prueba compartida/.test(document.querySelector('[data-cuenta-app]').innerText), null, { timeout: 10000 });
-    const nav = await p.locator('#raiz aside nav').innerText();
+    const nav = await require('./e2e-comun').textoMenu(p);
     if (!/Mi cuenta/.test(nav) || !/Equipo/.test(nav)) throw new Error('el menú no tiene Mi cuenta y Equipo: ' + nav);
     await abrir('seller/equipo');
     await p.locator('[data-equipo] table').waitFor({ timeout: 10000 });
     const eq = await p.locator('#raiz main').innerText();
     if (!/Ana Fuentes/.test(eq) || !/Luis Medina/.test(eq) || !/Cuenta de prueba/.test(eq)) throw new Error('equipo: ' + eq.slice(0, 200));
     await login('precios');
-    if (/Equipo/.test(await p.locator('#raiz aside nav').innerText())) throw new Error('el gestor de precios ve el equipo');
+    if (/Equipo/.test(await require('./e2e-comun').textoMenu(p))) throw new Error('el gestor de precios ve el equipo');
   });
 
   /* ================= Administración con una cuenta real ================= */

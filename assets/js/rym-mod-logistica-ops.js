@@ -61,11 +61,11 @@
     var L = RYM.log;
     var texto = (q.get('q') || '').toLowerCase();
     var estado = q.get('estado') || '';
-    var lista = RYM.estado.pedidos.filter(function (p) {
-      if (estado && p.estado !== estado) return false;
+    var conTexto = RYM.estado.pedidos.filter(function (p) {
       if (!texto) return true;
       return (p.id + ' ' + p.sellerId + ' ' + (p.ref || '') + ' ' + (p.guia || '')).toLowerCase().indexOf(texto) >= 0;
     });
+    var lista = conTexto.filter(function (p) { return !estado || p.estado === estado; });
     var c = L.remoto() ? L.dato('ops:cola', 'rym_envios_cola', {}) : null;
     var env = (c && c.pedidos) || {};
     var puede = s.rol === 'ops' || s.rol === 'superadmin';
@@ -84,23 +84,42 @@
           (e && e.responsable ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + ic('person', 'text-[14px] align-middle') + ' ' + esc(e.responsable) + '</span>' : ''), 'sm:min-w-[11rem]') +
         td('<span class="font-body-sm text-body-sm font-bold">' + esc(RYM.fmtTotalPedido(p)) + '</span>', 'text-right') +
         td('<div class="flex flex-wrap gap-2 justify-end">' +
+          /* pagado y esperando al comercio: «Aceptar» aquí mismo («No aceptar»,
+             con su motivo, en el detalle) */
+          (p.estado === 'por_aceptar' && puede && L.remoto() ? btn('Aceptar', { icono: 'check', estilo: 'exito', attr: 'data-aceptar-fila="' + esc(p.id) + '" data-seller="' + esc(RYM.seller(p.sellerId).nombre) + '"' }) : '') +
           (p.estado === 'despachado' && puede && !p.disputaId ? btn('Confirmar entrega', { icono: 'check_circle', attr: 'data-entregado="' + esc(p.id) + '" title="Con la prueba de entrega del courier"' }) : '') +
           (p.estado === 'devolucion' && puede && !L.remoto() ? btn('Devolución recibida', { icono: 'assignment_return', attr: 'data-devolucion="' + esc(p.id) + '" data-recibida="1"' }) +
             btn('No llegó', { icono: 'lock_open', attr: 'data-devolucion="' + esc(p.id) + '" data-recibida="0"' }) : '') +
           (L.remoto() ? '<a class="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-btn border border-outline-variant font-label-md text-label-md whitespace-nowrap hover:border-secondary" href="' +
             href('app/admin/pedido.html?id=' + p.id) + '">' + ic('visibility', 'text-[16px]') + 'Detalle</a>' : '') + '</div>', 'text-right');
     });
-    var estados = ['', 'pago_por_verificar', 'por_aceptar', 'preparando', 'listo', 'despachado', 'entregado', 'devolucion', 'cerrado', 'cancelado', 'reembolsado'];
-    return avisoRecorte() + titulo('Pedidos del marketplace', L.remoto() ? UI.enlace('Panel de Operaciones', href('app/admin/operaciones.html'), 'monitor_heart') : '') +
-      '<form data-filtro class="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end max-w-3xl" role="search">' +
-        '<div class="col-span-2 sm:flex-1 sm:min-w-[220px]"><label class="block font-label-md text-label-md text-on-surface mb-1" for="ped-q">Buscar</label>' +
-        '<input id="ped-q" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(q.get('q') || '') + '" placeholder="ID, comercio, referencia o guía" class="w-full h-10 px-3 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm focus:border-secondary outline-none"/></div>' +
-        /* en el teléfono, el estado y el botón a lo ancho (en media fila el estado se cortaba) */
-        '<div class="col-span-2 sm:col-span-1 min-w-0"><label class="block font-label-md text-label-md text-on-surface mb-1" for="ped-estado">Estado</label>' +
-        '<select id="ped-estado" name="estado" class="w-full h-10 pl-3 pr-9 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm">' + estados.map(function (x) {
-          return '<option value="' + x + '"' + (x === estado ? ' selected' : '') + '>' + (x ? esc(UI.nombreEstado(x)) : 'Todos los estados') + '</option>';
-        }).join('') + '</select></div>' +
-        '<button class="col-span-2 sm:col-span-1 self-end inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-btn bg-secondary text-on-secondary font-label-md text-label-md">' + ic('search', 'text-[18px]') + 'Buscar</button></form>' +
+    /* Filtro como en Shopify: el buscador y, debajo, los estados que tienen
+       pedidos, cada uno con su número (un toque, sin «Buscar»). */
+    var ORDEN = ['por_aceptar', 'pago_por_verificar', 'preparando', 'listo', 'despachado', 'entregado', 'devolucion', 'cerrado', 'cancelado', 'reembolsado'];
+    var cuenta = {};
+    conTexto.forEach(function (p) { cuenta[p.estado] = (cuenta[p.estado] || 0) + 1; });
+    var urlEstado = function (x) {
+      var u = new URLSearchParams(location.search);
+      if (x) u.set('estado', x); else u.delete('estado');
+      var t = u.toString();
+      return href('app/admin/pedidos.html') + (t ? '?' + t : '');
+    };
+    var chip = function (x, nombre, n) {
+      var activo = x === estado;
+      var urgente = x === 'por_aceptar' && n;
+      return '<a data-estado-chip="' + esc(x || 'todos') + '" href="' + urlEstado(x) + '"' + (activo ? ' aria-current="true"' : '') +
+        ' class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border whitespace-nowrap font-body-sm text-body-sm ' +
+        (activo ? 'border-secondary bg-secondary-container text-on-secondary-container font-semibold' : urgente ? 'border-warning bg-warning/10 text-on-surface font-semibold' : 'border-outline-variant text-on-surface hover:border-secondary') + '">' +
+        esc(nombre) + '<span class="text-on-surface-variant">' + n + '</span></a>';
+    };
+    var chips = [chip('', 'Todos', conTexto.length)].concat(ORDEN.filter(function (x) { return cuenta[x] || x === estado; }).map(function (x) {
+      return chip(x, UI.nombreEstado(x), cuenta[x] || 0);
+    })).join('');
+    return avisoRecorte() + titulo('Pedidos', L.remoto() ? UI.enlace('Panel de Operaciones', href('app/admin/operaciones.html'), 'monitor_heart') : '') +
+      '<form data-filtro class="mb-3 max-w-md" role="search"><label class="sr-only" for="ped-q">Buscar pedidos</label>' +
+        '<div class="relative">' + ic('search', 'absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant pointer-events-none') +
+        '<input id="ped-q" name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(q.get('q') || '') + '" placeholder="Buscar por número, comercio o guía" class="w-full h-10 pl-10 pr-3 rounded-btn border border-outline-variant bg-surface-container-lowest font-body-sm text-body-sm focus:border-secondary outline-none"/></div></form>' +
+      '<nav data-filtro-estado aria-label="Filtrar por estado" class="mb-4 -mx-1 px-1 flex gap-2 overflow-x-auto pb-1">' + chips + '</nav>' +
       /* siete columnas: en tarjetas también en la tableta */
       UI.tabla(['Pedido', 'Seller', 'Estado', 'Dinero', 'Logística', 'Total', ''], filas,
         UI.vacio('search_off', 'Sin coincidencias', 'Ningún pedido coincide con la búsqueda.'), { tarjetas: 'lg' });
@@ -125,14 +144,22 @@
           });
       });
     });
+    raiz.querySelectorAll('[data-aceptar-fila]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-aceptar-fila'), comercio = b.getAttribute('data-seller');
+        UI.confirmar('Aceptar el pedido ' + id, 'Pasa a preparación en ' + comercio + ' y quien compró recibe el aviso. Para no aceptarlo (con su motivo), abre el detalle.',
+          { accion: 'Sí, aceptar', icono: 'check' }, function () {
+            UI.accion(b, function () { return RYM.log.accion('rym_aceptar_pedido_ops', { p_id: id }); },
+              function () { UI.toast('Pedido aceptado', 'Pasa a preparación en ' + comercio + '.', 'inventory_2'); }, 'No se aceptó el pedido');
+          });
+      });
+    });
     var f = raiz.querySelector('[data-filtro]');
     if (f) f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var u = new URLSearchParams(location.search);
       var v = f.querySelector('[name=q]').value.trim();
-      var e = f.querySelector('[name=estado]').value;
       if (v) u.set('q', v); else u.delete('q');
-      if (e) u.set('estado', e); else u.delete('estado');
       location.search = u.toString();
     });
   }

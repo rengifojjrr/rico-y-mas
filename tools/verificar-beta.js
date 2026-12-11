@@ -83,14 +83,14 @@ const PAGINAS = {
   /* ================= RBAC ================= */
   await prueba('la navegación oculta lo que el rol no puede usar', async () => {
     await login('Finanzas');
-    const nav = await p.locator('#raiz aside nav').innerText();
+    const nav = await require('./e2e-comun').textoMenu(p);
     if (/Sellers|Moderación|Disputas/.test(nav)) throw new Error('finanzas ve secciones ajenas: ' + nav.replace(/\n/g, ' '));
     if (!/Conciliación|Liquidaciones/.test(nav)) throw new Error('finanzas no ve las suyas');
     await login('Gestor de precios');
-    const nav2 = await p.locator('#raiz aside nav').innerText();
+    const nav2 = await require('./e2e-comun').textoMenu(p);
     if (/Pedidos|Finanzas|Reclamos|Panel/.test(nav2)) throw new Error('precios ve secciones ajenas: ' + nav2.replace(/\n/g, ' '));
     await login('Operador');
-    const nav3 = await p.locator('#raiz aside nav').innerText();
+    const nav3 = await require('./e2e-comun').textoMenu(p);
     if (/Finanzas|Reclamos|Panel/.test(nav3)) throw new Error('operador ve secciones ajenas: ' + nav3.replace(/\n/g, ' '));
   });
 

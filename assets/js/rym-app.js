@@ -439,7 +439,12 @@
     var sinMenu = superficie === 'reparto';
     var comercio = superficie === 'seller' && RYM.seller(s.sellerId) ? RYM.seller(s.sellerId).nombre : '';
     var sub = superficie === 'seller' ? (comercio || ROLES[s.rol].nombre) : ROLES[s.rol].nombre;
-    var items = NAV_PANEL[superficie].filter(function (i) { return !i.roles || i.roles.indexOf(s.rol) >= 0; });
+    var todas = NAV_PANEL[superficie].filter(function (i) { return !i.roles || i.roles.indexOf(s.rol) >= 0; });
+    /* «Notificaciones» y «Mi cuenta» viven en la cabecera (la campanita y el
+       menú de la cuenta): fuera del lateral, que así tiene menos ruido */
+    var DE_CUENTA = /\/(notificaciones|cuenta)$/;
+    var items = todas.filter(function (i) { return !DE_CUENTA.test(i.vista) || i.vista === vistaActiva; });
+    var deCuenta = todas.filter(function (i) { return DE_CUENTA.test(i.vista); });
 
     function entrada(i) {
       var activo = i.vista === vistaActiva;
@@ -449,12 +454,24 @@
         ' href="' + href('app/' + i.vista + '.html') + '"' + (activo ? ' aria-current="page"' : '') + '>' +
         ic(i.icono, 'shrink-0 text-[20px]') + '<span class="min-w-0">' + esc(i.texto) + '</span></a>';
     }
-    /* con pocas entradas, sin títulos de sección */
+    /* Con pocas entradas, una lista sin títulos. Con más, por secciones
+       plegables (como Shopify o Stripe): «Inicio» siempre a la vista y, de
+       las demás, abierta solo la de la página en la que estás. */
     var nav = items.length > 6
-      ? enSecciones(superficie, items).map(function (g) {
-          return '<div role="group" aria-label="' + esc(g[0]) + '" data-seccion="' + esc(g[0]) + '" class="flex flex-col gap-0.5">' + g[1].map(entrada).join('') + '</div>';
+      ? enSecciones(superficie, items).map(function (g, n) {
+          var lista = '<div class="flex flex-col gap-0.5">' + g[1].map(entrada).join('') + '</div>';
+          if (n === 0 && g[0] === 'Inicio') return '<div role="group" aria-label="Inicio" data-seccion="Inicio" class="flex flex-col gap-0.5 mb-1">' + lista + '</div>';
+          var abierta = g[1].some(function (i) { return i.vista === vistaActiva; });
+          return '<details data-seccion="' + esc(g[0]) + '" class="group/sec"' + (abierta ? ' open' : '') + '>' +
+            '<summary class="flex items-center justify-between gap-2 min-h-[44px] px-4 rounded-lg cursor-pointer list-none [&::-webkit-details-marker]:hidden ' +
+              'font-body-sm text-body-sm font-semibold text-on-surface hover:bg-surface-container-low">' +
+              '<span>' + esc(g[0]) + '</span>' + ic('expand_more', 'text-[20px] text-on-surface-variant transition group-open/sec:rotate-180') + '</summary>' +
+            '<div class="pl-2 pb-1">' + lista + '</div></details>';
         }).join('')
       : items.map(entrada).join('');
+    var enlacesCuenta = deCuenta.map(function (i) {
+      return '<a class="' + ITEM_MENU + ' gap-2" href="' + href('app/' + i.vista + '.html') + '">' + ic(i.icono, 'text-[20px] text-on-surface-variant') + esc(i.texto) + '</a>';
+    }).join('');
 
     return '' +
     saltar() +
@@ -479,6 +496,7 @@
               '<p class="text-[13px] leading-5 text-on-surface-variant break-all">' + esc(s.email) + '</p>' +
               '<p class="text-[12px] leading-4 text-on-surface-variant mt-0.5">' + esc(ROLES[s.rol].nombre) + (comercio ? ' · ' + esc(comercio) : '') + '</p></div>' +
             '<hr class="my-1 border-outline-variant"/>' +
+            (enlacesCuenta ? enlacesCuenta + '<hr class="my-1 border-outline-variant"/>' : '') +
             botonReiniciar(s) +
             '<button data-salir class="' + ITEM_MENU + '">Cerrar sesión</button>' +
           '</div></div>' +
@@ -494,8 +512,7 @@
           '<span class="flex-1 min-w-0 py-2"><span class="block font-body-sm text-body-sm font-semibold text-on-surface">' + esc(ROLES[s.rol].nombre) + '</span>' +
           (comercio ? '<span class="block font-body-sm text-[13px] leading-5 text-on-surface-variant break-words">' + esc(comercio) + '</span>' : '') + '</span>' +
           '<button type="button" data-cerrar-nav class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-lg text-on-surface-variant hover:bg-surface-container-high" aria-label="Cerrar menú">' + ic('close') + '</button></div>' +
-        '<nav class="flex flex-col gap-0.5 p-3" aria-label="Menú de ' + marca + '">' + nav + '</nav>' +
-        '<p class="mt-2 px-7 pb-[max(24px,env(safe-area-inset-bottom))] font-body-sm text-body-sm text-on-surface-variant">Ves solo las secciones de tu rol: <strong>' + esc(ROLES[s.rol].nombre) + '</strong>.</p>' +
+        '<nav class="flex flex-col gap-0.5 p-3 pb-[max(24px,env(safe-area-inset-bottom))]" aria-label="Menú de ' + marca + '">' + nav + '</nav>' +
       '</aside>' +
       '<div data-velo-nav hidden class="fixed inset-x-0 top-14 bottom-0 z-30 bg-black/40 lg:hidden"></div>') +
       '<main id="contenido" tabindex="-1" class="flex-1 min-w-0 p-4 sm:p-6 ' + (sinMenu ? 'max-w-[760px] mx-auto' : 'max-w-[1200px]') + ' focus:outline-none">' + contenidoHtml + '</main>' +

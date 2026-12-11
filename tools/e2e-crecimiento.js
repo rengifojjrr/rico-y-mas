@@ -51,7 +51,7 @@ function psql(consulta) {
   /* el menú del Backoffice, ya con los permisos finos aplicados (data-crec-permisos) */
   async function menu() {
     if (await p.locator('#raiz aside nav').count() && /\/app\/admin\//.test(p.url())) await esperar('#raiz aside nav[data-crec-permisos]');
-    return (await p.locator('#raiz aside nav').first().innerText()).replace(/\n/g, ' ');
+    return (await require('./e2e-comun').textoMenu(p)).replace(/\n/g, ' ');
   }
   /* Entra con una cuenta real (contraseña y código de la verificación en dos pasos). */
   async function entrarReal(cuenta) {
@@ -294,9 +294,13 @@ function psql(consulta) {
     await esperar('[data-metricas]');
     await esperar('[data-panel-operaciones]');
     await p.selectOption('#mt-preset', '90');
+    /* «Agrupar», la categoría y el comercio van en «Más filtros» */
+    await p.locator('[data-mas-filtros] > summary').click();
     await p.selectOption('#mt-agrupar', 'semana');
     await p.locator('[data-metricas-filtros] [type=submit]').click();
     await p.waitForFunction(() => /GMV del período\s+trending_up\s+\$[1-9]/i.test((document.querySelector('[data-metricas]') || {}).innerText || ''), null, { timeout: 15000 });
+    /* el gráfico, el embudo y las tablas, en «Más métricas» */
+    await p.locator('[data-mas-metricas] > summary').click();
     await esperar('[data-grafico] .rym-crec-barra');
     await esperar('[data-embudo]');
     const csv = await descarga('[data-metricas-csv]');
@@ -417,6 +421,7 @@ function psql(consulta) {
       await abrir('admin/pedidos');
       const m = await menu();
       if (!/Marketing/.test(m) || /Ajustes|Riesgo y listas|Reglas y denuncias/.test(m)) throw new Error('menú de operaciones con «marketing»: ' + m);
+      await require('./e2e-comun').abrirSecciones(p);
       await p.locator('#raiz aside nav a', { hasText: 'Marketing' }).click();
       await p.waitForURL('**/admin/marketing.html');
       await esperar('[data-calendario]');

@@ -45,14 +45,14 @@ function psql(consulta) {
   await prueba('los menús suman «Envíos» al Seller Center y «Operaciones» y «Envíos y tarifas» al Backoffice', async () => {
     await login('seller');
     await abrir('seller/panel');
-    if (!/Envíos/.test(await texto('#raiz aside nav'))) throw new Error('falta «Envíos» en el Seller Center');
+    if (!/Envíos/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('falta «Envíos» en el Seller Center');
     await login('ops');
     await abrir('admin/pedidos');
-    const nav = await texto('#raiz aside nav');
+    const nav = (await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' ');
     if (!/Operaciones/.test(nav) || !/Envíos y tarifas/.test(nav)) throw new Error('faltan entradas del Backoffice: ' + nav);
     await login('finanzas');
     await abrir('admin/conciliacion');
-    if (/Envíos y tarifas/.test(await texto('#raiz aside nav'))) throw new Error('Finanzas ve la configuración de envíos');
+    if (/Envíos y tarifas/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('Finanzas ve la configuración de envíos');
   });
 
   /* En Cuba la ficha no dice desde dónde envía el comercio sino a qué

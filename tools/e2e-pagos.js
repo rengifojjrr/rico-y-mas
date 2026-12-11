@@ -132,12 +132,12 @@ function psql(consulta) {
   /* ================= En los dos modos ================= */
   await prueba('menús: Panel financiero y Reembolsos para Finanzas; «Pagos y reembolsos» en la cuenta', async () => {
     await como('finanzas');
-    const nav = await texto('#raiz aside nav');
+    const nav = (await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' ');
     if (!/Panel financiero/.test(nav) || !/Reembolsos/.test(nav) || !/Conciliación/.test(nav)) throw new Error('faltan entradas: ' + nav);
     const pos = ['Panel financiero', 'Conciliación', 'Reembolsos', 'Liquidaciones'].map((x) => nav.indexOf(x));
     if (!(pos[0] < pos[1] && pos[1] < pos[2] && pos[2] < pos[3])) throw new Error('orden inesperado: ' + nav);
     await como('ops');
-    if (/Panel financiero|Reembolsos/.test(await texto('#raiz aside nav'))) throw new Error('operaciones ve secciones de Finanzas');
+    if (/Panel financiero|Reembolsos/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('operaciones ve secciones de Finanzas');
     await como('comprador');
     await abrir('tienda/cuenta');
     if (!/Pagos y reembolsos/.test(await texto('#raiz main'))) throw new Error('falta el mosaico de pagos');

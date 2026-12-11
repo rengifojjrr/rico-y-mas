@@ -112,6 +112,7 @@ async function rpc(fn, args) {
     await abrir('admin/cuenta');
     const nav = p.locator('aside[data-nav] nav');
     await p.waitForSelector('aside[data-nav] nav[data-crec-permisos]', { state: 'attached', timeout: 15000 });
+    await require('./e2e-comun').abrirSecciones(p);
     for (const v of ['admin/soporte', 'admin/contenido']) {
       if (await nav.locator('a[href$="app/' + v + '.html"]').isVisible().catch(() => false)) throw new Error('se ve ' + v);
     }

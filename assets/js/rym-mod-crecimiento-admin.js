@@ -23,32 +23,39 @@
   /* =====================================================================
      Panel ejecutivo
      ===================================================================== */
+  /* «Lo que necesita tu atención»: una sola lista, primero lo que espera una
+     decisión ya (pedidos pagados por aceptar). Solo lo que tiene algo; si no
+     hay nada, una línea. */
   function colas() {
     var e = RYM.estado;
     var abiertas = e.disputas.filter(function (d) { return d.estado !== 'resuelta'; }).length;
+    var porAceptar = e.pedidos.filter(function (p) { return p.estado === 'por_aceptar'; }).length;
     var porConciliar = e.pedidos.filter(function (p) { return p.estado === 'pago_por_verificar'; }).length;
     var kycPend = e.sellers.filter(function (x) { return x.estado === 'en_revision' || x.estado === 'observado'; }).length;
     var moderar = e.productos.filter(function (p) { return p.estado === 'en_revision'; }).length;
     /* («por homologar» cuenta los comercios cuya solicitud espera una
        decisión; los expedientes enviados por revisar los cuenta Catálogo) */
     var lista = [
+      { t: 'Pedidos pagados por aceptar', n: porAceptar, i: 'notifications_active', h: 'app/admin/pedidos.html?estado=por_aceptar', urge: true },
+      { t: 'Pagos por conciliar', n: porConciliar, i: 'fact_check', h: 'app/admin/conciliacion.html' },
       { t: 'Comercios por homologar', n: kycPend, i: 'verified_user', h: 'app/admin/sellers.html' },
       { t: 'Productos por moderar', n: moderar, i: 'category', h: 'app/admin/moderacion.html' },
-      { t: 'Pagos por conciliar', n: porConciliar, i: 'fact_check', h: 'app/admin/conciliacion.html' },
       { t: 'Disputas abiertas', n: abiertas, i: 'gavel', h: 'app/admin/disputas.html' }
-    ];
-    return '<h2 class="font-label-caps text-label-caps uppercase tracking-[0.06em] text-on-surface-variant mb-2">Colas de trabajo</h2>' +
-      '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">' +
+    ].filter(function (c) { return c.n; });
+    return '<section data-atencion class="mb-6"><h2 class="font-body-md text-body-md font-bold text-on-surface mb-2">Lo que necesita tu atención</h2>' +
+      (lista.length ? '<ul class="rounded-card border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant overflow-hidden">' +
       lista.map(function (c) {
-        return '<a data-cola class="min-w-0 rounded-card border border-outline-variant bg-surface-container-lowest p-3 sm:p-4 hover:border-secondary hover:shadow-nivel-2 transition" href="' + href(c.h) + '">' +
-          '<div class="flex items-center justify-between gap-2">' + ic(c.i, 'shrink-0 text-[22px] text-secondary') +
-          '<span class="font-headline-md text-headline-md font-bold rym-num ' + (c.n ? 'text-primary-container' : 'text-outline') + '">' + c.n + '</span></div>' +
-          '<p class="font-body-sm text-body-sm text-on-surface mt-1 break-words">' + esc(c.t) + '</p></a>';
-      }).join('') + '</div>';
+        return '<li><a data-cola class="flex items-center gap-3 min-h-[52px] px-4 py-2 hover:bg-surface-container-low" href="' + href(c.h) + '">' +
+          ic(c.i, 'shrink-0 text-[20px] ' + (c.urge ? 'text-warning' : 'text-on-surface-variant')) +
+          '<span class="flex-1 min-w-0 font-body-sm text-body-sm text-on-surface' + (c.urge ? ' font-semibold' : '') + '">' + esc(c.t) + '</span>' +
+          '<span class="font-body-md text-body-md font-bold rym-num text-on-surface">' + c.n + '</span>' + ic('chevron_right', 'text-[20px] text-on-surface-variant') + '</a></li>';
+      }).join('') + '</ul>'
+      : '<p data-al-dia class="flex items-center gap-2 rounded-card border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body-sm text-body-sm text-on-surface">' +
+          ic('check_circle', 'text-[20px] text-tertiary') + 'Todo al día: nada espera una decisión.</p>') + '</section>';
   }
   function actividad() {
     var lista = RYM.estado.eventos.slice(0, 6);
-    return '<h2 class="font-label-caps text-label-caps uppercase tracking-[0.06em] text-on-surface-variant mb-2 mt-6">Actividad reciente</h2>' +
+    return '<h2 class="font-body-md text-body-md font-bold text-on-surface mb-2 mt-6">Actividad reciente</h2>' +
       (lista.length ? '<ul data-actividad class="rounded-card border border-outline-variant bg-surface-container-lowest divide-y divide-outline-variant">' +
       lista.map(function (ev) {
         return '<li class="px-4 py-3 font-body-sm text-body-sm">' +
@@ -131,6 +138,11 @@
       UI.kpi('Pedidos pagados', esc(C().entero(k.pedidos)), 'ticket promedio ' + esc(C().usd(k.ticket_usd)), 'package_2') +
       UI.kpi('Comisión efectiva', esc(C().pct(k.take_rate_pct)), esc(C().usd(k.comision_usd)) + ' en comisión y tarifas', 'percent') +
       UI.kpi('Conversión', esc(conv == null ? '—' : C().pct(conv)), 'de quien vio un producto a quien reportó el pago', 'filter_alt') +
+      '</section>' +
+      /* lo demás, plegado: a la vista solo lo que se mira cada día */
+      '<details data-mas-metricas class="group/mas mb-4"><summary class="inline-flex items-center gap-1 min-h-[44px] cursor-pointer list-none [&::-webkit-details-marker]:hidden font-label-md text-label-md text-secondary">' +
+        'Más métricas' + ic('expand_more', 'text-[18px] transition group-open/mas:rotate-180') + '</summary>' +
+      '<section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 my-4">' +
       UI.kpi('Recompra', esc(C().pct(k.recompra_pct)), C().entero(k.compradores) + ' compradores', 'repeat') +
       UI.kpi('Cancelación', esc(C().pct(k.cancelacion_pct)), C().entero(k.cancelados) + ' de ' + C().entero(k.pedidos_creados) + ' pedidos', 'cancel', C().n(k.cancelacion_pct) > 10 ? 'text-error' : '') +
       UI.kpi('Reclamos', esc(C().pct(d.pct)), C().entero(d.total) + ' abiertos · ' + C().entero(d.perdidas) + ' perdidos por el comercio', 'gavel') +
@@ -159,17 +171,21 @@
         '<div>' + C().subtitulo('Lo más visto') + tabla(['Producto', 'Vistas'], (m.top_vistos || []).map(function (x) {
           return [esc(x.nombre || x.sku), C().entero(x.vistas)];
         }), 'Aún no hay vistas registradas.') + '</div>' +
-      '</div>';
+      '</div></details>';
   }
   function formFiltros(f, datos) {
     var cats = (datos && datos.categorias) || [];
     var sellers = (datos && datos.sellers) || [];
     function op(v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>'; }
     var SEL = C().CAMPO + ' pr-9';
-    return '<form data-metricas-filtros class="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2 sm:flex sm:flex-wrap sm:items-end mb-4">' +
+    return '<form data-metricas-filtros class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-end mb-4">' +
       C().campo('mt-preset', 'Período', '<select id="mt-preset" name="preset" class="' + SEL + '">' +
         op('7', 'Últimos 7 días', f.preset === '7') + op('30', 'Últimos 30 días', f.preset === '30') + op('90', 'Últimos 90 días', f.preset === '90') +
         op('mes', 'Este mes', f.preset === 'mes') + op('rango', 'Rango…', f.preset === 'rango') + '</select>') +
+      '<details data-mas-filtros class="col-span-2 sm:self-end group/fil"' + (f.agrupar !== 'dia' || f.categoria || f.seller || f.preset === 'rango' ? ' open' : '') + '>' +
+      '<summary class="inline-flex items-center gap-1 min-h-[40px] cursor-pointer list-none [&::-webkit-details-marker]:hidden font-label-md text-label-md text-secondary">' +
+        'Más filtros' + ic('expand_more', 'text-[18px] transition group-open/fil:rotate-180') + '</summary>' +
+      '<div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end mt-1">' +
       C().campo('mt-agrupar', 'Agrupar', '<select id="mt-agrupar" name="agrupar" class="' + SEL + '">' +
         op('dia', 'Por día', f.agrupar === 'dia') + op('semana', 'Por semana', f.agrupar === 'semana') + op('mes', 'Por mes', f.agrupar === 'mes') + '</select>') +
       (f.preset === 'rango' ? C().campo('mt-desde', 'Desde', '<input id="mt-desde" name="desde" type="date" value="' + esc(f.desde) + '" class="' + C().CAMPO + '"/>') +
@@ -178,13 +194,14 @@
         cats.map(function (k) { return op(k.id, k.nombre, f.categoria === k.id); }).join('') + '</select>') + '</div>' +
       '<div class="col-span-2 min-w-0 sm:min-w-[180px]">' + C().campo('mt-seller', 'Comercio', '<select id="mt-seller" name="seller" class="' + SEL + '">' + op('', 'Todos', !f.seller) +
         sellers.map(function (x) { return op(x.id, x.nombre, f.seller === x.id); }).join('') + '</select>') + '</div>' +
+      '</div></details>' +
       '<div class="col-span-2 grid grid-cols-2 gap-2 sm:flex">' + btn('Aplicar', { tipo: 'submit', icono: 'filter_alt', estilo: 'primario' }) +
       btn('Exportar CSV', { icono: 'download', attr: 'data-metricas-csv' }) + '</div></form>';
   }
 
   function vPanel(q, s) {
     var remoto = C().remoto();
-    var html = C().titulo('Panel ejecutivo') + (remoto ? '' : kpisLocales()) + colas() + APP.ganchos('panel.admin', { sesion: s });
+    var html = C().titulo('Panel') + colas() + (remoto ? '' : kpisLocales()) + APP.ganchos('panel.admin', { sesion: s });
     if (!remoto) {
       return html + C().subtitulo('Métricas de negocio') +
         C().avisoServidor('Las métricas por período, el take rate real, el embudo y la exportación se calculan en el servidor.') + actividad();

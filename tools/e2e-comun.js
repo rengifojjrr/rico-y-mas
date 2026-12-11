@@ -196,4 +196,15 @@ async function iniciar(opciones) {
   return t;
 }
 
-module.exports = { iniciar, prepararContexto, ETIQUETAS, verde, rojo, amarillo };
+/* El menú lateral del Seller Center y del Backoffice va por secciones
+   plegables (abierta solo la de la página): para leer lo que el rol puede
+   ver, primero se abren todas. Lo escondido por permisos sigue sin verse. */
+async function abrirSecciones(p) {
+  await p.evaluate(() => document.querySelectorAll('aside[data-nav] details[data-seccion]').forEach((d) => { d.open = true; }));
+}
+async function textoMenu(p, sel) {
+  await abrirSecciones(p);
+  return p.locator(sel || '#raiz aside nav').first().innerText();
+}
+
+module.exports = { iniciar, prepararContexto, abrirSecciones, textoMenu, ETIQUETAS, verde, rojo, amarillo };

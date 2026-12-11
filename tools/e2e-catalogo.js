@@ -469,7 +469,7 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     await abrir('seller/precios');
     if (!/No tienes acceso/.test(await texto())) throw new Error('el operador entra al gestor de precios');
     await abrir('seller/catalogo');
-    const nav = await p.locator('#raiz aside nav').innerText();
+    const nav = await require('./e2e-comun').textoMenu(p);
     if (/Precios|Mi comercio/.test(nav)) throw new Error('el operador ve menús ajenos: ' + nav.replace(/\n/g, ' '));
   });
 
