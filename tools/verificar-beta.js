@@ -457,6 +457,15 @@ const PAGINAS = {
     await aviso('Producto publicado');
   });
 
+  await prueba('la raíz del sitio abre la tienda; index.html sigue siendo el acceso', async () => {
+    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForURL('**/app/tienda/inicio.html', { timeout: 15000 });
+    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    if (!/\/index\.html$/.test(new URL(p.url()).pathname) || !await p.locator('#ac-correo').count()) throw new Error('index.html ya no muestra el acceso');
+    await p.goto(`${BASE}/?registro=1`, { waitUntil: 'domcontentloaded' });
+    if (/tienda\/inicio\.html/.test(p.url())) throw new Error('la raíz con consulta también se fue a la tienda');
+  });
+
   /* contra la nube sin una cuenta real de superadministración, no registra a nadie
      (la cuenta quedaría en la base compartida: tools/reinicio-comun.js) */
   const registrar = require('./reinicio-comun').enNubeSinReal()

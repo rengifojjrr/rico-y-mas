@@ -4,6 +4,13 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="robots" content="noindex, nofollow"/>
+<script>
+/* La raíz del dominio (ricoymass.com/, sin nada detrás) abre la tienda: quien
+   escribe la dirección o llega de un buscador ve los productos. El acceso sigue
+   aquí con su nombre (index.html, como lo nombran todos los enlaces de la app)
+   y con cualquier consulta (?volver=, ?listo=, ?registro=1…). */
+if (/\/$/.test(location.pathname) && !location.search && !location.hash) location.replace('app/tienda/inicio.html');
+</script>
 <title>Rico y Más · Acceso</title>
 <meta name="description" content="Rico y Más: compra desde fuera y entregamos a tu familia en Cuba. Sabor que une a la familia."/>
 <meta name="theme-color" content="#b10b16"/>
