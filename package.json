@@ -9,11 +9,12 @@
     "build:css": "tailwindcss -c tailwind.config.js -i tools/rym-entrada.css -o assets/css/rym-tailwind.css --minify",
     "build:paginas": "python3 tools/generar_paginas.py",
     "build:fuentes": "python3 tools/fuentes.py",
-    "test": "node tools/canario-aislamiento.js && node tools/verificar-beta.js",
+    "test": "node tools/escanear-secretos.js && node tools/canario-aislamiento.js && node tools/verificar-beta.js",
     "test:nube": "RYM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas",
     "canario": "node tools/canario-aislamiento.js",
     "test:api": "node tools/verificar-rls.js",
-    "test:todo": "node tools/verificar-todo.js http://localhost:8000"
+    "test:todo": "node tools/verificar-todo.js http://localhost:8000",
+    "secretos": "node tools/escanear-secretos.js --probar && node tools/escanear-secretos.js --historial"
   },
   "devDependencies": {
     "@tailwindcss/container-queries": "^0.1.1",
