@@ -10,7 +10,7 @@
 --     o móvil). Antes exigía un móvil cubano (+53 5…), y quien compra desde
 --     Estados Unidos no podía dejar su número.
 --   · El nombre de la dirección es opcional: sin él, «Casa de <nombre>».
---   · «Entre calles» de 2 letras o más (antes 3: «3» o «A y B» no pasaban).
+--   · «Entre calles» con cualquier texto (antes 3 letras: «3» no pasaba).
 --   · El pedido copia el punto (disparador antes de insertar) y quien ve la
 --     dirección completa ve también el punto; con los datos ocultos, no.
 -- Solo toca lo de Rico y Más (rym, rym_privado, public.rym_*).
