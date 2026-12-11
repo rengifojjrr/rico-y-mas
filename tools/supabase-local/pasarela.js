@@ -334,6 +334,23 @@ function limpiarDeVezEnCuando() {
   limpiar().catch((e) => console.error('rym-archivos: limpieza', e.message));
 }
 
+/* Los primeros bytes del objeto y su tipo real, con el mismo código que la
+   función (supabase/functions/rym-archivos/firma.mjs). */
+let moduloFirma = null;
+async function firmaLocal(b, ruta) {
+  if (!moduloFirma) {
+    moduloFirma = import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'supabase', 'functions', 'rym-archivos', 'firma.mjs')).href);
+  }
+  const { BYTES_FIRMA, tipoReal } = await moduloFirma;
+  const f = archivoLocal(b, ruta);
+  if (!f || !fs.existsSync(f)) return 'desconocido';
+  const cabeza = Buffer.alloc(BYTES_FIRMA);
+  const fd = fs.openSync(f, 'r');
+  let n = 0;
+  try { n = fs.readSync(fd, cabeza, 0, BYTES_FIRMA, 0); } finally { fs.closeSync(fd); }
+  return tipoReal(cabeza.subarray(0, n));
+}
+
 async function funcionArchivos(req, res) {
   if (req.method !== 'POST') return responder(res, 405, { error: 'Método no permitido.' });
   let datos;
@@ -355,8 +372,13 @@ async function funcionArchivos(req, res) {
     }
     if (datos.accion === 'confirmar') {
       if (!UUID.test(String(datos.id || ''))) return responder(res, 404, { error: 'No encontramos ese archivo.' });
-      const confirmar = () => rpc('rym_archivo_confirmar', { p_sesion: sesion, p_id: datos.id }, red);
+      let firma = null;
+      const confirmar = () => rpc('rym_archivo_confirmar', { p_sesion: sesion, p_id: datos.id, p_firma: firma }, red);
       let r = await confirmar();
+      if (r.ok && r.dato.estado === 'verificar') {
+        firma = await firmaLocal(r.dato.bucket, r.dato.ruta);
+        r = await confirmar();
+      }
       if (r.ok && r.dato.estado === 'mover') {
         try { mover({ b: r.dato.de.bucket, ruta: r.dato.de.ruta }, { b: r.dato.a.bucket, ruta: r.dato.a.ruta }); } catch (e) {
           console.error('rym-archivos: mover', e.message);

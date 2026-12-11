@@ -20,7 +20,7 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-ea3c4fbd7ec3c486';
+var VERSION = 'rym-5218a74fa438122d';
 var PRECACHE = [
   "index.html",
   "sin-conexion.html",
@@ -39,6 +39,8 @@ var PRECACHE = [
   "assets/img/app/icono-512.png",
   "assets/js/rym-config.js",
   "assets/js/rym-plataforma.js",
+  "assets/js/rym-acceso.js",
+  "assets/js/rym-sin-conexion.js",
   "assets/js/rym-datos.js",
   "assets/js/rym-store.js",
   "assets/js/rym-remoto.js",

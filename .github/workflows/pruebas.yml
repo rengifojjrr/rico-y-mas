@@ -37,6 +37,8 @@ jobs:
       SITIO: http://localhost:8099
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # el escáner de secretos revisa todo el historial
 
       - uses: actions/setup-node@v4
         with:
@@ -45,6 +47,11 @@ jobs:
 
       - name: Canario de aislamiento (nada de Tumbo ni ajeno llega a la base)
         run: node tools/canario-aislamiento.js
+
+      - name: Secretos (ni en lo que se publica ni en el historial)
+        run: |
+          node tools/escanear-secretos.js --probar
+          node tools/escanear-secretos.js --historial
 
       - name: Dependencias de Node (playwright, axe-core)
         run: npm ci
@@ -110,6 +117,9 @@ jobs:
 
       - name: Simulacro de respaldo y restauración
         run: tools/respaldo.sh simulacro "$BASE"
+
+      - name: El respaldo programado (cifrado, sin secretos no respalda, fecha del simulacro)
+        run: node tools/verificar-respaldo.js
 
       - name: Registros del backend
         if: failure()

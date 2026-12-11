@@ -40,7 +40,8 @@ Nace de una copia de Tumbo Market (`rengifojjrr/Marketplace`, commit `b95edf5`) 
   valida sesión, rol, propiedad y estado en una sola transacción. Las tablas viven en `rym` (RLS activo y sin
   políticas: nadie las lee directo). Los contratos entre dominios van en `rym_privado`.
 - **Migraciones:** solo agregan; una por dominio y ola; terminan con los permisos por firma exacta de sus `rym_*`
-  nuevas. Se aplican una a una (ver «Excepción a la regla 3» arriba).
+  nuevas: `revoke … from public, anon, authenticated` y `grant execute … to anon` (nunca `authenticated`: la API la
+  llama solo anon; lo vigila `tools/api-seguridad.js`). Se aplican una a una (ver «Excepción a la regla 3» arriba).
 
 ## Pruebas
 
