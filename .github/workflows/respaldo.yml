@@ -4,13 +4,19 @@
 # Vuelca los esquemas rym y rym_privado (datos y privilegios), las
 # funciones public.rym_* y los buckets de Rico y Más (tools/respaldo.sh volcar),
 # lo cifra con AES-256 (gpg, clave RESPALDO_CLAVE) y lo guarda como
-# artefacto de este flujo durante 30 días. Nunca sube nada sin cifrar.
+# artefacto de este flujo durante 30 días, fuera de Supabase. Nunca sube nada
+# sin cifrar. Solo corre por horario o a mano (nunca en push ni en pull
+# requests). Lo comprueba tools/verificar-respaldo.js.
 #
 # Secretos del repositorio (Settings → Secrets and variables → Actions):
 #   SUPABASE_DB_URL  la cadena de conexión de la base, con el usuario postgres
 #                    (Supabase → Connect → Session pooler). Sin ella, el flujo
-#                    termina avisando, sin fallar.
-#   RESPALDO_CLAVE   la frase para cifrar (20 caracteres o más). Guárdala
+#                    termina con una nota, sin fallar: así vive el repo hasta
+#                    que Juan ponga los secretos.
+#   RESPALDO_CLAVE   la frase para cifrar: 32 caracteres o más, al azar
+#                    (p. ej. «openssl rand -base64 33»). El repo es público y
+#                    sus artefactos los baja cualquiera con cuenta de GitHub:
+#                    lo único que protege el respaldo es esta frase. Guárdala
 #                    también fuera de GitHub: sin ella el respaldo no se abre.
 # Restaurar y ensayar: docs/PRODUCCION.md («Respaldos»).
 # =========================================================================
@@ -42,12 +48,12 @@ jobs:
           RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::warning title=Respaldo sin configurar::Falta el secreto SUPABASE_DB_URL: no se respaldó nada. Ver docs/PRODUCCION.md («Respaldos»)."
+            echo "::notice title=Respaldo sin configurar::Falta el secreto SUPABASE_DB_URL: no se respaldó nada. Ver docs/PRODUCCION.md («Respaldos»)."
             echo "listo=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${#RESPALDO_CLAVE}" -lt 20 ]; then
-            echo "::error title=Respaldo sin cifrar::Falta el secreto RESPALDO_CLAVE (20 caracteres o más). Sin él no se guarda el respaldo: tendría las contraseñas cifradas y los datos de las personas."
+          if [ "${#RESPALDO_CLAVE}" -lt 32 ]; then
+            echo "::error title=Respaldo sin cifrar::Falta el secreto RESPALDO_CLAVE (32 caracteres o más, al azar). Sin él no se guarda el respaldo: tendría las contraseñas cifradas y los datos de las personas."
             exit 1
           fi
           echo "listo=si" >> "$GITHUB_OUTPUT"

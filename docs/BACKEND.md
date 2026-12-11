@@ -88,11 +88,11 @@ supabase/functions/rym-envios/       función (Deno) que envía la bandeja de sa
 assets/js/rym-config.js                 URL y clave publicable del proyecto
 assets/js/rym-plataforma.js             errores del navegador y service worker (antes que todo lo demás)
 assets/js/rym-remoto.js                 motor remoto: llama a /rest/v1/rpc/rym_* con fetch (sin librerías)
-assets/js/tm-mod-*.js                  módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística, comunicación, crecimiento, plataforma)
+assets/js/rym-mod-*.js                 módulos por dominio (archivos, QR, cuentas, catálogo, pagos, logística, comunicación, crecimiento, plataforma)
 sw.js · manifest.webmanifest           PWA: el service worker y el manifiesto (los genera tools/generar_paginas.py)
 docs/dominios/*.md                     cada dominio de las olas 1 y 2 por dentro (índice abajo)
 docs/PRODUCCION.md                     puesta en producción: lo que falta y depende de la persona dueña del proyecto
-.github/workflows/                     CI en cada push (pruebas.yml) y respaldo diario cifrado (respaldo.yml)
+.github/workflows/                     CI en cada push (pruebas.yml) y respaldo diario cifrado (respaldo.yml: espera sus secretos)
 tools/respaldo.sh                      volcado, restauración y simulacro del respaldo
 tools/retirar-rym.sql                quita Rico y Más del proyecto sin tocar nada más
 tools/supabase-local/                  Postgres + PostgREST + Storage y función simulados, en local

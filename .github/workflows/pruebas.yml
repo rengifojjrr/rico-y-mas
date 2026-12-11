@@ -118,6 +118,9 @@ jobs:
       - name: Simulacro de respaldo y restauración
         run: tools/respaldo.sh simulacro "$BASE"
 
+      - name: El respaldo programado (cifrado, sin secretos no respalda, fecha del simulacro)
+        run: node tools/verificar-respaldo.js
+
       - name: Registros del backend
         if: failure()
         uses: actions/upload-artifact@v4

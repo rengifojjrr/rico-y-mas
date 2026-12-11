@@ -21,7 +21,9 @@
 #            contenido y que ninguna secuencia quedó por detrás de su columna
 #            y, si hay pg_cron, vuelve a programar las tareas. Se detiene si la
 #            base ya tiene Rico y Más.
-# simulacro  el ensayo completo en local: vuelca la base de origen, crea una
+# simulacro  el ensayo completo en local: vuelca la base de origen, lo cifra
+#            y lo descifra como el respaldo programado (gpg, AES-256, con una
+#            clave al azar; una clave equivocada no lo abre), crea una
 #            base nueva como la de un proyecto Supabase (base.sql), restaura,
 #            comprueba el contenido tabla por tabla (y que la comprobación
 #            detecta una fila cambiada), que se puede entrar y que la
@@ -223,6 +225,28 @@ restaurar() {
   echo "✓ restaurado: $(wc -l < "$tmp/origen.txt") tablas con las mismas filas y el mismo contenido, las secuencias al día y $reales funciones rym_*"
 }
 
+# El cifrado del respaldo programado (.github/workflows/respaldo.yml), ida y
+# vuelta: lo que se restaura es lo que sale de descifrar, no el volcado en
+# claro. El anillo de gpg es temporal (no toca el de quien lo corre).
+cifrar_y_descifrar() {
+  local claro="$1" clave
+  command -v gpg > /dev/null || falla "falta gpg (el respaldo programado cifra con gpg)"
+  echo "→ cifrando con AES-256 y descifrando, como el respaldo programado"
+  temporal; chmod 700 "$TMP"
+  clave="$(head -c 33 /dev/urandom | base64)"
+  GNUPGHOME="$TMP" gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+    --output "$claro.gpg" "$claro" 3<<< "$clave"
+  if GNUPGHOME="$TMP" gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt \
+       --output "$claro.mal" "$claro.gpg" 3<<< "otra-clave-$clave" 2> /dev/null; then
+    falla "el respaldo cifrado se abrió con una clave equivocada"
+  fi
+  GNUPGHOME="$TMP" gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt \
+    --output "$claro.descifrado" "$claro.gpg" 3<<< "$clave" 2> /dev/null
+  cmp -s "$claro" "$claro.descifrado" || falla "el respaldo descifrado no es igual al original"
+  if tar -tf "$claro.gpg" > /dev/null 2>&1; then falla "el respaldo cifrado se puede leer sin la clave"; fi
+  echo "✓ cifrado (AES-256): sin la clave no se abre; con ella sale idéntico"
+}
+
 simulacro() {
   local origen="$1" puerto="${PGPORT:-54322}" host="${PGHOST:-/tmp}" ensayo archivo
   [[ "$origen" =~ ^[a-z_][a-z0-9_]*$ ]] || uso
@@ -231,6 +255,8 @@ simulacro() {
   local u_origen="postgresql:///$origen?host=$host&port=$puerto&user=postgres"
   local u_ensayo="postgresql:///$ensayo?host=$host&port=$puerto&user=postgres"
   volcar "$u_origen" "$archivo"
+  cifrar_y_descifrar "$archivo"
+  archivo="$archivo.descifrado"
   echo "→ base nueva $ensayo, como la de un proyecto Supabase"
   ENSAYO_URL="postgresql:///postgres?host=$host&port=$puerto&user=postgres"
   "${BIN}psql" "${PSQL_OPC[@]}" -d "$ENSAYO_URL" -c "create database \"$ensayo\""

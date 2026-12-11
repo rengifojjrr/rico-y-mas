@@ -170,23 +170,23 @@ de la demo». Al lanzar:
 
 ## Respaldos
 
-**Diario, cifrado. Hoy está apagado:** el flujo necesita dos secretos que este
-repo todavía no tiene, así que no vive en `.github/workflows/` (fallaría o
-avisaría en cada corrida). Está listo en
-[`docs/plantillas/respaldo.yml`](plantillas/respaldo.yml) (03:17 de La Habana).
-Para encenderlo, cuando estén los secretos:
+**Diario, cifrado, fuera de Supabase.** El flujo
+[`.github/workflows/respaldo.yml`](../.github/workflows/respaldo.yml) corre
+todos los días a las 03:17 de La Habana (y a mano: Actions → Respaldo → Run
+workflow). Mientras el repo no tenga los dos secretos, termina con una nota y
+no respalda nada (no falla). Lo comprueba `tools/verificar-respaldo.js` en
+cada push. Para que respalde de verdad:
 
-0. Copiar la plantilla: `cp docs/plantillas/respaldo.yml .github/workflows/`,
-   commit y push a `main`. Se puede correr a mano desde Actions → Respaldo →
-   Run workflow.
 1. En GitHub → Settings → Secrets and variables → Actions:
    - `SUPABASE_DB_URL`: Supabase → Connect → *Session pooler* (usuario
      `postgres` y su contraseña). Es la llave de toda la base **compartida**
      (también la de las demás apps del proyecto): solo como secreto, y mejor
      con un rol propio que solo lea `rym` y `rym_privado` que con `postgres`.
-   - `RESPALDO_CLAVE`: una frase de 20 caracteres o más. **Guárdala también
-     fuera de GitHub** (un gestor de contraseñas): sin ella el respaldo no se
-     abre.
+   - `RESPALDO_CLAVE`: una frase **al azar** de 32 caracteres o más
+     (`openssl rand -base64 33`). El repo es público: los artefactos de sus
+     flujos los puede bajar cualquiera con cuenta de GitHub, y lo único que
+     protege el respaldo es esta frase. **Guárdala también fuera de GitHub**
+     (un gestor de contraseñas): sin ella el respaldo no se abre.
 2. Cada corrida deja un artefacto `rym-respaldo-AAAAMMDD-HHMM` (30 días)
    con `…tar.gpg`: los esquemas `rym` y `rym_privado` (datos y
    privilegios), las funciones `public.rym_*` con sus permisos, los buckets de

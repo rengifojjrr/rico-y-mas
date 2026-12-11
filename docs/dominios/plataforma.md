@@ -291,15 +291,15 @@ correr desde aquí.)
 
 ## Respaldos
 
-`.github/workflows/respaldo.yml`, todos los días a las 03:17 de Caracas (y a
+`.github/workflows/respaldo.yml`, todos los días a las 03:17 de La Habana (y a
 mano): con el secreto `SUPABASE_DB_URL` corre `tools/respaldo.sh volcar`
 (pg_dump 17 de rym y rym_privado con datos y privilegios, el SQL de las
 funciones `public.rym_*` con sus permisos, los buckets de Rico y Más y un
 manifiesto con, por tabla, sus filas y la huella de su contenido, tomados de
 la misma foto de la base que el volcado), lo cifra con **AES-256** (gpg, frase en
 `RESPALDO_CLAVE`) y lo guarda como artefacto 30 días. Sin `SUPABASE_DB_URL`
-termina avisando; sin `RESPALDO_CLAVE` (o con menos de 20 caracteres) falla y
-no guarda nada sin cifrar. Restaurar y el simulacro: [docs/PRODUCCION.md](../PRODUCCION.md#respaldos).
+termina con una nota, sin fallar; sin `RESPALDO_CLAVE` (o con menos de 32
+caracteres) falla y no guarda nada sin cifrar (`tools/verificar-respaldo.js`). Restaurar y el simulacro: [docs/PRODUCCION.md](../PRODUCCION.md#respaldos).
 
 - **Huella por tabla**: la suma de los md5 del texto completo de cada fila
   (no depende del orden ni de la intercalación; la sesión fija zona, formato
