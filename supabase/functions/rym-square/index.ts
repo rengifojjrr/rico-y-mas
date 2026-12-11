@@ -35,7 +35,7 @@
      supabase functions deploy rym-square --no-verify-jwt
    ========================================================================= */
 // @ts-ignore: módulo JavaScript local sin tipos (lo comparten las pruebas)
-import { API, appIdDelEntorno, entornoDe, firmaValida, mensajeRechazo, pagoNormalizado, tokenValido } from './square.mjs';
+import { API, appIdDelEntorno, entornoDe, firmaValida, lecturaDelAviso, mensajeRechazo, pagoNormalizado, tokenValido } from './square.mjs';
 
 const URL_BASE = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/+$/, '');
 const SERVICIO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -190,8 +190,12 @@ async function aviso(req: Request): Promise<Response> {
     const pid = ev.data?.object?.payment?.id ?? ev.data?.id;
     if (typeof pid !== 'string' || !ID_PAGO.test(pid)) return responder(400, { error: 'Aviso sin pago.' });
     const r = await square('GET', `/v2/payments/${encodeURIComponent(pid)}`);
-    if (r.red || r.estado !== 200) return responder(502, { error: 'No se pudo leer el pago en Square.' }); // Square reintenta
-    const p = pagoNormalizado(r.json.payment);
+    const lectura = lecturaDelAviso(r);
+    if (lectura === 'reintentar') {
+      console.error('rym-square: aviso sin poder leer el pago', r.red ? 'red' : r.estado);
+      return responder(502, { error: 'No se pudo leer el pago en Square.' }); // Square reintenta
+    }
+    const p = lectura === 'pago' ? pagoNormalizado(r.json.payment) : null;
     // solo los cobros de esta location (la cuenta puede tener otras ventas)
     pago = p && p.location === LOCATION ? p : null;
   }

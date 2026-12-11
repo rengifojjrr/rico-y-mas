@@ -93,6 +93,17 @@ const MENSAJES = [
   [['GENERIC_DECLINE', 'CARD_DECLINED'], 'El banco rechazó la tarjeta. Prueba con otra o llama a tu banco.'],
 ];
 
+/* Qué hacer con la lectura de un pago que nombra un aviso de Square:
+   200 → el pago; 404 → no es de esta cuenta (el aviso de prueba de la consola, otra
+   cuenta) y se guarda sin acción; cualquier otra cosa (red, 401 por una clave mal
+   puesta, 5xx, 429) → 502 para que Square lo reintente y se note en el registro. */
+export function lecturaDelAviso(r) {
+  if (!r || r.red) return 'reintentar';
+  if (r.estado === 200) return 'pago';
+  if (r.estado === 404) return 'ajeno';
+  return 'reintentar';
+}
+
 /* El primer motivo que la persona entiende; los errores de configuración
    (clave, location) no se le cuentan. */
 export function mensajeRechazo(errores) {

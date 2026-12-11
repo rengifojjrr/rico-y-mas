@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
-  API, SDK, appIdDelEntorno, entornoDe, firmaDe, firmaValida, igualesSeguro, mensajeRechazo, pagoNormalizado, tokenValido,
+  API, SDK, appIdDelEntorno, entornoDe, firmaDe, firmaValida, igualesSeguro, lecturaDelAviso, mensajeRechazo, pagoNormalizado,
+  tokenValido,
 } from '../supabase/functions/rym-square/square.mjs';
 
 const URL_AVISO = 'https://ejemplo.supabase.co/functions/v1/rym-square/webhook';
@@ -78,4 +79,13 @@ test('los rechazos se cuentan en palabras de quien compra, lo más concreto prim
   assert.match(mensajeRechazo([{ code: 'INSUFFICIENT_FUNDS' }]), /fondos/);
   assert.match(mensajeRechazo([{ code: 'UNAUTHORIZED' }]), /Prueba con otra o elige otro método/);
   assert.match(mensajeRechazo(undefined), /No pudimos cobrar/);
+});
+
+test('un aviso cuyo pago Square no encuentra se guarda sin acción; una clave mala se reintenta', () => {
+  assert.equal(lecturaDelAviso({ red: false, estado: 200, json: {} }), 'pago');
+  assert.equal(lecturaDelAviso({ red: false, estado: 404, json: {} }), 'ajeno');
+  assert.equal(lecturaDelAviso({ red: false, estado: 401, json: {} }), 'reintentar');
+  assert.equal(lecturaDelAviso({ red: false, estado: 503, json: {} }), 'reintentar');
+  assert.equal(lecturaDelAviso({ red: true }), 'reintentar');
+  assert.equal(lecturaDelAviso(undefined), 'reintentar');
 });
