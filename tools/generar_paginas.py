@@ -79,6 +79,30 @@ PAGINAS = {
     'tienda/pedidos': ('Mis pedidos', None), 'tienda/pedido': ('Pedido', None), 'tienda/reclamo': ('Reclamo', None),
     'tienda/cuenta': ('Mi cuenta', None), 'tienda/direcciones': ('Direcciones', None), 'tienda/favoritos': ('Favoritos', None),
     'tienda/pago': ('Pago del pedido', None), 'tienda/recibo': ('Recibo', None), 'tienda/reembolsos': ('Reembolsos', None),
+    # Ayuda (indexable): un título y una descripción propios por página, con los
+    # títulos de TEMAS en assets/js/rym-mod-comunicacion-ayuda.js.
+    'ayuda/inicio': ('Centro de ayuda', 'Ayuda de Rico y Más: cómo comprar desde fuera, pagar en dólares, el reparto a '
+                     'domicilio en Cuba, devoluciones, Compra Protegida y cómo vender.'),
+    'ayuda/comprar': ('Cómo comprar', 'Cómo comprar en Rico y Más para tu familia en Cuba: busca, arma el carrito, '
+                      'elige la dirección de entrega, paga en dólares y sigue tu pedido paso a paso.'),
+    'ayuda/pagar': ('Cómo pagar', 'Formas de pago en Rico y Más, todas en dólares: tarjeta de crédito o débito, Zelle, '
+                    'transferencia bancaria, Tropipay o efectivo en Miami. Cómo reportar tu pago.'),
+    'ayuda/envios': ('Envíos y entregas en Cuba', 'Cómo entrega Rico y Más: reparto a domicilio en Cuba de 8:00 a 20:00, '
+                     'costo del envío por comercio, plazos y seguimiento del pedido.'),
+    'ayuda/devoluciones': ('Devoluciones y reembolsos', 'Qué hacer si tu pedido de Rico y Más llegó dañado, incompleto '
+                           'o no llegó: cómo reclamar, plazos y cómo te devolvemos el dinero.'),
+    'ayuda/compra-protegida': ('Compra Protegida', 'Compra Protegida de Rico y Más: tu pago queda retenido hasta la '
+                               'entrega y, si algo sale mal, te devolvemos el dinero.'),
+    'ayuda/vendedores': ('Vender en Rico y Más', 'Vende a las familias cubanas que compran desde fuera: requisitos para '
+                         'tu comercio, comisiones y cómo cobras en Rico y Más.'),
+    'ayuda/terminos': ('Términos y condiciones', 'Términos y condiciones de uso de Rico y Más, el marketplace para '
+                       'comprar desde fuera y entregar a tu familia en Cuba.'),
+    'ayuda/privacidad': ('Política de privacidad', 'Política de privacidad de Rico y Más: qué datos tratamos, para qué '
+                         'y cómo ejercer tus derechos.'),
+    'ayuda/contrato-seller': ('Contrato de seller', 'Contrato entre Rico y Más y cada comercio que vende en la '
+                              'plataforma: obligaciones, comisiones, pagos y calidad del servicio.'),
+    'ayuda/contacto': ('Contacto y soporte', 'Contacta al equipo de Rico y Más: abre un caso de soporte sobre tu '
+                       'compra, tu pago o tu entrega en Cuba.'),
 }
 TITULO_AREA = {'seller': 'Seller Center', 'admin': 'Backoffice', 'reparto': 'Reparto', 'acceso': 'Acceso', 'ayuda': 'Ayuda', 'legal': 'Legal'}
 
@@ -179,6 +203,30 @@ SOCIAL = """%(canonica)s<meta property="og:site_name" content="Rico y Más"/>
 """
 
 
+# Datos estructurados de la portada (schema.org): quién es Rico y Más y el
+# buscador del sitio (para que Google pueda ofrecer la búsqueda directa). Los
+# de cada producto los pone la ficha al abrirse (rym-mod-plataforma.js).
+ORGANIZACION = """<script type="application/ld+json">%(ld)s</script>
+"""
+
+
+def datos_portada():
+    return {
+        '@context': 'https://schema.org',
+        '@graph': [
+            {'@type': 'Organization', '@id': SITIO + '/#organizacion', 'name': 'Rico y Más', 'url': SITIO + '/',
+             'logo': SITIO + '/assets/img/app/icono-512.png', 'slogan': 'Sabor que une a la familia',
+             'description': DESCRIPCION, 'areaServed': {'@type': 'Country', 'name': 'Cuba'}},
+            {'@type': 'WebSite', '@id': SITIO + '/#sitio', 'name': 'Rico y Más', 'url': SITIO + '/',
+             'inLanguage': 'es', 'publisher': {'@id': SITIO + '/#organizacion'},
+             'potentialAction': {'@type': 'SearchAction',
+                                 'target': {'@type': 'EntryPoint',
+                                            'urlTemplate': SITIO + '/app/tienda/resultados.html?q={search_term_string}'},
+                                 'query-input': 'required name=search_term_string'}},
+        ],
+    }
+
+
 def falla(texto):
     sys.exit('generar_paginas: ' + texto)
 
@@ -252,6 +300,8 @@ def pagina(area, n, mods, version):
         social = SOCIAL % {'canonica': '<link rel="canonical" href="%s"/>\n' % url if fija else '',
                            'og_url': '<meta property="og:url" content="%s"/>\n' % url if fija else '',
                            'titulo': esc(titulo_completo), 'descripcion': esc(desc), 'sitio': esc(SITIO)}
+    if vista == 'tienda/inicio':
+        social += ORGANIZACION % {'ld': json.dumps(datos_portada(), ensure_ascii=False).replace('</', '<\\/')}
     scripts = ''.join('<script src="../../assets/js/%s"></script>\n' % s for s in scripts_de(area, mods, vista))
     return PLANTILLA % {
         'robots': 'index, follow' if indexable else 'noindex, nofollow',
@@ -452,8 +502,8 @@ def robots():
     privadas = ['app/seller/', 'app/admin/', 'app/acceso/',
                 'supabase/', 'tools/', 'docs/', 'referencias/', 'tokens/']
     return ('# Rico y Más: lo genera tools/generar_paginas.py.\n'
-            '# Los buscadores solo leen el robots.txt de la raíz del dominio: con el sitio en una\n'
-            '# subcarpeta (GitHub Pages de un proyecto) manda la etiqueta robots de cada página.\n'
+            '# El sitio vive en la raíz de su dominio (ricoymass.com): los buscadores leen este archivo;\n'
+            '# además, cada página lleva su etiqueta robots (las privadas, noindex).\n'
             'User-agent: *\n' +
             ''.join('Disallow: %s/%s\n' % (prefijo, p) for p in privadas) +
             'Allow: %s/\n\nSitemap: %s/sitemap.xml\n' % (prefijo, SITIO))
