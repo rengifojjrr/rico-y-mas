@@ -457,15 +457,24 @@ const PAGINAS = {
     await aviso('Producto publicado');
   });
 
+  await prueba('la raíz del sitio abre la tienda; el acceso vive en entrar.html; un enlace viejo al acceso sigue funcionando', async () => {
+    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForURL('**/app/tienda/inicio.html', { timeout: 15000 });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
+    if (!await p.locator('#ac-correo').count()) throw new Error('entrar.html no muestra el acceso');
+    await p.goto(`${BASE}/index.html?registro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForURL('**/entrar.html?registro=1', { timeout: 15000 });
+  });
+
   /* contra la nube sin una cuenta real de superadministración, no registra a nadie
      (la cuenta quedaría en la base compartida: tools/reinicio-comun.js) */
   const registrar = require('./reinicio-comun').enNubeSinReal()
     ? (n) => process.stdout.write(t.amarillo('– ') + n + t.amarillo('  (en la nube, solo con RYM_SUPERADMIN)') + '\n')
     : prueba;
   await registrar('registro de comprador nuevo', async () => {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
     const correo = 'prueba+' + Date.now() + '@ejemplo.com';
     await p.fill('#rg-nombre', 'Daniela Prueba');

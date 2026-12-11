@@ -1,6 +1,6 @@
 # Rico y Más: lo genera tools/generar_paginas.py.
-# Los buscadores solo leen el robots.txt de la raíz del dominio: con el sitio en una
-# subcarpeta (GitHub Pages de un proyecto) manda la etiqueta robots de cada página.
+# El sitio vive en la raíz de su dominio (ricoymass.com): los buscadores leen este archivo;
+# además, cada página lleva su etiqueta robots (las privadas, noindex).
 User-agent: *
 Disallow: /app/seller/
 Disallow: /app/admin/

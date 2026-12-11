@@ -74,7 +74,7 @@
   function token(q) { var t = q.get('token') || ''; return /^[0-9a-f]{64}$/.test(t) ? t : ''; }
   /* Al acceso con el correo ya escrito y un aviso (motivo: 'clave' | 'invitacion'). */
   function irAlAcceso(correo, motivo) {
-    return UI.href('index.html') + '?listo=' + (motivo || 'clave') + (correo ? '&correo=' + encodeURIComponent(correo) : '');
+    return UI.href('entrar.html') + '?listo=' + (motivo || 'clave') + (correo ? '&correo=' + encodeURIComponent(correo) : '');
   }
 
   /* ---------------------------------------------------------------------
@@ -82,7 +82,7 @@
      ------------------------------------------------------------------- */
   function vClave(q) {
     var C = K();
-    var pedirOtro = ['Pedir un enlace nuevo', UI.href('index.html') + '?recuperar=1', 'forward_to_inbox'];
+    var pedirOtro = ['Pedir un enlace nuevo', UI.href('entrar.html') + '?recuperar=1', 'forward_to_inbox'];
     if (!C.remoto()) return caja(titulo('Contraseña nueva') + C.avisoServidor('La recuperación de contraseña funciona con el servidor.') + salidas());
     var t = token(q);
     var r = estado.clave[t];
@@ -141,7 +141,7 @@
      ------------------------------------------------------------------- */
   function vInvitacion(q) {
     var C = K();
-    var alAcceso = ['Iniciar sesión', UI.href('index.html'), 'login'];
+    var alAcceso = ['Iniciar sesión', UI.href('entrar.html'), 'login'];
     if (!C.remoto()) return caja(titulo('Invitación') + C.avisoServidor('Las invitaciones funcionan con el servidor.') + salidas());
     var t = token(q);
     var r = estado.invitacion[t];

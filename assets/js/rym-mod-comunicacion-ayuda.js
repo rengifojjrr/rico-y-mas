@@ -222,9 +222,10 @@
         '<strong>Transferencia bancaria</strong> en dólares.',
         '<strong>Tropipay</strong>.',
         '<strong>Efectivo</strong> en nuestra oficina de Miami.',
-        '<strong>Tarjeta</strong>: próximamente.']) +
+        '<strong>Tarjeta</strong> de crédito o débito (Visa, Mastercard, American Express o Discover), en el formulario seguro de Square: el cobro se confirma al momento.']) +
         p('Los métodos disponibles y los datos de cobro los ves al confirmar la compra. Rico y Más nunca te pide pagar a la cuenta personal de un comercio.')],
-      ['Cómo reportar el pago', lista(['Paga el monto exacto que te indicamos, en dólares.',
+      ['Con tarjeta', p('No tienes que reportar nada: el pago queda confirmado en cuanto Square lo aprueba. Rico y Más nunca ve ni guarda los datos de tu tarjeta.')],
+      ['Cómo reportar el pago (Zelle, transferencia, Tropipay o efectivo)', lista(['Paga el monto exacto que te indicamos, en dólares.',
         'Reporta la referencia del pago (o el código de confirmación de Zelle o de Tropipay) en la página del pago.',
         'Finanzas lo verifica con el estado de cuenta. Si algo no coincide, te pide la corrección en esa misma página.'], true)],
       ['Si el pago vence', p('Cada pago tiene un plazo para reportarse. Si vence sin pago, el pedido se cancela solo y el inventario vuelve a estar disponible.')],
@@ -234,10 +235,10 @@
 
   function vEnvios(q, s) {
     return marco('envios', secciones([
-      ['Quién envía', p('Cada comercio despacha sus pedidos con un courier nacional (MRW, Zoom, Tealca, Liberty Express o Domesa) o con su delivery propio. El costo del envío lo ves por comercio antes de pagar.')],
-      ['Domicilio o retiro en agencia', p('Puedes recibir en una de tus direcciones o retirar en la agencia del courier que prefieras: el retiro en agencia suele ser más económico.')],
+      ['Quién entrega', p('El reparto lo hace Rico y Más, a domicilio, de 8:00 a 20:00 (hora de Cuba), o el propio comercio con su repartidor. El costo del envío lo ves por comercio antes de pagar.')],
+      ['A domicilio', p('Todo se entrega en la dirección de tu familia en Cuba que elijas al comprar. Por ahora no hay retiro en tienda.')],
       ['Plazos', p('Cuando se verifica tu pago, el comercio tiene un plazo para aceptar el pedido y otro para despacharlo. Si no cumple, Operaciones lo sigue y, si hace falta, el pedido se cancela y te devolvemos el dinero.')],
-      ['Seguimiento', p('Al despachar, el comercio registra la guía. La ves en el detalle del pedido junto a la línea de tiempo. Si el pedido no llega en la fecha prometida, avísalo desde ahí mismo.')],
+      ['Seguimiento', p('En el detalle del pedido ves en qué va, con su línea de tiempo. Si el pedido no llega en la fecha prometida, avísalo desde ahí mismo.')],
       ['Al recibir', p('Revisa el paquete al recibirlo. Si llegó dañado, incompleto o no es lo que pediste, toma fotos o video y reclama desde el detalle del pedido (' + a('app/ayuda/devoluciones.html', 'devoluciones') + ').')]
     ]), s);
   }
@@ -375,7 +376,7 @@
         boton('app/admin/soporte.html', 'Ir a Soporte del Backoffice', 'arrow_forward', true);
     } else if (!cliente) {
       /* (al volver, el formulario conserva la categoría y el pedido: p. ej. «Quiero vender») */
-      var entrar = 'index.html?volver=' + encodeURIComponent('app/ayuda/contacto.html' + vueltaContacto(q));
+      var entrar = 'entrar.html?volver=' + encodeURIComponent('app/ayuda/contacto.html' + vueltaContacto(q));
       cuerpo = C().aviso('azul', 'login', 'Para abrir un caso necesitas tu cuenta: así te respondemos con tu historial de pedidos a la vista.') +
         boton(entrar, 'Inicia sesión', 'login');
     } else {

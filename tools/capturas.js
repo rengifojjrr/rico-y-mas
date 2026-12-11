@@ -64,7 +64,7 @@ const COMBO = 'RYM-COM-0001';
     await p.waitForTimeout(600);
   }
   async function entrar(p, rol) {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('[data-lista] button');
     await p.locator('[data-lista] button', { hasText: ETIQUETAS[rol] || rol }).first().click();
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();

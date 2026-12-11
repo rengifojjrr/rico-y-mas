@@ -50,9 +50,9 @@ const COMBO = 'RYM-COM-0001';      // Combo Despensa básica, del mismo comercio
     await p.waitForFunction((m) => RYM.ubicacion && RYM.ubicacion.municipio().id === m, id, { timeout: 15000 });
   }
   async function entrarReal(cuenta) {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => { localStorage.clear(); try { sessionStorage.clear(); } catch (e) { } });
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', cuenta.email);
     await p.fill('#ac-clave', cuenta.clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();

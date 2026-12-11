@@ -80,7 +80,7 @@ def iconos_usados():
                 usados |= set(re.findall(r"\b(?:icono|i)\s*:\s*'([a-z0-9_]+)'", txt))
                 if os.path.basename(f).startswith('rym-'):
                     usados |= set(re.findall(r"'([a-z][a-z0-9_]{2,28})'", txt))
-    for pagina in ('index.html', 'sin-conexion.html'):
+    for pagina in ('index.html', 'entrar.html', 'sin-conexion.html'):
         if os.path.exists(os.path.join(RAIZ, pagina)):
             with open(os.path.join(RAIZ, pagina), encoding='utf-8') as fh:
                 txt = fh.read()

@@ -118,7 +118,7 @@ async function iniciar(opciones) {
        de la demo si el rol lo pide. */
     async login(rol) {
       const etiqueta = ETIQUETAS[rol] || rol;
-      await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+      await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
       await p.waitForSelector('[data-lista] button');
       await p.locator('[data-lista] button', { hasText: etiqueta }).first().click();
       await p.locator('form[data-paso=credenciales] button[type=submit]').click();
@@ -146,7 +146,7 @@ async function iniciar(opciones) {
        prueba no puede reiniciar: lo hace la cuenta real de las pruebas
        (tools/reinicio-comun.js). */
     async reset() {
-      await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+      await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
       t.modo = await p.evaluate(() => RYM.modo);
       if (t.modo === 'remoto') {
         await t.login('Superadministrador');
@@ -158,7 +158,7 @@ async function iniciar(opciones) {
           throw new Error('no se pudo reiniciar la demo: ' + error);
         }
       }
-      await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+      await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
       await p.evaluate(() => { localStorage.clear(); });
     },
 

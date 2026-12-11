@@ -1,5 +1,5 @@
 /* =========================================================================
-   Rico y Más — acceso (index.html): inicia sesión (Supabase Auth con
+   Rico y Más — acceso (entrar.html): inicia sesión (Supabase Auth con
    backend; cuentas demo en modo local), exige el segundo factor donde
    corresponde y entrega la sesión al armazón. `?volver=` regresa a la
    página protegida; `?mfa=1` retoma un segundo factor pendiente. (Fuera

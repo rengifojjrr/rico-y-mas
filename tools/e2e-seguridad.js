@@ -59,7 +59,7 @@ function directivas(politica) {
 }
 
 function paginas() {
-  const lista = ['index.html', 'sin-conexion.html'];
+  const lista = ['index.html', 'entrar.html', 'sin-conexion.html'];
   for (const area of fs.readdirSync(path.join(RAIZ, 'app')).sort()) {
     const dir = path.join(RAIZ, 'app', area);
     if (!fs.statSync(dir).isDirectory()) continue;
@@ -170,7 +170,7 @@ function revisarPagina(rel) {
   }, BLOQUEOS);
 
   await prueba('la portada de acceso y la página sin conexión tampoco corren scripts colados', async () => {
-    for (const ruta of ['index.html', 'sin-conexion.html']) {
+    for (const ruta of ['entrar.html', 'sin-conexion.html']) {
       await p.goto(`${t.BASE}/${ruta}`, { waitUntil: 'domcontentloaded' });
       await p.waitForTimeout(150);
       await p.evaluate(() => {

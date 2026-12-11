@@ -29,7 +29,7 @@
   var PAGINA_PREGUNTAS = {};
 
   function irAlAcceso() {
-    location.href = href('index.html') + '?volver=' + encodeURIComponent(location.pathname.split('/').slice(-3).join('/') + location.search);
+    location.href = href('entrar.html') + '?volver=' + encodeURIComponent(location.pathname.split('/').slice(-3).join('/') + location.search);
   }
 
   function reputacion(sellerId) {

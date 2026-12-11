@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://vajbsfgojtunamhrzrpf.supabase.co http://127.0.0.1:* http://localhost:*; connect-src 'self' https://vajbsfgojtunamhrzrpf.supabase.co http://127.0.0.1:* http://localhost:*; font-src 'self'; manifest-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Rico y Más · Acceso</title>
+<meta name="description" content="Rico y Más: compra desde fuera y entregamos a tu familia en Cuba. Sabor que une a la familia."/>
+<meta name="theme-color" content="#b10b16"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/app/icono-32.png"/>
+<link rel="apple-touch-icon" href="assets/img/app/icono-180.png"/>
+<link rel="stylesheet" href="assets/css/rym-tailwind.css"/>
+<link rel="stylesheet" href="assets/fuentes/fuentes.css"/>
+<link rel="stylesheet" href="assets/css/rym.css"/>
+<style>body{font-family:'Open Sans',system-ui,sans-serif}</style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+
+<div aria-hidden="true" class="fixed inset-0 -z-10 bg-background"
+     style="background-image:
+       linear-gradient(#b10b16, #b10b16),
+       radial-gradient(900px 480px at 50% 0, #f8f2db, transparent 70%);
+       background-size: 100% 6px, auto; background-repeat: no-repeat;"></div>
+
+<main class="flex-1 w-full flex items-start justify-center px-4 py-10" data-rym-propio>
+  <div class="w-full max-w-[430px]">
+
+    <div class="mb-6 text-center">
+      <span class="inline-flex items-center justify-center w-32 h-32 rounded-full bg-white mb-3">
+        <img src="assets/img/marca/logo-320.webp" width="112" height="112" alt="" class="w-28 h-28"/>
+      </span>
+      <h1 class="font-headline-lg text-headline-lg text-primary">Rico y Más</h1>
+      <p class="font-titular italic font-extrabold text-[22px] leading-tight text-primary">Sabor que une a la familia.</p>
+      <p class="mt-1 font-body-md text-body-md text-on-surface-variant">Compra desde fuera y lo entregamos a tu familia en Cuba.</p>
+    </div>
+
+    <div class="rounded-card border border-outline-variant bg-surface-container-lowest p-6 shadow-nivel-2">
+
+      <!-- Paso 1: credenciales -->
+      <form data-paso="credenciales" novalidate>
+        <div class="mb-4">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="ac-correo">Correo</label>
+          <input class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low
+                        font-body-md text-body-md placeholder:text-outline
+                        focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"
+                 id="ac-correo" type="email" autocomplete="username" placeholder="tu@correo.com"
+                 aria-describedby="ac-correo-err"/>
+          <p class="hidden items-center gap-1 mt-1 font-body-sm text-body-sm text-error" id="ac-correo-err" role="alert">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
+        </div>
+        <div class="mb-5">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="ac-clave">Contraseña</label>
+          <input class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low
+                        font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"
+                 id="ac-clave" type="password" autocomplete="current-password" aria-describedby="ac-clave-err"/>
+          <p class="hidden items-center gap-1 mt-1 font-body-sm text-body-sm text-error" id="ac-clave-err" role="alert">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
+          <button class="mt-1 inline-flex items-center min-h-[44px] pr-3 font-label-md text-label-md text-secondary hover:underline" data-ir="recuperar" type="button">¿Olvidaste tu contraseña?</button>
+        </div>
+        <button class="w-full h-12 rounded-btn bg-primary-container text-on-primary font-label-md text-label-md
+                       flex items-center justify-center gap-2 hover:opacity-90 transition-opacity" type="submit">
+          Ingresar<span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span></button>
+        <div class="flex flex-col items-center gap-1 mt-3">
+          <button class="inline-flex items-center min-h-[44px] px-3 font-label-md text-label-md text-secondary hover:underline" data-ir="registro" type="button">¿No tienes cuenta? Regístrate</button>
+          <button class="inline-flex items-center min-h-[44px] px-3 font-label-md text-label-md text-secondary hover:underline" data-invitado type="button">Entrar como invitado</button>
+        </div>
+      </form>
+
+      <!-- Paso 2: MFA -->
+      <form class="hidden" data-paso="mfa" novalidate>
+        <button class="inline-flex items-center gap-1 min-h-[44px] pr-3 mb-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface" data-ir="credenciales" type="button">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Volver</button>
+        <div class="flex items-start gap-2 p-3 rounded-btn bg-secondary-container mb-5">
+          <span class="material-symbols-outlined text-[20px] text-on-secondary-container" aria-hidden="true">lock</span>
+          <p class="font-body-sm text-body-sm text-on-secondary-container" data-mfa-texto>Este rol exige verificación en dos pasos. En la demo el código es <strong class="font-data-mono">123456</strong>.</p>
+        </div>
+        <label class="block font-label-md text-label-md text-on-surface mb-1" for="ac-codigo">Código de verificación</label>
+        <input class="w-full h-12 px-3 rounded-btn border border-outline-variant bg-surface-container-low
+                      font-data-mono text-[20px] leading-6 tracking-[0.4em] text-center
+                      focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"
+               id="ac-codigo" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="ac-codigo-err"/>
+        <p class="hidden items-center gap-1 mt-1 font-body-sm text-body-sm text-error" id="ac-codigo-err" role="alert">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
+        <button class="w-full h-12 mt-5 rounded-btn bg-primary-container text-on-primary font-label-md text-label-md
+                       flex items-center justify-center gap-2 hover:opacity-90" type="submit">
+          Verificar y entrar<span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span></button>
+      </form>
+
+      <!-- Recuperar la contraseña -->
+      <form class="hidden" data-paso="recuperar" novalidate>
+        <button class="inline-flex items-center gap-1 min-h-[44px] pr-3 mb-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface" data-ir="credenciales" type="button">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Volver al acceso</button>
+        <h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Recupera tu contraseña</h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Escribe el correo de tu cuenta y te enviaremos un enlace para crear una contraseña nueva (vence en 30 minutos).</p>
+        <label class="block font-label-md text-label-md text-on-surface mb-1" for="rc-correo">Correo</label>
+        <input id="rc-correo" type="email" autocomplete="email" placeholder="usuario@correo.com" class="w-full h-11 px-3 mb-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none"/>
+        <p class="hidden items-center gap-1 mb-3 font-body-sm text-body-sm text-error" id="rc-err" role="alert">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
+        <div class="hidden p-3 mb-3 rounded-btn bg-success-container text-on-success-container font-body-sm text-body-sm" data-rc-ok role="status"></div>
+        <button class="w-full h-12 rounded-btn bg-primary-container text-on-primary font-label-md text-label-md
+                       flex items-center justify-center gap-2 hover:opacity-90" type="submit">
+          Enviar enlace<span class="material-symbols-outlined text-[18px]" aria-hidden="true">mail</span></button>
+      </form>
+
+      <!-- Paso 3: registro de comprador -->
+      <form class="hidden" data-paso="registro" novalidate>
+        <button class="inline-flex items-center gap-1 min-h-[44px] pr-3 mb-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface" data-ir="credenciales" type="button">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Volver al acceso</button>
+        <h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Crear cuenta de comprador</h2>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Los comercios no se registran aquí: el marketplace es curado y los sellers entran por invitación.</p>
+        <div class="mb-3">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="rg-nombre">Nombre y apellido</label>
+          <input id="rg-nombre" autocomplete="name" autocapitalize="words" placeholder="Ej.: Ana Pérez" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
+          <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-nombre-err" role="alert">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
+        </div>
+        <div class="mb-3">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="rg-correo">Correo</label>
+          <input id="rg-correo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="usuario@correo.com" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
+          <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-correo-err" role="alert">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
+        </div>
+        <div class="mb-3">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="rg-clave">Contraseña</label>
+          <input id="rg-clave" type="password" autocomplete="new-password" aria-describedby="rg-clave-ayuda" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
+          <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-clave-err" role="alert">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1" id="rg-clave-ayuda">Mínimo 8 caracteres.</p>
+        </div>
+        <div class="mb-3">
+          <label class="block font-label-md text-label-md text-on-surface mb-1" for="rg-telefono">Teléfono <span class="font-body-sm text-body-sm text-on-surface-variant">(opcional)</span></label>
+          <input id="rg-telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="+1 305 555 0123" aria-describedby="rg-telefono-ayuda" class="w-full h-11 px-3 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-error/40"/>
+          <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-telefono-err" role="alert">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1" id="rg-telefono-ayuda">Para avisarte de tus pedidos. Con el código del país.</p>
+        </div>
+        <!-- la casilla y su texto corto son un blanco de 44 px; los documentos van en
+             su propia línea (un toque cerca de la casilla no los abre) -->
+        <div class="mb-4">
+          <label class="flex items-start gap-3 min-h-[44px] py-1 cursor-pointer">
+            <input id="rg-terminos" type="checkbox" class="mt-0.5 w-5 h-5 shrink-0 rounded border-outline text-secondary focus:ring-secondary/40"/>
+            <span class="min-w-0 font-body-md text-body-md text-on-surface">
+              <span class="block">Acepto los términos y la política de privacidad de la beta<span class="text-on-surface-variant" data-terminos-version></span>.</span>
+              <span class="flex flex-wrap gap-x-4 font-body-sm text-body-sm">
+                <a class="rym-tocable text-secondary underline underline-offset-2" href="app/ayuda/terminos.html" target="_blank" rel="noopener">Leer los términos<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
+                <a class="rym-tocable text-secondary underline underline-offset-2" href="app/ayuda/privacidad.html" target="_blank" rel="noopener">Leer la privacidad<span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span></a>
+              </span></span></label>
+          <p class="hidden items-start gap-1 mt-1 font-body-sm text-body-sm text-error" id="rg-terminos-err" role="alert">
+            <span class="material-symbols-outlined text-[16px] mt-0.5" aria-hidden="true">error</span><span data-texto></span></p>
+        </div>
+        <p class="hidden items-center gap-1 mb-3 font-body-sm text-body-sm text-error" id="rg-err" role="alert">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span><span data-texto></span></p>
+        <button class="w-full h-12 rounded-btn bg-primary-container text-on-primary font-label-md text-label-md
+                       flex items-center justify-center gap-2 hover:opacity-90" type="submit">
+          Crear cuenta<span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span></button>
+      </form>
+
+      <!-- Cuentas de prueba -->
+      <div class="mt-6 pt-5 border-t border-outline-variant" data-cuentas>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Cuentas de prueba (contraseña <strong class="font-data-mono text-on-surface">demo1234</strong>):</p>
+        <div data-lista></div>
+        <p class="mt-3 font-body-sm text-body-sm text-on-surface-variant">Pulsa una cuenta para cargar sus credenciales. Los perfiles
+          <span class="inline-block px-1.5 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm align-middle">MFA</span>
+          piden después el código <strong class="font-data-mono text-on-surface">123456</strong>.</p>
+      </div>
+    </div>
+
+    <!-- (el enlace en su propia línea: antes la segunda línea empezaba con «·») -->
+    <div class="text-center mt-5 font-body-sm text-body-sm text-on-surface-variant" data-solo-demo>
+      <p>Versión beta · datos de prueba · sin cobros reales</p>
+      <a class="rym-tocable text-secondary underline underline-offset-2" href="prototipo/index.html">Prototipo de referencia</a></div>
+  </div>
+</main>
+
+<script src="assets/js/rym-config.js"></script>
+<script src="assets/js/rym-plataforma.js"></script>
+<script src="assets/js/rym-datos.js"></script>
+<script src="assets/js/rym-store.js"></script>
+<script src="assets/js/rym-remoto.js"></script>
+<script src="assets/js/rym-acceso.js"></script>
+</body>
+</html>
