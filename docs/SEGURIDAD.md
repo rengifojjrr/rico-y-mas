@@ -5,6 +5,11 @@ sin el arreglo y pasa con él; lo que ya estaba bien tiene la prueba que lo demu
 base local (`tools/supabase-local/`) con cuentas de prueba propias, nunca contra datos de clientes, y todas corren
 en la CI en cada push (`.github/workflows/pruebas.yml`).
 
+**En la nube:** las cinco migraciones de seguridad (`20261211160000` a `20261211200000`) y la función de borde
+`rym-archivos` están aplicadas desde el 11/12/2026, una a una y comprobando después de cada una que Tumbo no
+cambió (`tools/comparar-huella-tumbo.sql`: todo igual). La tienda en producción sigue respondiendo. Las cuentas de
+prueba están cerradas en producción desde ese día (lo hizo el lanzamiento, no esta auditoría).
+
 Estados: **bien** (ya estaba bien; hay prueba) · **arreglado** (fallaba; se arregló con su prueba) · **falta algo
 de Juan** (lo de la app está hecho; falta un paso que solo puede dar Juan).
 
@@ -25,7 +30,7 @@ de Juan** (lo de la app está hecho; falta un paso que solo puede dar Juan).
 | 13 | Inyección SQL | bien | `tools/api-seguridad-dinero.js` §13 | — |
 | 14 | Respaldos cifrados, programados y fuera del proveedor | falta algo de Juan | `tools/verificar-respaldo.js` · `tools/respaldo.sh simulacro` (CI; cifra, descifra y restaura) | Los dos secretos del respaldo; los archivos de Storage |
 | 15 | Registros y alertas | arreglado | `tools/api-seguridad-alertas.js` · `tools/api-plataforma.js` | El tema de ntfy y Resend para que las alertas salgan |
-| 16 | Avisos del asesor de Supabase | ASESOR_ESTADO | ASESOR_PRUEBA | ASESOR_FALTA |
+| 16 | Avisos del asesor de Supabase | arreglado (queda un aviso por diseño, ver nota) | `tools/api-seguridad.js` §4 · el asesor en la nube el 11/12/2026: 0 errores; 0 avisos de `authenticated` (eran 284) | — (la limpieza de 11 funciones sin uso es opcional, nota) |
 
 ## Lo que tiene que hacer Juan a mano
 
@@ -190,6 +195,45 @@ método de pago o de ajustes, consultas de documentos KYC en ráfaga y movimient
 una avisa una sola vez: campana y correo a superadministración, aviso a la persona afectada y, si está configurado,
 ntfy. Ahora también quedan auditadas la sesión elevada y la exportación de Finanzas. Retención: las alertas, un
 año; la auditoría no se borra; los intentos fallidos de acceso y de 2FA, un día (lo que miden los topes).
+En la nube desde el 11/12/2026: su primera pasada levantó dos alertas reales y correctas (la activación del pago
+con tarjeta y la invitación del primer superadministrador del lanzamiento).
 
 ### 16 · Asesor de Supabase
-ASESOR_DETALLE
+El asesor de seguridad de Supabase, corrido en la nube el 11/12/2026 después de aplicar las cinco migraciones
+de seguridad, filtrado a lo de Rico y Más (esquemas `rym` y `rym_privado`, funciones `public.rym_*`):
+
+| Aviso | Nivel | Sobre lo de Rico y Más | Qué es |
+|-------|-------|------------------------|--------|
+| Errores (cualquiera) | ERROR | 0 | — |
+| `authenticated_security_definer_function_executable` | WARN | **0** (eran 284) | Arreglado en `20261211200000_rym_seguridad_permisos.sql` |
+| `anon_security_definer_function_executable` | WARN | 284 | Por diseño (abajo) |
+| `rls_enabled_no_policy` | INFO | 146 | Por diseño: RLS sin políticas = nadie lee las tablas directo |
+
+**Arreglado.** Las 284 funciones `rym_*` se podían ejecutar también como `authenticated`, el rol de Supabase Auth
+que usan otras apps del proyecto. Rico y Más no lo usa (el navegador llama como `anon` con su propia sesión; las
+funciones de borde, con la clave de servicio; pg_cron, como `postgres`). La migración se lo quita solo a
+`public.rym_*`, filtrado por prefijo; antes, un SELECT en la nube mostró que tocaba exactamente 284 funciones, todas
+`rym_`, ninguna de otra app. Después: 0 para `authenticated`, las mismas 284 para `anon`, las de Tumbo e IAM-IGO
+sin cambios y la huella de Tumbo igual. Los permisos por omisión de `public` no se tocaron (son de todo el
+proyecto): por eso la convención del `CLAUDE.md` es que cada función nueva revoque `authenticated` en su migración,
+y `tools/api-seguridad.js` §4 falla si alguna lo puede ejecutar (falló con 284 antes de la migración y pasa
+después).
+
+**Por diseño: «anon puede ejecutar una función SECURITY DEFINER».** Es la forma de la API entera: el navegador
+solo tiene la clave publicable (`anon`) y cada función recibe la sesión de Rico y Más y comprueba dentro quién es,
+su rol, la propiedad y el estado. Quitarle `anon` apaga la tienda. El asesor no puede ver esa comprobación; la
+prueba que la sustituye es `tools/api-seguridad.js`, que lee la lista de funciones de la propia API (una nueva entra
+sola) y comprueba que ninguna da datos sin sesión o con una inventada, que cada función con roles rechaza a cada rol
+que no le toca y que las que no piden sesión son exactamente las públicas revisadas.
+
+**Limpieza opcional.** 11 de esas 284 funciones no las llama la página: `rym_tasas`, `rym_tasa_proponer` y
+`rym_tasa_decidir` (la tasa de cambio heredada de la versión venezolana; en Cuba se cobra en dólares),
+`rym_cobertura` y `rym_cobertura_guardar` (la cobertura anterior a las zonas de entrega), `rym_envio_metricas`,
+`rym_chat_pendientes`, `rym_niveles_publicos`, `rym_novedades_baja`, `rym_repartidor_zona` y `rym_archivo_acceso`
+(esta la usa la función de borde de archivos). No son un agujero: todas exigen sesión y rol (lo comprueba el
+barrido). Sobran, y retirarlas reduce la superficie, pero algunas tienen pruebas propias y pantallas pensadas para
+después: es una decisión de producto, no de seguridad.
+
+**No son de Rico y Más (para Juan, punto 7 de su lista):** *Leaked password protection* desactivada (Supabase
+Auth), 5 funciones con `search_path` sin fijar y una extensión en `public`. Son de otras apps del proyecto
+compartido; no se tocaron.
