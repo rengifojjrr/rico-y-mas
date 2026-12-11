@@ -263,7 +263,7 @@ tools/verificar-todo.js                todas las suites, con las mismas variable
 | `rym_ajustes_publicos()` | cualquiera | los ajustes públicos `{clave: valor}` (interruptores, aviso de incidencia, soporte, datos de cobro) |
 | `rym_ajuste_guardar(sesión, clave, valor)` | superadmin con sesión elevada (nunca una cuenta de prueba) | cambia un ajuste existente con su tipo (null solo en los vaciables); auditado con el valor anterior y el nuevo |
 | `rym_archivo_preparar(sesión, propósito, entidad, tipo, bytes, nombre)` | según el propósito | valida permisos, tipo, tamaño y cuotas, y registra la subida: `{id, bucket, ruta}` |
-| `rym_archivo_confirmar(sesión, id)` | quien preparó (por la función) | comprueba en Storage tamaño, tipo y cuota: `{estado: 'listo', id, url_publica}`, `{estado: 'mover', …}` (foto pública por pasar al bucket público) o `{estado: 'descartado', error, borrar}` |
+| `rym_archivo_confirmar(sesión, id, firma)` | solo la función `rym-archivos` (clave de servicio) | comprueba en Storage tamaño, tipo y cuota; sin firma responde `{estado: 'verificar', bucket, ruta}` y la función vuelve con el tipo que dicen los primeros bytes (`firma.mjs`): si no coincide con el declarado, se descarta. Luego `{estado: 'listo', id, url_publica}`, `{estado: 'mover', …}` (foto pública por pasar al bucket público) o `{estado: 'descartado', error, borrar}` |
 | `rym_archivo_acceso(sesión, id)` | según el propósito (los públicos, cualquiera) | `{bucket, ruta, …}` para firmar la descarga; un archivo ajeno responde «no encontrado» |
 | `rym_archivos_limpiar()` | solo la clave de servicio (la función) | descarta lo no confirmado a tiempo y devuelve los objetos por borrar en Storage |
 | `rym_salida_listar(sesión, estado, antes)` | superadmin, ops (las cuentas de prueba, solo los mensajes de cuentas de prueba) | bandeja de mensajes salientes, 50 por página: `{mensajes, siguiente}` (la vista sencilla `admin/bandeja`; la completa, con filtros y el envío automático, es `rym_mensajes` de Comunicación en `admin/mensajes`) |
@@ -593,8 +593,10 @@ El recorrido de una subida:
 3. el navegador sube con `PUT` a esa URL;
 4. el navegador confirma por la función (`{accion: 'confirmar'}`):
    `rym_archivo_confirmar` busca el objeto en `storage.objects` y lo deja
-   «listo» solo si su tamaño y su tipo reales están autorizados y caben en la
-   cuota. Si no, lo descarta y la función borra el objeto al momento; si es
+   «listo» solo si su tamaño y su tipo reales están autorizados, los primeros
+   bytes del archivo dicen ese mismo tipo (la función los lee: una página web
+   o un SVG con nombre de foto no pasa) y caben en la cuota. Solo la función
+   puede confirmar: el navegador no tiene permiso sobre `rym_archivo_confirmar`. Si no, lo descarta y la función borra el objeto al momento; si es
    una foto pública, la función la mueve a `rym-publico` y vuelve a
    confirmar. Nada sin confirmar se sirve en público.
 

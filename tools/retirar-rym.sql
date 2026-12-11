@@ -43,6 +43,7 @@ declare
     -- ola 0 (fundaciones)
     'public.rym_ajustes_publicos()', 'public.rym_ajuste_guardar(text,text,jsonb)',
     'public.rym_archivo_preparar(text,text,text,text,bigint,text)', 'public.rym_archivo_confirmar(text,uuid)',
+    'public.rym_archivo_confirmar(text,uuid,text)',
     'public.rym_archivo_acceso(text,uuid)', 'public.rym_salida_listar(text,text,bigint)',
     'public.rym_salida_marcar(text,bigint,text,text)', 'public.rym_reembolsos(text)', 'public.rym_archivos_limpiar()',
     -- ola 1 (cuentas)
