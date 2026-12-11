@@ -542,7 +542,7 @@ function servidor(sitio) {
     if (!(await p.evaluate(() => !!localStorage.getItem('rym.sinconexion.v1')))) throw new Error('no volvió a guardar la copia');
     await p.locator('[data-cuenta-btn]').click();
     await p.locator('[data-salir]').click();
-    await p.waitForURL(/index\.html/);
+    await p.waitForURL(/entrar\.html/);
     if (await p.evaluate(() => localStorage.getItem('rym.sinconexion.v1'))) throw new Error('cerrar sesión no borró la copia');
   }, /internetdisconnected|Failed to load|ERR_/);
 
