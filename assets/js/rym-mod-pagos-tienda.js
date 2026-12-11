@@ -233,6 +233,30 @@
         if (s && s.rol === 'comprador') location.href = href('app/tienda/checkout.html');
         else location.href = href('entrar.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
       });
+      barraPagar(raiz, rail.querySelector('[data-checkout]'), bloqueado ? '' : 'Continuar');
+    }
+  }
+
+  /* En el teléfono el botón del resumen queda debajo de los productos (a
+     ~1 000 px): una barra fija sobre la navegación de abajo con el total y
+     el mismo botón, como en las apps de reparto. Se esconde cuando el botón
+     de verdad está a la vista. */
+  function barraPagar(raiz, boton, texto) {
+    var vieja = raiz.querySelector('[data-barra-pagar]');
+    if (vieja) vieja.parentNode.removeChild(vieja);
+    if (!boton || !texto) return;
+    var total = raiz.querySelector('[data-total-bs]');
+    raiz.insertAdjacentHTML('beforeend',
+      '<div class="h-20 lg:hidden" aria-hidden="true" data-barra-pagar-hueco></div>' +
+      '<div data-barra-pagar class="lg:hidden fixed inset-x-0 z-30 px-4 py-2 bg-surface-container-lowest border-t border-outline-variant shadow-nivel-3" style="bottom: calc(3.5rem + env(safe-area-inset-bottom))">' +
+        '<button type="button" class="w-full flex items-center justify-between gap-3 min-h-[52px] px-5 rounded-full bg-primary text-on-primary font-label-md text-[17px] font-bold">' +
+          '<span>' + esc(texto) + '</span><span>' + esc(total ? total.textContent.trim() : '') + '</span></button></div>');
+    var barra = raiz.querySelector('[data-barra-pagar]');
+    barra.querySelector('button').addEventListener('click', function () { boton.click(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) {
+        barra.hidden = e[0].isIntersecting;
+      }).observe(boton);
     }
   }
 
@@ -308,10 +332,17 @@
   }
   /* Elegir a quién le llega también cambia la ubicación de la tienda (como en
      Rappi): así el carrito avisa enseguida de lo que no llega a esa casa. */
-  function seguirDireccion(dirs, id) {
+  function seguirDireccion(dirs, id, silencio) {
     var d = dirs.find(function (x) { return String(x.id) === String(id); });
     var m = d && RYM.direcciones.campos(d).municipioId;
-    if (m && RYM.ubicacion && RYM.ubicacion.actual() !== m) RYM.ubicacion.elegir(m).catch(function () { });
+    if (m && RYM.ubicacion && RYM.ubicacion.actual() !== m) RYM.ubicacion.elegir(m, silencio).catch(function () { });
+  }
+  /* Al abrir el checkout, la dirección ya marcada (la predeterminada, si
+     no había una del municipio elegido) también manda: la cabecera y lo que
+     «llega» pasan a ser los de esa casa. */
+  function marcadaSigue(form, dirs) {
+    var m = form && form.querySelector('input[name="dir"]:checked');
+    if (m) seguirDireccion(dirs, m.value, true);
   }
   function tarjetasDestinatario(dirs, elegida) {
     var D = RYM.direcciones;
@@ -549,6 +580,7 @@
       else if (el.name === 'franja') pendiente.franja = el.value;
       else if (el.name === 'metodo') pendiente.metodo = el.value;
     });
+    marcadaSigue(form, dirs);
     form.addEventListener('input', function (ev) { if (ev.target.name === 'ref') pendiente.ref = ev.target.value; });
     form.addEventListener('submit', function (ev) { ev.preventDefault(); });
     var bloqueado = !!form.getAttribute('data-bloqueado');
@@ -971,6 +1003,7 @@
       fijarComoPintado(form);
       cotizar();
     });
+    marcadaSigue(form, RYM.estado.direcciones[s.email] || []);
     form.addEventListener('input', function (ev) {
       var el = ev.target;
       if (el.name === 'doc') c.doc = el.value;

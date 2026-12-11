@@ -20,7 +20,7 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-60816a82e907d850';
+var VERSION = 'rym-1618687725363614';
 var PRECACHE = [
   "index.html",
   "entrar.html",

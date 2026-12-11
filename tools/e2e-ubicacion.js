@@ -46,7 +46,9 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
     await aviso('Entregamos en Güines');
     const guardada = await p.evaluate(() => JSON.parse(localStorage.getItem('rym.ubicacion.v1') || 'null'));
     if (!guardada || guardada.id !== GUINES) throw new Error('no se guardó la ubicación: ' + JSON.stringify(guardada));
-    if (await p.locator('[data-ubicacion-propuesta]').count()) throw new Error('sigue el aviso de la ubicación propuesta');
+    /* el aviso sale antes del repintado: se espera a que la página se ponga al día */
+    await p.locator('[data-ubicacion-propuesta]').first().waitFor({ state: 'detached', timeout: 8000 })
+      .catch(() => { throw new Error('sigue el aviso de la ubicación propuesta'); });
     await abrir('tienda/resultados');
     await p.waitForTimeout(700);
     if (await hoja.count()) throw new Error('volvió a preguntar con la ubicación ya elegida');
