@@ -376,7 +376,7 @@
         boton('app/admin/soporte.html', 'Ir a Soporte del Backoffice', 'arrow_forward', true);
     } else if (!cliente) {
       /* (al volver, el formulario conserva la categoría y el pedido: p. ej. «Quiero vender») */
-      var entrar = 'index.html?volver=' + encodeURIComponent('app/ayuda/contacto.html' + vueltaContacto(q));
+      var entrar = 'entrar.html?volver=' + encodeURIComponent('app/ayuda/contacto.html' + vueltaContacto(q));
       cuerpo = C().aviso('azul', 'login', 'Para abrir un caso necesitas tu cuenta: así te respondemos con tu historial de pedidos a la vista.') +
         boton(entrar, 'Inicia sesión', 'login');
     } else {

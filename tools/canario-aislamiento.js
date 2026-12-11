@@ -150,6 +150,7 @@ const SITIO = [
   ...archivos(path.join(RAIZ, 'app'), (x) => /\.html$/.test(x)),
   path.join(RAIZ, 'sw.js'),
   path.join(RAIZ, 'index.html'),
+  path.join(RAIZ, 'entrar.html'),
 ].filter((f) => fs.existsSync(f));
 
 for (const f of SITIO) {

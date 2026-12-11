@@ -89,7 +89,7 @@ async function rpc(fn, args) {
 
   /* ================= Revisión de la integración (cliente) ================= */
   await prueba('el inicio de sesión vuelve al centro de ayuda (Contacto con su categoría) y el registro enlaza los términos y la privacidad', async () => {
-    await p.goto(t.BASE + '/index.html?volver=' + encodeURIComponent('app/ayuda/contacto.html?categoria=vender'), { waitUntil: 'domcontentloaded' });
+    await p.goto(t.BASE + '/entrar.html?volver=' + encodeURIComponent('app/ayuda/contacto.html?categoria=vender'), { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('[data-lista] button');
     const legales = await p.locator('label:has(#rg-terminos) a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
     if (!legales.includes('app/ayuda/terminos.html') || !legales.includes('app/ayuda/privacidad.html')) throw new Error('enlaces: ' + legales.join());

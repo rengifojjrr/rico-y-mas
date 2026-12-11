@@ -146,7 +146,7 @@ function servidor(sitio) {
   await prueba('index solo en lo público de la tienda; el resto con noindex; cada página con su título y descripción', async () => {
     const leer = async (r) => (await fetch(t.BASE + '/' + r)).text();
     const publicas = ['app/tienda/inicio.html', 'app/tienda/resultados.html', 'app/tienda/producto.html', 'app/tienda/seller.html'];
-    const privadas = ['index.html', 'app/tienda/carrito.html', 'app/tienda/checkout.html', 'app/tienda/pedidos.html', 'app/tienda/cuenta.html',
+    const privadas = ['index.html', 'entrar.html', 'app/tienda/carrito.html', 'app/tienda/checkout.html', 'app/tienda/pedidos.html', 'app/tienda/cuenta.html',
       'app/seller/panel.html', 'app/admin/panel.html', 'app/admin/sistema.html', 'app/acceso/clave.html', 'sin-conexion.html'];
     for (const r of publicas) {
       const h = await leer(r);
@@ -245,11 +245,11 @@ function servidor(sitio) {
       }).map((el) => n + ': ' + el.textContent.trim()), nombre));
       paginasRevisadas++;
     };
-    await p.goto(t.BASE + '/index.html', { waitUntil: 'domcontentloaded' });
+    await p.goto(t.BASE + '/entrar.html', { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('[data-lista] button');
     await revisar('index');
     for (const [rol, paginas] of Object.entries(PAGINAS)) {
-      if (rol === 'visitante') { await p.goto(t.BASE + '/index.html'); await p.evaluate(() => localStorage.clear()); } else await login(rol);
+      if (rol === 'visitante') { await p.goto(t.BASE + '/entrar.html'); await p.evaluate(() => localStorage.clear()); } else await login(rol);
       for (const movil of [false, true]) {
         if (movil) await p.setViewportSize({ width: 390, height: 844 });
         for (const pg of paginas) {
@@ -268,7 +268,7 @@ function servidor(sitio) {
   }
 
   await prueba('un diálogo toma el foco, no lo deja salir con Tab, Escape lo cierra y el foco vuelve a su botón', async () => {
-    await p.goto(t.BASE + '/index.html');
+    await p.goto(t.BASE + '/entrar.html');
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
     /* con servidor, el inicio se repinta cuando llegan sus datos (y se llevaría el botón de la prueba): que termine antes */
@@ -379,7 +379,7 @@ function servidor(sitio) {
   const marca = 'e2e' + Date.now().toString(36);
   await pruebaSolo('remoto', 'los errores del navegador, las promesas sin manejar y las RPC que fallan llegan a admin/sistema sin datos personales', async () => {
     if (BD) psql(`delete from rym.topes_plataforma where tipo = 'errores'`);
-    await p.goto(t.BASE + '/index.html');
+    await p.goto(t.BASE + '/entrar.html');
     await p.evaluate(() => localStorage.clear());
     await abrir('tienda/inicio');
     const enviados = [];
@@ -491,7 +491,7 @@ function servidor(sitio) {
     psql(`delete from rym.tareas_ejecuciones where tarea = 'mantenimiento' and origen = 'manual'`);
     const ses = sesionReal();
     try {
-      await p.goto(t.BASE + '/index.html');
+      await p.goto(t.BASE + '/entrar.html');
       await p.evaluate((s) => { localStorage.clear(); localStorage.setItem('rym.sesion.remota.v1', JSON.stringify({ token: s })); }, ses);
       await abrir('admin/sistema');
       const boton = p.locator('[data-correr="mantenimiento"]');
@@ -503,7 +503,7 @@ function servidor(sitio) {
       if (await p.locator('[data-errores-sin-detalle]').count()) throw new Error('la cuenta real ve los errores sin detalle');
     } finally {
       cerrarReal();
-      await p.goto(t.BASE + '/index.html');
+      await p.goto(t.BASE + '/entrar.html');
       await p.evaluate(() => localStorage.clear());
     }
   });
@@ -553,7 +553,7 @@ function servidor(sitio) {
     const q = await ctx.newPage();
     try {
       await q.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.RYM_CONFIG = ' + JSON.stringify(cfg) + ';' }));
-      await q.goto(t.BASE + '/index.html', { waitUntil: 'load' });
+      await q.goto(t.BASE + '/entrar.html', { waitUntil: 'load' });
       const acceso = await q.evaluate(() => ({ cuentas: getComputedStyle(document.querySelector('[data-cuentas]')).display,
         beta: !!document.querySelector('[data-solo-demo]'), form: !!document.querySelector('form[data-paso=credenciales]') }));
       if (acceso.cuentas !== 'none' || acceso.beta || !acceso.form) throw new Error(JSON.stringify(acceso));
@@ -571,7 +571,7 @@ function servidor(sitio) {
       if (remoto ? reinicio : !reinicio) throw new Error('botón de reinicio ' + (reinicio ? 'visible' : 'ausente') + ' en modo ' + t.modo);
     } finally {
       await q.close();
-      await p.goto(t.BASE + '/index.html');
+      await p.goto(t.BASE + '/entrar.html');
       await p.evaluate(() => localStorage.clear());
     }
   });

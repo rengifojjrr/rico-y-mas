@@ -106,7 +106,7 @@ function psql(consulta) {
   }
   /* Entra con una cuenta real (correo y contraseña en el formulario). */
   async function loginReal(email, clave, secreto) {
-    await p.goto(`${t.BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${t.BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', email);
     await p.fill('#ac-clave', clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();

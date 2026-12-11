@@ -81,7 +81,7 @@
      debajo del pliegue en el teléfono. */
   K.avisoDemo = function (que) {
     var detalle = '<p>' + esc(que || 'Su contraseña es pública, así que su perfil, su contraseña y su verificación en dos pasos no se cambian.') +
-      ' Para probarlo, crea tu propia cuenta.</p><a class="rym-tocable underline underline-offset-2 font-semibold" href="' + UI.href('index.html?registro=1') + '">Crear mi cuenta</a>';
+      ' Para probarlo, crea tu propia cuenta.</p><a class="rym-tocable underline underline-offset-2 font-semibold" href="' + UI.href('entrar.html?registro=1') + '">Crear mi cuenta</a>';
     return UI.avisoPrueba('Estás en una cuenta de prueba compartida.', detalle, 'group');
   };
   K.remoto = function () { return !RYM.requiereServidor(); };
@@ -471,7 +471,7 @@
           });
         }, function () {
           UI.toast('Cuenta eliminada', 'Gracias por haber usado Rico y Más.', 'person_remove');
-          RYM.cerrarSesion().then(function () { setTimeout(function () { location.href = UI.href('index.html'); }, 900); });
+          RYM.cerrarSesion().then(function () { setTimeout(function () { location.href = UI.href('entrar.html'); }, 900); });
         }, 'No se eliminó la cuenta', function (e) { errorEn(form, UI.mensajeError(e)); });
       }
     });
@@ -534,7 +534,7 @@
         var actual = b.hasAttribute('data-actual');
         var id = b.getAttribute('data-id');
         UI.accion(b, function () { return RYM.api('rym_sesion_cerrar', { p_id: id }); }, function () {
-          if (actual) { RYM.cerrarSesion().then(function () { location.href = UI.href('index.html'); }); return; }
+          if (actual) { RYM.cerrarSesion().then(function () { location.href = UI.href('entrar.html'); }); return; }
           UI.toast('Sesión cerrada', 'Ese dispositivo tendrá que volver a entrar.', 'logout');
           refrescar({ sesiones: true });
         }, 'No se cerró la sesión');

@@ -7,6 +7,7 @@ module.exports = {
   darkMode: 'class',
   content: [
     './index.html',
+    './entrar.html',
     './sin-conexion.html',
     './app/**/*.html',
     './assets/js/**/*.js'

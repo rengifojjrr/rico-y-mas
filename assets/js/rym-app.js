@@ -266,9 +266,9 @@
             ? '<a data-volver-panel class="' + item + '" href="' + vuelta.href + '">Volver al ' + esc(vuelta.texto) + '</a>' +
               '<hr class="my-1 border-outline-variant"/>' +
               '<button data-salir class="' + item + '">Cerrar sesión</button>'
-            : '<a class="flex items-center justify-center mx-4 my-2 min-h-[44px] rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' + href('index.html') + '">Iniciar sesión</a>' +
+            : '<a class="flex items-center justify-center mx-4 my-2 min-h-[44px] rounded-btn bg-secondary text-on-secondary font-label-md text-label-md" href="' + href('entrar.html') + '">Iniciar sesión</a>' +
               '<p class="px-4 pt-1 font-body-sm text-body-sm text-on-surface-variant">¿Nuevo aquí?</p>' +
-              '<a class="' + item + ' text-secondary font-semibold" href="' + href('index.html?registro=1') + '">Crea tu cuenta de comprador</a>') +
+              '<a class="' + item + ' text-secondary font-semibold" href="' + href('entrar.html?registro=1') + '">Crea tu cuenta de comprador</a>') +
           '</div></div>' +
         /* un usuario de panel no compra: en el lugar del carrito, su camino de vuelta */
         (vuelta ? '<a data-volver-panel class="flex items-center gap-1 min-h-[44px] px-2 rounded hover:bg-white/10 shrink-0" href="' + vuelta.href + '">' +
@@ -342,7 +342,7 @@
       ['grid_view', 'Categorías', 'app/tienda/categorias.html', ['tienda/categorias', 'tienda/resultados']],
       ['redeem', 'Combos', 'app/tienda/combos.html', ['tienda/combos']],
       ['shopping_cart', 'Carrito', 'app/tienda/carrito.html', ['tienda/carrito', 'tienda/checkout']],
-      ['person', 'Cuenta', s ? 'app/tienda/cuenta.html' : 'index.html', ['tienda/cuenta', 'tienda/pedidos', 'tienda/pedido', 'tienda/direcciones', 'tienda/favoritos']]
+      ['person', 'Cuenta', s ? 'app/tienda/cuenta.html' : 'entrar.html', ['tienda/cuenta', 'tienda/pedidos', 'tienda/pedido', 'tienda/direcciones', 'tienda/favoritos']]
     ];
     return '<div class="h-16 lg:hidden" aria-hidden="true"></div>' +
       '<nav data-barra-inferior aria-label="Navegación principal" class="lg:hidden fixed inset-x-0 bottom-0 z-40 bg-surface-container-lowest border-t border-outline-variant shadow-nivel-3" style="padding-bottom: env(safe-area-inset-bottom)">' +
@@ -624,7 +624,7 @@
       /* los módulos borran lo que guardaron de esta sesión (p. ej. la copia
          sin conexión de los pedidos) antes de cerrarla */
       try { document.dispatchEvent(new CustomEvent('rym:salir')); } catch (e) { }
-      RYM.cerrarSesion().then(function () { location.href = href('index.html'); });
+      RYM.cerrarSesion().then(function () { location.href = href('entrar.html'); });
     });
     var reiniciar = raiz.querySelector('[data-reiniciar]');
     if (reiniciar && (DEMO || RYM.modo !== 'remoto')) reiniciar.addEventListener('click', function () {
@@ -962,11 +962,11 @@
     var volver = encodeURIComponent(location.pathname.split('/').slice(-3).join('/') + location.search);
 
     /* Segundo factor pendiente: vuelve al acceso a completarlo. */
-    if (s && RYM.mfaPendiente()) { location.replace(href('index.html') + '?mfa=1&volver=' + volver); return; }
+    if (s && RYM.mfaPendiente()) { location.replace(href('entrar.html') + '?mfa=1&volver=' + volver); return; }
 
     /* La tienda admite visitantes; los paneles exigen sesión con el rol justo. */
     if (!def.publico) {
-      if (!s) { location.replace(href('index.html') + '?volver=' + volver); return; }
+      if (!s) { location.replace(href('entrar.html') + '?volver=' + volver); return; }
       if (def.roles && def.roles.indexOf(s.rol) < 0) {
         document.title = 'Sin acceso · Rico y Más';
         /* dentro del armazón de quien entra: conserva su menú y su cabecera */

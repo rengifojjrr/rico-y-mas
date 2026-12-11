@@ -197,7 +197,7 @@
   function api(nombre, params, recargar) { return RYM.api(nombre, params || {}, recargar ? { recargar: true } : undefined); }
 
   function irAlAcceso() {
-    location.href = href('index.html') + '?volver=' + encodeURIComponent(location.pathname.split('/').slice(-3).join('/') + location.search);
+    location.href = href('entrar.html') + '?volver=' + encodeURIComponent(location.pathname.split('/').slice(-3).join('/') + location.search);
   }
   function esComprador(s) { return !!(s && s.rol === 'comprador'); }
 
@@ -1185,7 +1185,7 @@
       agregar(c, function () {
         var ss = RYM.sesion();
         location.href = ss && ss.rol === 'comprador' ? href('app/tienda/checkout.html')
-          : href('index.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
+          : href('entrar.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
       });
     });
     function alerta(boton, tipo, activa, ok) {

@@ -57,9 +57,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
 
   /* Entra con una cuenta propia (no demo); con `codigo`, completa el paso 2FA. */
   async function entrarCon(email, clave, codigo) {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', email);
     await p.fill('#ac-clave', clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
@@ -94,7 +94,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     if (!/necesita el servidor de Rico y Más/.test(await p.locator('#raiz main').innerText())) throw new Error('admin/usuarios no avisa');
     await abrir('acceso/clave?token=' + 'a'.repeat(64));
     if (!/necesita el servidor de Rico y Más/.test(await p.locator('#raiz main').innerText())) throw new Error('acceso/clave no avisa');
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
     await p.fill('#rc-correo', 'alguien@correo-demo.test');
     await p.locator('form[data-paso=recuperar] button[type=submit]').click();
@@ -158,7 +158,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   /* ================= Modo remoto ================= */
   await pruebaSolo('remoto', '«¿Olvidaste tu contraseña?» responde sin revelar si el correo existe y explica la bandeja', async () => {
     liberarTopeRecuperacion();
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
     await p.fill('#rc-correo', 'nadie-' + SELLO + '@correo-demo.test');
     await p.locator('form[data-paso=recuperar] button[type=submit]').click();
@@ -173,9 +173,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   await pruebaSolo('remoto', 'registro con teléfono opcional y los términos con su versión', async () => {
     /* en local todas las suites registran desde 127.0.0.1 (tope de 10 cada 10 minutos por red) */
     if (conBD) psql(`delete from rym.intentos_acceso where tipo = 'registro' and ip = '127.0.0.1'`);
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
     await p.waitForFunction(() => /versión/.test(document.querySelector('[data-terminos-version]').textContent));
     await p.fill('#rg-nombre', 'Elena Pruebas');
@@ -257,9 +257,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   });
 
   await pruebaSolo('remoto', 'el acceso pide el código de la app antes de dar la sesión (o un código de respaldo)', async () => {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', B.email);
     await p.fill('#ac-clave', B.clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
@@ -367,9 +367,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
   });
 
   await pruebaSolo('remoto', 'tras ver el paso 2FA real y volver, el paso de una cuenta demo vuelve a explicar su código 123456', async () => {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', B.email);
     await p.fill('#ac-clave', B.clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
@@ -484,7 +484,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.fill('[data-form-invitacion] [name=repetir]', 'clave-ops-e2e-1');
     await p.locator('[data-form-invitacion] [name=terminos]').check();
     await p.locator('[data-form-invitacion] button[type=submit]').click();
-    await p.waitForURL('**/index.html?listo=invitacion*', { timeout: 15000 });
+    await p.waitForURL('**/entrar.html?listo=invitacion*', { timeout: 15000 });
     if (await p.inputValue('#ac-correo') !== correoOps || !(await p.locator('[data-listo]').count())) throw new Error('el acceso no trae el correo ni el aviso');
     await p.fill('#ac-clave', 'clave-ops-e2e-1');
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();
@@ -493,9 +493,9 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
 
   await soloBD('recuperar la contraseña con el enlace de la bandeja', async () => {
     liberarTopeRecuperacion();
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=recuperar]').click();
     await p.fill('#rc-correo', B.email);
     await p.locator('form[data-paso=recuperar] button[type=submit]').click();
@@ -506,7 +506,7 @@ const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:127.0) Geck
     await p.fill('[data-form-clave] [name=nueva]', 'clave-e2e-tres');
     await p.fill('[data-form-clave] [name=repetir]', 'clave-e2e-tres');
     await p.locator('[data-form-clave] button[type=submit]').click();
-    await p.waitForURL('**/index.html?listo=clave*', { timeout: 15000 });
+    await p.waitForURL('**/entrar.html?listo=clave*', { timeout: 15000 });
     B.clave = 'clave-e2e-tres';
     await p.fill('#ac-clave', B.clave);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();

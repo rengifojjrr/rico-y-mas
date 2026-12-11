@@ -315,7 +315,7 @@ def pagina(area, n, mods, version):
 # al instalarse: el armazón de la tienda (sus páginas, su núcleo y sus
 # módulos), el acceso, la página sin conexión, el manifest y los íconos. Lo
 # demás (Seller Center, Backoffice) se guarda la primera vez que se abre.
-CACHEABLE = r'^(app/[a-z0-9-]+/[a-z0-9-]+\.html|assets/.+\.(js|css|woff2|png|svg|webp|jpg|ico)|index\.html|sin-conexion\.html|manifest\.webmanifest)$'
+CACHEABLE = r'^(app/[a-z0-9-]+/[a-z0-9-]+\.html|assets/.+\.(js|css|woff2|png|svg|webp|jpg|ico)|index\.html|entrar\.html|sin-conexion\.html|manifest\.webmanifest)$'
 # Lo que se pide primero a la red (la caché, solo sin señal): la
 # configuración del backend, que se edita a mano al poner el sitio en marcha
 # o al restaurar en un proyecto nuevo. No entra en la versión: cambiarla no
@@ -440,7 +440,7 @@ self.addEventListener('fetch', function (ev) {
 
 
 def precache(paginas, mods):
-    lista = ['index.html', 'sin-conexion.html', 'manifest.webmanifest',
+    lista = ['index.html', 'entrar.html', 'sin-conexion.html', 'manifest.webmanifest',
              'assets/css/rym-tailwind.css', 'assets/css/rym.css', 'assets/fuentes/fuentes.css']
     lista += sorted(rel(f) for f in glob.glob(os.path.join(RAIZ, 'assets', 'fuentes', '*.woff2')))
     lista += ['assets/img/app/icono-32.png', 'assets/img/app/icono-180.png', 'assets/img/app/icono-192.png',
@@ -466,7 +466,7 @@ def huella(archivos_html, sustitutos=None):
                 r = rel(os.path.join(carpeta, f))
                 if patron.match(r):
                     rutas.add(r)
-    for r in ('index.html', 'sin-conexion.html', 'manifest.webmanifest'):
+    for r in ('index.html', 'entrar.html', 'sin-conexion.html', 'manifest.webmanifest'):
         if os.path.exists(os.path.join(RAIZ, r)):
             rutas.add(r)
     for r in sorted(rutas - set(RED_PRIMERO)):

@@ -182,9 +182,9 @@ const DIR_REAL = { nombre: 'Casa', destinatario: 'Compradora E2E Integración', 
   });
 
   await soloBD('admin/bandeja: el superadministrador real ve el código, lo copia y lo marca enviado', async () => {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.fill('#ac-correo', SA.email);
     await p.fill('#ac-clave', CLAVE);
     await p.locator('form[data-paso=credenciales] button[type=submit]').click();

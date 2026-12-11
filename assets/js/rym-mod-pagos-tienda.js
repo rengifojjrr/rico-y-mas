@@ -231,7 +231,7 @@
         (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">Quita lo que no llega a ' + esc(RYM.ubicacion.municipio().nombre) + ' para continuar.</p>' : '');
       rail.querySelector('[data-checkout]').addEventListener('click', function () {
         if (s && s.rol === 'comprador') location.href = href('app/tienda/checkout.html');
-        else location.href = href('index.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
+        else location.href = href('entrar.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
       });
     }
   }

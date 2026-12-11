@@ -457,13 +457,13 @@ const PAGINAS = {
     await aviso('Producto publicado');
   });
 
-  await prueba('la raíz del sitio abre la tienda; index.html sigue siendo el acceso', async () => {
+  await prueba('la raíz del sitio abre la tienda; el acceso vive en entrar.html; un enlace viejo al acceso sigue funcionando', async () => {
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
     await p.waitForURL('**/app/tienda/inicio.html', { timeout: 15000 });
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
-    if (!/\/index\.html$/.test(new URL(p.url()).pathname) || !await p.locator('#ac-correo').count()) throw new Error('index.html ya no muestra el acceso');
-    await p.goto(`${BASE}/?registro=1`, { waitUntil: 'domcontentloaded' });
-    if (/tienda\/inicio\.html/.test(p.url())) throw new Error('la raíz con consulta también se fue a la tienda');
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
+    if (!await p.locator('#ac-correo').count()) throw new Error('entrar.html no muestra el acceso');
+    await p.goto(`${BASE}/index.html?registro=1`, { waitUntil: 'domcontentloaded' });
+    await p.waitForURL('**/entrar.html?registro=1', { timeout: 15000 });
   });
 
   /* contra la nube sin una cuenta real de superadministración, no registra a nadie
@@ -472,9 +472,9 @@ const PAGINAS = {
     ? (n) => process.stdout.write(t.amarillo('– ') + n + t.amarillo('  (en la nube, solo con RYM_SUPERADMIN)') + '\n')
     : prueba;
   await registrar('registro de comprador nuevo', async () => {
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.evaluate(() => RYM.cerrarSesion());
-    await p.goto(`${BASE}/index.html`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     await p.locator('[data-ir=registro]').click();
     const correo = 'prueba+' + Date.now() + '@ejemplo.com';
     await p.fill('#rg-nombre', 'Daniela Prueba');

@@ -20,9 +20,10 @@
      lleva a sin-conexion.html.
    ========================================================================= */
 'use strict';
-var VERSION = 'rym-d12eec51bcfbc99b';
+var VERSION = 'rym-09b33d6d745597a1';
 var PRECACHE = [
   "index.html",
+  "entrar.html",
   "sin-conexion.html",
   "manifest.webmanifest",
   "assets/css/rym-tailwind.css",
@@ -87,7 +88,7 @@ var PRECACHE = [
   "app/tienda/recibo.html",
   "app/tienda/reembolsos.html"
 ];
-var CACHEABLE = new RegExp("^(app/[a-z0-9-]+/[a-z0-9-]+\\.html|assets/.+\\.(js|css|woff2|png|svg|webp|jpg|ico)|index\\.html|sin-conexion\\.html|manifest\\.webmanifest)$");
+var CACHEABLE = new RegExp("^(app/[a-z0-9-]+/[a-z0-9-]+\\.html|assets/.+\\.(js|css|woff2|png|svg|webp|jpg|ico)|index\\.html|entrar\\.html|sin-conexion\\.html|manifest\\.webmanifest)$");
 var RED_PRIMERO = ["assets/js/rym-config.js"];
 var ESPERA_RED = 4000;
 
