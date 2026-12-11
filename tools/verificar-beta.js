@@ -13,7 +13,7 @@
  * Contra el sitio publicado (que usa el backend compartido) hay que
  * confirmarlo, porque la prueba reinicia la demo de todos:
  *
- *   RYM_NUBE=1 node tools/verificar-beta.js https://rengifojjrr.github.io/rico-y-mas
+ *   RYM_NUBE=1 node tools/verificar-beta.js https://ricoymass.com
  *
  * Con backend, la prueba reinicia los datos de la demo (como superadmin).
  *

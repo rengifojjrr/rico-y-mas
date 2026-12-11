@@ -185,9 +185,9 @@ const DIR = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', tele
     'la tasa queda fija en 1: Rico y Más cobra solo en dólares (las columnas en Bs. son iguales al USD)', tv.texto);
   const mp = await rpc('rym_metodos_pago', {});
   const metodos = (mp.dato || []).map((m) => m.id + (m.activo ? '' : '(inactivo)')).join(',');
-  ok(mp.ok && metodos === 'zelle,transferencia,tropipay,efectivo,tarjeta(inactivo)' &&
+  ok(mp.ok && metodos === 'zelle,transferencia,tropipay,efectivo,tarjeta' &&
      /PENDIENTE/.test(JSON.stringify(mp.dato[0].beneficiario)) && mp.dato.every((m) => m.moneda === 'USD' && m.igtf === false),
-    'los métodos de pago (todos en dólares y sin IGTF; la tarjeta, desactivada) y sus datos de cobro pendientes', metodos);
+    'los métodos de pago (todos en dólares y sin IGTF; la tarjeta por Square, activa) y sus datos de cobro pendientes', metodos);
 
   /* ================= Checkout ================= */
   const c1 = await compradorNuevo('chk');
@@ -222,7 +222,8 @@ const DIR = { nombre: 'Casa de mamá', destinatario: 'Marta Gómez Pérez', tele
   const ccup = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'zelle', cupon: 'hola10' } });
   ok(ccup.ok && ccup.dato.cupon.aplicado === false && /no es válido/.test(ccup.dato.cupon.mensaje), 'un cupón que no aplica se avisa (aplicar_promociones)');
   const cef = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'tarjeta' } });
-  ok(!cef.ok && /método de pago disponible/.test(cef.texto), 'un método desactivado (la tarjeta) se rechaza en el servidor', cef.texto);
+  ok(cef.ok && cerca(cef.dato.total_usd, k.total_usd) && Number(cef.dato.igtf_usd) === 0 && cef.dato.moneda === 'USD',
+    'la tarjeta (Square) cobra el mismo total en dólares, sin recargo (el método apagado lo prueba tools/prueba-square.sql)', cef.texto.slice(0, 120));
   const cfi = await rpc('rym_checkout_cotizar', { p_sesion: c1, p_datos: { metodo: 'zelle', fiscal: { documento: 'X123' } } });
   ok(!cfi.ok && /documento para la factura/.test(cfi.texto), 'los datos fiscales se validan', cfi.texto);
   const sinTerminos = await rpc('rym_checkout_crear', { p_sesion: c1, p_datos: { metodo: 'zelle', esperado: { total_usd: k.total_usd } } });

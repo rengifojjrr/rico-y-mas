@@ -44,7 +44,7 @@ import re
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITIO_POR_OMISION = 'https://rengifojjrr.github.io/rico-y-mas'
+SITIO_POR_OMISION = 'https://ricoymass.com'
 SITIO = (os.environ.get('RYM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
 COLOR_TEMA = '#b10b16'
 

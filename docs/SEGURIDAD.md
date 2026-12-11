@@ -7,8 +7,9 @@ en la CI en cada push (`.github/workflows/pruebas.yml`).
 
 **En la nube:** las cinco migraciones de seguridad (`20261211160000` a `20261211200000`) y la función de borde
 `rym-archivos` están aplicadas desde el 11/12/2026, una a una y comprobando después de cada una que Tumbo no
-cambió (`tools/comparar-huella-tumbo.sql`: todo igual). La tienda en producción sigue respondiendo. Las cuentas de
-prueba están cerradas en producción desde ese día (lo hizo el lanzamiento, no esta auditoría).
+cambió (`tools/comparar-huella-tumbo.sql`: todo igual). La tienda en producción sigue respondiendo. Ese mismo día, aparte de
+esta auditoría, la tienda pasó a su dominio (`ricoymass.com`), se cerraron las cuentas de prueba en producción y
+entró el pago con tarjeta (Square, en sandbox).
 
 Estados: **bien** (ya estaba bien; hay prueba) · **arreglado** (fallaba; se arregló con su prueba) · **falta algo
 de Juan** (lo de la app está hecho; falta un paso que solo puede dar Juan).
@@ -25,7 +26,7 @@ de Juan** (lo de la app está hecho; falta un paso que solo puede dar Juan).
 | 8 | Carreras de cupones y stock | bien | `tools/api-seguridad-dinero.js` §8 (50 a la vez → 1 éxito; sin el candado, 6 y 10 éxitos) · `tools/api-crecimiento.js` | — |
 | 9 | Fuerza bruta de códigos y contraseñas | arreglado | `tools/api-seguridad-fuerza.js` · `tools/api-cuentas.js` | — |
 | 10 | Inyección de instrucciones en un chatbot | bien (no hay chatbot) | — (no hay modelo de lenguaje en la app) | — |
-| 11 | XSS almacenado | arreglado | `tools/e2e-seguridad.js` | Dominio propio (nota) · probar la verificación del banco (3-D Secure) con tarjeta |
+| 11 | XSS almacenado | arreglado | `tools/e2e-seguridad.js` | Probar la verificación del banco (3-D Secure) cuando Square pase a producción |
 | 12 | Web shell por la subida de archivos | arreglado | `tools/api-fundaciones.js` (subidas disfrazadas) | — |
 | 13 | Inyección SQL | bien | `tools/api-seguridad-dinero.js` §13 | — |
 | 14 | Respaldos cifrados, programados y fuera del proveedor | falta algo de Juan | `tools/verificar-respaldo.js` · `tools/respaldo.sh simulacro` (CI; cifra, descifra y restaura) | Los dos secretos del respaldo; los archivos de Storage |
@@ -45,20 +46,17 @@ No hay que rotar ninguna clave: no apareció ningún secreto en el repo ni en su
    Después, en *Actions → Respaldo → Run workflow*, una corrida a mano para ver que sale el `.tar.gpg`.
 2. **Respaldar los archivos de Storage** (fotos, documentos KYC, comprobantes): el respaldo diario no los
    incluye. Una copia semanal a otro proveedor (por ejemplo, rclone hacia S3 o Backblaze).
-3. **Dominio propio para la tienda.** En `rengifojjrr.github.io`, Rico y Más comparte el almacenamiento del
-   navegador con Tumbo y las demás apps: un fallo de seguridad en cualquiera de ellas puede leer la sesión de
-   Rico y Más.
-4. **Que las alertas salgan del servidor:**
+3. **Que las alertas salgan del servidor:**
    - Correo: los secretos `RYM_RESEND_API_KEY` y `RYM_RESEND_DE` en Supabase (*Edge Functions → Secrets*), con el
      dominio verificado en Resend. Sin ellos, las alertas se quedan en la campana y en la bandeja de salida.
    - Teléfono (opcional): un tema de ntfy largo y difícil de adivinar, guardado en el editor SQL de Supabase:
      `insert into rym_privado.secretos (nombre, valor) values ('alertas_ntfy', 'https://ntfy.sh/<tema>') on conflict (nombre) do update set valor = excluded.valor;`
-5. **Probar la tarjeta con la verificación del banco (3-D Secure)** cuando se fusione Square: en sandbox, con una
-   tarjeta de prueba que la pida, y con la consola del navegador abierta. Si sale «Refused to…», avisar para
+4. **Probar la tarjeta con la verificación del banco (3-D Secure)** antes de pasar Square a producción: en sandbox,
+   con una tarjeta de prueba que la pida, y con la consola del navegador abierta. Si sale «Refused to…», avisar para
    añadir ese dominio a la política.
-6. **Decidir los «cuatro ojos» en la conciliación:** que una segunda persona confirme los pagos grandes antes de
+5. **Decidir los «cuatro ojos» en la conciliación:** que una segunda persona confirme los pagos grandes antes de
    darlos por buenos (punto 7).
-7. **Para el proyecto compartido (no es de Rico y Más):** el asesor de Supabase pide activar *Leaked password
+6. **Para el proyecto compartido (no es de Rico y Más):** el asesor de Supabase pide activar *Leaked password
    protection* (Authentication → Policies). Rico y Más no usa Supabase Auth; lo usan otras apps del proyecto.
 
 ## Punto por punto
@@ -139,16 +137,18 @@ que un `<img onerror>`, un `<script>`, un `eval` y un `setTimeout` de texto cola
 no deja poner cabeceras: la política va en `<meta>`, que no admite `frame-ancestors` (sin protección contra que
 otra web la meta en un marco).
 
-El pago con tarjeta (Square, en la rama `square-tarjeta`, aún sin fusionar) carga su script y su formulario en un
-marco de Square. La política lo permite **solo** en las dos páginas del pago guiado (`tienda/confirmacion` y
+El pago con tarjeta (Square, fusionado el 11/12/2026; con las claves de sandbox solo pagan las cuentas de prueba)
+carga su script y su formulario en un marco de Square. La política lo permite **solo** en las dos páginas del pago guiado (`tienda/confirmacion` y
 `tienda/pago`) y solo con los dominios que Square documenta (producción y sandbox); la prueba falla si cualquier
 otra página deja cargar un script o un marco de fuera, o si esas dos dejan de permitir el de Square. Square no
 documenta los dominios de la verificación del banco (3-D Secure): hay que probarla con una tarjeta de prueba
 que la pida y mirar si la consola del navegador muestra algo bloqueado.
 
-**Riesgo grande que queda:** el sitio vive en `rengifojjrr.github.io`, el mismo origen que Tumbo y las demás apps
-publicadas desde esa cuenta. El navegador les da a todas el mismo `localStorage`: un XSS en **cualquiera** de esas
-apps puede leer la sesión de Rico y Más. Se cierra con un dominio propio.
+**El riesgo grande se cerró el mismo día:** hasta el 11/12/2026 el sitio vivía en `rengifojjrr.github.io`, el
+mismo origen que Tumbo y las demás apps publicadas desde esa cuenta, y el navegador les daba a todas el mismo
+`localStorage`: un XSS en **cualquiera** de ellas podía leer la sesión de Rico y Más. Ahora vive en su dominio,
+`ricoymass.com` (la dirección vieja redirige), con su propio almacenamiento. Las sesiones abiertas en la dirección
+vieja se habrían quedado allí hasta caducar; un SELECT en la nube muestra que no queda ninguna de una cuenta real.
 
 ### 12 · Web shell por las subidas
 Ya había lista blanca de tipos (JPEG, PNG, WebP, PDF y MP4; nunca SVG ni HTML), tope de tamaño por propósito,
@@ -234,6 +234,6 @@ que no le toca y que las que no piden sesión son exactamente las públicas revi
 barrido). Sobran, y retirarlas reduce la superficie, pero algunas tienen pruebas propias y pantallas pensadas para
 después: es una decisión de producto, no de seguridad.
 
-**No son de Rico y Más (para Juan, punto 7 de su lista):** *Leaked password protection* desactivada (Supabase
+**No son de Rico y Más (para Juan, punto 6 de su lista):** *Leaked password protection* desactivada (Supabase
 Auth), 5 funciones con `search_path` sin fijar y una extensión en `public`. Son de otras apps del proyecto
 compartido; no se tocaron.

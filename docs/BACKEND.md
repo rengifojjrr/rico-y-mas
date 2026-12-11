@@ -85,6 +85,7 @@ supabase/migrations/
   20261024190000_rym_integracion_ola2.sql  integración de la ola 2: lo que cada dominio le pidió a otro
 supabase/functions/rym-archivos/     función (Deno) que firma subidas y descargas de Storage, publica lo confirmado y borra lo descartado
 supabase/functions/rym-envios/       función (Deno) que envía la bandeja de salida por Resend y la API de WhatsApp (si tiene los secretos)
+supabase/functions/rym-square/       función (Deno) que cobra con tarjeta en Square y recibe sus avisos firmados (/webhook)
 assets/js/rym-config.js                 URL y clave publicable del proyecto
 assets/js/rym-plataforma.js             errores del navegador y service worker (antes que todo lo demás)
 assets/js/rym-remoto.js                 motor remoto: llama a /rest/v1/rpc/rym_* con fetch (sin librerías)

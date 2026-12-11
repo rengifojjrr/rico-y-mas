@@ -142,7 +142,8 @@ for (const f of archivos(path.join(RAIZ, 'tools'), (x) => /\.sql$/.test(x))) {
 }
 
 // ---------------------------------------------------------------------------
-// El sitio: comparte origen (rengifojjrr.github.io) con Tumbo.
+// El sitio: hasta el 11/12/2026 compartía origen (rengifojjrr.github.io) con Tumbo; hoy
+// vive en ricoymass.com, pero el código sigue sin tocar nada de Tumbo (por si vuelve).
 // ---------------------------------------------------------------------------
 const SITIO = [
   ...archivos(path.join(RAIZ, 'assets'), (x) => /\.(js|html|css|json|webmanifest)$/.test(x)),

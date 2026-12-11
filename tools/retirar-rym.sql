@@ -95,6 +95,8 @@ declare
     'public.rym_libro_mayor(text,date,date)', 'public.rym_finanzas_resumen(text,date,date)',
     'public.rym_finanzas_exportar(text,text,date,date)', 'public.rym_seller_estado_cuenta(text,date,date)',
     'public.rym_pedido_recibo(text,text)',
+    -- square (pago con tarjeta)
+    'public.rym_square_preparar(text,text,boolean)', 'public.rym_square_resultado(uuid,jsonb)', 'public.rym_square_evento(text,text,jsonb)',
     -- ola 1 (logística)
     'public.rym_envio_referencias()', 'public.rym_logistica_admin(text)', 'public.rym_envio_config(text)',
     'public.rym_envio_promesa(text,text,text)', 'public.rym_envios_cola(text)', 'public.rym_pedido_envio(text,text)',
