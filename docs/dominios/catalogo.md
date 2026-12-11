@@ -124,7 +124,7 @@ registran ahora desde los módulos; sus versiones anteriores se retiraron de
 ## API
 
 Funciones nuevas (todas `security definer`, `search_path = ''`, con permiso
-por firma exacta para `anon, authenticated`; el rol se valida dentro):
+por firma exacta para `anon` (desde 20261211200000, sin `authenticated`); el rol se valida dentro):
 
 | Función | Quién | Qué hace |
 | --- | --- | --- |

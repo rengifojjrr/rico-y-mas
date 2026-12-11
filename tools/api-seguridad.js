@@ -13,7 +13,9 @@
  *      lista: el comprador y el repartidor no llegan a lo del equipo, el seller no llega a Finanzas…
  *      (punto 3: el rol se comprueba en el servidor, no escondiendo el botón);
  *   3. las funciones que no piden sesión son exactamente las públicas de la lista de abajo: una nueva
- *      sin sesión hace fallar la prueba hasta que alguien la revise y la agregue.
+ *      sin sesión hace fallar la prueba hasta que alguien la revise y la agregue;
+ *   4. con RYM_PGDATABASE: ninguna función `rym_*` se ejecuta como authenticated ni public, solo como
+ *      anon (punto 16: los avisos del asesor de Supabase sobre lo propio).
  * Solo contra el backend local: es un ataque de mentira y no se corre contra la nube.
  * No reinicia la demo: todas las llamadas son rechazadas antes de tocar nada.
  */
@@ -198,6 +200,23 @@ async function enTandas(lista, n, fn) {
     ok(roles.size > 200, `${roles.size} funciones declaran sus roles con rym_privado.exigir`);
     ok(!mal.length, `${llamadas} llamadas con un rol que no está en la lista: todas rechazadas por el servidor (${Object.entries(porRol).map(([r, n]) => r + ' ' + n).join(', ')})`,
       mal.join(' | '));
+  }
+
+  /* 3. Quién puede llamar a la API: solo anon (la clave publicable, con la sesión propia de Rico y Más).
+     Nadie la llama como authenticated (Supabase Auth, que usan otras apps del proyecto) ni como
+     public; el asesor de Supabase avisa de cada función con privilegios que esos roles pueden ejecutar. */
+  if (BD) {
+    const conAuth = psql(`select count(*) || '|' || coalesce(string_agg(p.oid::regprocedure::text, ', ' order by p.proname) filter (where n2 <= 3), '')
+      from (select p.*, row_number() over (order by p.proname) n2 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'rym\\_%'
+              and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('public', p.oid, 'execute'))) p`);
+    const [n, ej] = conAuth.split('|');
+    ok(n === '0', 'ninguna función rym_* se puede ejecutar como authenticated ni public (la API la llama solo anon)', n + ': ' + ej + (Number(n) > 3 ? '…' : ''));
+    const total = psql(`select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'rym\\_%' and has_function_privilege('anon', p.oid, 'execute')`);
+    ok(Number(total) > 250, `y anon sigue llamando a las ${total} funciones de la API`);
+  } else {
+    process.stdout.write(amarillo('– ') + 'quién puede ejecutar las funciones rym_*' + amarillo('  (sin RYM_PGDATABASE)') + '\n');
   }
 
   if (fallos) { console.log(rojo(`\n${fallos} prueba(s) fallaron.`)); process.exit(1); }

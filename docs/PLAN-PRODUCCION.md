@@ -15,7 +15,7 @@ se revisa de forma adversarial, se prueba y se publica antes de la siguiente.
   nivel superior de una migración (el conector pide confirmación humana).
   Para cambiar una restricción existente, se agrega una columna o tabla nueva.
 - **Una migración por equipo y ola**, con el número reservado en la tabla de
-  abajo. Cada una termina con los `grant execute … to anon, authenticated` de
+  abajo. Cada una termina con los `grant execute … to anon` (desde 20261211200000, sin `authenticated`) de
   sus funciones `public.rym_*` nuevas **por firma exacta**,
   `revoke execute on all functions in schema rym_privado from public, anon, authenticated`
   y `notify pgrst, 'reload schema'`. Toda función nueva va con
