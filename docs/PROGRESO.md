@@ -330,6 +330,14 @@ y solo las dos de pago admiten Square. Las 45 suites, en verde contra la base lo
 - Liquidación al comercio: la pantalla ya no pide datos de Venezuela, pero falta que Juan defina cómo se le paga
   al comercio en Cuba (la cuenta en EE. UU. por ACH es un supuesto).
 
+## Fotos de portada (12/12/2026)
+
+- El encargo para el agente que genera las imágenes está en `docs/ENCARGO-FOTOS.md`: 25 archivos con su tamaño
+  exacto, zona de texto, zona segura, prompt y control de calidad. Son las medidas que usará la integración.
+- Cuando llegue el zip: carrusel de 3 (versión de computadora y de celular), Nochebuena hasta el 24/12, círculos de
+  categoría (solo las que tienen productos), fotos de los 4 combos, banners, imagen de compartir en `.jpg` y crédito
+  en `CREDITS.md` como imágenes generadas con IA.
+
 ## Siguiente
 
 Lo que depende de Juan (ver el informe del PR): logo vectorial, tarifas, catálogo y comercios reales, datos de pago,
