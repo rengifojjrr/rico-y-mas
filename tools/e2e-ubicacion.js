@@ -119,5 +119,34 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
     await ctx.clearPermissions();
   });
 
+  /* Solo La Habana (12/12/2026): con «provincias» en la configuración (o en Ajustes › Entrega en Cuba) la hoja
+     va directo a los municipios de La Habana, lo dice, y lo de otra provincia no se puede elegir. */
+  await pruebaSolo('local', 'con «solo La Habana» la hoja lo dice, va directo a sus municipios y no deja elegir otra provincia', async () => {
+    await p.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript',
+      body: "window.RYM_CONFIG = { supabaseUrl: '', supabaseKey: '', provincias: ['HAB'] };" }));
+    try {
+      await limpio();
+      /* una ubicación vieja de Baracoa no vale: se vuelve a proponer La Habana */
+      await p.evaluate((id) => localStorage.setItem('rym.ubicacion.v1', JSON.stringify({ id: id, t: Date.now() })), BARACOA);
+      await abrir('tienda/inicio');
+      await hoja.waitFor({ timeout: 8000 });
+      if (!/solo en\s+La Habana/.test(await hoja.locator('[data-ub-solo]').innerText())) throw new Error('la hoja no dice que es solo La Habana');
+      if (await hoja.locator('[data-ub-volver], [data-ub-provincia]').count()) throw new Error('la hoja ofrece otras provincias');
+      if (!(await hoja.locator('[data-ub-municipio="HAB-playa"]').count())) throw new Error('no están los municipios de La Habana');
+      await hoja.locator('input[type=search]').fill('Baracoa');
+      await hoja.locator('[data-ub-fuera]').waitFor({ timeout: 5000 });
+      if (!/Todavía no entregamos en Baracoa/.test(await hoja.locator('[data-ub-fuera]').innerText())) throw new Error('no dice que a Baracoa no llega');
+      await hoja.locator('input[type=search]').fill('Playa');
+      await hoja.locator('[data-ub-municipio="HAB-playa"]').click();
+      await hoja.waitFor({ state: 'detached', timeout: 15000 });
+      const ub = await p.evaluate(() => RYM.ubicacion.actual());
+      if (ub !== 'HAB-playa') throw new Error('la ubicación no quedó en Playa: ' + ub);
+      const r = await p.evaluate(() => RYM.ubicacion.elegir('GTM-baracoa').then(() => 'ok', (e) => e.error));
+      if (!/solo en La Habana/.test(r)) throw new Error('se pudo elegir Baracoa: ' + r);
+    } finally {
+      await p.unroute('**/assets/js/rym-config.js');
+    }
+  });
+
   await t.resumen('pruebas de la ubicación y el mapa OK');
 })().catch((e) => { console.error(e); process.exit(1); });

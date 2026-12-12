@@ -315,7 +315,8 @@
           /* sobre marfil, el logo va en un campo blanco limpio */
           '<span class="shrink-0 inline-flex items-center justify-center w-24 h-24 rounded-full bg-white"><img src="' + href('assets/img/marca/logo-128.webp') + '" width="80" height="80" alt="Rico y Más" class="w-20 h-20"/></span>' +
           '<p class="pl-5 border-l border-primary/40 font-titular italic font-extrabold text-[22px] leading-tight text-primary">Tu mercado, más cerca de tu familia.</p></div>' +
-        col('Compra', [['Catálogo', 'app/tienda/categorias.html'], ['Ofertas', 'app/tienda/coleccion.html?id=ofertas'], ['Combos', 'app/tienda/combos.html']]) +
+        col('Compra', [['Catálogo', 'app/tienda/categorias.html'], ['Combos', 'app/tienda/combos.html'],
+          ['Enviar comida a Cuba', 'enviar-comida-a-cuba/'], ['Delivery en La Habana', 'delivery-la-habana/'], ['Regalos a Cuba', 'regalos-a-cuba/']]) +
         col('Ayuda', [['Mis pedidos', 'app/tienda/pedidos.html'], ['Entregas', 'app/ayuda/envios.html'], ['Devoluciones', 'app/ayuda/devoluciones.html'],
           ['Compra Protegida', 'app/ayuda/compra-protegida.html']]) +
         /* (el concepto dice «Sobre nosotros»: lleva al centro de ayuda, que es lo que hay) */

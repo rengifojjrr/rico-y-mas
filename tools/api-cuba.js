@@ -141,6 +141,28 @@ function hoyCuba() {
   r = await rpc('rym_cobertura_municipio', { p_municipio: 'HAB-playa' });
   ok(r.ok && !(r.dato.llega || []).some((x) => x.tipo === 'express'), 'el express no sale de su municipio (Playa no lo tiene)', r.texto);
 
+  /* Dónde entregamos (Ajustes › Entrega en Cuba › provincias): Rico y Más empezó solo en La Habana */
+  if (BD) {
+    const provincias = (v) => psql(`update rym.ajustes set valor = jsonb_set(valor, '{provincias}', '${JSON.stringify(v)}'::jsonb) where clave = 'entregas_cuba'`);
+    try {
+      provincias(['HAB']);
+      r = await rpc('rym_cobertura_municipio', { p_municipio: 'GTM-baracoa' });
+      ok(r.ok && r.dato.atendida === false && !(r.dato.llega || []).length, 'con «solo La Habana» a Baracoa no llega nada (aunque la limpieza tenga cobertura)', r.texto);
+      r = await rpc('rym_cobertura_municipio', { p_municipio: PLAZA });
+      ok(r.ok && r.dato.atendida === true && (r.dato.llega || []).some((x) => x.seller_id === 'SEL-014'), 'y a Plaza de la Revolución sí', r.texto);
+      const cubre = psql(`select rym_privado.cubre('SEL-009', m, 'regular') from rym.municipios m where m.id = 'GTM-baracoa'`);
+      ok(cubre === 'f', 'el servidor no cotiza ni vende fuera de La Habana (cubre)', cubre);
+      provincias(['XXX']);
+      r = await rpc('rym_cobertura_municipio', { p_municipio: 'GTM-baracoa' });
+      ok(r.ok && r.dato.atendida === true, 'una lista solo con códigos que no existen no cierra la tienda (toda Cuba)', r.texto);
+      provincias(['HAB']);
+      r = await rpc('rym_ajustes_publicos', {});
+      ok(r.ok && r.dato && r.dato.entregas_cuba && JSON.stringify(r.dato.entregas_cuba.provincias) === '["HAB"]', 'la tienda lee las provincias en los ajustes públicos', r.texto);
+    } finally {
+      provincias([]);
+    }
+  } else omitida('con «solo La Habana» la cobertura se cierra fuera de La Habana');
+
   r = await rpc('rym_zonas_entrega', { p_sesion: s.ops });
   ok(r.ok && Array.isArray(r.dato.zonas) && r.dato.zonas.length > 0 && r.dato.zonas.every((z) => z.tarifa_usd !== undefined),
     'Operaciones lee las zonas de entrega con su tarifa', r.texto);

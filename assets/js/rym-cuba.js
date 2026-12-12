@@ -225,8 +225,41 @@
     if (m.provincia_id === 'ART' || m.provincia_id === 'MAY') return 'artemisa_mayabeque';
     return m.cabecera ? 'cabeceras' : 'resto';
   }
+  /* Dónde entregamos hoy: Ajustes › Entrega en Cuba › «provincias» (el
+     servidor lo hace cumplir en rym_privado.cubre); mientras ese ajuste no
+     llega, RYM_CONFIG.provincias. Vacío o sin ninguno: toda Cuba. Rico y Más
+     empezó solo en La Habana (Juan, 11/12/2026). */
+  function servicio() {
+    var a = RYM.crec && RYM.crec.ajustesPublicos ? RYM.crec.ajustesPublicos() : null;
+    var l = a && a.entregas_cuba && Array.isArray(a.entregas_cuba.provincias) ? a.entregas_cuba.provincias : null;
+    var cfg = window.RYM_CONFIG && Array.isArray(window.RYM_CONFIG.provincias) ? window.RYM_CONFIG.provincias : null;
+    if (!l || !l.length) l = cfg;
+    l = (l || []).filter(function (id) { return !!PROV[id]; });
+    return l.length ? l : null;
+  }
+  function activas() {
+    var s = servicio();
+    return s ? PROVINCIAS.filter(function (p) { return s.indexOf(p.id) >= 0; }) : PROVINCIAS;
+  }
+  /* ¿Entregamos en ese municipio (o provincia)? */
+  function atiende(id) {
+    var s = servicio();
+    if (!s) return !!(MUNI[id] || PROV[id]);
+    var m = MUNI[id];
+    return s.indexOf(m ? m.provincia_id : id) >= 0;
+  }
+  /* «La Habana», «La Habana y Artemisa»… o null si es toda Cuba. */
+  function soloEn() {
+    var s = servicio();
+    if (!s) return null;
+    var n = s.map(function (id) { return PROV[id].nombre; });
+    return n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1];
+  }
   RYM.cuba = {
     provincias: PROVINCIAS,
+    activas: activas,
+    atiende: atiende,
+    soloEn: soloEn,
     provincia: function (id) { return PROV[id] || null; },
     municipio: function (id) { return MUNI[id] || null; },
     // por nombre (sin tildes); con la provincia si el nombre se repite

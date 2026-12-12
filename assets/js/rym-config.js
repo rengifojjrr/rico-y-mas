@@ -12,5 +12,8 @@ window.RYM_CONFIG = {
   supabaseUrl: 'https://vajbsfgojtunamhrzrpf.supabase.co',
   supabaseKey: 'sb_publishable_Xljd7Ep1GxBXSPp5F4A1hg_Qg-iESzl',
   /* lanzada (11/12/2026): sin cuentas de prueba ni avisos de beta en el acceso */
-  demo: false
+  demo: false,
+  /* dónde entregamos mientras carga el ajuste del servidor (Ajustes › Entrega en
+     Cuba › provincias manda): Rico y Más empieza solo en La Habana */
+  provincias: ['HAB']
 };
