@@ -151,7 +151,7 @@ function servidor(sitio) {
     for (const r of publicas) {
       const h = await leer(r);
       if (!/<meta name="robots" content="index, follow"\/>/.test(h)) throw new Error(r + ' no es indexable');
-      if (!/<meta property="og:title"/.test(h) || !/<meta property="og:image" content="https?:\/\/[^"]+compartir\.png"/.test(h)) throw new Error(r + ' sin Open Graph');
+      if (!/<meta property="og:title"/.test(h) || !/<meta property="og:image" content="https?:\/\/[^"]+compartir\.jpg"/.test(h)) throw new Error(r + ' sin Open Graph');
       if (!/<meta name="description" content="[^"]{40,}"/.test(h)) throw new Error(r + ' sin descripción');
     }
     for (const r of privadas) {
@@ -354,8 +354,10 @@ function servidor(sitio) {
     /* lo que baja cada página (scripts, hojas y las tres fuentes), medido en
        los archivos: en KB tal cual y comprimido con gzip (lo que viaja) */
     /* KB con gzip. Seller y admin suben 10 KB (9/12/2026) por el catálogo de demo de 112 productos de
-       rym-datos.js, que va en el núcleo de todas las páginas; lo pendiente es cargarlo solo en modo local */
-    const PRESUPUESTO = { tienda: 360, seller: 410, admin: 460 };
+       rym-datos.js, que va en el núcleo de todas las páginas; lo pendiente es cargarlo solo en modo local.
+       La tienda sube 5 KB (12/12/2026) por el carrusel de la portada y los banners de la casa
+       (rym-mod-portada-tienda.js, solo en tienda/inicio: el Seller Center y el Backoffice no lo bajan) */
+    const PRESUPUESTO = { tienda: 365, seller: 410, admin: 460 };
     const FUENTES = ['opensans.woff2', 'opensans-condensada.woff2', 'material-symbols-subset.woff2', 'jetbrains-500.woff2'].map((f) => path.join(RAIZ, 'assets', 'fuentes', f));
     const medidas = {};
     for (const [sup, pagina] of [['tienda', 'app/tienda/inicio.html'], ['seller', 'app/seller/panel.html'], ['admin', 'app/admin/panel.html']]) {

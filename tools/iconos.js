@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Genera los íconos de la app (PWA) y la imagen para compartir desde el logo
+ * Genera los íconos de la app (PWA) desde el logo
  * de Rico y Más (tools/marca/logo-512.png: el logo entero, recortado en círculo
  * con transparencia y sin tocar el dibujo). Fuera del recorte va un campo
  * blanco limpio, como pide el manual sobre fondos de color.
@@ -13,8 +13,9 @@
  *   icono-192.png, icono-512.png    manifest, propósito «any»
  *   icono-mascara-512.png           manifest, propósito «maskable» (fondo entero,
  *                                   el logo dentro de la zona segura del 80 %)
- *   compartir.png                   1200×630, vista previa al compartir (Open Graph)
  * Usa las fuentes del repositorio (sin red).
+ * La vista previa al compartir (assets/img/app/compartir.jpg, 1200×630) ya no sale de aquí: es la
+ * foto de campaña de referencias/fotos-ia/compartir/compartir.jpg.
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,8 +23,6 @@ const { chromium } = require('playwright');
 
 const RAIZ = path.join(__dirname, '..');
 const DESTINO = path.join(RAIZ, 'assets', 'img', 'app');
-const ROJO = '#b10b16';
-const MARFIL = '#f8f2db';
 const datos = (f, tipo) => 'data:' + tipo + ';base64,' + fs.readFileSync(path.join(RAIZ, f)).toString('base64');
 const LOGO = datos('tools/marca/logo-512.png', 'image/png');
 
@@ -43,20 +42,6 @@ function icono(tam, opciones) {
     img{width:${logo}px;height:${logo}px;display:block}</style></head>
     <body><div class="caja"><img src="${LOGO}" alt=""/></div></body></html>`;
 }
-
-const COMPARTIR = `<!DOCTYPE html><html><head><style>${ESTILO}
-  .lienzo{width:1200px;height:630px;box-sizing:border-box;padding:64px 76px;background:${ROJO};color:#fff;
-    font-family:'Open Sans',sans-serif;display:flex;align-items:center;gap:64px}
-  .campo{flex:none;width:360px;height:360px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
-  .campo img{width:316px;height:316px;display:block}
-  .eyebrow{margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${MARFIL}}
-  h1{margin:0;font-family:'Open Sans Condensed','Open Sans',sans-serif;font-style:italic;font-weight:800;font-size:92px;line-height:.98}
-  .lema{margin:22px 0 0;font-size:32px;font-weight:600;color:${MARFIL}}
-  </style></head><body><div class="lienzo">
-  <div class="campo"><img src="${LOGO}" alt=""/></div>
-  <div><p class="eyebrow">Tu mercado, más cerca</p><h1>Sabor que une a la familia.</h1>
-    <p class="lema">Compra desde fuera y entregamos a tu familia en Cuba.</p></div>
-  </div></body></html>`;
 
 (async () => {
   fs.mkdirSync(DESTINO, { recursive: true });
@@ -79,7 +64,6 @@ const COMPARTIR = `<!DOCTYPE html><html><head><style>${ESTILO}
   }
   await foto(icono(180, { redondo: false, escala: 0.8 }), 180, 180, 'icono-180.png', false);
   await foto(icono(512, { redondo: false, escala: 0.7 }), 512, 512, 'icono-mascara-512.png', false);
-  await foto(COMPARTIR, 1200, 630, 'compartir.png', false);
   await navegador.close();
   console.log('Íconos en ' + path.relative(RAIZ, DESTINO));
 })().catch((e) => { console.error(e); process.exit(1); });
