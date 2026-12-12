@@ -1,0 +1,1128 @@
+{
+  "version": 1,
+  "fecha": "2026-12-12",
+  "herramienta": "OpenAI ImageGen (versión del modelo no indicada por la herramienta) · Edición con Sharp, Canvas y superresolución local cuando se indica.",
+  "marca": "Rico y Más",
+  "origen": "Campaña generada con IA. Las personas y las escenas son ficticias. No usar como testimonios ni como registros de entregas reales.",
+  "archivos": [
+    {
+      "archivo": "portada/portada-1-escritorio.jpg",
+      "ancho": 2400,
+      "alto": 1000,
+      "alt": "Caja de compra abierta con arroz, frijoles, aceite, pastas y pollo congelado sobre la encimera de una cocina de La Habana",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Create ONE very wide, panoramic landscape editorial campaign photograph at maximum supported resolution, ideally 3360 × 1440 (21:9). This is the standalone photograph, edge to edge, with no lettering or design. Exact art direction below. Warm, clear, lived-in Havana still life, authentic eye-level-on-counter composition. Let the green shutters occupy the far right background. Red accent from a folded striped dish towel. Use a compact grouping arranged around the box. Only the right 45% holds the groceries; place the front white sticker centered on the cardboard and clear of obstructions, making it actually visible as a small round feature. The LEFT 43% must be light empty negative space for a future web heading. Compose loosely, 10% empty at top and bottom. \n{\"image_id\":\"portada-1-escritorio\",\"final_size_px\":\"2400x1000\",\"generate_aspect_ratio\":\"21:9 (or 16:9)\",\"purpose\":\"homepage hero, slide 1 (desktop), for an online grocery store that delivers to families in Havana, Cuba; the buyer lives abroad\",\"subject\":\"a grocery delivery that just arrived is being put away in a family kitchen in Havana: on a tiled kitchen counter, an open plain kraft cardboard box filled with groceries; on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later); next to the box, neatly placed: a clear bag of white rice, a clear bag of dry black beans, packs of spaghetti and short macaroni, a bottle of vegetable oil, two cans of tomato paste, a can of sweetened condensed milk, a large plain foil bag of powdered milk, a frosty clear plastic bag of frozen chicken leg quarters and a tray of pork chops wrapped in clear film\",\"setting\":\"the kitchen of a cared-for family home in Havana (Vedado or Centro Habana): high ceilings, tall wooden louvered shutters (persianas) painted faded green, patterned cement tiles (mosaico hidraulico), warm cream plaster walls, a tiled kitchen counter; a few lived-in details such as an aluminum stovetop moka pot and a potted plant; modest and dignified, neither a ruin nor luxurious; half-open shutters behind the counter let in warm sunbeams\",\"people\":\"none\",\"reference_images\":\"none: this is the anchor image; every other image will copy its light, color and grain\",\"composition\":{\"layout\":\"wide horizontal frame; the box and groceries sit in the right part of the frame (from 44% to 92% of the width)\",\"text_zone\":\"the left 42% of the frame is calm: soft-focus cream wall and window light, no objects, light in tone; headline text will be placed there later\",\"safe_zone\":\"every important element inside x 1040-2200 and y 90-910 of a 2400x1000 frame\",\"camera\":\"full-frame camera, 35mm lens, f/2.8, focus on the box, camera at counter height tilted about 15 degrees down\"},\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 569361,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "41573f22d840e9679b8e9922c14512fcbcf014016ad97462776c0a639883dd97",
+      "variantes_minimas_revisadas": 4,
+      "toma": "La compra en una cocina de La Habana"
+    },
+    {
+      "archivo": "portada/portada-1-movil.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Caja de compra abierta con arroz, frijoles, aceite y pastas sobre la encimera de una cocina de La Habana",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. The last reference is a proof sheet. Recreate only the one photograph in row 1 column 1 (count from 1 at top left), with the following adjustments. Pull back slightly to show ample room around the parcel on every side. Match reference 1 precisely in products, styling and lighting. {\"image_id\":\"portada-1-movil\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"homepage hero, slide 1 (mobile, square)\",\"subject\":\"a grocery delivery that just arrived is being put away in a family kitchen in Havana: on a tiled kitchen counter, an open plain kraft cardboard box filled with groceries; on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later); next to the box, neatly placed: a clear bag of white rice, a clear bag of dry black beans, packs of spaghetti and short macaroni, a bottle of vegetable oil, two cans of tomato paste, a can of sweetened condensed milk, a large plain foil bag of powdered milk, a frosty clear plastic bag of frozen chicken leg quarters and a tray of pork chops wrapped in clear film\",\"setting\":\"the same Havana kitchen as the desktop version: a cared-for family home in Havana (Vedado or Centro Habana): high ceilings, tall wooden louvered shutters (persianas) painted faded green, patterned cement tiles (mosaico hidraulico), warm cream plaster walls, a tiled kitchen counter; a few lived-in details such as an aluminum stovetop moka pot and a potted plant; modest and dignified, neither a ruin nor luxurious\",\"people\":\"none\",\"composition\":{\"layout\":\"square frame; the box centered and large, groceries around it; shutters and sunbeams visible in the upper third\",\"safe_zone\":\"every important element inside x 90-990 and y 90-990\",\"camera\":\"35mm lens, f/3.2, camera at counter height tilted about 25 degrees down\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Also attach the approved desktop version: same scene, same objects.\",\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Pruebas de encuadre cuadrado de la portada 1",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 366615,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "71069030a53306ed8399cc3d746f52e42eb296eaf53af6aa52f4a87168028851",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Reencuadre cuadrado de la compra sobre la encimera"
+    },
+    {
+      "archivo": "portada/portada-2-escritorio.jpg",
+      "ancho": 2400,
+      "alto": 1000,
+      "alt": "Un repartidor entrega una caja de compra a una señora en la puerta de su casa en La Habana",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 21:9 ULTRAWIDE LANDSCAPE panorama. The main subject is offset far to the RIGHT with generous breathing room, the left 43% empty for typography. Reference 1 is the campaign look for grain and color only. The last reference is a proof sheet. Recreate only the one photograph in row 3 column 2 (count from 1 at top left), with the following adjustments. Pull slightly back so the heads aren't touching the top edge. Keep the first 43% a creamy blurred wall, both figures together on the right, man in solid burgundy and woman in small floral print looking at each other. Round white sticker clearly visible. {\"image_id\":\"portada-2-escritorio\",\"final_size_px\":\"2400x1000\",\"generate_aspect_ratio\":\"21:9 (or 16:9)\",\"purpose\":\"homepage hero, slide 2 (desktop): the order reaches the family's door in Havana\",\"subject\":\"a delivery courier handing a plain kraft cardboard box to an older woman at the front door of her home; on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later)\",\"people\":{\"courier\":\"Afro-Cuban man in his early 30s, short hair, plain dark red polo shirt with no logo or text, jeans; holds the box with both hands\",\"recipient\":\"Cuban woman around 70, light brown skin, short gray hair, simple floral house dress, reading glasses on a cord; reaches for the box with both hands\",\"expression\":\"a warm, genuine moment: they look at each other and smile softly, never at the camera\",\"realism\":\"real skin texture, wrinkles and pores, natural relaxed posture, anatomically correct hands with five fingers each, no model poses\"},\"setting\":\"the street entrance of a colonial house in Centro Habana: tall faded-teal wooden double door, wrought-iron window grille, worn stone step, a potted plant by the door, warm morning sun from the left, the street softly out of focus\",\"composition\":{\"layout\":\"the two people in the right part of the frame, three-quarter side view, medium shot from the waist up\",\"text_zone\":\"the left 42% is the out-of-focus colonial facade: no faces, no sharp objects, light in tone; headline text will be placed there later\",\"safe_zone\":\"heads, hands and box inside x 1040-2200 and y 60-940 of a 2400x1000 frame\",\"camera\":\"full-frame camera, 50mm lens, f/2.2, eye level, focus on the hands and the box\"},\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Pruebas de la misma ficha para elegir la composición",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "Personas generadas. Escena ilustrativa de entrega.",
+      "peso_bytes": 545963,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "f9995b138eabb4c2512cc21b58edcccb57c0ee79bfc60e26bd44e60e7ffcc20f",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Entrega en la puerta de casa"
+    },
+    {
+      "archivo": "portada/portada-2-movil.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Un repartidor entrega una caja a una señora mayor en la puerta de su casa en La Habana",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. Reference 2 is the matching larger desktop shot. Precisely retain its people, objects, location and clothes. The last reference is a proof sheet. Recreate only the one photograph in row 2 column 1 (count from 1 at top left), with the following adjustments. Preserve the faces and gentle emotion from reference 2, both heads comfortably inside the frame, natural hands below blank sticker. Place both people centered with breathing room around them. Frame wide enough to leave outer 10% of square clear of faces, hands or groceries. {\"image_id\":\"portada-2-movil\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"homepage hero, slide 2 (mobile, square)\",\"subject\":\"the same courier handing the same plain kraft cardboard box to the same older woman at her front door; on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later)\",\"people\":{\"courier\":\"Afro-Cuban man in his early 30s, short hair, plain dark red polo shirt with no logo or text, jeans; holds the box with both hands\",\"recipient\":\"Cuban woman around 70, light brown skin, short gray hair, simple floral house dress, reading glasses on a cord; reaches for the box with both hands\",\"expression\":\"a warm, genuine moment: they look at each other and smile softly, never at the camera\",\"realism\":\"real skin texture, wrinkles and pores, natural relaxed posture, anatomically correct hands with five fingers each, no model poses\"},\"setting\":\"the street entrance of a colonial house in Centro Habana: tall faded-teal wooden double door, wrought-iron window grille, worn stone step, a potted plant by the door, warm morning sun from the left, the street softly out of focus\",\"composition\":{\"layout\":\"square; both people and the box centered, medium shot, the doorway around them\",\"safe_zone\":\"faces, hands and box inside x 90-990 and y 60-990\",\"camera\":\"35mm lens, f/2.5, eye level\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Also attach the approved desktop version: same two people, same clothes.\",\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "portada-2-escritorio (toma de escritorio antes de composición)",
+        "Pruebas cuadradas de la misma escena",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "Personas generadas. Escena ilustrativa de entrega.",
+      "peso_bytes": 454380,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "d32c28798446121f0425f033b4b78b67c7012605e67cb8c1b98086e07b570f92",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Encuadre cuadrado de las mismas dos personas"
+    },
+    {
+      "archivo": "portada/portada-2-manos-escritorio.jpg",
+      "ancho": 2400,
+      "alto": 1000,
+      "alt": "Manos de un repartidor y de una señora que recibe una caja de Rico y Más en la puerta de su casa",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "A SINGLE ultrawide 21:9 landscape campaign photograph. Only edit photograph TWO. Image 1 just conveys campaign realism, do not take any objects from it. Reframe the second photo by moving the camera back and adding more blank negative space all around the set to keep it safe inside a much wider crop. We need the image to feel generous and serene. Move the entire handover scene farther to the right so the first 43 percent on the left of the photograph is nothing but light out of focus cream wood. More space around the products, move all the products INSIDE the box so the chicken bag is not visible, no raw meat at all. Keep both sets of hands visible. No faces, just hands and torsos. The round blank sticker is on front. Do not extend the courier to the left half of the frame. {\"image_id\":\"portada-2-manos-escritorio\",\"final_size_px\":\"2400x1000\",\"generate_aspect_ratio\":\"21:9 (or 16:9)\",\"purpose\":\"homepage hero, slide 2 alternative without faces (desktop)\",\"subject\":\"close-up of the hand-over at a Havana front door: a courier's hands (dark red polo sleeve) pass a plain kraft cardboard box to an older woman's hands (floral house dress sleeve, a thin wedding ring); on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later); faces out of frame; the textured wood of a faded-teal colonial door behind\",\"people\":{\"hands\":\"anatomically perfect hands, five fingers each, natural skin texture; the woman's hands show age (wrinkles, veins)\",\"faces\":\"not visible\"},\"setting\":\"the street entrance of a colonial house in Centro Habana: tall faded-teal wooden double door, wrought-iron window grille, worn stone step, a potted plant by the door, warm morning sun from the left, the street softly out of focus\",\"composition\":{\"layout\":\"hands and box in the right part of the frame, the box at the center of attention\",\"text_zone\":\"the left 42% is out-of-focus door wood and wall, light in tone, no objects\",\"safe_zone\":\"hands and box inside x 1040-2200 and y 90-910\",\"camera\":\"85mm lens, f/2.8, eye level, focus on the box edge and fingers\"},\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Toma previa de portada-2-manos-escritorio para ampliar el espacio libre",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "Personas generadas. Escena ilustrativa de entrega.",
+      "peso_bytes": 465463,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "b3bc4e780257451bf61c9bd0cdb60ec68a64a41f728934f7296927e8b30eb6ee",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Entrega sin rostros, con la caja en primer plano"
+    },
+    {
+      "archivo": "portada/portada-2-manos-movil.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Manos de un repartidor entregando una caja a las manos de una señora en la puerta de su casa",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. Reference 2 is the matching larger desktop shot. Precisely retain its people, objects, location and clothes. The last reference is a proof sheet. Recreate only the one photograph in row 2 column 1 (count from 1 at top left), with the following adjustments. Keep same exact people, contents and box as reference 2. Crop tight to torsos, only one natural hand visible on each side holding the lower corners of the box. Keep all of box inside center 80%. No faces, no plastic meat in box. Fingers and wrists with realistic grips. {\"image_id\":\"portada-2-manos-movil\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"homepage hero, slide 2 alternative without faces (mobile, square)\",\"subject\":\"close-up of the hand-over at a Havana front door: a courier's hands (dark red polo sleeve) pass a plain kraft cardboard box to an older woman's hands (floral house dress sleeve, a thin wedding ring); on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later); faces out of frame; the textured wood of a faded-teal colonial door behind\",\"people\":{\"hands\":\"anatomically perfect hands, five fingers each\",\"faces\":\"not visible\"},\"setting\":\"the street entrance of a colonial house in Centro Habana: tall faded-teal wooden double door, wrought-iron window grille, worn stone step, a potted plant by the door, warm morning sun from the left, the street softly out of focus\",\"composition\":{\"layout\":\"square; hands and box centered and large\",\"safe_zone\":\"hands and box inside x 90-990 and y 90-990\",\"camera\":\"85mm lens, f/2.8\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Also attach the approved desktop version.\",\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "portada-2-manos-escritorio (toma de escritorio antes de composición)",
+        "Pruebas cuadradas de la misma escena",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "Personas generadas. Escena ilustrativa de entrega.",
+      "peso_bytes": 397520,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "e27d53f79f8e9fa11f2a5e44648fa56ec9b5dd8b858dd5724c9faded540ad5d7",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Detalle cuadrado de las manos y la caja"
+    },
+    {
+      "archivo": "portada/portada-3-escritorio.jpg",
+      "ancho": 2400,
+      "alto": 1000,
+      "alt": "Vista desde arriba de una compra familiar con pollo, cerdo, arroz, pastas, latas y aceite junto a una caja",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "A SINGLE ultrawide 21:9 landscape campaign photograph. Only edit photograph TWO. Image 1 just conveys campaign realism, do not take any objects from it. Reframe the second photo by moving the camera back and adding more blank negative space all around the set to keep it safe inside a much wider crop. We need the image to feel generous and serene. Retain the overhead shot, except the products should only fill 78 percent of image HEIGHT, 46 percent of its width. Expand the same striped tablecloth beyond the objects. NO objects in first 44 percent on left. Leave 10 percent empty on right and 11% at top and bottom. Show an open box, a few of the dry items IN the box, its full blank white front sticker on a flap, two pork trays, sausages, chicken at sides, only the products as listed. {\"image_id\":\"portada-3-escritorio\",\"final_size_px\":\"2400x1000\",\"generate_aspect_ratio\":\"21:9 (or 16:9)\",\"purpose\":\"homepage hero, slide 3 (desktop): family grocery combos\",\"subject\":\"overhead flat-lay of a generous family grocery order arranged on the table: an open plain kraft cardboard box (on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later)) and around it a frosty clear bag of frozen chicken leg quarters, two trays of pork chops wrapped in clear film, a pack of hot dog sausages, clear bags of white rice, sugar and salt, packs of spaghetti and short macaroni, cans of tuna and tomato paste, a bottle of vegetable oil, a plain foil bag of powdered milk and a can of condensed milk; organized but natural, a little overlap, nothing in perfect rows\",\"setting\":\"a worn wooden table covered with an ivory cotton tablecloth with thin red stripes, in a Havana home, daylight from the top left\",\"people\":\"none\",\"lighting\":\"soft natural daylight from the top left, soft shadows, even exposure across the whole table\",\"composition\":{\"layout\":\"top-down 90-degree view; all items in the right part of the frame (from 44% to 94% of the width)\",\"text_zone\":\"the left 42% shows only tablecloth texture, no objects\",\"safe_zone\":\"all items inside x 1040-2240 and y 70-930 of a 2400x1000 frame\",\"camera\":\"50mm lens, f/8, everything sharp, perfectly top-down\"},\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Toma previa de portada-3-escritorio para ampliar el espacio libre",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Se suavizaron el color y el contraste de las rayas del mantel en la zona del titular. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 637552,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "cf8b7711c0fcf5eeaeb572c31c3a950561570575b89af20a791507f056f00a36",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Compra familiar vista desde arriba"
+    },
+    {
+      "archivo": "portada/portada-3-movil.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Vista desde arriba de una compra familiar con pollo, cerdo, arroz, pastas, latas y aceite",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. Reference 2 is the matching larger desktop shot. Precisely retain its people, objects, location and clothes. The last reference is a proof sheet. Recreate only the one photograph in row 2 column 2 (count from 1 at top left), with the following adjustments. Use the exact open box already PARTLY FILLED with dry grains and other products from reference TWO. Do not leave the box empty. True 90 degree overhead square composition. Exactly two distinct trays of pork and one of sausages plus bag of chicken. Same striped tablecloth framing all the goods with 10 percent clear margin all around. White circular sticker on the front horizontal flap. {\"image_id\":\"portada-3-movil\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"homepage hero, slide 3 (mobile, square)\",\"subject\":\"overhead flat-lay of a generous family grocery order arranged on the table: an open plain kraft cardboard box (on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later)) and around it a frosty clear bag of frozen chicken leg quarters, two trays of pork chops wrapped in clear film, a pack of hot dog sausages, clear bags of white rice, sugar and salt, packs of spaghetti and short macaroni, cans of tuna and tomato paste, a bottle of vegetable oil, a plain foil bag of powdered milk and a can of condensed milk; organized but natural, a little overlap, nothing in perfect rows\",\"setting\":\"ivory cotton tablecloth with thin red stripes on a wooden table, daylight from the top left\",\"people\":\"none\",\"lighting\":\"soft natural daylight from the top left, soft shadows\",\"composition\":{\"layout\":\"square, top-down; the box near the center, items filling the frame around it\",\"safe_zone\":\"all items inside x 80-1000 and y 80-1000\",\"camera\":\"50mm lens, f/8, perfectly top-down\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Also attach the approved desktop version.\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "portada-3-escritorio (toma de escritorio antes de composición)",
+        "Pruebas cuadradas de la misma escena",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Ampliación localizada del margen exterior del fondo para preservar el área central. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 524030,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "e0963c0ace0c117da690a25de811050f9f8a50d632dd37fc9f6479f3cf364dd8",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Encuadre cuadrado de la compra sobre el mantel"
+    },
+    {
+      "archivo": "temporada/nochebuena-escritorio.jpg",
+      "ancho": 2400,
+      "alto": 1000,
+      "alt": "Mesa de Nochebuena con cerdo asado y congrí mientras dos personas se pasan un plato de yuca",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "A single ultra-wide 21:9 seamless professional campaign photo. Recreate the Cuban Christmas dinner from reference TWO in the ultrawide framing of reference THREE, removing the torsos and replacing them with only hands and cropped forearms like picture TWO. Keep right 53% the dinner table with the roast and hands passing bowl in front of blurred room, two wine glasses, two beer bottles. The left 43% is a dark restful blur with no objects in focus. Leftmost 44 percent of the frame is a heavily defocused warm dark wooden door jamb or wall very close to lens, framing the left side of the scene. The white sleeve on the left of the table naturally emerges from BEHIND the out-of-focus architectural opening. Every arm visibly leads out to the side or into the occlusion of this dark doorway. Image 1 is a reference ONLY for general campaign grain and tone. No lettering. Photographic specifications: {\"image_id\":\"nochebuena-escritorio\",\"final_size_px\":\"2400x1000\",\"generate_aspect_ratio\":\"21:9 (or 16:9)\",\"purpose\":\"seasonal homepage hero (desktop): Cuban Nochebuena dinner at home in Havana\",\"subject\":\"a Cuban Nochebuena (Christmas Eve) dinner table ready to serve: a large platter of golden roast pork leg (pierna de cerdo asada) with crackling, lime wedges and onion rings, a bowl of congri (rice cooked with black beans), yuca with garlic mojo, a simple tomato and lettuce salad, cold unlabeled beer bottles and two glasses of red wine\",\"setting\":\"the dining room of a Havana home at night: warm string lights and one small, simple Christmas decoration in the background, tall windows open to a warm tropical night, a ceiling fan; light summer clothing; absolutely no snow and no winter clothing\",\"people\":\"only the hands and forearms of two family members passing a dish at the edge of the frame; family members in the far background completely out of focus, no recognizable faces\",\"lighting\":\"warm tungsten interior light and string lights, cozy evening mood, realistic exposure, the food lit by a soft warm key from the right\",\"composition\":{\"layout\":\"table and food in the right part of the frame (from 44% to 92% of the width)\",\"text_zone\":\"the left 42% is a calm, warm, dark background with soft bokeh lights, no sharp objects\",\"safe_zone\":\"food inside x 1040-2200 and y 90-910 of a 2400x1000 frame\",\"camera\":\"35mm lens, f/2.5, slightly above table level, focus on the roast pork\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Keep its realism and grain; the light here is evening light, not daylight.\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "nochebuena-movil (toma sin exportar)",
+        "Prueba de Nochebuena con mesa y fondo oscuro",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Se eligió la toma de las manos desde la puerta para evitar rostros y mantener el fondo oscuro. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó la zona izquierda para el titular de la web.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 625361,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "bce500f8bff66fcadf2a6dbcb43914f17689860409e56f73c1f43bb9129daac9",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Cena de Nochebuena vista desde la puerta",
+      "posicion_logo_px": {
+        "izquierda": 1960,
+        "arriba": 74,
+        "ancho": 177,
+        "alto": 177
+      }
+    },
+    {
+      "archivo": "temporada/nochebuena-movil.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Mesa de Nochebuena cubana con pierna de cerdo asada y congrí",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. Reference 2 is the matching larger desktop shot. Precisely retain its people, objects, location and clothes. The last reference is a proof sheet. Recreate only the one photograph in row 3 column 1 (count from 1 at top left), with the following adjustments. A centered square frame, head-on view of the whole roast and congri, yuca bowl held by one natural adult hand emerging from the left edge and another hand offering to receive it from the right. The hands are relatively far back. Keep the large plate fully in frame. People as shapes in the distant soft-focus backdrop only. Small warm lights and a fan. No text. {\"image_id\":\"nochebuena-movil\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"seasonal homepage hero (mobile, square): Cuban Nochebuena dinner at home in Havana\",\"subject\":\"a Cuban Nochebuena (Christmas Eve) dinner table ready to serve: a large platter of golden roast pork leg (pierna de cerdo asada) with crackling, lime wedges and onion rings, a bowl of congri (rice cooked with black beans), yuca with garlic mojo, a simple tomato and lettuce salad, cold unlabeled beer bottles and two glasses of red wine\",\"setting\":\"the dining room of a Havana home at night: warm string lights and one small, simple Christmas decoration in the background, tall windows open to a warm tropical night, a ceiling fan; light summer clothing; absolutely no snow and no winter clothing\",\"people\":\"only hands passing a dish, no faces\",\"lighting\":\"warm tungsten interior light and string lights, cozy evening mood\",\"composition\":{\"layout\":\"square; the roast pork platter centered and large, warm bokeh lights in the upper third\",\"safe_zone\":\"food inside x 90-990 and y 90-990\",\"camera\":\"35mm lens, f/2.5\"},\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism. Also attach the approved desktop version.\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "nochebuena-escritorio (encuadre de trabajo previo al ajuste final)",
+        "Pruebas cuadradas de la misma escena",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó la zona izquierda para el titular de la web.",
+      "personas_generadas": true,
+      "logo_compuesto": true,
+      "notas": "El encuadre de escritorio se refinó a partir de esta toma para mantener la misma mesa y el gesto de servir.",
+      "peso_bytes": 522330,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "828caae7456faf6e44b69f2df169624fce6f5361d7d44bda62cf2dd94f0fe33b",
+      "variantes_minimas_revisadas": 8,
+      "toma": "Primer plano de la cena y de las manos que pasan la yuca",
+      "posicion_logo_px": {
+        "izquierda": 805,
+        "arriba": 70,
+        "ancho": 168,
+        "alto": 168
+      }
+    },
+    {
+      "archivo": "categorias/categoria-combos.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Caja de cartón abierta con arroz, aceite, espaguetis y una lata de pasta de tomate",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "One single square photographic composition. Reference 1 only for color, reference 2 is the proof sheet. Use only its top right shot as inspiration for one full image. Absolutely NO sticker, the front of the carton must be unbroken plain brown kraft. Studio photo of the small box on a flat ivory background, a slender soft shadow, ample 20% margins.{\"image_id\":\"categoria-combos\",\"purpose\":\"category thumbnail 'Combos' for an online grocery store for families in Havana\",\"subject\":\"an open plain kraft cardboard box packed full, with a clear bag of white rice, a bottle of vegetable oil, a pack of spaghetti and a can of tomato paste sticking out at the top\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Hoja de cuatro pruebas de categoria-combos",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 78642,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "05eb56ddf1861756cf640ea302f4da742f2604e1aff93bf1a1d07e8c5221692b",
+      "variantes_minimas_revisadas": 4,
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-despensa.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Arroz, frijoles negros, aceite y espaguetis",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Produce a maximum-resolution professional proof sheet with exactly FOUR distinct photographic takes of ONE SAME brief arranged in 2 columns by 2 rows of equal square photographs, overall canvas 1:1 square. Full bleed, absolutely no margins, no gutters, no lines or captions, no graphic design. Vary the placement, crop and angle slightly from take to take to allow selection, keep the same art direction and product list. The safe areas in the brief apply to EACH individual photo. Only use reference image 1 to match the photography and lighting; never repeat its objects or location if different from the brief. For EACH of the FOUR square takes center the product group on seamless flat pastel ivory #F8F2DB. Keep the object group small, contained with an open 18% empty margin on all sides. Delicate natural contact shadow only. No divider lines. Photography brief for each individual frame follows. {\"image_id\":\"categoria-despensa\",\"purpose\":\"category thumbnail 'Despensa' for an online grocery store for families in Havana\",\"subject\":\"a clear bag of white rice, a clear bag of dry black beans, a bottle of vegetable oil and a pack of spaghetti\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 89404,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "2b7692ee5a6f49437511411644e76d67ab6ea3e7030dbfb6661e2bfbacded2e7",
+      "variantes_minimas_revisadas": 4,
+      "cuadrante_elegido": "inferior derecho",
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-carnes.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Muslos de pollo y chuletas de cerdo crudos sobre papel",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "This is a STUDIO CLOSEUP OF UNPACKAGED MEAT ONLY. The kitchen image is ONLY TO MATCH COLORS. Ignore all objects in it. There must be NO cardboard box, no groceries, no bags, no trays, no stickers, just raw poultry and two raw pork chops on a single crumpled sheet of butcher paper. Produce a maximum-resolution professional proof sheet with exactly FOUR distinct photographic takes of ONE SAME brief arranged in 2 columns by 2 rows of equal square photographs, overall canvas 1:1 square. Full bleed, absolutely no margins, no gutters, no lines or captions, no graphic design. Vary the placement, crop and angle slightly from take to take to allow selection, keep the same art direction and product list. The safe areas in the brief apply to EACH individual photo. Only use reference image 1 to match the photography and lighting; never repeat its objects or location if different from the brief. For EACH of the FOUR square takes center the product group on seamless flat pastel ivory #F8F2DB. Keep the object group small, contained with an open 18% empty margin on all sides. Delicate natural contact shadow only. No divider lines. Photography brief for each individual frame follows. {\"image_id\":\"categoria-carnes\",\"purpose\":\"category thumbnail 'Carnes y aves' for an online grocery store for families in Havana\",\"subject\":\"raw chicken leg quarters and two thick bone-in pork chops on a sheet of white butcher paper; fresh pink meat, no blood, no liquid, no plastic tray\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 86249,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "4208bec5c05ede051c6eb24ca01948283474592a22bb35f623f22983ba48708e",
+      "variantes_minimas_revisadas": 4,
+      "cuadrante_elegido": "superior izquierdo",
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-congelados.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Papas prefritas y salchichas con escarcha",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Produce a maximum-resolution professional proof sheet with exactly FOUR distinct photographic takes of ONE SAME brief arranged in 2 columns by 2 rows of equal square photographs, overall canvas 1:1 square. Full bleed, absolutely no margins, no gutters, no lines or captions, no graphic design. Vary the placement, crop and angle slightly from take to take to allow selection, keep the same art direction and product list. The safe areas in the brief apply to EACH individual photo. Only use reference image 1 to match the photography and lighting; never repeat its objects or location if different from the brief. For EACH of the FOUR square takes center the product group on seamless flat pastel ivory #F8F2DB. Keep the object group small, contained with an open 18% empty margin on all sides. Delicate natural contact shadow only. No divider lines. Photography brief for each individual frame follows. {\"image_id\":\"categoria-congelados\",\"purpose\":\"category thumbnail 'Congelados' for an online grocery store for families in Havana\",\"subject\":\"a frosty clear bag of frozen french fries with a few fries spilled in front, and a pack of hot dog sausages; light ice crystals on the packages\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 91186,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "ed7e1b4a90120437c1ceff36e0df383c0c40a997526287ed7b86d397c2aa55c4",
+      "variantes_minimas_revisadas": 4,
+      "cuadrante_elegido": "superior izquierdo",
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-lacteos.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Leche en polvo, una lata de leche condensada con cuchara y un vaso de leche",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "One single square photographic composition. Reference 1 only for color, reference 2 is the proof sheet. Use only its bottom right shot as inspiration for one full image. The spoon must REST physically on the open rim of the condensed milk can, touching the can, dipped lightly into thick condensed milk. NO floating spoon, no detached suspended liquid. Three-item studio still life set on plain pastel cream with even 18 percent margins all round.{\"image_id\":\"categoria-lacteos\",\"purpose\":\"category thumbnail 'Lácteos y huevos' for an online grocery store for families in Havana\",\"subject\":\"a large plain silver foil bag of powdered milk, an open can of sweetened condensed milk with a spoonful of thick condensed milk, and a glass of milk; no eggs\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Hoja de cuatro pruebas de categoria-lacteos",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 68392,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "fa9ca13ac59ff1079fe9e868f9e5befbd19d58429becc112c7a4326fdfb1b1ab",
+      "variantes_minimas_revisadas": 4,
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-bebidas.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Latas de refresco, malta y jugo",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Produce a maximum-resolution professional proof sheet with exactly FOUR distinct photographic takes of ONE SAME brief arranged in 2 columns by 2 rows of equal square photographs, overall canvas 1:1 square. Full bleed, absolutely no margins, no gutters, no lines or captions, no graphic design. Vary the placement, crop and angle slightly from take to take to allow selection, keep the same art direction and product list. The safe areas in the brief apply to EACH individual photo. Only use reference image 1 to match the photography and lighting; never repeat its objects or location if different from the brief. For EACH of the FOUR square takes center the product group on seamless flat pastel ivory #F8F2DB. Keep the object group small, contained with an open 18% empty margin on all sides. Delicate natural contact shadow only. No divider lines. Photography brief for each individual frame follows. {\"image_id\":\"categoria-bebidas\",\"purpose\":\"category thumbnail 'Bebidas' for an online grocery store for families in Havana\",\"subject\":\"unbranded soda cans in red, orange and yellow with cold condensation, a brown glass bottle of malt beverage, and a 1 liter carton of pineapple juice; no alcohol\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 86891,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "d34ef2ccd466f852cadd8fece4d775e7202ce1d4ba7c2f4478f9779a67e66d9f",
+      "variantes_minimas_revisadas": 4,
+      "cuadrante_elegido": "inferior derecho",
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "categorias/categoria-cafe-dulces.jpg",
+      "ancho": 800,
+      "alto": 800,
+      "alt": "Galletas de sal y de mantequilla, crema de cacao y gelatina roja",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Produce a maximum-resolution professional proof sheet with exactly FOUR distinct photographic takes of ONE SAME brief arranged in 2 columns by 2 rows of equal square photographs, overall canvas 1:1 square. Full bleed, absolutely no margins, no gutters, no lines or captions, no graphic design. Vary the placement, crop and angle slightly from take to take to allow selection, keep the same art direction and product list. The safe areas in the brief apply to EACH individual photo. Only use reference image 1 to match the photography and lighting; never repeat its objects or location if different from the brief. For EACH of the FOUR square takes center the product group on seamless flat pastel ivory #F8F2DB. Keep the object group small, contained with an open 18% empty margin on all sides. Delicate natural contact shadow only. No divider lines. Photography brief for each individual frame follows. {\"image_id\":\"categoria-cafe-dulces\",\"purpose\":\"category thumbnail 'Café y dulces' for an online grocery store for families in Havana\",\"subject\":\"a stack of plain square saltine crackers, a few round golden butter cookies, an open jar of chocolate hazelnut spread with a spreading knife, and a small glass bowl of red gelatin dessert\",\"final_size_px\":\"800x800\",\"generate_aspect_ratio\":\"1:1\",\"background\":\"seamless matte ivory backdrop, exactly color #F8F2DB, no table edge, no horizon line, nothing else\",\"composition\":{\"layout\":\"2 to 4 large objects grouped tightly in the center; the group fills about 75% of a centered circle 640 px wide (the image is shown cropped to a circle, as small as 96 px)\",\"safe_zone\":\"nothing important outside a centered circle 720 px wide\",\"camera\":\"camera 35 degrees above the objects, slightly frontal, 50mm lens, f/8, everything sharp; the same angle for the whole series\"},\"styling\":\"big simple shapes that still read at 96 px; appetizing and clean\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"consistency\":\"one of a series of 7 category images that must look like one photo session: same backdrop, angle, light and scale. Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"lighting\":\"large soft window light from the upper left, soft natural shadow falling to the lower right, identical for the whole series\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"realism\":\"Photorealistic commercial studio photograph, natural textures, not glossy CGI, not illustration.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, busy background, props outside the group, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección del grupo, centrado para recorte circular y ajuste del fondo a #F8F2DB, conservando la sombra natural. Prueba a 96 px. Superresolución ×2 por filtros de regresión aprendidos a partir de la propia toma y reducción final Lanczos. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó espacio en la parte superior dentro del recorte circular.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 96113,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "9b27ca68859e9db681467d250819af645c5b0f3cbe508bcbdf0091263f4ab543",
+      "variantes_minimas_revisadas": 4,
+      "cuadrante_elegido": "inferior izquierdo",
+      "posicion_logo_px": {
+        "izquierda": 310,
+        "arriba": 73,
+        "ancho": 181,
+        "alto": 181
+      }
+    },
+    {
+      "archivo": "combos/combo-familiar-estandar.jpg",
+      "ancho": 1200,
+      "alto": 1200,
+      "alt": "Combo familiar Estándar con pollo, chuletas, salchichas, hígado, pasta, arroz, aceite, leche y conservas",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Output ONE high resolution square professional ecommerce photograph. The image to retouch is the SECOND reference. Image 1 is just for color and photo quality, do not include its kitchen, any white sticker, props, decor, carton, or anything from it. Preserve every single item, individually, in the same sequence as the SECOND reference, exact quantity even if duplicated. Keep their colors. Turn this mockup into ONE physically convincing studio group still life on a white seamless cyclorama floor. Give the group real depth with more natural overlapping, subtle organic variations within identical items, consistent side-light from left, and soft contact shadows so each item sits upon the white studio surface in the same perspective. No floating items, no pedestals, no shelves. The group centered with 10% blank white space at minimum on all sides. Absolutely NO marks, labels or text. {\"image_id\":\"combo-familiar-estandar\",\"final_size_px\":\"1200x1200\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"e-commerce product photo of a grocery bundle ('Combo familiar Estándar') for an online store; it must show exactly what the customer buys\",\"subject\":\"a neat, abundant still life of exactly these items, nothing more and nothing less: one large frosty clear bag of frozen chicken leg quarters (10 lb); 2 trays of pork chops wrapped in clear film; 2 clear containers of raw chicken liver (1 kg each); 2 packs of hot dog sausages; 2 small cans of tuna; 1 clear bag of white rice (1 kg); 1 clear bag of white sugar (1 kg); 1 bag of sea salt (1 kg); 2 packs of spaghetti; 2 packs of short macaroni; 2 cans of tomato paste (400 g); 1 bottle of vegetable oil (1 L); 1 plain foil bag of powdered milk (1 kg); 1 can of sweetened condensed milk\",\"exact_counts\":\"the number of each item must match the list exactly\",\"background\":\"pure white #FFFFFF seamless background, soft natural contact shadows only\",\"composition\":{\"layout\":\"one tight group: tall items (bottles, bags, the beer case) at the back, meats in the middle, cans and small jars in front; slight overlap, organized but natural\",\"safe_zone\":\"all items inside x 80-1120 and y 80-1120, even white margin\",\"camera\":\"camera about 30 degrees above, 70mm lens, f/11, everything sharp\"},\"lighting\":\"large soft studio light from the upper left plus fill from the right, clean and even, like professional supermarket catalog photography\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic commercial product photography; real textures of meat, frost, plastic and metal; not CGI.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, items not in the list, extra items, missing items, eggs, fresh fruit, fresh vegetables, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Composición de productos generados por grupos. Distribución 3 de cuatro.",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Composición por grupos para fijar el número de envases. Se armonizaron las sombras en una toma de estudio, se cotejó el recuento y se centró el conjunto sobre blanco #FFFFFF. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reencuadró el grupo completo sobre blanco para liberar espacio sobre los productos.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "Los pesos y el contenido de los envases genéricos corresponden a la ficha y no pueden medirse visualmente.",
+      "peso_bytes": 377277,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "0551cd20764430de1a15e370402dfcce7883eeaae33ca97c31208714674a209a",
+      "variantes_minimas_revisadas": 4,
+      "inventario": [
+        {
+          "producto": "Paquete de espaguetis",
+          "cantidad": 2
+        },
+        {
+          "producto": "Leche en polvo, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Muslos de pollo congelados, bolsa de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Botella de aceite vegetal",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de coditos",
+          "cantidad": 2
+        },
+        {
+          "producto": "Arroz, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Azúcar, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Sal marina",
+          "cantidad": 1
+        },
+        {
+          "producto": "Bandeja de chuletas de cerdo",
+          "cantidad": 2
+        },
+        {
+          "producto": "Paquete de salchichas",
+          "cantidad": 2
+        },
+        {
+          "producto": "Lata de pasta de tomate",
+          "cantidad": 2
+        },
+        {
+          "producto": "Hígado de pollo, envase de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Lata de leche condensada",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de atún",
+          "cantidad": 2
+        }
+      ],
+      "total_unidades": 21,
+      "prompts_de_grupos": [
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE straight long narrow sealed transparent pack of golden dry spaghetti standing vertically upright, no lettering. (2) ONE standing clear bag of yellow elbow macaroni, see the hollow curved noodles, no label. (3) ONE large silver metalized foil stand-up pouch of powdered milk, sealed and softly wrinkled, no print. Bottom row left to right: (4) ONE shallow small round silver tuna can with a blank blue band, pull-tab lid. (5) ONE shallow OVAL sardine tin with a gold pull-tab lid and a plain tomato-red narrow band on the side. (6) ONE jar of pale yellow mayonnaise with a completely plain white screw lid, no text. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE large partly frosted transparent plastic sack of frozen chicken leg quarters (10 lb), tied at top. Upright, plump. (2) ONE shallow white supermarket tray containing a pair of pink bone-in pork chops, wrapped in cling film, from enough elevation to show the chops. (3) ONE clear low rectangular supermarket tub containing fresh dark burgundy chicken livers sealed with a transparent lid. Bottom row left to right: (4) ONE sealed rectangular clear vacuum pack containing 8 smooth light pink hot dog sausages side by side, tilted slightly forward so they are visible. (5) ONE clear sealed supermarket pack of pale pink boneless raw chicken breasts. (6) ONE large meaty whole oblong boneless pork roast, pink with a natural fat cap, sealed in transparent vacuum wrapping, no tray. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE transparent neatly heat-sealed upright unbranded pillow bag filled with individual long white rice grains, 1 kg. (2) ONE clear upright bag of white granulated sugar, folded and sealed with a pale beige top seam. (3) ONE small upright squat white bag of coarse sea salt with a subtle unprinted solid pale aqua band along the bottom. Bottom row left to right: (4) ONE upright 400g cylindrical tin of tomato paste with a blank red paper band and silver tin lid. (5) ONE upright can of sweetened condensed milk, silver rim and a completely plain ivory band. (6) ONE tall clear ribbed PET bottle of golden vegetable oil, 1 litre, with yellow cap, absolutely no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient."
+      ],
+      "posicion_logo_px": {
+        "izquierda": 508,
+        "arriba": 64,
+        "ancho": 184,
+        "alto": 184
+      }
+    },
+    {
+      "archivo": "combos/combo-familiar-regular.jpg",
+      "ancho": 1200,
+      "alto": 1200,
+      "alt": "Combo familiar Regular con pollo, cerdo, pasta, arroz, conservas, leche, café y detergente",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Output ONE high resolution square professional ecommerce photograph. The image to retouch is the SECOND reference. Image 1 is just for color and photo quality, do not include its kitchen, any white sticker, props, decor, carton, or anything from it. Preserve every single item, individually, in the same sequence as the SECOND reference, exact quantity even if duplicated. Keep their colors. Turn this mockup into ONE physically convincing studio group still life on a white seamless cyclorama floor. Give the group real depth with more natural overlapping, subtle organic variations within identical items, consistent side-light from left, and soft contact shadows so each item sits upon the white studio surface in the same perspective. No floating items, no pedestals, no shelves. The group centered with 10% blank white space at minimum on all sides. Absolutely NO marks, labels or text. {\"image_id\":\"combo-familiar-regular\",\"final_size_px\":\"1200x1200\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"e-commerce product photo of a grocery bundle ('Combo familiar Regular') for an online store; it must show exactly what the customer buys\",\"subject\":\"a neat, abundant still life of exactly these items, nothing more and nothing less: one large frosty clear bag of frozen chicken leg quarters (10 lb); 2 packs of boneless chicken breast (1 kg each); 2 trays of pork chops wrapped in clear film; 2 clear containers of raw chicken liver; 2 packs of hot dog sausages; 2 small cans of tuna; 2 oval cans of sardines; 2 clear bags of white rice (1 kg each); 1 clear bag of white sugar; 1 bag of sea salt; 2 packs of spaghetti; 4 packs of short macaroni; 2 cans of tomato paste; 2 bottles of vegetable oil; 1 jar of mayonnaise with a plain white lid; 1 can of sweetened condensed milk; 1 plain foil bag of powdered milk; 1 plain foil brick pack of ground coffee (250 g); 1 plain bag of powdered laundry detergent; 1 small jar of chocolate hazelnut spread with a plain lid\",\"exact_counts\":\"the number of each item must match the list exactly\",\"background\":\"pure white #FFFFFF seamless background, soft natural contact shadows only\",\"composition\":{\"layout\":\"one tight group: tall items (bottles, bags, the beer case) at the back, meats in the middle, cans and small jars in front; slight overlap, organized but natural\",\"safe_zone\":\"all items inside x 80-1120 and y 80-1120, even white margin\",\"camera\":\"camera about 30 degrees above, 70mm lens, f/11, everything sharp\"},\"lighting\":\"large soft studio light from the upper left plus fill from the right, clean and even, like professional supermarket catalog photography\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic commercial product photography; real textures of meat, frost, plastic and metal; not CGI.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, items not in the list, extra items, missing items, eggs, fresh fruit, fresh vegetables, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Composición de productos generados por grupos. Distribución 2 de cuatro.",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Composición por grupos para fijar el número de envases. Se armonizaron las sombras en una toma de estudio, se cotejó el recuento y se centró el conjunto sobre blanco #FFFFFF. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reencuadró el grupo completo sobre blanco para liberar espacio sobre los productos.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "Los pesos y el contenido de los envases genéricos corresponden a la ficha y no pueden medirse visualmente.",
+      "peso_bytes": 344106,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "9151322d6be91fd1640cb3539548fbfbc28fbcb7d5823cadfb7afaae6790ce49",
+      "variantes_minimas_revisadas": 4,
+      "inventario": [
+        {
+          "producto": "Bolsa de detergente en polvo",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de espaguetis",
+          "cantidad": 2
+        },
+        {
+          "producto": "Muslos de pollo congelados, bolsa de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Botella de aceite vegetal",
+          "cantidad": 2
+        },
+        {
+          "producto": "Leche en polvo, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Azúcar, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Arroz, bolsa de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Sal marina",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de café",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de coditos",
+          "cantidad": 4
+        },
+        {
+          "producto": "Pechuga de pollo, paquete de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Paquete de salchichas",
+          "cantidad": 2
+        },
+        {
+          "producto": "Bandeja de chuletas de cerdo",
+          "cantidad": 2
+        },
+        {
+          "producto": "Frasco de mayonesa",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de pasta de tomate",
+          "cantidad": 2
+        },
+        {
+          "producto": "Hígado de pollo, envase de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Frasco de crema de cacao y avellanas",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de leche condensada",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de sardinas en tomate",
+          "cantidad": 2
+        },
+        {
+          "producto": "Lata de atún",
+          "cantidad": 2
+        }
+      ],
+      "total_unidades": 33,
+      "prompts_de_grupos": [
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE compact rectangular vacuum-packed brick of ground coffee wrapped in plain deep red metallic foil with folded seams, no text. (2) ONE blue and white plain opaque upright plastic pillow bag of powdered laundry detergent, only an irregular broad solid medium blue wave on white plastic, no text, no art. (3) ONE small clear glass jar of glossy dark-brown chocolate hazelnut spread, plain white screw lid, no label. Bottom row left to right: (4) ONE small cylindrical transparent shaker jar filled with all-purpose seasoning, tan and dark specks, red shaker cap. (5) ONE small transparent jar of minced garlic, visible little golden garlic pieces, green lid, no text. (6) ONE small glass jar filled with smooth pink savory sandwich spread, sealed with a plain red metal lid, no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE straight long narrow sealed transparent pack of golden dry spaghetti standing vertically upright, no lettering. (2) ONE standing clear bag of yellow elbow macaroni, see the hollow curved noodles, no label. (3) ONE large silver metalized foil stand-up pouch of powdered milk, sealed and softly wrinkled, no print. Bottom row left to right: (4) ONE shallow small round silver tuna can with a blank blue band, pull-tab lid. (5) ONE shallow OVAL sardine tin with a gold pull-tab lid and a plain tomato-red narrow band on the side. (6) ONE jar of pale yellow mayonnaise with a completely plain white screw lid, no text. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE large partly frosted transparent plastic sack of frozen chicken leg quarters (10 lb), tied at top. Upright, plump. (2) ONE shallow white supermarket tray containing a pair of pink bone-in pork chops, wrapped in cling film, from enough elevation to show the chops. (3) ONE clear low rectangular supermarket tub containing fresh dark burgundy chicken livers sealed with a transparent lid. Bottom row left to right: (4) ONE sealed rectangular clear vacuum pack containing 8 smooth light pink hot dog sausages side by side, tilted slightly forward so they are visible. (5) ONE clear sealed supermarket pack of pale pink boneless raw chicken breasts. (6) ONE large meaty whole oblong boneless pork roast, pink with a natural fat cap, sealed in transparent vacuum wrapping, no tray. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE transparent neatly heat-sealed upright unbranded pillow bag filled with individual long white rice grains, 1 kg. (2) ONE clear upright bag of white granulated sugar, folded and sealed with a pale beige top seam. (3) ONE small upright squat white bag of coarse sea salt with a subtle unprinted solid pale aqua band along the bottom. Bottom row left to right: (4) ONE upright 400g cylindrical tin of tomato paste with a blank red paper band and silver tin lid. (5) ONE upright can of sweetened condensed milk, silver rim and a completely plain ivory band. (6) ONE tall clear ribbed PET bottle of golden vegetable oil, 1 litre, with yellow cap, absolutely no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient."
+      ],
+      "posicion_logo_px": {
+        "izquierda": 508,
+        "arriba": 64,
+        "ancho": 184,
+        "alto": 184
+      }
+    },
+    {
+      "archivo": "combos/combo-familiar-premium.jpg",
+      "ancho": 1200,
+      "alto": 1200,
+      "alt": "Combo familiar Premium con cerdo deshuesado, pollo, legumbres, pastas, café, aceite y conservas",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Output ONE high resolution square professional ecommerce photograph. The image to retouch is the SECOND reference. Image 1 is just for color and photo quality, do not include its kitchen, any white sticker, props, decor, carton, or anything from it. Preserve every single item, individually, in the same sequence as the SECOND reference, exact quantity even if duplicated. Keep their colors. Turn this mockup into ONE physically convincing studio group still life on a white seamless cyclorama floor. Give the group real depth with more natural overlapping, subtle organic variations within identical items, consistent side-light from left, and soft contact shadows so each item sits upon the white studio surface in the same perspective. No floating items, no pedestals, no shelves. The group centered with 10% blank white space at minimum on all sides. Absolutely NO marks, labels or text. {\"image_id\":\"combo-familiar-premium\",\"final_size_px\":\"1200x1200\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"e-commerce product photo of a grocery bundle ('Combo familiar Premium') for an online store; it must show exactly what the customer buys\",\"subject\":\"a neat, abundant still life of exactly these items, nothing more and nothing less: one large piece of boneless pork (10 lb) in clear vacuum packaging; one large frosty clear bag of frozen chicken leg quarters (10 lb); 1 large pack of boneless chicken breast (5 lb); 2 trays of pork chops wrapped in clear film; 2 clear containers of raw chicken liver; 2 packs of hot dog sausages; 2 small cans of tuna; 2 oval cans of sardines; 4 clear bags of white rice (1 kg each); 2 clear bags of white sugar; 1 bag of sea salt; 5 clear bags of dry legumes: black beans, red kidney beans, white beans, green split peas, chickpeas; 4 packs of spaghetti; 4 packs of short macaroni; 2 cans of tomato paste; 2 bottles of vegetable oil; 1 jar of minced garlic; 1 jar of mayonnaise; 1 jar of sandwich spread; 1 plain foil bag of powdered milk; 2 jars of chocolate hazelnut spread with plain lids; 2 plain foil brick packs of ground coffee; 2 plain bags of powdered laundry detergent; 2 small shaker jars of all-purpose seasoning\",\"exact_counts\":\"the number of each item must match the list exactly\",\"background\":\"pure white #FFFFFF seamless background, soft natural contact shadows only\",\"composition\":{\"layout\":\"one tight group: tall items (bottles, bags, the beer case) at the back, meats in the middle, cans and small jars in front; slight overlap, organized but natural\",\"safe_zone\":\"all items inside x 80-1120 and y 80-1120, even white margin\",\"camera\":\"camera about 30 degrees above, 70mm lens, f/11, everything sharp\"},\"lighting\":\"large soft studio light from the upper left plus fill from the right, clean and even, like professional supermarket catalog photography\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic commercial product photography; real textures of meat, frost, plastic and metal; not CGI.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, items not in the list, extra items, missing items, eggs, fresh fruit, fresh vegetables, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Composición de productos generados por grupos. Distribución 1 de cuatro.",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Composición por grupos para fijar el número de envases. Se armonizaron las sombras en una toma de estudio, se cotejó el recuento y se centró el conjunto sobre blanco #FFFFFF. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reencuadró el grupo completo sobre blanco para liberar espacio sobre los productos.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "Los pesos y el contenido de los envases genéricos corresponden a la ficha y no pueden medirse visualmente.",
+      "peso_bytes": 380303,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "588543d3cf860baadcec70c2253a585be5e6a8f4d2fa3ab58ed4d8b4c00c24ef",
+      "variantes_minimas_revisadas": 4,
+      "inventario": [
+        {
+          "producto": "Bolsa de detergente en polvo",
+          "cantidad": 2
+        },
+        {
+          "producto": "Paquete de espaguetis",
+          "cantidad": 4
+        },
+        {
+          "producto": "Leche en polvo, bolsa de 1 kg",
+          "cantidad": 1
+        },
+        {
+          "producto": "Botella de aceite vegetal",
+          "cantidad": 2
+        },
+        {
+          "producto": "Arroz, bolsa de 1 kg",
+          "cantidad": 4
+        },
+        {
+          "producto": "Azúcar, bolsa de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Sal marina",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de frijoles negros",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de frijoles colorados",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de alubias",
+          "cantidad": 1
+        },
+        {
+          "producto": "Muslos de pollo congelados, bolsa de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de chícharos",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de garbanzos",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de coditos",
+          "cantidad": 4
+        },
+        {
+          "producto": "Cerdo deshuesado, pieza de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Pechuga de pollo, paquete de 5 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Paquete de café",
+          "cantidad": 2
+        },
+        {
+          "producto": "Bandeja de chuletas de cerdo",
+          "cantidad": 2
+        },
+        {
+          "producto": "Paquete de salchichas",
+          "cantidad": 2
+        },
+        {
+          "producto": "Frasco de mayonesa",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de pasta de tomate",
+          "cantidad": 2
+        },
+        {
+          "producto": "Hígado de pollo, envase de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Frasco de crema de cacao y avellanas",
+          "cantidad": 2
+        },
+        {
+          "producto": "Sazón completo",
+          "cantidad": 2
+        },
+        {
+          "producto": "Frasco de ajo picado",
+          "cantidad": 1
+        },
+        {
+          "producto": "Pasta de bocadito",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de sardinas en tomate",
+          "cantidad": 2
+        },
+        {
+          "producto": "Lata de atún",
+          "cantidad": 2
+        }
+      ],
+      "total_unidades": 49,
+      "prompts_de_grupos": [
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE compact rectangular vacuum-packed brick of ground coffee wrapped in plain deep red metallic foil with folded seams, no text. (2) ONE blue and white plain opaque upright plastic pillow bag of powdered laundry detergent, only an irregular broad solid medium blue wave on white plastic, no text, no art. (3) ONE small clear glass jar of glossy dark-brown chocolate hazelnut spread, plain white screw lid, no label. Bottom row left to right: (4) ONE small cylindrical transparent shaker jar filled with all-purpose seasoning, tan and dark specks, red shaker cap. (5) ONE small transparent jar of minced garlic, visible little golden garlic pieces, green lid, no text. (6) ONE small glass jar filled with smooth pink savory sandwich spread, sealed with a plain red metal lid, no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE straight long narrow sealed transparent pack of golden dry spaghetti standing vertically upright, no lettering. (2) ONE standing clear bag of yellow elbow macaroni, see the hollow curved noodles, no label. (3) ONE large silver metalized foil stand-up pouch of powdered milk, sealed and softly wrinkled, no print. Bottom row left to right: (4) ONE shallow small round silver tuna can with a blank blue band, pull-tab lid. (5) ONE shallow OVAL sardine tin with a gold pull-tab lid and a plain tomato-red narrow band on the side. (6) ONE jar of pale yellow mayonnaise with a completely plain white screw lid, no text. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE transparent neatly heat-sealed upright unbranded pillow bag filled with individual long white rice grains, 1 kg. (2) ONE clear upright bag of white granulated sugar, folded and sealed with a pale beige top seam. (3) ONE small upright squat white bag of coarse sea salt with a subtle unprinted solid pale aqua band along the bottom. Bottom row left to right: (4) ONE upright 400g cylindrical tin of tomato paste with a blank red paper band and silver tin lid. (5) ONE upright can of sweetened condensed milk, silver rim and a completely plain ivory band. (6) ONE tall clear ribbed PET bottle of golden vegetable oil, 1 litre, with yellow cap, absolutely no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE completely clear standing 500g bag of dried black beans with no label. (2) ONE completely clear standing 500g bag of dry red kidney beans with no label. (3) ONE completely clear standing 500g bag of dry white cannellini beans with no label. Bottom row left to right: (4) ONE completely clear standing 500g bag of dry green split peas with no label. (5) ONE completely clear standing 500g bag of dry chickpeas with no label. (6) ONE standard plain unbranded brushed silver 330 ml beer can with a gold top, standing upright. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE large partly frosted transparent plastic sack of frozen chicken leg quarters (10 lb), tied at top. Upright, plump. (2) ONE shallow white supermarket tray containing a pair of pink bone-in pork chops, wrapped in cling film, from enough elevation to show the chops. (3) ONE clear low rectangular supermarket tub containing fresh dark burgundy chicken livers sealed with a transparent lid. Bottom row left to right: (4) ONE sealed rectangular clear vacuum pack containing 8 smooth light pink hot dog sausages side by side, tilted slightly forward so they are visible. (5) ONE clear sealed supermarket pack of pale pink boneless raw chicken breasts. (6) ONE large meaty whole oblong boneless pork roast, pink with a natural fat cap, sealed in transparent vacuum wrapping, no tray. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE tall rectangular 750 ml glass whisky bottle filled with amber liquid, black cap and small totally blank cream paper label. (2) ONE tall traditional deep green glass bottle of red wine, burgundy capsule on the neck and a totally blank ivory paper label. (3) ONE cardboard multipack case of beer cans, unbranded unprinted kraft box, three-quarter view. Slightly torn open along the top right exposing just the ends of some silver cans inside it, rest closed. No individual cans outside, no markings. Bottom row left to right: (4) ONE tall generous plastic supermarket vacuum pack of raw boneless chicken breasts (5 lb), transparent, no label or tray. (5) ONE tall large transparent crinkled bag of frosted raw chicken legs generous size, tied at top. (6) ONE small clear package of straight long spaghetti standing at a slight angle. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient."
+      ],
+      "posicion_logo_px": {
+        "izquierda": 508,
+        "arriba": 64,
+        "ancho": 184,
+        "alto": 184
+      }
+    },
+    {
+      "archivo": "combos/combo-familiar-festivo.jpg",
+      "ancho": 1200,
+      "alto": 1200,
+      "alt": "Combo familiar Festivo con cerdo, pollo, arroz, frijoles negros, cervezas, whisky y vino tinto",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Output ONE high resolution square professional ecommerce photograph. The image to retouch is the SECOND reference. Image 1 is just for color and photo quality, do not include its kitchen, any white sticker, props, decor, carton, or anything from it. Preserve every single item, individually, in the same sequence as the SECOND reference, exact quantity even if duplicated. Keep their colors. Turn this mockup into ONE physically convincing studio group still life on a white seamless cyclorama floor. Give the group real depth with more natural overlapping, subtle organic variations within identical items, consistent side-light from left, and soft contact shadows so each item sits upon the white studio surface in the same perspective. No floating items, no pedestals, no shelves. The group centered with 10% blank white space at minimum on all sides. Absolutely NO marks, labels or text. {\"image_id\":\"combo-familiar-festivo\",\"final_size_px\":\"1200x1200\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"e-commerce product photo of a grocery bundle ('Combo familiar Festivo') for an online store; it must show exactly what the customer buys\",\"subject\":\"a neat, abundant still life of exactly these items, nothing more and nothing less: one large piece of boneless pork (10 lb) in clear vacuum packaging; one large frosty clear bag of frozen chicken leg quarters (10 lb); 2 clear bags of white rice (1 kg each); 1 bottle of vegetable oil; 1 bag of sea salt; 1 clear bag of dry black beans; 1 jar of minced garlic; 1 small shaker jar of all-purpose seasoning; 1 jar of chocolate hazelnut spread with a plain lid; 1 can of sweetened condensed milk; 1 cardboard case of 24 beer cans (plain, no print), with a few cans out in front; 1 bottle of whisky with a blank label; 1 bottle of red wine with a blank label\",\"exact_counts\":\"the number of each item must match the list exactly\",\"background\":\"pure white #FFFFFF seamless background, soft natural contact shadows only\",\"composition\":{\"layout\":\"one tight group: tall items (bottles, bags, the beer case) at the back, meats in the middle, cans and small jars in front; slight overlap, organized but natural\",\"safe_zone\":\"all items inside x 80-1120 and y 80-1120, even white margin\",\"camera\":\"camera about 30 degrees above, 70mm lens, f/11, everything sharp\"},\"lighting\":\"large soft studio light from the upper left plus fill from the right, clean and even, like professional supermarket catalog photography\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic commercial product photography; real textures of meat, frost, plastic and metal; not CGI.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, items not in the list, extra items, missing items, eggs, fresh fruit, fresh vegetables, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Composición de productos generados por grupos. Distribución 1 de cuatro.",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Composición por grupos para fijar el número de envases. Se armonizaron las sombras en una toma de estudio, se cotejó el recuento y se centró el conjunto sobre blanco #FFFFFF. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reencuadró el grupo completo sobre blanco para liberar espacio sobre los productos.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "Los pesos y el contenido de los envases genéricos corresponden a la ficha y no pueden medirse visualmente. Las tres latas fuera de la caja forman parte de las 24 cervezas. La caja se cuenta como una unidad.",
+      "peso_bytes": 296741,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "cd2c13ef484a0603baf524fd3007aad449fd2b4d1e532840ae173e9e85da819f",
+      "variantes_minimas_revisadas": 4,
+      "inventario": [
+        {
+          "producto": "Botella de aceite vegetal",
+          "cantidad": 1
+        },
+        {
+          "producto": "Caja de 24 cervezas, tres latas adelantadas",
+          "cantidad": 1
+        },
+        {
+          "producto": "Botella de whisky",
+          "cantidad": 1
+        },
+        {
+          "producto": "Botella de vino tinto",
+          "cantidad": 1
+        },
+        {
+          "producto": "Arroz, bolsa de 1 kg",
+          "cantidad": 2
+        },
+        {
+          "producto": "Paquete de frijoles negros",
+          "cantidad": 1
+        },
+        {
+          "producto": "Sal marina",
+          "cantidad": 1
+        },
+        {
+          "producto": "Muslos de pollo congelados, bolsa de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Cerdo deshuesado, pieza de 10 lb",
+          "cantidad": 1
+        },
+        {
+          "producto": "Sazón completo",
+          "cantidad": 1
+        },
+        {
+          "producto": "Frasco de ajo picado",
+          "cantidad": 1
+        },
+        {
+          "producto": "Frasco de crema de cacao y avellanas",
+          "cantidad": 1
+        },
+        {
+          "producto": "Lata de leche condensada",
+          "cantidad": 1
+        }
+      ],
+      "total_unidades": 14,
+      "prompts_de_grupos": [
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE transparent neatly heat-sealed upright unbranded pillow bag filled with individual long white rice grains, 1 kg. (2) ONE clear upright bag of white granulated sugar, folded and sealed with a pale beige top seam. (3) ONE small upright squat white bag of coarse sea salt with a subtle unprinted solid pale aqua band along the bottom. Bottom row left to right: (4) ONE upright 400g cylindrical tin of tomato paste with a blank red paper band and silver tin lid. (5) ONE upright can of sweetened condensed milk, silver rim and a completely plain ivory band. (6) ONE tall clear ribbed PET bottle of golden vegetable oil, 1 litre, with yellow cap, absolutely no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE tall rectangular 750 ml glass whisky bottle filled with amber liquid, black cap and small totally blank cream paper label. (2) ONE tall traditional deep green glass bottle of red wine, burgundy capsule on the neck and a totally blank ivory paper label. (3) ONE cardboard multipack case of beer cans, unbranded unprinted kraft box, three-quarter view. Slightly torn open along the top right exposing just the ends of some silver cans inside it, rest closed. No individual cans outside, no markings. Bottom row left to right: (4) ONE tall generous plastic supermarket vacuum pack of raw boneless chicken breasts (5 lb), transparent, no label or tray. (5) ONE tall large transparent crinkled bag of frosted raw chicken legs generous size, tied at top. (6) ONE small clear package of straight long spaghetti standing at a slight angle. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE completely clear standing 500g bag of dried black beans with no label. (2) ONE completely clear standing 500g bag of dry red kidney beans with no label. (3) ONE completely clear standing 500g bag of dry white cannellini beans with no label. Bottom row left to right: (4) ONE completely clear standing 500g bag of dry green split peas with no label. (5) ONE completely clear standing 500g bag of dry chickpeas with no label. (6) ONE standard plain unbranded brushed silver 330 ml beer can with a gold top, standing upright. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE large partly frosted transparent plastic sack of frozen chicken leg quarters (10 lb), tied at top. Upright, plump. (2) ONE shallow white supermarket tray containing a pair of pink bone-in pork chops, wrapped in cling film, from enough elevation to show the chops. (3) ONE clear low rectangular supermarket tub containing fresh dark burgundy chicken livers sealed with a transparent lid. Bottom row left to right: (4) ONE sealed rectangular clear vacuum pack containing 8 smooth light pink hot dog sausages side by side, tilted slightly forward so they are visible. (5) ONE clear sealed supermarket pack of pale pink boneless raw chicken breasts. (6) ONE large meaty whole oblong boneless pork roast, pink with a natural fat cap, sealed in transparent vacuum wrapping, no tray. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient.",
+        "Studio product photography to build the exact-count grocery family combos for Rico y Más. Photograph SIX DIFFERENT single isolated objects, in a precision 3-column by 2-row rectangular grid. Maximum resolution, landscape 3:2 canvas, six equal square cells. Every object must fit ENTIRELY in its exclusive square cell and stand grounded at the same eye line looking down 25 degrees from the front, with 12% white margins ON ALL FOUR SIDES of EACH product. Center each object precisely. No overlapping, no touching, no lines dividing them. Top row left to right: (1) ONE compact rectangular vacuum-packed brick of ground coffee wrapped in plain deep red metallic foil with folded seams, no text. (2) ONE blue and white plain opaque upright plastic pillow bag of powdered laundry detergent, only an irregular broad solid medium blue wave on white plastic, no text, no art. (3) ONE small clear glass jar of glossy dark-brown chocolate hazelnut spread, plain white screw lid, no label. Bottom row left to right: (4) ONE small cylindrical transparent shaker jar filled with all-purpose seasoning, tan and dark specks, red shaker cap. (5) ONE small transparent jar of minced garlic, visible little golden garlic pieces, green lid, no text. (6) ONE small glass jar filled with smooth pink savory sandwich spread, sealed with a plain red metal lid, no label. Clean isolated studio packshots on absolutely solid pure white #FFFFFF background. Bright yet realistically textured photography, very subtle contact shadows, one large diffused softbox upper left, natural fill from right, realistic 70mm full frame optics at f/11, all in focus, highlights that define the packaging. Match the attached photo only for natural color, quality, grain and realistic grocery packaging. Do not reproduce the kitchen or the grocery-filled box. NO labels with any details, no numbers, no words, no letters, no small marks or barcodes, no logos, no graphics, absolutely no other products or props, no people, no floating products, no hands, no background gradient."
+      ],
+      "posicion_logo_px": {
+        "izquierda": 508,
+        "arriba": 64,
+        "ancho": 184,
+        "alto": 184
+      }
+    },
+    {
+      "archivo": "banners/banner-carnes.jpg",
+      "ancho": 1600,
+      "alto": 800,
+      "alt": "Pollo y chuletas de cerdo crudos sobre papel en una mesa de madera oscura",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "A SINGLE ultrawide 2:1 landscape campaign photograph. Only edit photograph TWO. Image 1 just conveys campaign realism, do not take any objects from it. Reframe the second photo by moving the camera back and adding more blank negative space all around the set to keep it safe inside a much wider crop. We need the image to feel generous and serene. PULL BACK, the butcher paper must be smaller in the frame. Include more of the dark wood background above, right and below. Ensure the whole meat group has space above and below, 15 percent on top, 15 percent on bottom and 10 percent on right side. Left 50 percent dark wood only. {\"image_id\":\"banner-carnes\",\"final_size_px\":\"1600x800\",\"generate_aspect_ratio\":\"2:1 (or 16:9)\",\"purpose\":\"promotional banner for meat (chicken and pork) in an online grocery store for families in Havana\",\"subject\":\"raw chicken leg quarters, a boneless chicken breast and thick bone-in pork chops on white butcher paper, with a few garlic cloves, coarse salt and a sprig of oregano\",\"setting\":\"dark worn wooden table in a Havana kitchen, morning light slicing through wooden shutters\",\"people\":\"none\",\"lighting\":\"low raking window light from the right, deep soft shadows, moody but appetizing\",\"composition\":{\"layout\":\"the meat in the right part of the frame\",\"text_zone\":\"the left half is dark warm wood in shadow, no objects\",\"safe_zone\":\"the meat inside x 880-1440 and y 120-680 of a 1600x800 frame\",\"camera\":\"85mm lens, f/4, camera 40 degrees above\"},\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, blood, liquid, plastic trays, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Toma previa de banner-carnes para ampliar el espacio libre",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó la zona izquierda para el titular de la web.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 347803,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "17af937a67bb0f582439821a2749b6747891052efeacf19c446e9b2a854236b8",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Pollo y cerdo sobre madera oscura",
+      "posicion_logo_px": {
+        "izquierda": 1284,
+        "arriba": 103,
+        "ancho": 148,
+        "alto": 148
+      }
+    },
+    {
+      "archivo": "banners/banner-bebidas.jpg",
+      "ancho": 1600,
+      "alto": 800,
+      "alt": "Latas de refresco frías, maltas y jugo de piña en una mesa de patio",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "A SINGLE ultrawide 2:1 landscape campaign photograph. Only edit photograph TWO. Image 1 just conveys campaign realism, do not take any objects from it. Reframe the second photo by moving the camera back and adding more blank negative space all around the set to keep it safe inside a much wider crop. We need the image to feel generous and serene. Move the compact group of beverages slightly left to position the right edge of the carton 10 percent of the way in from the right. Clear empty bright left half for copy. Ensure more room above and below. {\"image_id\":\"banner-bebidas\",\"final_size_px\":\"1600x800\",\"generate_aspect_ratio\":\"2:1 (or 16:9)\",\"purpose\":\"promotional banner for drinks in an online grocery store for families in Havana\",\"subject\":\"an opened plain cardboard case of 24 soda cans, a few unbranded cans in red, orange and yellow with cold condensation, brown glass bottles of malt beverage, a carton of pineapple juice and two glasses with ice\",\"setting\":\"a small sunny patio of a Havana home: patterned cement tiles, potted tropical plants, a faded pastel wall, all softly out of focus\",\"people\":\"none\",\"lighting\":\"bright natural afternoon light, crisp highlights on the cans, soft shadows\",\"composition\":{\"layout\":\"drinks in the right part of the frame\",\"text_zone\":\"the left half is the bright out-of-focus patio, light in tone, no sharp objects\",\"safe_zone\":\"the drinks inside x 880-1440 and y 120-680 of a 1600x800 frame\",\"camera\":\"50mm lens, f/3.5, eye level with the table\"},\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, beer, liquor, wine, alcohol, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Toma previa de banner-bebidas para ampliar el espacio libre",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Revisión de marca del 12 de diciembre. Se aplicó el logotipo oficial sobre la fotografía en una capa independiente. Se reservó la zona izquierda para el titular de la web.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 257646,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "bd5c5de058274bfd486a341fd64666439b6b90f1a928d3a2b6acb9c863da0708",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Bebidas en el patio a la luz del día",
+      "posicion_logo_px": {
+        "izquierda": 1284,
+        "arriba": 103,
+        "ancho": 148,
+        "alto": 148
+      }
+    },
+    {
+      "archivo": "compartir/compartir-foto.jpg",
+      "ancho": 1080,
+      "alto": 1080,
+      "alt": "Caja de Rico y Más con arroz, aceite, frijoles, pastas y latas junto a una bolsa de pollo congelado",
+      "modelo": "OpenAI ImageGen (versión del modelo no indicada por la herramienta)",
+      "prompt": "Generate one single full-bleed photo only. No grid, no frames, no captions. High resolution 1:1 SQUARE for mobile. Reference 1 is the campaign look for grain and color only. The last reference is a proof sheet. Recreate only the one photograph in row 2 column 2 (count from 1 at top left), with the following adjustments. Pull back to medium distance, showing a generous 18 percent breathing space left and right. No pork chops this time, only the frosty chicken at side of the box and the specified pantry assortment. Ensure sticker is circular, white, on the front. {\"image_id\":\"compartir-foto\",\"final_size_px\":\"1080x1080\",\"generate_aspect_ratio\":\"1:1\",\"purpose\":\"photo for the social share preview (WhatsApp, Facebook) of an online grocery store for families in Havana\",\"subject\":\"an abundant open plain kraft cardboard box (on the front of the box, a small round matte white sticker about 7 cm wide, completely blank (the logo is composited onto it later)) overflowing with groceries: a clear bag of white rice, a bottle of vegetable oil, packs of pasta, cans, and a frosty bag of frozen chicken leg quarters beside it\",\"setting\":\"ivory cotton tablecloth with thin red stripes, warm cream plaster wall behind, morning light\",\"people\":\"none\",\"composition\":{\"layout\":\"the box centered, large and close; simple background\",\"safe_zone\":\"the box and groceries inside x 200-880 and y 120-960\",\"camera\":\"50mm lens, f/4, eye level slightly above the table\"},\"lighting\":\"natural window daylight, warm late-morning Caribbean sun, soft directional key light from camera-left, gentle bounce fill, soft realistic shadows, a few sunbeams through the shutters, no flash look\",\"color_and_finish\":\"warm and natural, white balance around 5200K, gentle contrast, natural saturation (real meat and tomato reds, never fluorescent), soft filmic tone curve, fine natural grain, clean highlights\",\"styling\":\"professional food styling: fresh, clean, appetizing; packages neatly placed but not in a perfect row; objects have weight and real contact shadows\",\"packaging_rules\":\"every package is generic and unbranded: plain clear plastic bags, plain kraft paper, plain cans with blank silver or solid-color bands, plain bottles; similar in shape and color to real supermarket goods but with no logos, no brand names, no readable text and no barcodes\",\"realism\":\"Photorealistic: must be indistinguishable from a photograph taken by a professional food and lifestyle photographer on location. Not CGI, not a 3D render, not an illustration.\",\"reference_images\":\"Attach portada-1-escritorio (the approved anchor image) as a style reference and match its light, color grading, grain and level of realism.\",\"negative_prompt\":\"any text, letters, words, numbers, readable or fake labels, logos, brand names, barcodes, price tags, watermark, signature, Cuban flag, political symbols, Che Guevara, vintage American cars, cigars, rum, ruins, poverty, dirt, empty shelves, queues, snow, winter clothing, Christmas sweaters, Santa hats, US suburban kitchen, stainless steel appliances, marble kitchen island, people looking at the camera, posed stock-photo smiles, plastic-looking skin, extra or missing fingers, deformed hands, melted or fused objects, warped cans, floating objects, inconsistent shadows, oversaturated colors, HDR look, heavy vignette, CGI, 3D render, illustration, cartoon, painting, eggs, fresh fruit, fresh vegetables, cleaning products, toiletries\"}",
+      "referencias": [
+        "portada/portada-1-escritorio.jpg (referencia de luz y color)",
+        "Pruebas de la misma ficha para elegir la composición",
+        "Rico_y_Mas_Logo_1x1.png"
+      ],
+      "retoques": "Selección de toma, revisión del encuadre y ajuste al formato final. Ampliación localizada del margen exterior del fondo para preservar el área central. Logotipo compuesto en modo multiplicar sobre la pegatina, ajustado a su perspectiva y a la luz del cartón.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "",
+      "peso_bytes": 240619,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:2:0"
+      },
+      "sha256": "c4c6c4de3537ed1645acc5ab9899faf37d6de29ac3c22e8f61c725c7206e2d19",
+      "variantes_minimas_revisadas": 4,
+      "toma": "Caja centrada para el recorte de la tarjeta"
+    },
+    {
+      "archivo": "compartir/compartir.jpg",
+      "ancho": 1200,
+      "alto": 630,
+      "alt": "Rico y Más: sabor que une a la familia",
+      "modelo": "Composición en editor con fotografía de OpenAI ImageGen",
+      "prompt": "Composición en editor sin generación de letras ni logotipo. Lienzo de 1200 × 630 px con panel #B10B16 de 520 px a la izquierda. Foto centrada de 680 × 630 px a la derecha. Logo sobre círculo blanco de 200 px en (56, 56). Titular «Sabor que une a la familia» en dos líneas de 60 px, color #F8F2DB. Texto «Comida y combos a domicilio en La Habana» en Open Sans SemiBold de 24 px, blanco.",
+      "referencias": [
+        "compartir/compartir-foto.jpg",
+        "Rico_y_Mas_Logo_1x1.png",
+        "Rico_y_Mas_Manual_de_Marca.pdf"
+      ],
+      "retoques": "Composición con logotipo original, foto centrada y texto añadido en el editor. Verificación de lectura a 400 × 210 px.",
+      "personas_generadas": false,
+      "logo_compuesto": true,
+      "notas": "No estaba disponible el archivo de Open Sans Condensed ExtraBold Italic. Se usó Open Sans ExtraBold Italic con ancho del 81,5 %. Se reservó la caja del titular desde y = 236 y se bajó la primera línea visible para evitar superponerla al logo.",
+      "peso_bytes": 189820,
+      "exportacion": {
+        "formato": "JPEG progresivo",
+        "perfil": "sRGB IEC61966-2.1",
+        "bits_por_canal": 8,
+        "calidad": 92,
+        "submuestreo": "4:4:4"
+      },
+      "sha256": "43990a6aaaadc2e9e60a6097cf2ec71e7b3470b5942f503172aaf192a31e20db"
+    }
+  ],
+  "revision": "Logotipo oficial de Rico y Más en las 25 imágenes. Los prompts documentan la generación inicial de las fotos. La aplicación del logo se realizó después en el editor."
+}
