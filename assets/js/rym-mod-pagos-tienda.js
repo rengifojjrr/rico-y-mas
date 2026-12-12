@@ -1455,7 +1455,7 @@
     return '<section data-banda-sabor aria-label="Rico y Más" class="relative overflow-hidden rounded-card bg-marfil mt-6 min-h-[140px] flex items-center">' +
       '<p class="relative z-10 px-6 py-8 sm:px-10 font-titular font-extrabold italic text-[32px] sm:text-[52px] leading-none text-primary max-w-[70%]">Sabor que une a la familia.</p>' +
       '<span aria-hidden="true" class="absolute right-0 inset-y-0 w-[38%] bg-primary rounded-l-[120px]"></span>' +
-      '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" class="absolute right-[7%] top-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-white ' + (UI.conFoto('combo-despensa') ? 'object-cover' : 'p-3 object-contain') + ' shadow-nivel-2"/></section>';
+      '<img src="' + esc(UI.srcImg('categoria-combos')) + '" alt="" width="128" height="128" class="absolute right-[7%] top-1/2 -translate-y-1/2 w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-marfil object-cover shadow-nivel-2"/></section>';
   }
 
   function vConfirmacion(q) {

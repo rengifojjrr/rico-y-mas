@@ -80,6 +80,81 @@ const CUOTAS = (n) => `update rym.ajustes set valor = jsonb_set(valor, '{archivo
     }
   });
 
+  await prueba('portada: carrusel accesible con Nochebuena hasta el 22, categorías con productos y banners de la casa', async () => {
+    /* una pestaña propia con la fecha fijada (los relojes de la página siguen corriendo: con servidor, la
+       carga de datos también usa temporizadores) */
+    const abrirEl = async (cuando) => {
+      const m = await ctx.newPage();
+      await m.clock.setFixedTime(new Date(cuando));
+      await m.goto(`${BASE}/app/tienda/inicio.html`, { waitUntil: 'domcontentloaded' });
+      await m.waitForSelector('[data-carrusel] [data-diapo]');
+      return m;
+    };
+    const estado = (m) => m.evaluate(() => {
+      const ds = [...document.querySelectorAll('[data-carrusel] [data-diapo]')];
+      return {
+        ids: ds.map((d) => d.getAttribute('data-diapo-id')),
+        visibles: ds.filter((d) => !d.hasAttribute('aria-hidden')).map((d) => d.getAttribute('data-diapo-id')),
+        actual: [...document.querySelectorAll('[data-carrusel-ir]')].findIndex((b) => b.getAttribute('aria-current') === 'true'),
+        pausa: (document.querySelector('[data-carrusel-pausa]') || {}).getAttribute('aria-label'),
+        h1: [...document.querySelectorAll('h1')].map((h) => ({ t: h.textContent.replace(/\s+/g, ' ').trim(), enPrimera: !!h.closest('[data-diapo="0"]') }))
+      };
+    });
+    const pulsar = (m, sel) => m.locator(sel).evaluate((b) => b.click());
+    /* 12 de diciembre: Nochebuena entra segunda; un solo h1, en la primera */
+    let m = await abrirEl('2026-12-12T12:00:00-05:00');
+    let e = await estado(m);
+    if (e.ids.join() !== 'portada-1,nochebuena,portada-2,portada-3') throw new Error('diapositivas del 12/12: ' + e.ids.join());
+    if (e.h1.length !== 1 || !e.h1[0].enPrimera || e.h1[0].t !== 'Sabor que une a la familia.') throw new Error('h1 de la portada: ' + JSON.stringify(e.h1));
+    if (e.visibles.join() !== 'portada-1' || e.actual !== 0) throw new Error('al cargar se ve otra cosa: ' + JSON.stringify(e));
+    if (await m.locator('[data-diapo="0"] img').evaluate((i) => i.getAttribute('fetchpriority')) !== 'high') throw new Error('la primera foto no se pide con prioridad');
+    /* rota sola cada 7 s (con el ratón fuera del carrusel) */
+    await m.mouse.move(1, 1);
+    await m.waitForFunction(() => !document.querySelector('[data-diapo="1"]').hasAttribute('aria-hidden'), null, { timeout: 9500 })
+      .catch(async () => { throw new Error('no rotó a los 7 s: ' + JSON.stringify(await estado(m))); });
+    e = await estado(m);
+    if (e.visibles.join() !== 'nochebuena' || e.actual !== 1) throw new Error('la rotación dejó: ' + JSON.stringify(e));
+    const destino = await m.locator('[data-diapo-id="nochebuena"] a').getAttribute('href');
+    if (!/combos\.html$|producto\.html\?sku=RYM-COM-1004$/.test(destino)) throw new Error('Nochebuena lleva a ' + destino);
+    /* quien la maneja la detiene: siguiente, y ya no rota */
+    await pulsar(m, '[data-carrusel-siguiente]');
+    e = await estado(m);
+    if (e.visibles.join() !== 'portada-2' || e.pausa !== 'Reanudar el carrusel') throw new Error('«Siguiente» no avanzó o no detuvo: ' + JSON.stringify(e));
+    await m.waitForTimeout(7600);
+    if ((await estado(m)).visibles.join() !== 'portada-2') throw new Error('siguió rotando después de manejarlo');
+    await pulsar(m, '[data-carrusel-ir="0"]');
+    if ((await estado(m)).visibles.join() !== 'portada-1') throw new Error('el punto 1 no lleva a la primera');
+    await pulsar(m, '[data-carrusel-anterior]');
+    if ((await estado(m)).visibles.join() !== 'portada-3') throw new Error('«Anterior» desde la primera no va a la última');
+    /* las fotos de la portada cargan */
+    const rotas = await m.evaluate(() => Promise.all([...document.querySelectorAll('[data-carrusel] img, [data-banner-casa] img, [data-circulo] img')].map((i) => {
+      i.loading = 'eager';
+      return (i.complete ? Promise.resolve() : new Promise((r) => { i.onload = i.onerror = r; })).then(() => (i.naturalWidth ? '' : i.currentSrc || i.src));
+    })).then((l) => l.filter(Boolean)));
+    if (rotas.length) throw new Error('fotos que no cargan: ' + rotas.join(', '));
+    /* categorías y banners de la casa: solo lo que tiene algo a la venta (con servidor, una vez cargado el catálogo) */
+    const vacias = () => m.evaluate(() => {
+      const cats = [...document.querySelectorAll('[data-circulo]')].map((a) => a.getAttribute('data-circulo'))
+        .concat([...document.querySelectorAll('[data-banner-casa] a')].map((a) => new URL(a.href).searchParams.get('cat')));
+      return RYM.catalogoPublico().length ? cats.filter((id) => !(RYM.compra.contar(id) > 0)) : ['(catálogo sin cargar)'];
+    });
+    await m.waitForFunction(() => RYM.catalogoPublico().length > 0 &&
+      [...document.querySelectorAll('[data-circulo]')].every((a) => RYM.compra.contar(a.getAttribute('data-circulo')) > 0), null, { timeout: 15000 })
+      .catch(() => {});
+    const sinNada = await vacias();
+    if (sinNada.length) throw new Error('la portada muestra categorías sin nada a la venta: ' + sinNada.join(', '));
+    if (!await m.locator('[data-banner-casa] a').count()) throw new Error('faltan los banners de la casa');
+    await m.close();
+    /* el 23 de diciembre en La Habana (aunque en UTC ya sea el 23 y allí aún el 22, manda La Habana) ya no se llega al 24 */
+    m = await abrirEl('2026-12-23T00:30:00-05:00');
+    e = await estado(m);
+    if (e.ids.includes('nochebuena')) throw new Error('Nochebuena sigue después del 22: ' + e.ids.join());
+    await m.close();
+    m = await abrirEl('2026-12-23T03:30:00Z');   /* 22 de diciembre, 22:30 en La Habana */
+    if (!(await estado(m)).ids.includes('nochebuena')) throw new Error('Nochebuena se quitó antes de acabar el 22 en La Habana');
+    await m.close();
+  });
+
   await prueba('resultados: filtros de marca y orden por precio', async () => {
     await abrir('tienda/resultados?marca=Vaquita');
     await servidor();

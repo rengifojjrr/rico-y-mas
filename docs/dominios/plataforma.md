@@ -141,8 +141,9 @@ trabajos «rym-…» sin tarea.
   modo `standalone`, atajos a «Mis pedidos» y «Carrito», íconos 192 y 512 y
   uno con máscara (Android), más favicon y `apple-touch-icon`. Los genera
   `tools/iconos.js` desde el logo de siempre (el símbolo `storefront` en
-  blanco sobre el azul de la marca), sin red; también la imagen para
-  compartir (`assets/img/app/compartir.png`, 1200×630).
+  blanco sobre el azul de la marca), sin red. La imagen para compartir
+  (`assets/img/app/compartir.jpg`, 1200×630) es la foto de campaña de
+  `referencias/fotos-ia/compartir/`.
 - `sw.js` (lo genera `generar_paginas.py`): solo guarda archivos estáticos
   del propio sitio (páginas de `app/`, `assets/`, el acceso, la página sin
   conexión y el manifest); **nunca una respuesta de la API** (otro origen,

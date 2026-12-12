@@ -334,9 +334,20 @@ y solo las dos de pago admiten Square. Las 45 suites, en verde contra la base lo
 
 - El encargo para el agente que genera las imágenes está en `docs/ENCARGO-FOTOS.md`: 25 archivos con su tamaño
   exacto, zona de texto, zona segura, prompt y control de calidad. Son las medidas que usará la integración.
-- Cuando llegue el zip: carrusel de 3 (versión de computadora y de celular), Nochebuena hasta el 24/12, círculos de
-  categoría (solo las que tienen productos), fotos de los 4 combos, banners, imagen de compartir en `.jpg` y crédito
-  en `CREDITS.md` como imágenes generadas con IA.
+- Llegaron las 25 (subidas a `main` en `rym-fotos/`, ahora en `referencias/fotos-ia/` con su `manifiesto.json`). El
+  agente puso el logo como sello flotante en categorías, combos, banners y Nochebuena, aunque el encargo no lo pedía;
+  Juan decidió dejarlas así («usalas como estan»).
+- Integradas (WebP en `assets/img/portada`, `assets/img/banners` y `assets/img/fotos/categoria-*`):
+  - carrusel de la portada (`rym-mod-portada-tienda.js`, solo en `tienda/inicio`): 3 fotos, más Nochebuena en
+    segundo lugar del 1 al 22 de diciembre (hora de La Habana; después ya no se llega al 24). Rota cada 7 s, se
+    detiene al pasar el ratón o el foco y del todo si la persona lo maneja; tiene pausa, no rota con «reducir
+    movimiento» y en el celular admite deslizar;
+  - círculos y página de categorías con la foto de campaña, solo las categorías con algo a la venta (hasta 8);
+  - las fotos de los 4 combos familiares (800 px);
+  - dos banners de la casa, carnes y bebidas, que solo salen si su categoría tiene productos;
+  - `assets/img/app/compartir.jpg` como vista previa al compartir (sustituye a `compartir.png`).
+- Prueba: `tools/e2e-catalogo.js` («portada: carrusel accesible…»). El presupuesto de peso de la tienda sube 5 KB por
+  la portada (`tools/e2e-plataforma.js`).
 
 ## Siguiente
 

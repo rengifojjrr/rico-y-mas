@@ -28,6 +28,8 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
   Las de productos y combos (`tools/generar_imagenes.py`, formas planas con etiquetas genéricas como «ARROZ 1 kg»)
   quedan como respaldo: la tienda usa la foto de `assets/img/fotos/` cuando existe.
 - Fotos de producto (`assets/img/fotos/`): ver la tabla de abajo.
+- Fotos de campaña (portada, Nochebuena, categorías, combos familiares, banners y la vista previa al compartir):
+  generadas con IA, ver «Fotos de campaña» más abajo.
 - Seguimiento del pedido: ilustración propia del recorrido, sin mapa de terceros ni posición inventada de un
   repartidor.
 - «Foto» de la entrega en la demo y en las capturas: ilustración propia (una caja de Rico y Más en una puerta),
@@ -39,11 +41,32 @@ Todo lo que se ve en Rico y Más es propio o de licencia libre. Nada se copió d
   dato público. Las coordenadas de las cabeceras son aproximadas y solo sirven para ordenar.
 - Todo lo demás de la demo (comercios, productos, precios, personas, teléfonos, direcciones) es inventado.
 
+## Fotos de campaña (generadas con IA)
+
+Encargadas por Rico y Más según `docs/ENCARGO-FOTOS.md` y generadas con OpenAI ImageGen (la herramienta no indica la
+versión del modelo), con retoques en Sharp y Canvas; el logo de Rico y Más se compuso después sobre cada imagen. Los
+originales en JPEG, el texto alternativo y el prompt de cada una están en `referencias/fotos-ia/` (`manifiesto.json`).
+
+- **Las personas y las escenas son ficticias.** No son clientes, repartidores ni entregas reales: no se usan como
+  testimonios ni como prueba de una entrega.
+- Los productos son ilustrativos y sin marcas a la vista; las cantidades de los combos siguen su lista, pero la foto
+  no es la del paquete exacto que se entrega.
+
+| En el sitio | Original en `referencias/fotos-ia/` |
+|---|---|
+| `assets/img/portada/portada-{1,2,3}-{escritorio-2400,escritorio-1200,movil-1080,movil-720}.webp` | `portada/` (la 2 es la versión con caras; `portada-2-manos-*` queda de reserva) |
+| `assets/img/portada/nochebuena-*.webp` | `temporada/` |
+| `assets/img/fotos/categoria-*.webp` (400 × 400) | `categorias/` |
+| `assets/img/fotos/combo-familiar-*.webp` (800 × 800) | `combos/` |
+| `assets/img/banners/banner-{carnes,bebidas}.webp` (1200 × 600) | `banners/` |
+| `assets/img/app/compartir.jpg` (1200 × 630, Open Graph) | `compartir/compartir.jpg` (`compartir-foto.jpg`, 1080 × 1080, para redes, no se usa en el sitio) |
+
 ## Fotos de producto (`assets/img/fotos/`)
 
 Fotos de ejemplo para que la demo se vea como la tienda real: **no son del producto exacto** que se vende (las
 marcas de la demo son inventadas). Todas son fotografías reales (ninguna generada con IA), recortadas a 640 × 640 px,
-y se acredita cada una. Ninguna muestra una marca a la vista. Vienen de tres sitios:
+y se acredita cada una, salvo las de campaña (`categoria-*.webp` y `combo-familiar-*.webp`), que se generaron con IA
+y se explican en la sección siguiente. Ninguna muestra una marca a la vista. Vienen de tres sitios:
 
 - [Foodiesfeed](https://www.foodiesfeed.com/license): CC0 (dominio público: se pueden usar y modificar sin pedir
   permiso). Es la mayor parte de la comida; se descartaron las que el propio sitio marca como generadas con IA.

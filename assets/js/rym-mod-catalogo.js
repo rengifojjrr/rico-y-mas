@@ -862,7 +862,6 @@
      categorías en círculos, las colecciones del equipo (o, sin servidor, los
      favoritos), la franja de combos, los más vendidos del municipio, la
      publicidad, los comercios y, al pie, anúnciate y las novedades. */
-  var HEROE = ['arroz', 'aceite', 'cafe', 'frijoles', 'leche', 'huevos'];
   function vInicio(q, s) {
     var cat = RYM.catalogoPublico();
     var CO = RYM.compra || null;
@@ -879,20 +878,8 @@
     }
     var circulos = CO ? CO.categoriasVisibles(CO.OCHO_INICIO) : raices().slice(0, 8);
     return '' +
-    /* héroe */
-    '<section data-heroe class="relative overflow-hidden rounded-card bg-marfil mb-4 grid md:grid-cols-[1.05fr_1fr] items-center">' +
-      '<div class="relative z-10 p-6 sm:p-10">' +
-        '<p class="font-label-md text-label-md font-bold uppercase tracking-wider text-primary mb-1">Tu mercado, más cerca</p>' +
-        '<h1 class="font-titular italic font-extrabold text-[40px] sm:text-[56px] leading-[1.02] text-primary mb-3">Sabor que une<br/>a la familia.</h1>' +
-        '<p class="font-body-lg text-body-lg text-on-surface mb-5">Todo para tu mesa y tu hogar, en un solo lugar. Compras desde fuera y lo entregamos a tu familia en Cuba.</p>' +
-        '<a class="inline-flex items-center gap-2 min-h-[48px] px-6 rounded-full bg-primary text-on-primary font-label-md text-[17px] font-bold shadow-nivel-2 hover:bg-primary-container" href="' + href('app/tienda/categorias.html') + '">Explorar productos' + ic('arrow_forward', 'text-[20px]') + '</a>' +
-      '</div>' +
-      '<div class="relative md:h-full md:min-h-[300px] bg-primary rounded-t-[32px] md:rounded-t-none md:rounded-l-[140px] flex items-center justify-center px-4 py-4 md:p-6" aria-hidden="true">' +
-        '<div class="grid grid-cols-6 md:grid-cols-3 gap-1.5 sm:gap-3 w-full max-w-[440px]">' +
-        HEROE.map(function (n) {
-          return '<img src="' + esc(UI.srcImg(n)) + '" alt="" width="128" height="128" class="w-full aspect-square rounded-xl md:rounded-2xl bg-white/95 ' + (UI.conFoto(n) ? 'object-cover' : 'p-1 md:p-1.5') + ' shadow-nivel-2"/>';
-        }).join('') + '</div></div>' +
-    '</section>' +
+    /* héroe: el carrusel de fotos (rym-mod-portada-tienda.js) */
+    APP.ganchos('inicio.heroe', { sesion: s }) +
     /* barra de confianza */
     '<ul data-confianza class="grid grid-cols-3 gap-1 rounded-card bg-marfil px-2 py-2 mb-8 text-center">' +
       [['shopping_cart', 'Compra fácil', 'app/ayuda/comprar.html'], ['verified_user', 'Pago protegido', 'app/ayuda/compra-protegida.html'], ['local_shipping', 'Sigue tu pedido', 'app/ayuda/envios.html']].map(function (x, i) {
@@ -903,7 +890,7 @@
     (circulos.length ? '<section class="mb-8" aria-labelledby="t-compra-cat">' +
       '<div class="flex flex-wrap items-end justify-between gap-2 mb-3"><h2 id="t-compra-cat" class="font-headline-md text-headline-md text-primary-container">Compra por categoría</h2>' +
         UI.enlace('Ver todas', href('app/tienda/categorias.html')) + '</div>' +
-      '<div class="grid grid-cols-4 lg:grid-cols-8 gap-x-2 gap-y-4" data-circulos>' +
+      '<div class="grid grid-cols-4 ' + (CO ? CO.columnasCirculos(circulos.length) : 'lg:grid-cols-8') + ' gap-x-2 gap-y-4" data-circulos>' +
       circulos.map(function (c) {
         var destino = c.id === 'combos' ? 'app/tienda/combos.html' : 'app/tienda/resultados.html?cat=' + encodeURIComponent(c.id);
         return '<a data-circulo="' + esc(c.id) + '" class="group flex flex-col items-center gap-1.5 text-center" href="' + href(destino) + '">' +
@@ -914,12 +901,13 @@
     colecciones +
     /* franja de combos */
     '<a data-franja-combos class="group mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-card bg-primary text-on-primary px-5 py-3 sm:py-2 hover:bg-primary-container transition" href="' + href('app/tienda/combos.html') + '">' +
-      '<img src="' + href('assets/img/combo-despensa.svg') + '" alt="" width="72" height="72" class="hidden sm:block w-[72px] h-[72px] rounded-full bg-white/95 p-1"/>' +
+      '<img src="' + esc(UI.srcImg('categoria-combos')) + '" alt="" width="72" height="72" class="hidden sm:block w-[72px] h-[72px] rounded-full bg-marfil object-cover"/>' +
       '<span class="font-titular italic font-extrabold text-[24px] sm:text-[28px] leading-tight">Combos para compartir</span>' +
       '<span class="font-body-md text-body-md text-white/90 sm:border-l sm:border-white/40 sm:pl-5 flex-1 min-w-[200px]">Ahorra en tus productos favoritos para toda la familia.</span>' +
       '<span class="inline-flex items-center gap-1 min-h-[44px] px-5 rounded-full bg-white text-primary font-label-md text-label-md font-bold">Ver combos' + ic('chevron_right', 'text-[20px]') + '</span></a>' +
     /* los más vendidos del municipio, con «Añadir lo más vendido» */
     (CO ? CO.bloqueMasVendidos(6) : '') +
+    APP.ganchos('inicio.banners-casa', { sesion: s }) +
     APP.ganchos('inicio.publicidad', { sesion: s }) +
     (sellers.length ? '<section id="tiendas" class="mb-8 scroll-mt-4">' + titulo('Comercios en Rico y Más') +
       '<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">' +

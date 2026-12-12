@@ -234,6 +234,8 @@ MODULOS_SUPERFICIE = {
     'rym-mod-mapa.js': ['tienda'],
     'rym-mod-pagos-admin.js': ['admin'],
     'rym-mod-pagos-seller.js': ['seller'],
+    # la portada de la tienda: el carrusel de fotos y los banners de la casa
+    'rym-mod-portada-tienda.js': ['tienda/inicio'],
     # carrito, checkout, pago, reembolsos y recibo: solo registra esas páginas
     'rym-mod-pagos-tienda.js': ['tienda/carrito', 'tienda/checkout', 'tienda/confirmacion', 'tienda/pago', 'tienda/reembolsos', 'tienda/recibo'],
     'rym-mod-plataforma-admin.js': ['admin'],
@@ -282,7 +284,7 @@ SOCIAL = """%(canonica)s<meta property="og:site_name" content="Rico y Más"/>
 <meta property="og:locale" content="es_US"/>
 <meta property="og:title" content="%(titulo)s"/>
 <meta property="og:description" content="%(descripcion)s"/>
-%(og_url)s<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.png"/>
+%(og_url)s<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.jpg"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:image:alt" content="Rico y Más, sabor que une a la familia"/>

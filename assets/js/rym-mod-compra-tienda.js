@@ -24,20 +24,29 @@
     return RYM.crec && RYM.crec.datos ? RYM.crec.datos(clave, fn, ttl) : { listo: false, dato: null };
   }
 
-  /* Ilustración de cada categoría (assets/img, tools/generar_imagenes.py). */
+  /* Foto de cada categoría: las de campaña (assets/img/fotos/categoria-<id>.webp, fondo marfil) y,
+     para las que aún no tienen, la de un producto suyo. */
   var IMG_CATEGORIA = {
-    combos: 'combo-despensa', despensa: 'arroz', carnes: 'pollo', lacteos: 'huevos', frutas: 'platano',
-    bebidas: 'refresco', 'cafe-dulces': 'cafe', limpieza: 'detergente', hogar: 'juego-ollas', aseo: 'papel-higienico'
+    combos: 'categoria-combos', despensa: 'categoria-despensa', carnes: 'categoria-carnes', congelados: 'categoria-congelados',
+    lacteos: 'categoria-lacteos', frutas: 'platano', bebidas: 'categoria-bebidas', 'cafe-dulces': 'categoria-cafe-dulces',
+    limpieza: 'detergente', hogar: 'juego-ollas', aseo: 'papel-higienico'
   };
   function imgCategoria(id) { return UI.srcImg(IMG_CATEGORIA[id] || 'producto-01'); }
   function fotoCategoria(id) { return UI.conFoto(IMG_CATEGORIA[id] || 'producto-01'); }
-  /* Las 8 de la portada y de la página de categorías, en el orden del concepto. */
-  var OCHO_INICIO = ['combos', 'despensa', 'carnes', 'lacteos', 'bebidas', 'cafe-dulces', 'limpieza', 'hogar'];
-  var OCHO_CATEGORIAS = ['despensa', 'carnes', 'lacteos', 'frutas', 'bebidas', 'cafe-dulces', 'limpieza', 'hogar'];
+  /* Las de la portada y de la página de categorías, en el orden del concepto: hasta 8, y solo las
+     que tienen algo a la venta (una categoría vacía en la portada es una promesa rota). Con el
+     catálogo aún sin cargar no se filtra, para que la portada no salte. */
+  var OCHO_INICIO = ['combos', 'despensa', 'carnes', 'congelados', 'lacteos', 'bebidas', 'cafe-dulces', 'frutas', 'limpieza', 'hogar', 'aseo'];
+  var OCHO_CATEGORIAS = ['despensa', 'carnes', 'congelados', 'lacteos', 'frutas', 'bebidas', 'cafe-dulces', 'limpieza', 'hogar', 'aseo'];
   function categoriasVisibles(ids) {
     var cats = (RYM.estado.categorias || []);
-    return ids.map(function (id) { return cats.find(function (c) { return c.id === id; }); }).filter(Boolean);
+    var hay = RYM.catalogoPublico().length > 0;
+    return ids.map(function (id) { return cats.find(function (c) { return c.id === id; }); })
+      .filter(function (c) { return c && (!hay || contar(c.id) > 0); }).slice(0, 8);
   }
+  /* columnas de la fila de círculos en escritorio, escritas enteras para que Tailwind las compile */
+  var COLUMNAS = { 1: 'lg:grid-cols-4', 2: 'lg:grid-cols-4', 3: 'lg:grid-cols-4', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6', 7: 'lg:grid-cols-7', 8: 'lg:grid-cols-8' };
+  function columnasCirculos(n) { return COLUMNAS[n] || 'lg:grid-cols-8'; }
   function contar(id) {
     return RYM.catalogoPublico().filter(function (p) { return p.categoria === id || (CAT() && CAT().raizDe(p.categoria) === id); }).length;
   }
@@ -190,7 +199,9 @@
      ===================================================================== */
   function vCategorias() {
     var cats = categoriasVisibles(OCHO_CATEGORIAS);
-    var resto = (RYM.estado.categorias || []).filter(function (c) { return OCHO_CATEGORIAS.indexOf(c.id) < 0 && c.id !== 'combos' && contar(c.id) > 0; });
+    var resto = (RYM.estado.categorias || []).filter(function (c) {
+      return !cats.some(function (x) { return x.id === c.id; }) && c.id !== 'combos' && contar(c.id) > 0;
+    });
     return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="underline underline-offset-2 hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Categorías</span></nav>' +
       '<h1 class="font-headline-lg text-headline-lg text-primary-container mb-1">Encuentra todo lo que necesitas</h1>' +
       '<p class="font-body-md text-body-md text-on-surface-variant mb-5">Para la mesa y para la casa, con entrega a domicilio en Cuba.</p>' +
@@ -199,7 +210,7 @@
         var n = contar(c.id);
         return '<a data-categoria="' + esc(c.id) + '" class="group flex flex-col rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden hover:border-secondary hover:shadow-nivel-2 transition" href="' +
           href('app/tienda/resultados.html?cat=' + encodeURIComponent(c.id)) + '">' +
-          '<img src="' + esc(imgCategoria(c.id)) + '" alt="" loading="lazy" class="w-full aspect-[4/3] ' + (fotoCategoria(c.id) ? 'object-cover' : 'object-contain') + ' bg-marfil"/>' +
+          '<img src="' + esc(imgCategoria(c.id)) + '" alt="" loading="lazy" class="w-full aspect-[4/3] object-contain bg-marfil"/>' +
           '<span class="flex items-center justify-between gap-2 p-3"><span class="min-w-0"><span class="block font-headline-sm text-[18px] font-bold text-on-surface group-hover:text-secondary">' + esc(c.nombre) + '</span>' +
           '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + n + ' producto' + (n === 1 ? '' : 's') + '</span></span>' +
           ic('chevron_right', 'text-[24px] text-primary shrink-0') + '</span></a>';
@@ -246,7 +257,7 @@
       '<div class="flex items-start justify-between gap-2 mb-2"><h2 class="font-headline-md text-headline-md text-primary-container pr-10">' +
         '<a class="rym-tocable hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+(familiar\s+)?/i, '')) + '</a></h2></div>' +
       CAT().corazon(p.sku, 'absolute top-3 right-3') +
-      UI.imgProducto(p, 'w-full h-44 object-contain') +
+      UI.imgProducto(p, 'w-full aspect-[4/3] object-contain') +
       '<ul class="mt-3 mb-3 space-y-1" aria-label="Lo que trae">' + loQueTrae(p).map(function (x) {
         return '<li class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface">' + ic('check', 'text-[18px] text-primary shrink-0') +
           '<span>' + esc(x.nombre) + (x.cant > 1 ? ' <strong>×' + esc(x.cant) + '</strong>' : '') + '</span></li>';
@@ -268,7 +279,7 @@
       '<section class="rounded-card bg-marfil p-5 sm:p-8 mb-5 grid sm:grid-cols-[1fr_auto] items-center gap-4 overflow-hidden">' +
         '<div><h1 class="font-headline-lg text-[34px] sm:text-[44px] leading-tight italic font-bold text-primary">Más para tu familia.<br/>Menos vueltas.</h1>' +
         '<p class="font-body-lg text-body-lg text-on-surface mt-2">Combina tus favoritos en una sola compra.</p></div>' +
-        '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" class="hidden sm:block w-48 h-48 ' + (UI.conFoto('combo-despensa') ? 'object-cover rounded-full shadow-nivel-2' : '') + '"/></section>' +
+        '<img src="' + esc(UI.srcImg('categoria-combos')) + '" alt="" width="192" height="192" class="hidden sm:block w-48 h-48 object-cover rounded-full shadow-nivel-2"/></section>' +
       '<div role="tablist" aria-label="Tipo de combo" class="flex flex-wrap gap-2 mb-4 p-1.5 rounded-full bg-marfil w-fit max-w-full">' +
       PESTANAS.filter(function (t) {
         /* solo las pestañas con algún combo (y la elegida, aunque quede vacía) */
@@ -290,7 +301,7 @@
   });
 
   RYM.compra = {
-    IMG_CATEGORIA: IMG_CATEGORIA, OCHO_INICIO: OCHO_INICIO, imgCategoria: imgCategoria, fotoCategoria: fotoCategoria, categoriasVisibles: categoriasVisibles,
+    IMG_CATEGORIA: IMG_CATEGORIA, OCHO_INICIO: OCHO_INICIO, imgCategoria: imgCategoria, fotoCategoria: fotoCategoria, categoriasVisibles: categoriasVisibles, columnasCirculos: columnasCirculos,
     masVendidos: masVendidos, bloqueMasVendidos: bloqueMasVendidos, anadirLoMasVendido: anadirLoMasVendido,
     sugerencias: sugerencias, pestanaDe: pestanaDe, contar: contar, loQueTrae: loQueTrae, esComboTienda: esComboTienda
   };

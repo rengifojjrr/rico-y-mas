@@ -181,7 +181,7 @@ PLANTILLA = """<!DOCTYPE html>
 <meta property="og:title" content="%(titulo)s"/>
 <meta property="og:description" content="%(desc)s"/>
 <meta property="og:url" content="%(url)s"/>
-<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.png"/>
+<meta property="og:image" content="%(sitio)s/assets/img/app/compartir.jpg"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/img/app/icono-32.png"/>
 <link rel="apple-touch-icon" href="../assets/img/app/icono-180.png"/>

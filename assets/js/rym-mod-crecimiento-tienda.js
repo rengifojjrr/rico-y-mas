@@ -60,13 +60,13 @@
     fresco: 'bg-secondary-container text-on-secondary-container', oscuro: 'bg-carbon text-white'
   };
   /* Ilustración de un banner sin imagen subida: la del producto al que lleva
-     o, si lleva a los combos, la del combo de despensa. */
+     o, si lleva a los combos, la foto de la categoría Combos. */
   function ilustracionBanner(b) {
     var m = /tienda\/producto\.html\?(?:.*&)?sku=([A-Za-z0-9_-]+)/.exec(b.enlace || '');
     var p = m ? RYM.producto(decodeURIComponent(m[1])) : null;
     var cls = 'w-28 h-28 sm:w-40 sm:h-40 object-contain rounded-2xl bg-white/95 p-2 shadow-nivel-2';
     if (p) return UI.imgProducto(p, cls);
-    if (/tienda\/combos\.html/.test(b.enlace || '')) return '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" loading="lazy" class="' + cls + '"/>';
+    if (/tienda\/combos\.html/.test(b.enlace || '')) return '<img src="' + esc(UI.srcImg('categoria-combos')) + '" alt="" loading="lazy" width="160" height="160" class="w-28 h-28 sm:w-40 sm:h-40 object-cover rounded-full bg-marfil shadow-nivel-2"/>';
     return '';
   }
   function banner(b) {

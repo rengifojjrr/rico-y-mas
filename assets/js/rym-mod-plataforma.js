@@ -40,7 +40,7 @@
   /* =====================================================================
      SEO: título, descripción, Open Graph y datos estructurados
      ===================================================================== */
-  var IMAGEN_GENERICA = 'assets/img/app/compartir.png';
+  var IMAGEN_GENERICA = 'assets/img/app/compartir.jpg';
 
   function imagenProducto(p) {
     var i = (p.imagenes || []).filter(function (x) { return x && x.url; })[0];
