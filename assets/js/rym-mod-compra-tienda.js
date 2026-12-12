@@ -209,7 +209,7 @@
       }).join(' · ') + '</p>' : '') +
       '<section class="rounded-card bg-primary-container text-on-primary p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4" data-banner-combos>' +
         '<div class="min-w-0"><p class="font-headline-md text-headline-md italic font-bold">¿Quieres resolverlo todo?</p>' +
-        '<p class="font-body-md text-body-md text-white/90">Los combos traen lo básico de la casa en una sola compra, más barato que por separado.</p></div>' +
+        '<p class="font-body-md text-body-md text-white/90">Los combos familiares traen lo básico de la casa en una sola compra, listos para llegar juntos.</p></div>' +
         '<a class="inline-flex items-center gap-1.5 min-h-[44px] px-5 rounded-btn bg-white text-primary font-label-md text-label-md font-bold" href="' + href('app/tienda/combos.html') + '">Ver combos' + ic('arrow_forward', 'text-[18px]') + '</a>' +
       '</section>';
   }
@@ -230,6 +230,15 @@
     return 'despensa';
   }
   var PESTANAS = [['todos', 'Todos'], ['despensa', 'Despensa'], ['desayunos', 'Desayunos'], ['limpieza', 'Limpieza']];
+  /* Lo que trae un combo: el armado (comboContenido) o, en un combo que es
+     un producto de la categoría «combos» (los de Jesús, 12/12/2026), la
+     lista «Trae: a; b; c.» de su descripción. */
+  function loQueTrae(p) {
+    if (p.comboContenido && p.comboContenido.length) return p.comboContenido;
+    var m = String(p.descripcion || '').match(/Trae:\s*([^\n]+)/);
+    return m ? m[1].replace(/\.\s*$/, '').split(/;\s*/).filter(Boolean).map(function (t) { return { nombre: t, cant: 1 }; }) : [];
+  }
+  function esComboTienda(p) { return !!p.esCombo || p.categoria === 'combos'; }
   function tarjetaCombo(p) {
     var disp = CAT().disponible(p);
     var ub = RYM.ubicacion, nl = ub && disp > 0 ? ub.noLlega(p) : '';
@@ -238,7 +247,7 @@
         '<a class="rym-tocable hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+/i, '')) + '</a></h2></div>' +
       CAT().corazon(p.sku, 'absolute top-3 right-3') +
       UI.imgProducto(p, 'w-full h-44 object-contain') +
-      '<ul class="mt-3 mb-3 space-y-1" aria-label="Lo que trae">' + (p.comboContenido || []).map(function (x) {
+      '<ul class="mt-3 mb-3 space-y-1" aria-label="Lo que trae">' + loQueTrae(p).map(function (x) {
         return '<li class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-surface">' + ic('check', 'text-[18px] text-primary shrink-0') +
           '<span>' + esc(x.nombre) + (x.cant > 1 ? ' <strong>×' + esc(x.cant) + '</strong>' : '') + '</span></li>';
       }).join('') + '</ul>' +
@@ -253,7 +262,7 @@
   }
   function vCombos(q) {
     var actual = q.get('tipo') || 'todos';
-    var combos = RYM.catalogoPublico().filter(function (p) { return p.esCombo; });
+    var combos = RYM.catalogoPublico().filter(esComboTienda);
     var visibles = combos.filter(function (p) { return actual === 'todos' || pestanaDe(p) === actual; });
     return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-3"><a class="underline underline-offset-2 hover:text-secondary" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / <span class="text-primary font-semibold">Combos familiares</span></nav>' +
       '<section class="rounded-card bg-marfil p-5 sm:p-8 mb-5 grid sm:grid-cols-[1fr_auto] items-center gap-4 overflow-hidden">' +
@@ -280,6 +289,6 @@
   RYM.compra = {
     IMG_CATEGORIA: IMG_CATEGORIA, OCHO_INICIO: OCHO_INICIO, imgCategoria: imgCategoria, fotoCategoria: fotoCategoria, categoriasVisibles: categoriasVisibles,
     masVendidos: masVendidos, bloqueMasVendidos: bloqueMasVendidos, anadirLoMasVendido: anadirLoMasVendido,
-    sugerencias: sugerencias, pestanaDe: pestanaDe, contar: contar
+    sugerencias: sugerencias, pestanaDe: pestanaDe, contar: contar, loQueTrae: loQueTrae, esComboTienda: esComboTienda
   };
 })();
