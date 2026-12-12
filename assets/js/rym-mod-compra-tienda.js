@@ -244,7 +244,7 @@
     var ub = RYM.ubicacion, nl = ub && disp > 0 ? ub.noLlega(p) : '';
     return '<article data-combo="' + esc(p.sku) + '" class="relative flex flex-col rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<div class="flex items-start justify-between gap-2 mb-2"><h2 class="font-headline-md text-headline-md text-primary-container pr-10">' +
-        '<a class="rym-tocable hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+/i, '')) + '</a></h2></div>' +
+        '<a class="rym-tocable hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)) + '">' + esc(p.nombre.replace(/^Combo\s+(familiar\s+)?/i, '')) + '</a></h2></div>' +
       CAT().corazon(p.sku, 'absolute top-3 right-3') +
       UI.imgProducto(p, 'w-full h-44 object-contain') +
       '<ul class="mt-3 mb-3 space-y-1" aria-label="Lo que trae">' + loQueTrae(p).map(function (x) {
@@ -270,7 +270,10 @@
         '<p class="font-body-lg text-body-lg text-on-surface mt-2">Combina tus favoritos en una sola compra.</p></div>' +
         '<img src="' + esc(UI.srcImg('combo-despensa')) + '" alt="" class="hidden sm:block w-48 h-48 ' + (UI.conFoto('combo-despensa') ? 'object-cover rounded-full shadow-nivel-2' : '') + '"/></section>' +
       '<div role="tablist" aria-label="Tipo de combo" class="flex flex-wrap gap-2 mb-4 p-1.5 rounded-full bg-marfil w-fit max-w-full">' +
-      PESTANAS.map(function (t) {
+      PESTANAS.filter(function (t) {
+        /* solo las pestañas con algún combo (y la elegida, aunque quede vacía) */
+        return t[0] === 'todos' || t[0] === actual || combos.some(function (p) { return pestanaDe(p) === t[0]; });
+      }).map(function (t) {
         var activo = t[0] === actual;
         return '<a role="tab" aria-selected="' + activo + '" data-pestana-combo="' + t[0] + '" class="inline-flex items-center min-h-[44px] px-5 rounded-full font-label-md text-label-md font-bold ' +
           (activo ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-primary/5') + '" href="' + href('app/tienda/combos.html' + (t[0] === 'todos' ? '' : '?tipo=' + t[0])) + '">' + esc(t[1]) + '</a>';
