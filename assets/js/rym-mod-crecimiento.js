@@ -229,7 +229,7 @@
   }
   function subtitulo(t, extraHtml) {
     return '<div class="flex flex-wrap items-end justify-between gap-2 mt-6 mb-2">' +
-      '<h2 class="font-label-caps text-label-caps uppercase tracking-[0.06em] text-on-surface-variant">' + esc(t) + '</h2>' + (extraHtml || '') + '</div>';
+      '<h2 class="font-body-md text-body-md font-bold text-on-surface">' + esc(t) + '</h2>' + (extraHtml || '') + '</div>';
   }
   function caja(html, attrs) {
     return '<section ' + (attrs || '') + ' class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 mb-4">' + html + '</section>';

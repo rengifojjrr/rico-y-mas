@@ -30,7 +30,7 @@ declare
     'public.rym_fusionar_carrito(text,jsonb)', 'public.rym_direccion_agregar(text,jsonb)',
     'public.rym_direccion_quitar(text,uuid)', 'public.rym_crear_pedido(text,text,uuid,text,text)',
     'public.rym_crear_pedido(text,text,uuid,text,text,numeric)', 'public.rym_conciliar_pago(text,text)',
-    'public.rym_rechazar_pago(text,text,text)', 'public.rym_aceptar_pedido(text,text)',
+    'public.rym_rechazar_pago(text,text,text)', 'public.rym_aceptar_pedido(text,text)', 'public.rym_aceptar_pedido_ops(text,text)',
     'public.rym_marcar_listo(text,text,numeric)', 'public.rym_despachar(text,text)',
     'public.rym_confirmar_entrega(text,text)', 'public.rym_cancelar_pedido(text,text,text)',
     'public.rym_abrir_disputa(text,text,text,text,text[])', 'public.rym_responder_disputa(text,text,text,text[])',

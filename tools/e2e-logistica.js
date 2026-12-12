@@ -45,26 +45,27 @@ function psql(consulta) {
   await prueba('los menús suman «Envíos» al Seller Center y «Operaciones» y «Envíos y tarifas» al Backoffice', async () => {
     await login('seller');
     await abrir('seller/panel');
-    if (!/Envíos/.test(await texto('#raiz aside nav'))) throw new Error('falta «Envíos» en el Seller Center');
+    if (!/Envíos/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('falta «Envíos» en el Seller Center');
     await login('ops');
     await abrir('admin/pedidos');
-    const nav = await texto('#raiz aside nav');
+    const nav = (await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' ');
     if (!/Operaciones/.test(nav) || !/Envíos y tarifas/.test(nav)) throw new Error('faltan entradas del Backoffice: ' + nav);
     await login('finanzas');
     await abrir('admin/conciliacion');
-    if (/Envíos y tarifas/.test(await texto('#raiz aside nav'))) throw new Error('Finanzas ve la configuración de envíos');
+    if (/Envíos y tarifas/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('Finanzas ve la configuración de envíos');
   });
 
   /* En Cuba la ficha no dice desde dónde envía el comercio sino a qué
-     municipio llega (la ubicación de la familia, por omisión Plaza de la
-     Revolución) y en cuántos días, sin prometer una fecha fija. */
+     municipio llega (la ubicación de la familia; sin elegirla, «El Capitolio»)
+     y en cuántos días, sin prometer una fecha fija. */
   await prueba('la ficha ya no promete una fecha fija de entrega', async () => {
     await abrir('tienda/producto?sku=SKU-MOT-0832');
     await esperar('[data-rym-envio-promesa] [data-promesa-texto]');
     const caja = await texto('[data-entrega-ubicacion]');
     if (/Recíbelo el|Llega el \d/.test(caja)) throw new Error('sigue la fecha fija: ' + caja.slice(0, 200));
-    if (!/Entrega en Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
-    if (!/Llega a Plaza de la Revolución en \d+–\d+ días/.test(await texto('[data-promesa-texto]'))) throw new Error('falta el plazo en días: ' + caja.slice(0, 200));
+    /* sin ubicación elegida no se nombra un municipio: «El Capitolio» (pedido de Sandy, 11/12) */
+    if (!/Entrega en El Capitolio/.test(caja) || /Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
+    if (!/Llega a El Capitolio en \d+–\d+ días/.test(await texto('[data-promesa-texto]'))) throw new Error('falta el plazo en días: ' + caja.slice(0, 200));
   });
 
   /* ================= Modo local ================= */
@@ -126,11 +127,11 @@ function psql(consulta) {
       await abrir('tienda/producto?sku=SKU-MOT-0832');
       await esperar('[data-promesa-texto]');
       const t1 = await texto('[data-promesa-texto]');
-      if (!/Llega a Plaza de la Revolución en \d+–\d+ días · envío \$\d+,\d{2}/.test(t1)) throw new Error('promesa inesperada: ' + t1);
+      if (!/Llega a (Plaza de la Revolución|El Capitolio) en \d+–\d+ días · envío \$\d+,\d{2}/.test(t1)) throw new Error('promesa inesperada: ' + t1);
       await elegirMunicipio('Artemisa', 'ART-artemisa');
       await esperarPromesa('[data-promesa-texto]', 'Llega a Artemisa en');
       const t2 = await texto('[data-promesa-texto]');
-      if (t2.replace(/Artemisa/, '') === t1.replace(/Plaza de la Revolución/, '')) throw new Error('Artemisa promete lo mismo que La Habana: ' + t2);
+      if (t2.replace(/Artemisa/, '') === t1.replace(/Plaza de la Revolución|El Capitolio/, '')) throw new Error('Artemisa promete lo mismo que La Habana: ' + t2);
       await abrir('tienda/producto?sku=SKU-MOT-0832');
       await esperarPromesa('[data-promesa-texto]', 'Llega a Artemisa en');
       await elegirMunicipio('Baracoa', 'GTM-baracoa');

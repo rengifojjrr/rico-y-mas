@@ -396,7 +396,8 @@
           destinatario: r.destinatario || null, telefonoDestinatario: r.telefono_destinatario || null,
           provinciaId: r.provincia_id || null, municipioId: r.municipio_id || null, entreCalles: r.entre_calles || null,
           reparto: r.reparto || null, telefonoAlterno: r.telefono_alterno || null,
-          autorizadoNombre: r.autorizado_nombre || null, autorizadoTelefono: r.autorizado_telefono || null };
+          autorizadoNombre: r.autorizado_nombre || null, autorizadoTelefono: r.autorizado_telefono || null,
+          lat: typeof r.lat === 'number' ? r.lat : null, lng: typeof r.lng === 'number' ? r.lng : null };
       }).sort(function (a, b) { return (b.predeterminada ? 1 : 0) - (a.predeterminada ? 1 : 0); });   /* la predeterminada primero (el checkout la propone) */
       e.carritos[s.email] = (d.carrito || []).map(function (r) { return { sku: r.sku, cant: r.cant }; });
     } else {

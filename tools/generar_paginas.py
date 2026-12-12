@@ -74,6 +74,25 @@ SQUARE = {
 }
 EXTRA = {'tienda/confirmacion': SQUARE, 'tienda/pago': SQUARE}
 
+# El mapa de la dirección (como en Rappi): teselas de OpenStreetMap y su
+# buscador Nominatim (la calle por el punto y el punto por la calle), en las
+# páginas de la tienda, que son las que pintan el formulario de la dirección y
+# el selector de ubicación. Leaflet va en assets/js/vendor/leaflet (propio).
+MAPA = {
+    'img-src': 'https://tile.openstreetmap.org',
+    'connect-src': 'https://nominatim.openstreetmap.org',
+}
+
+
+def extra_de(vista):
+    """Lo que la página suma a la política: lo de su vista y, en la tienda, el mapa."""
+    juntos = {}
+    area = (vista or '').split('/')[0]
+    for parte in (EXTRA.get(vista), MAPA if vista and superficie(area) == 'tienda' else None):
+        for k, v in (parte or {}).items():
+            juntos[k] = (juntos[k] + ' ' + v) if k in juntos else v
+    return juntos or None
+
 
 def backend():
     with open(os.path.join(RAIZ, 'assets', 'js', 'rym-config.js'), encoding='utf-8') as f:
@@ -95,14 +114,14 @@ def politica(en_linea=(), extra=None):
         return (' ' + extra[d]) if d in extra else ''
     marcos = ("frame-src %s" % extra['frame-src']) if 'frame-src' in extra else "frame-src 'none'"
     return ("default-src 'self'; script-src 'self'%s%s; style-src 'self' 'unsafe-inline'%s; "
-            "img-src 'self' data: blob: %s; connect-src 'self' %s%s; font-src 'self'%s; "
+            "img-src 'self' data: blob: %s%s; connect-src 'self' %s%s; font-src 'self'%s; "
             "manifest-src 'self'; worker-src 'self'; %s; object-src 'none'; "
-            "base-uri 'self'; form-action 'self'") % (huellas, mas('script-src'), mas('style-src'), hosts,
+            "base-uri 'self'; form-action 'self'") % (huellas, mas('script-src'), mas('style-src'), hosts, mas('img-src'),
                                                       hosts, mas('connect-src'), mas('font-src'), marcos)
 
 
 def meta_politica(en_linea=(), vista=None):
-    return '<meta http-equiv="Content-Security-Policy" content="%s"/>' % politica(en_linea, EXTRA.get(vista))
+    return '<meta http-equiv="Content-Security-Policy" content="%s"/>' % politica(en_linea, extra_de(vista))
 
 
 VISTAS = {
@@ -209,6 +228,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-logistica-ops.js': ['admin'],
     'rym-mod-logistica-seller.js': ['seller', 'admin/pedido'],
     'rym-mod-logistica-tienda.js': ['tienda'],
+    'rym-mod-mapa.js': ['tienda'],
     'rym-mod-pagos-admin.js': ['admin'],
     'rym-mod-pagos-seller.js': ['seller'],
     # carrito, checkout, pago, reembolsos y recibo: solo registra esas páginas

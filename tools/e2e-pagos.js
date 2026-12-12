@@ -132,12 +132,12 @@ function psql(consulta) {
   /* ================= En los dos modos ================= */
   await prueba('menús: Panel financiero y Reembolsos para Finanzas; «Pagos y reembolsos» en la cuenta', async () => {
     await como('finanzas');
-    const nav = await texto('#raiz aside nav');
+    const nav = (await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' ');
     if (!/Panel financiero/.test(nav) || !/Reembolsos/.test(nav) || !/Conciliación/.test(nav)) throw new Error('faltan entradas: ' + nav);
     const pos = ['Panel financiero', 'Conciliación', 'Reembolsos', 'Liquidaciones'].map((x) => nav.indexOf(x));
     if (!(pos[0] < pos[1] && pos[1] < pos[2] && pos[2] < pos[3])) throw new Error('orden inesperado: ' + nav);
     await como('ops');
-    if (/Panel financiero|Reembolsos/.test(await texto('#raiz aside nav'))) throw new Error('operaciones ve secciones de Finanzas');
+    if (/Panel financiero|Reembolsos/.test((await require('./e2e-comun').textoMenu(p)).replace(/\s+/g, ' '))) throw new Error('operaciones ve secciones de Finanzas');
     await como('comprador');
     await abrir('tienda/cuenta');
     if (!/Pagos y reembolsos/.test(await texto('#raiz main'))) throw new Error('falta el mosaico de pagos');
@@ -258,8 +258,9 @@ function psql(consulta) {
     if (grupos.length !== 2) throw new Error('se esperaban las entregas de 2 comercios: ' + grupos);
     const envios = await texto('[data-chk-envios]');
     if (!/Mercado Familiar/.test(envios) || !/Limpieza y Hogar La Ceiba/.test(envios)) throw new Error('entregas inesperadas: ' + envios);
-    if (!/Próximamente/.test(await texto('[data-retiro-proximamente]')) || !(await p.locator('[data-retiro-proximamente] input[disabled]').count())) {
-      throw new Error('retirar el pedido debería estar «Próximamente» y deshabilitado');
+    /* solo lo que funciona: a domicilio, sin la opción apagada de retirar */
+    if (await p.locator('[data-retiro-proximamente]').count() || !/Entrega a domicilio/.test(await texto('[data-tipo-entrega]'))) {
+      throw new Error('la entrega debería decir solo «Entrega a domicilio», sin «Retirar pedido · Próximamente»');
     }
     if (await p.locator('[name=dir][value=__agencia__]').count() || /agencia|Zoom|MRW|Tealca/i.test(await texto('[data-checkout-v2]'))) throw new Error('el checkout ofrece retirar en una agencia de courier');
     let r = await texto('[data-chk-resumen]');
@@ -272,9 +273,8 @@ function psql(consulta) {
     if (metodos.includes('pago_movil') || /Pago Móvil/i.test(await texto('[data-chk-metodos]')) || SIN_DOLARES.test(await texto('[data-chk-metodos]'))) {
       throw new Error('se ofrece Pago Móvil o un método en bolívares: ' + metodos.join(', '));
     }
-    for (const x of await p.locator('[data-metodo-proximamente]').all()) {
-      if (!/Próximamente/.test(await x.innerText())) throw new Error('un método inactivo no dice «Próximamente»');
-    }
+    /* solo los métodos activados (los demás se encienden en Backoffice → Métodos de pago) */
+    if (await p.locator('[data-metodo-proximamente]').count()) throw new Error('se ofrece un método de pago apagado');
     const totales = {};
     for (const m of ['zelle', 'transferencia']) {
       await elegirMetodo(m);

@@ -923,7 +923,8 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
   /* (el estado, la parroquia, la cédula venezolana y el código postal se reemplazaron por los datos de Cuba) */
   const errs = [
     [{ municipio_id: 'SCU-narnia' }, /provincia y el municipio de la lista/], [{ provincia_id: 'HAB' }, /provincia y el municipio de la lista/],
-    [{ telefono_destinatario: '123' }, /móvil de quien recibe/], [{ telefono_destinatario: '+53 7 830 1234' }, /móvil de quien recibe/],
+    [{ telefono_destinatario: '123' }, /teléfono de quien recibe/], [{ telefono_destinatario: '+53 1234' }, /teléfono de quien recibe/],
+    [{ lat: 25.77, lng: -80.19 }, /tiene que estar en Cuba/], [{ lat: 23.1 }, /tiene que estar en Cuba/],
     [{ destinatario: 'Bea' }, /nombre y los apellidos de quien recibe/], [{ entre_calles: '' }, /entre qué calles/],
     [{ reparto: '' }, /reparto o el consejo popular/], [{ carnet: '1234' }, /11 dígitos/],
     [{ autorizado_nombre: 'Luis Gómez Pérez' }, /persona autorizada/]
@@ -932,6 +933,15 @@ const tokenDe = (texto) => ((texto || '').match(/token=([0-9a-f]{64})/) || [])[1
     const r = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, cambio) });
     ok(!r.ok && re.test(r.texto), 'la dirección rechaza ' + JSON.stringify(cambio), r.texto);
   }
+  /* como en Rappi (11/12): el teléfono de quien recibe puede ser de otro país, el nombre de la dirección es opcional y,
+     con el punto del mapa, «entre calles» y el reparto también */
+  const conPunto = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: Object.assign({}, comp, {
+    nombre: '', carnet: '', telefono_destinatario: '+1 305 555 0123', entre_calles: '', reparto: '', lat: 20.0247, lng: -75.8219 }) });
+  const xp = (await dirs()).find((d) => d.id === conPunto.dato);
+  ok(conPunto.ok && xp && xp.telefono_destinatario === '+13055550123' && xp.nombre === 'Casa de Bea' && xp.lat === 20.0247 && xp.lng === -75.8219 &&
+     xp.entre_calles === null && xp.reparto === null,
+    'la dirección acepta un teléfono de otro país, el nombre por omisión y el punto del mapa sin entre calles ni reparto', conPunto.texto || JSON.stringify(xp));
+  if (conPunto.ok) await rpc('rym_direccion_quitar', { p_sesion: B1.sesion, p_id: conPunto.dato });
   /* el formato heredado (una línea y un municipio sueltos, sin quién recibe) ya no sirve para entregar en Cuba */
   const vieja2 = await rpc('rym_direccion_agregar', { p_sesion: B1.sesion, p_datos: { nombre: 'Formato anterior', linea: 'Calle 1, casa 2', municipio: 'Libertador', telefono: '—' } });
   ok(!vieja2.ok && /nombre y los apellidos de quien recibe/.test(vieja2.texto), 'el formato anterior (sin quién recibe ni municipio de la lista) se rechaza', vieja2.texto);

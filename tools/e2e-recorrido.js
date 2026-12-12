@@ -102,6 +102,7 @@ const PAN = 'RYM-EXP-0001';          // Bodegón Express: solo reparte en Plaza
     await m.locator('[name=linea]').fill('Calle Neptuno #512, apto 3');
     await m.locator('[name=entre_calles]').fill('entre Escobar y Gervasio');
     await m.locator('[name=reparto]').fill('Cayo Hueso');
+    await m.locator('[data-dir-mas] summary').click();
     await m.locator('[name=autorizado_nombre]').fill('Rafael Martínez Ruiz');
     await m.locator('[name=autorizado_telefono]').fill('53456789');
     await m.locator('[data-ok]').click();

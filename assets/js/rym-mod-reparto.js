@@ -70,6 +70,7 @@
         '<p class="font-body-md text-body-md text-on-surface mt-1 break-words">' + esc(x.direccion || '') + '</p>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant break-words">' + esc([x.entre_calles, x.reparto].filter(Boolean).join(' · ')) + '</p>' +
         '<p class="font-body-sm text-body-sm text-on-surface font-semibold">' + esc([x.municipio, x.provincia].filter(Boolean).join(', ')) + '</p>' +
+        (L().enlaceMapa ? L().enlaceMapa(x) : '') +
         (x.referencia ? '<p class="font-body-sm text-body-sm text-on-surface-variant mt-1 break-words">' + ic('info', 'text-[16px] align-middle') + ' ' + esc(x.referencia) + '</p>' : '') +
         '<div class="mt-3 space-y-2">' + telefono(x.telefono, true) +
           (x.telefono_alterno ? '<p class="font-body-sm text-body-sm text-on-surface-variant">Alterno: ' + telefono(x.telefono_alterno) + '</p>' : '') + '</div>' +

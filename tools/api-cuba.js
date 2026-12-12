@@ -334,6 +334,21 @@ function hoyCuba() {
       'a las 72 horas sin corregir la tarea cancela el pedido', JSON.stringify([t, fin]));
   } else omitida('a las 72 horas sin corregir la tarea cancela el pedido');
 
+  /* ================= «¿Aceptas el pedido?» desde el Backoffice ================= */
+  const r2 = await R.reiniciar(rpc, s.superadmin);
+  ok(r2.ok, 'superadmin reinicia la demo antes de aceptar desde Operaciones', r2.texto);
+  for (const [rol, email] of Object.entries(CUENTAS)) s[rol] = await sesion(email);
+  r = await rpc('rym_aceptar_pedido_ops', { p_sesion: s.comprador, p_id: POR_ACEPTAR });
+  ok(!r.ok, 'el comprador no acepta pedidos desde el Backoffice', r.texto);
+  r = await rpc('rym_aceptar_pedido_ops', { p_sesion: s.ops, p_id: POR_ACEPTAR });
+  ok(r.ok, 'Operaciones acepta en nombre del comercio un pedido por aceptar', r.texto);
+  r = await rpc('rym_aceptar_pedido_ops', { p_sesion: s.ops, p_id: POR_ACEPTAR });
+  ok(!r.ok && /no está por aceptar/.test(r.texto), 'aceptado una vez, ya no está por aceptar', r.texto);
+  if (BD) {
+    const est = psql(`select estado from rym.pedidos where id = ${lit(POR_ACEPTAR)}`);
+    ok(est === 'preparando', 'el pedido pasa a preparación', est);
+  } else omitida('el pedido pasa a preparación');
+
   /* ================= Permisos de las funciones nuevas ================= */
   if (BD) {
     const abiertas = psql(`select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace

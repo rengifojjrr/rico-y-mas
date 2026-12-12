@@ -51,7 +51,7 @@ async function rpc(fn, args) {
     if (!mensajes || bandeja) throw new Error(`mensajes salientes: ${mensajes}, bandeja: ${bandeja}`);
     if (remoto) {
       await abrir('admin/bandeja');
-      const enlace = p.locator('#raiz a[href*="admin/mensajes"]', { hasText: 'Mensajes salientes' });
+      const enlace = p.locator('#raiz main a[href*="admin/mensajes"]', { hasText: 'Mensajes salientes' });
       await enlace.first().waitFor({ timeout: 15000 });
     }
   });
@@ -112,6 +112,7 @@ async function rpc(fn, args) {
     await abrir('admin/cuenta');
     const nav = p.locator('aside[data-nav] nav');
     await p.waitForSelector('aside[data-nav] nav[data-crec-permisos]', { state: 'attached', timeout: 15000 });
+    await require('./e2e-comun').abrirSecciones(p);
     for (const v of ['admin/soporte', 'admin/contenido']) {
       if (await nav.locator('a[href$="app/' + v + '.html"]').isVisible().catch(() => false)) throw new Error('se ve ' + v);
     }
@@ -145,6 +146,7 @@ async function rpc(fn, args) {
 
   await prueba('las fechas de Logística salen en hora de Cuba aunque el navegador esté en otra zona', async () => {
     const ctx2 = await t.navegador.newContext({ timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
+    await require('./e2e-comun').prepararContexto(ctx2);
     try {
       /* (solo el formato: el sitio en modo local, sin backend) */
       await ctx2.route('**/assets/js/rym-config.js', (r) => r.fulfill({ contentType: 'application/javascript',

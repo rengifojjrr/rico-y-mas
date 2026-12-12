@@ -148,7 +148,7 @@
   function kpi(titulo, valor, sub, icono, tono) {
     return '<div data-kpi class="min-w-0 rounded-card border border-outline-variant bg-surface-container-lowest p-4">' +
       '<div class="flex items-start justify-between gap-2 mb-1">' +
-      '<span class="rym-kpi__titulo min-w-0 break-words font-label-caps text-label-caps uppercase tracking-[0.06em] text-on-surface-variant">' + esc(titulo) + '</span>' +
+      '<span class="rym-kpi__titulo min-w-0 break-words font-body-sm text-body-sm font-semibold text-on-surface-variant">' + esc(titulo) + '</span>' +
       ic(icono || 'insights', 'shrink-0 text-[20px] ' + (tono || 'text-secondary')) + '</div>' +
       '<div class="rym-kpi__valor font-headline-md text-headline-md font-bold text-primary-container">' + valor + '</div>' +
       (sub ? '<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 break-words">' + sub + '</div>' : '') + '</div>';

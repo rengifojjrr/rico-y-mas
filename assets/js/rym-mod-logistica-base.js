@@ -262,6 +262,18 @@
   /* Quién recibe en Cuba: la persona y sus teléfonos, la dirección con sus
      entre calles y su reparto, las referencias, la persona autorizada y el
      carnet enmascarado (solo el repartidor y Operaciones). */
+  /* El pin del mapa de la dirección (si quien compró lo marcó): enlace a
+     OpenStreetMap y a la app de mapas del teléfono (geo:). */
+  function enlaceMapa(d) {
+    var lat = d && Number(d.lat), lng = d && Number(d.lng);
+    if (!d || d.lat == null || d.lng == null || !isFinite(lat) || !isFinite(lng)) return '';
+    return '<span data-pin-mapa class="flex flex-wrap gap-x-3">' +
+      '<a class="inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md text-secondary underline" target="_blank" rel="noopener" href="' +
+        esc('https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lng + '#map=18/' + lat + '/' + lng) + '">' + ic('map', 'text-[18px]') + 'Ver en el mapa</a>' +
+      '<a class="inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md text-secondary underline" href="' + esc('geo:' + lat + ',' + lng) + '">' +
+        ic('near_me', 'text-[18px]') + 'Abrir en la app de mapas</a></span>';
+  }
+
   function destinatario(d) {
     if (!d) return '<p class="font-body-sm text-body-sm text-on-surface-variant">Sin datos del destinatario.</p>';
     if (d.oculto) {
@@ -274,7 +286,7 @@
       fila('Recibe', esc(d.nombre)) +
       fila('Móvil', d.telefono ? telefonoCuba(d.telefono) : '<span class="text-on-surface-variant">no indicado</span>') +
       (d.telefono_alterno ? fila('Teléfono alterno', telefonoCuba(d.telefono_alterno)) : '') +
-      fila('Dirección', esc(d.direccion)) +
+      fila('Dirección', esc(d.direccion) + enlaceMapa(d)) +
       (d.entre_calles ? fila('Entre calles', esc(d.entre_calles)) : '') +
       (d.reparto ? fila('Reparto', esc(d.reparto)) : '') +
       fila('Municipio', esc(sinRepetir([d.municipio, d.provincia]).join(', '))) +
@@ -488,7 +500,7 @@
     fecha: fecha, fechaHora: fechaHora, restante: restante, cuenta: cuenta,
     MOTIVOS: MOTIVOS, INCIDENCIAS: INCIDENCIAS, ALCANCES: ALCANCES, BUCKETS: BUCKETS, chip: chip,
     avisoServidor: avisoServidor, cargandoHtml: cargandoHtml, errorHtml: errorHtml, tarjeta: tarjeta, fila: fila,
-    linea: linea, destinatario: destinatario, telefono: telefonoCuba, selectCourier: selectCourier, campo: campo, modalFormulario: modalFormulario,
+    linea: linea, destinatario: destinatario, enlaceMapa: enlaceMapa, telefono: telefonoCuba, selectCourier: selectCourier, campo: campo, modalFormulario: modalFormulario,
     CLASE_INPUT: CLASE_INPUT, CLASE_SELECT: CLASE_SELECT, CLASE_AREA: CLASE_AREA, falla: falla, rastreo: rastreo,
     etiquetaHtml: etiquetaHtml, pickingHtml: pickingHtml, vImprimir: vImprimir, despuesImprimir: despuesImprimir
   };
