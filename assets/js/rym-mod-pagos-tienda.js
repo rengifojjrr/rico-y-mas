@@ -324,7 +324,7 @@
     if (actual && recien != null && String(recien) === String(actual) &&
         !dirs.some(function (d) { return String(d.id) === String(actual); })) return actual;
     /* con una ubicación elegida en la tienda, primero las direcciones de ese municipio */
-    var UB = RYM.ubicacion, aqui = UB && !UB.propuesta() ? UB.actual() : null;
+    var UB = RYM.ubicacion, aqui = UB && (UB.elegidaEnTienda ? UB.elegidaEnTienda() : !UB.propuesta()) ? UB.actual() : null;
     var enAqui = function (d) { return aqui && RYM.direcciones.campos(d).municipioId === aqui; };
     var pre = ok.find(function (d) { return d.predeterminada && enAqui(d); }) || ok.find(enAqui) ||
       ok.find(function (d) { return d.predeterminada; }) || ok[0];

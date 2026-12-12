@@ -127,11 +127,11 @@ function psql(consulta) {
       await abrir('tienda/producto?sku=SKU-MOT-0832');
       await esperar('[data-promesa-texto]');
       const t1 = await texto('[data-promesa-texto]');
-      if (!/Llega a Plaza de la Revolución en \d+–\d+ días · envío \$\d+,\d{2}/.test(t1)) throw new Error('promesa inesperada: ' + t1);
+      if (!/Llega a (Plaza de la Revolución|El Capitolio) en \d+–\d+ días · envío \$\d+,\d{2}/.test(t1)) throw new Error('promesa inesperada: ' + t1);
       await elegirMunicipio('Artemisa', 'ART-artemisa');
       await esperarPromesa('[data-promesa-texto]', 'Llega a Artemisa en');
       const t2 = await texto('[data-promesa-texto]');
-      if (t2.replace(/Artemisa/, '') === t1.replace(/Plaza de la Revolución/, '')) throw new Error('Artemisa promete lo mismo que La Habana: ' + t2);
+      if (t2.replace(/Artemisa/, '') === t1.replace(/Plaza de la Revolución|El Capitolio/, '')) throw new Error('Artemisa promete lo mismo que La Habana: ' + t2);
       await abrir('tienda/producto?sku=SKU-MOT-0832');
       await esperarPromesa('[data-promesa-texto]', 'Llega a Artemisa en');
       await elegirMunicipio('Baracoa', 'GTM-baracoa');

@@ -51,7 +51,7 @@ async function rpc(fn, args) {
     if (!mensajes || bandeja) throw new Error(`mensajes salientes: ${mensajes}, bandeja: ${bandeja}`);
     if (remoto) {
       await abrir('admin/bandeja');
-      const enlace = p.locator('#raiz a[href*="admin/mensajes"]', { hasText: 'Mensajes salientes' });
+      const enlace = p.locator('#raiz main a[href*="admin/mensajes"]', { hasText: 'Mensajes salientes' });
       await enlace.first().waitFor({ timeout: 15000 });
     }
   });

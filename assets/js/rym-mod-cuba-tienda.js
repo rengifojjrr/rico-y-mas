@@ -36,7 +36,10 @@
 
   function remoto() { return RYM.modo === 'remoto' && !RYM.requiereServidor(); }
   function leer() { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
-  function escribir(id) { try { localStorage.setItem(CLAVE, JSON.stringify({ id: id, t: Date.now() })); } catch (e) { } }
+  /* o: 'dir' cuando la ubicación la puso el checkout al seguir a la casa
+     elegida (no el comprador en la tienda): así no le gana a la dirección
+     predeterminada la próxima vez. */
+  function escribir(id, o) { try { localStorage.setItem(CLAVE, JSON.stringify(o ? { id: id, t: Date.now(), o: o } : { id: id, t: Date.now() })); } catch (e) { } }
   function comprador() { var s = RYM.sesion(); return s && s.rol === 'comprador' ? s : null; }
 
   function actual() {
@@ -48,6 +51,8 @@
     return l && CU.municipio(l.id) ? l.id : CU.porOmision;
   }
   function propuesta() { var s = comprador(); return !leer() && !(s && s.ubicacion); }
+  /* ¿La eligió el comprador en la tienda (y no el checkout al seguir a una casa)? */
+  function elegidaEnTienda() { var l = leer(); return !propuesta() && !(l && l.o === 'dir' && l.id === actual()); }
   /* Sin ubicación elegida no se nombra un municipio (Sandy, 11/12/2026: nada
      de «Plaza de la Revolución»): se dice «El Capitolio, La Habana». La
      cobertura de la propuesta sigue siendo la de su municipio de omisión. */
@@ -166,7 +171,7 @@
   function elegir(id, silencio) {
     var m = CU.municipio(id);
     if (!m) return Promise.reject({ error: 'Elige un municipio de la lista.' });
-    escribir(id);
+    escribir(id, silencio ? 'dir' : null);
     var s = comprador();
     var guardar = s && remoto() && s.ubicacion !== id
       ? RYM.api('rym_ubicacion_guardar', { p_municipio: id }, { recargar: true }).catch(function () { }) : Promise.resolve();
@@ -392,6 +397,6 @@
     RYM.api('rym_ubicacion_guardar', { p_municipio: l.id }).catch(function () { });
   });
 
-  RYM.ubicacion = { actual: actual, municipio: municipio, propuesta: propuesta, elegir: elegir, abrir: abrir, pedir: pedir, verNoLlegan: verNoLlegan,
+  RYM.ubicacion = { actual: actual, municipio: municipio, propuesta: propuesta, elegidaEnTienda: elegidaEnTienda, elegir: elegir, abrir: abrir, pedir: pedir, verNoLlegan: verNoLlegan,
     cobertura: cobertura, cargar: cargar, llega: llega, noLlega: noLlega, tipo: tipoDe, TIPOS: TIPOS, emulada: emulada };
 })();
