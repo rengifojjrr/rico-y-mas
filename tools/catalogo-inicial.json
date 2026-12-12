@@ -1,0 +1,1153 @@
+{
+ "nota": "Catálogo inicial de Rico y Más (12/12/2026): precio de venta en USD. Lo escribe un script privado; lo carga en producción tools/catalogo-real.sql.",
+ "productos": [
+  {
+   "sku": "RYM-GRA-1001",
+   "nombre": "Frijol negro Goya 14 oz",
+   "marca": "Goya",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.48,
+   "img": "goya-frijol-negro",
+   "contenido_neto": 14,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol negro Goya, 14 oz. El de siempre para el congrí y los frijoles dormidos.",
+   "specs": {
+    "Presentación": "14 oz"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-GRA-1002",
+   "nombre": "Frijol colorado Goya 14 oz",
+   "marca": "Goya",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.75,
+   "img": "goya-frijol-colorado",
+   "contenido_neto": 14,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol colorado Goya, 14 oz.",
+   "specs": {
+    "Presentación": "14 oz"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-GRA-1003",
+   "nombre": "Frijol blanco Goya 14 oz",
+   "marca": "Goya",
+   "categoria": "despensa-granos",
+   "precio_usd": 3.3,
+   "img": "goya-frijol-blanco",
+   "contenido_neto": 14,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol blanco (alubias) Goya, 14 oz.",
+   "specs": {
+    "Presentación": "14 oz"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-GRA-1004",
+   "nombre": "Lentejas Goya 14 oz",
+   "marca": "Goya",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.48,
+   "img": "goya-lentejas",
+   "contenido_neto": 14,
+   "contenido_unidad": "oz",
+   "descripcion": "Lentejas Goya, 14 oz.",
+   "specs": {
+    "Presentación": "14 oz"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-GRA-1005",
+   "nombre": "Garbanzos 500 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.75,
+   "img": "garbanzos-500",
+   "contenido_neto": 500,
+   "contenido_unidad": "g",
+   "descripcion": "Garbanzos, paquete de 500 g.",
+   "specs": {
+    "Presentación": "500 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-GRA-1006",
+   "nombre": "Chícharo verde 500 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.48,
+   "img": "chicharo-verde-500",
+   "contenido_neto": 500,
+   "contenido_unidad": "g",
+   "descripcion": "Chícharo verde partido, paquete de 500 g.",
+   "specs": {
+    "Presentación": "500 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1001",
+   "nombre": "Pollo (paquete de 10 lb)",
+   "marca": "",
+   "categoria": "carnes-pollo",
+   "precio_usd": 11.55,
+   "img": "pollo-10-lb",
+   "contenido_neto": 10,
+   "contenido_unidad": "lb",
+   "descripcion": "Paquete de pollo congelado de 10 libras.",
+   "specs": {
+    "Presentación": "10 lb",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1002",
+   "nombre": "Pechuga de pollo 2 kg",
+   "marca": "",
+   "categoria": "carnes-pollo",
+   "precio_usd": 13.75,
+   "img": "pechuga-pollo-2kg",
+   "contenido_neto": 2,
+   "contenido_unidad": "kg",
+   "descripcion": "Paquete de pechuga de pollo congelada de 2 kg.",
+   "specs": {
+    "Presentación": "2 kg",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1003",
+   "nombre": "Hígado de pollo 1 kg",
+   "marca": "",
+   "categoria": "carnes-pollo",
+   "precio_usd": 3.3,
+   "img": "higado-pollo-1kg",
+   "contenido_neto": 1,
+   "contenido_unidad": "kg",
+   "descripcion": "Hígado de pollo congelado, 1 kg.",
+   "specs": {
+    "Presentación": "1 kg",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1004",
+   "nombre": "Caja de pollo encuentro 40 lb",
+   "marca": "",
+   "categoria": "carnes-pollo",
+   "precio_usd": 38.5,
+   "img": "pollo-encuentro-40lb",
+   "contenido_neto": 40,
+   "contenido_unidad": "lb",
+   "descripcion": "Caja de 40 libras de encuentro de pollo (muslo y contramuslo) congelado. Para toda la familia o para guardar.",
+   "specs": {
+    "Presentación": "Caja de 40 lb",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1005",
+   "nombre": "Bandeja de chuleta de cerdo",
+   "marca": "",
+   "categoria": "carnes-cerdo",
+   "precio_usd": 8.25,
+   "img": "chuleta-cerdo-bandeja",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Bandeja de chuletas de cerdo congeladas.",
+   "specs": {
+    "Presentación": "Bandeja",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1006",
+   "nombre": "Pierna de cerdo deshuesada (22 a 25 lb)",
+   "marca": "",
+   "categoria": "carnes-cerdo",
+   "precio_usd": 103.4,
+   "img": "pierna-cerdo",
+   "contenido_neto": 23.5,
+   "contenido_unidad": "lb",
+   "descripcion": "Pierna de cerdo deshuesada congelada, una pieza de 22 a 25 libras. Ideal para fiestas y fin de año.",
+   "specs": {
+    "Presentación": "Pieza de 22 a 25 lb",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CAR-1007",
+   "nombre": "Ribeye de cerdo deshuesado (5 a 10 lb)",
+   "marca": "",
+   "categoria": "carnes-cerdo",
+   "precio_usd": 37.13,
+   "img": "ribeye-cerdo",
+   "contenido_neto": 7.5,
+   "contenido_unidad": "lb",
+   "descripcion": "Ribeye de cerdo deshuesado congelado, una pieza de 5 a 10 libras.",
+   "specs": {
+    "Presentación": "Pieza de 5 a 10 lb",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CON-1001",
+   "nombre": "Papas prefritas 2,5 kg",
+   "marca": "",
+   "categoria": "congelados",
+   "precio_usd": 9.35,
+   "img": "papas-prefritas",
+   "contenido_neto": 2.5,
+   "contenido_unidad": "kg",
+   "descripcion": "Papas prefritas congeladas, bolsa de 2,5 kg. Listas para freír u hornear.",
+   "specs": {
+    "Presentación": "2,5 kg",
+    "Conservación": "Congelado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CON-1002",
+   "nombre": "Salchichas 480 g",
+   "marca": "",
+   "categoria": "congelados",
+   "precio_usd": 1.71,
+   "img": "salchichas-480",
+   "contenido_neto": 480,
+   "contenido_unidad": "g",
+   "descripcion": "Paquete de salchichas de 480 g.",
+   "specs": {
+    "Presentación": "480 g",
+    "Conservación": "Refrigerado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CON-1003",
+   "nombre": "Jamón ahumado (1 lb)",
+   "marca": "",
+   "categoria": "carnes-cerdo",
+   "precio_usd": 2.75,
+   "img": "jamon-ahumado",
+   "contenido_neto": 1,
+   "contenido_unidad": "lb",
+   "descripcion": "Jamón ahumado, una libra.",
+   "specs": {
+    "Presentación": "1 lb",
+    "Conservación": "Refrigerado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-CON-1004",
+   "nombre": "Chorizo en barra (1 lb)",
+   "marca": "",
+   "categoria": "carnes-cerdo",
+   "precio_usd": 3.3,
+   "img": "chorizo-barra",
+   "contenido_neto": 1,
+   "contenido_unidad": "lb",
+   "descripcion": "Chorizo en barra, una libra.",
+   "specs": {
+    "Presentación": "1 lb",
+    "Conservación": "Refrigerado"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-PAS-1001",
+   "nombre": "Espaguetis 500 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 1.32,
+   "img": "espaguetis-500",
+   "contenido_neto": 500,
+   "contenido_unidad": "g",
+   "descripcion": "Paquete de espaguetis de 500 g.",
+   "specs": {
+    "Presentación": "500 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-PAS-1002",
+   "nombre": "Pasta tornillo 250 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 0.94,
+   "img": "pasta-tornillo-250",
+   "contenido_neto": 250,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta tornillo, paquete de 250 g.",
+   "specs": {
+    "Presentación": "250 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-PAS-1003",
+   "nombre": "Fideos 250 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 0.94,
+   "img": "fideos-250",
+   "contenido_neto": 250,
+   "contenido_unidad": "g",
+   "descripcion": "Fideos, paquete de 250 g. Para la sopa.",
+   "specs": {
+    "Presentación": "250 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-PAS-1004",
+   "nombre": "Macarrón corto (coditos) 250 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 0.94,
+   "img": "macarron-corto-250",
+   "contenido_neto": 250,
+   "contenido_unidad": "g",
+   "descripcion": "Macarrón corto (coditos), paquete de 250 g.",
+   "specs": {
+    "Presentación": "250 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1001",
+   "nombre": "Pasta de tomate Vima 400 g",
+   "marca": "Vima",
+   "categoria": "despensa-conservas",
+   "precio_usd": 2.2,
+   "img": "pasta-tomate-vima",
+   "contenido_neto": 400,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta de tomate Vima, lata de 400 g.",
+   "specs": {
+    "Presentación": "Lata de 400 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1002",
+   "nombre": "Pasta de tomate Silverfoods 400 g",
+   "marca": "Silverfoods",
+   "categoria": "despensa-conservas",
+   "precio_usd": 2.2,
+   "img": "pasta-tomate-silverfoods",
+   "contenido_neto": 400,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta de tomate Silverfoods, lata de 400 g.",
+   "specs": {
+    "Presentación": "Lata de 400 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1003",
+   "nombre": "Maíz dulce en grano 425 g",
+   "marca": "",
+   "categoria": "despensa-conservas",
+   "precio_usd": 1.65,
+   "img": "maiz-dulce-425",
+   "contenido_neto": 425,
+   "contenido_unidad": "g",
+   "descripcion": "Maíz dulce en grano, lata de 425 g.",
+   "specs": {
+    "Presentación": "Lata de 425 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1004",
+   "nombre": "Leche condensada 390 g",
+   "marca": "",
+   "categoria": "lacteos",
+   "precio_usd": 1.71,
+   "img": "leche-condensada-390",
+   "contenido_neto": 390,
+   "contenido_unidad": "g",
+   "descripcion": "Leche condensada, lata de 390 g. Para el flan y el café.",
+   "specs": {
+    "Presentación": "Lata de 390 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1005",
+   "nombre": "Atún en aceite 142 g",
+   "marca": "",
+   "categoria": "despensa-conservas",
+   "precio_usd": 2.2,
+   "img": "atun-aceite-142",
+   "contenido_neto": 142,
+   "contenido_unidad": "g",
+   "descripcion": "Atún en aceite, lata de 142 g.",
+   "specs": {
+    "Presentación": "Lata de 142 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1006",
+   "nombre": "Sardinas en tomate 125 g",
+   "marca": "",
+   "categoria": "despensa-conservas",
+   "precio_usd": 1.65,
+   "img": "sardinas-tomate-125",
+   "contenido_neto": 125,
+   "contenido_unidad": "g",
+   "descripcion": "Sardinas en salsa de tomate, lata de 125 g.",
+   "specs": {
+    "Presentación": "Lata de 125 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1007",
+   "nombre": "Nutella 350 g",
+   "marca": "Nutella",
+   "categoria": "cafe-dulces",
+   "precio_usd": 5.5,
+   "img": "nutella-350",
+   "contenido_neto": 350,
+   "contenido_unidad": "g",
+   "descripcion": "Crema de avellanas con cacao Nutella, pomo de 350 g.",
+   "specs": {
+    "Presentación": "Pomo de 350 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-ENL-1008",
+   "nombre": "Nutella 200 g",
+   "marca": "Nutella",
+   "categoria": "cafe-dulces",
+   "precio_usd": 4.4,
+   "img": "nutella-200",
+   "contenido_neto": 200,
+   "contenido_unidad": "g",
+   "descripcion": "Crema de avellanas con cacao Nutella, pomo de 200 g.",
+   "specs": {
+    "Presentación": "Pomo de 200 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-SAZ-1001",
+   "nombre": "Ajo finamente picado 226,7 g",
+   "marca": "",
+   "categoria": "despensa-aceites",
+   "precio_usd": 2.75,
+   "img": "ajo-picado",
+   "contenido_neto": 226.7,
+   "contenido_unidad": "g",
+   "descripcion": "Ajo finamente picado en pomo, 226,7 g (8 oz).",
+   "specs": {
+    "Presentación": "226,7 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-SAZ-1002",
+   "nombre": "Comino molido Badia 56,7 g",
+   "marca": "Badia",
+   "categoria": "despensa-aceites",
+   "precio_usd": 2.75,
+   "img": "badia-comino",
+   "contenido_neto": 56.7,
+   "contenido_unidad": "g",
+   "descripcion": "Comino molido Badia, 56,7 g (2 oz).",
+   "specs": {
+    "Presentación": "56,7 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-SAZ-1003",
+   "nombre": "Sazón completo Badia 99,2 g",
+   "marca": "Badia",
+   "categoria": "despensa-aceites",
+   "precio_usd": 2.75,
+   "img": "badia-sazon-completo",
+   "contenido_neto": 99.2,
+   "contenido_unidad": "g",
+   "descripcion": "Sazón completo Badia, 99,2 g (3,5 oz).",
+   "specs": {
+    "Presentación": "99,2 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-SAZ-1004",
+   "nombre": "Salsa de soja 150 ml",
+   "marca": "",
+   "categoria": "despensa-aceites",
+   "precio_usd": 1.98,
+   "img": "salsa-soja-150",
+   "contenido_neto": 150,
+   "contenido_unidad": "ml",
+   "descripcion": "Salsa de soja, 150 ml.",
+   "specs": {
+    "Presentación": "150 ml"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1001",
+   "nombre": "Azúcar blanca 1 kg",
+   "marca": "",
+   "categoria": "despensa-aceites",
+   "precio_usd": 2.81,
+   "img": "azucar-blanca-1kg",
+   "contenido_neto": 1,
+   "contenido_unidad": "kg",
+   "descripcion": "Azúcar blanca refino, 1 kg.",
+   "specs": {
+    "Presentación": "1 kg"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1002",
+   "nombre": "Vinagre blanco San Jorge 250 ml",
+   "marca": "San Jorge",
+   "categoria": "despensa-aceites",
+   "precio_usd": 1.1,
+   "img": "vinagre-san-jorge",
+   "contenido_neto": 250,
+   "contenido_unidad": "ml",
+   "descripcion": "Vinagre blanco San Jorge, 250 ml.",
+   "specs": {
+    "Presentación": "250 ml"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1003",
+   "nombre": "Avena instantánea Goya 12 oz",
+   "marca": "Goya",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.42,
+   "img": "goya-avena",
+   "contenido_neto": 12,
+   "contenido_unidad": "oz",
+   "descripcion": "Avena instantánea Goya, 12 oz. Para el desayuno de los niños.",
+   "specs": {
+    "Presentación": "12 oz"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1004",
+   "nombre": "Sal marina de mesa 500 g",
+   "marca": "",
+   "categoria": "despensa-aceites",
+   "precio_usd": 1.71,
+   "img": "sal-marina-500",
+   "contenido_neto": 500,
+   "contenido_unidad": "g",
+   "descripcion": "Sal marina de mesa, 500 g.",
+   "specs": {
+    "Presentación": "500 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-DES-0001",
+   "nombre": "Arroz blanco 1 kg",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.75,
+   "img": "arroz-blanco-1kg",
+   "contenido_neto": 1,
+   "contenido_unidad": "kg",
+   "descripcion": "Arroz blanco, paquete de 1 kg.",
+   "specs": {
+    "Presentación": "1 kg"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1005",
+   "nombre": "Margarina Manicera 425 g",
+   "marca": "Manicera",
+   "categoria": "despensa-aceites",
+   "precio_usd": 2.75,
+   "img": "margarina-manicera",
+   "contenido_neto": 425,
+   "contenido_unidad": "g",
+   "descripcion": "Margarina Manicera, 425 g.",
+   "specs": {
+    "Presentación": "425 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1006",
+   "nombre": "Aceite vegetal 1 L",
+   "marca": "",
+   "categoria": "despensa-aceites",
+   "precio_usd": 4.95,
+   "img": "aceite-vegetal-1l",
+   "contenido_neto": 1,
+   "contenido_unidad": "L",
+   "descripcion": "Aceite vegetal, pomo de 1 litro.",
+   "specs": {
+    "Presentación": "1 L"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1007",
+   "nombre": "Puré de papas 160 g",
+   "marca": "",
+   "categoria": "despensa-granos",
+   "precio_usd": 2.2,
+   "img": "pure-papas-160",
+   "contenido_neto": 160,
+   "contenido_unidad": "g",
+   "descripcion": "Puré de papas instantáneo, 160 g (varios sabores, según haya).",
+   "specs": {
+    "Presentación": "160 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1008",
+   "nombre": "Mayonesa Celorrio 500 ml",
+   "marca": "Celorrio",
+   "categoria": "despensa-aceites",
+   "precio_usd": 4.4,
+   "img": "mayonesa-celorrio",
+   "contenido_neto": 500,
+   "contenido_unidad": "ml",
+   "descripcion": "Mayonesa Celorrio, pomo de 500 ml.",
+   "specs": {
+    "Presentación": "500 ml"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1009",
+   "nombre": "Pasta de bocadito 450 ml",
+   "marca": "",
+   "categoria": "despensa-conservas",
+   "precio_usd": 7.7,
+   "img": "pasta-bocadito",
+   "contenido_neto": 450,
+   "contenido_unidad": "ml",
+   "descripcion": "Pasta de bocadito, 450 ml. Para los panes de la fiesta.",
+   "specs": {
+    "Presentación": "450 ml"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1010",
+   "nombre": "Leche entera en polvo 2,5 kg",
+   "marca": "",
+   "categoria": "lacteos",
+   "precio_usd": 8.25,
+   "img": "leche-polvo-2500",
+   "contenido_neto": 2.5,
+   "contenido_unidad": "kg",
+   "descripcion": "Leche entera en polvo, 2,5 kg.",
+   "specs": {
+    "Presentación": "2,5 kg"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BAS-1011",
+   "nombre": "Aceitunas sin hueso 200 g",
+   "marca": "",
+   "categoria": "despensa-conservas",
+   "precio_usd": 5.5,
+   "img": "aceitunas-sin-hueso",
+   "contenido_neto": 200,
+   "contenido_unidad": "g",
+   "descripcion": "Aceitunas sin hueso, 200 g.",
+   "specs": {
+    "Presentación": "200 g"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1001",
+   "nombre": "Jugo Goliat de piña 1 L",
+   "marca": "Goliat",
+   "categoria": "bebidas",
+   "precio_usd": 2.2,
+   "img": "jugo-goliat-pina",
+   "contenido_neto": 1,
+   "contenido_unidad": "L",
+   "descripcion": "Jugo Goliat de piña, 1 litro.",
+   "specs": {
+    "Presentación": "1 L"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1002",
+   "nombre": "Jugo Goliat de manzana 1 L",
+   "marca": "Goliat",
+   "categoria": "bebidas",
+   "precio_usd": 2.2,
+   "img": "jugo-goliat-manzana",
+   "contenido_neto": 1,
+   "contenido_unidad": "L",
+   "descripcion": "Jugo Goliat de manzana, 1 litro.",
+   "specs": {
+    "Presentación": "1 L"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1003",
+   "nombre": "Malta 3 Horses (caja de 24)",
+   "marca": "3 Horses",
+   "categoria": "bebidas",
+   "precio_usd": 20.57,
+   "img": "malta-3-horses-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 maltas 3 Horses.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1004",
+   "nombre": "Cerveza importada (caja de 24)",
+   "marca": "",
+   "categoria": "bebidas",
+   "precio_usd": 20.57,
+   "img": "cerveza-importada-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas importadas (la marca según haya). Solo para mayores de 18 años.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1005",
+   "nombre": "Cerveza Cristal en botella (caja de 24)",
+   "marca": "Cristal",
+   "categoria": "bebidas",
+   "precio_usd": 24.2,
+   "img": "cerveza-cristal-botella-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas Cristal en botella. Solo para mayores de 18 años.",
+   "specs": {
+    "Presentación": "Caja de 24 botellas"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1006",
+   "nombre": "Cerveza Cristal en lata (caja de 24)",
+   "marca": "Cristal",
+   "categoria": "bebidas",
+   "precio_usd": 26.4,
+   "img": "cerveza-cristal-lata-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas Cristal en lata. Solo para mayores de 18 años.",
+   "specs": {
+    "Presentación": "Caja de 24 latas"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1007",
+   "nombre": "Refresco de cola (caja de 24)",
+   "marca": "",
+   "categoria": "bebidas",
+   "precio_usd": 18.37,
+   "img": "refresco-cola-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de cola.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1008",
+   "nombre": "Refresco de limón (caja de 24)",
+   "marca": "",
+   "categoria": "bebidas",
+   "precio_usd": 18.37,
+   "img": "refresco-limon-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de limón.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1009",
+   "nombre": "Refresco de naranja (caja de 24)",
+   "marca": "",
+   "categoria": "bebidas",
+   "precio_usd": 18.37,
+   "img": "refresco-naranja-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de naranja.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1010",
+   "nombre": "Refresco de piña (caja de 24)",
+   "marca": "",
+   "categoria": "bebidas",
+   "precio_usd": 18.37,
+   "img": "refresco-pina-24",
+   "contenido_neto": 24,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de piña.",
+   "specs": {
+    "Presentación": "Caja de 24"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1011",
+   "nombre": "Whisky Chanceler 1 L",
+   "marca": "Chanceler",
+   "categoria": "bebidas",
+   "precio_usd": 16.17,
+   "img": "whisky-chanceler",
+   "contenido_neto": 1,
+   "contenido_unidad": "L",
+   "descripcion": "Whisky Chanceler, botella de 1 litro. Solo para mayores de 18 años.",
+   "specs": {
+    "Presentación": "1 L"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1012",
+   "nombre": "Vino Frontera Merlot",
+   "marca": "Frontera",
+   "categoria": "bebidas",
+   "precio_usd": 9.9,
+   "img": "vino-frontera-merlot",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Vino tinto Frontera Merlot. Solo para mayores de 18 años.",
+   "specs": {
+    "Variedad": "Merlot"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-BEB-1013",
+   "nombre": "Vino Casillero del Diablo Cabernet Sauvignon",
+   "marca": "Casillero del Diablo",
+   "categoria": "bebidas",
+   "precio_usd": 15.4,
+   "img": "vino-casillero-cabernet",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Vino tinto Casillero del Diablo Cabernet Sauvignon. Solo para mayores de 18 años.",
+   "specs": {
+    "Variedad": "Cabernet Sauvignon"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-DUL-1001",
+   "nombre": "Galletas de sal Dux (9 paquetes)",
+   "marca": "Dux",
+   "categoria": "cafe-dulces",
+   "precio_usd": 2.75,
+   "img": "galletas-sal-dux",
+   "contenido_neto": 9,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas de sal Dux, caja de 9 paquetes.",
+   "specs": {
+    "Presentación": "9 paquetes"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-DUL-1002",
+   "nombre": "Galletas de sal Dux queso y mantequilla (9 paquetes)",
+   "marca": "Dux",
+   "categoria": "cafe-dulces",
+   "precio_usd": 2.75,
+   "img": "galletas-sal-dux-queso",
+   "contenido_neto": 9,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas de sal Dux sabor queso y mantequilla, caja de 9 paquetes.",
+   "specs": {
+    "Presentación": "9 paquetes"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-DUL-1003",
+   "nombre": "Galletas dulces (10 paquetes)",
+   "marca": "",
+   "categoria": "cafe-dulces",
+   "precio_usd": 3.85,
+   "img": "galletas-dulces-10",
+   "contenido_neto": 10,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas dulces, 10 paquetes.",
+   "specs": {
+    "Presentación": "10 paquetes"
+   },
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-DUL-1004",
+   "nombre": "Gelatina en polvo",
+   "marca": "",
+   "categoria": "cafe-dulces",
+   "precio_usd": 1.1,
+   "img": "gelatina-polvo",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Gelatina en polvo (varios sabores, según haya).",
+   "specs": {},
+   "es_combo": false,
+   "stock": 50
+  },
+  {
+   "sku": "RYM-COM-1001",
+   "nombre": "Combo familiar Estándar",
+   "marca": "Rico y Más",
+   "categoria": "combos",
+   "precio_usd": 110.0,
+   "img": "combo-familiar-estandar",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Lo básico de la casa para el mes: pollo, cerdo, arroz, aceite, pastas y leche, en una sola compra.\n\nTrae: 10 lb de pollo; 2 bandejas de chuletas de cerdo; 2 kg de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 1 kg de arroz; 1 kg de azúcar; 1 kg de sal marina; 2 paquetes de espaguetis; 2 paquetes de coditos; 2 latas de pasta de tomate de 400 g; 1 pomo de aceite; 1 kg de leche en polvo; 1 lata de leche condensada.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "specs": {
+    "Productos": "14"
+   },
+   "es_combo": false,
+   "stock": 20,
+   "trae": [
+    "10 lb de pollo",
+    "2 bandejas de chuletas de cerdo",
+    "2 kg de hígado de pollo",
+    "2 paquetes de salchichas",
+    "2 latas de atún",
+    "1 kg de arroz",
+    "1 kg de azúcar",
+    "1 kg de sal marina",
+    "2 paquetes de espaguetis",
+    "2 paquetes de coditos",
+    "2 latas de pasta de tomate de 400 g",
+    "1 pomo de aceite",
+    "1 kg de leche en polvo",
+    "1 lata de leche condensada"
+   ]
+  },
+  {
+   "sku": "RYM-COM-1002",
+   "nombre": "Combo familiar Regular",
+   "marca": "Rico y Más",
+   "categoria": "combos",
+   "precio_usd": 165.0,
+   "img": "combo-familiar-regular",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Más carne y más despensa: pollo y pechuga, cerdo, enlatados, café, detergente y hasta Nutella.\n\nTrae: 10 lb de pollo; 2 kg de pechuga de pollo; 2 bandejas de chuletas de cerdo; 2 kg de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 2 latas de sardinas en tomate; 2 kg de arroz; 1 kg de azúcar; 1 kg de sal marina; 2 paquetes de espaguetis; 4 paquetes de coditos; 2 latas de pasta de tomate; 2 pomos de aceite; 1 pomo de mayonesa; 1 lata de leche condensada; 1 kg de leche en polvo; 1 paquete de café de 250 g; 1 paquete de detergente en polvo; 1 pomo de Nutella de 200 g.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "specs": {
+    "Productos": "20"
+   },
+   "es_combo": false,
+   "stock": 20,
+   "trae": [
+    "10 lb de pollo",
+    "2 kg de pechuga de pollo",
+    "2 bandejas de chuletas de cerdo",
+    "2 kg de hígado de pollo",
+    "2 paquetes de salchichas",
+    "2 latas de atún",
+    "2 latas de sardinas en tomate",
+    "2 kg de arroz",
+    "1 kg de azúcar",
+    "1 kg de sal marina",
+    "2 paquetes de espaguetis",
+    "4 paquetes de coditos",
+    "2 latas de pasta de tomate",
+    "2 pomos de aceite",
+    "1 pomo de mayonesa",
+    "1 lata de leche condensada",
+    "1 kg de leche en polvo",
+    "1 paquete de café de 250 g",
+    "1 paquete de detergente en polvo",
+    "1 pomo de Nutella de 200 g"
+   ]
+  },
+  {
+   "sku": "RYM-COM-1003",
+   "nombre": "Combo familiar Premium",
+   "marca": "Rico y Más",
+   "categoria": "combos",
+   "precio_usd": 220.0,
+   "img": "combo-familiar-premium",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "El más completo: 10 lb de cerdo deshuesado, 15 lb de pollo, granos, pastas, enlatados y café para toda la familia.\n\nTrae: 10 lb de carne de cerdo deshuesada; 10 lb de pollo; 5 lb de pechuga de pollo; 2 bandejas de chuletas de cerdo; 2 paquetes de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 2 latas de sardinas en tomate; 4 kg de arroz; 2 kg de azúcar; 1 kg de sal marina; 1 paquete de frijoles negros; 1 paquete de frijoles colorados; 1 paquete de alubias; 1 paquete de chícharo; 1 paquete de garbanzos; 4 paquetes de espaguetis; 4 paquetes de coditos; 2 latas de pasta de tomate; 2 pomos de aceite; 1 pomo de ajo molido; 1 pomo de mayonesa; 1 pasta de bocadito; 1 kg de leche en polvo; 2 Nutella; 2 paquetes de café; 2 paquetes de detergente; 2 sazón completo.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "specs": {
+    "Productos": "28"
+   },
+   "es_combo": false,
+   "stock": 20,
+   "trae": [
+    "10 lb de carne de cerdo deshuesada",
+    "10 lb de pollo",
+    "5 lb de pechuga de pollo",
+    "2 bandejas de chuletas de cerdo",
+    "2 paquetes de hígado de pollo",
+    "2 paquetes de salchichas",
+    "2 latas de atún",
+    "2 latas de sardinas en tomate",
+    "4 kg de arroz",
+    "2 kg de azúcar",
+    "1 kg de sal marina",
+    "1 paquete de frijoles negros",
+    "1 paquete de frijoles colorados",
+    "1 paquete de alubias",
+    "1 paquete de chícharo",
+    "1 paquete de garbanzos",
+    "4 paquetes de espaguetis",
+    "4 paquetes de coditos",
+    "2 latas de pasta de tomate",
+    "2 pomos de aceite",
+    "1 pomo de ajo molido",
+    "1 pomo de mayonesa",
+    "1 pasta de bocadito",
+    "1 kg de leche en polvo",
+    "2 Nutella",
+    "2 paquetes de café",
+    "2 paquetes de detergente",
+    "2 sazón completo"
+   ]
+  },
+  {
+   "sku": "RYM-COM-1004",
+   "nombre": "Combo familiar Festivo",
+   "marca": "Rico y Más",
+   "categoria": "combos",
+   "precio_usd": 110.0,
+   "img": "combo-familiar-festivo",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Para celebrar: cerdo y pollo para la mesa, congrí, y cerveza, whisky y vino para la fiesta. Solo para mayores de 18 años.\n\nTrae: 10 lb de carne de cerdo deshuesada; 10 lb de pollo; 2 kg de arroz; 1 pomo de aceite; sal marina; 1 paquete de frijoles negros; 1 pomo de ajo troceado; 1 sazón completo; 1 Nutella; 1 lata de leche condensada; 1 caja de 24 cervezas importadas; 1 botella de whisky Chanceler; 1 botella de vino Frontera.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "specs": {
+    "Productos": "13"
+   },
+   "es_combo": false,
+   "stock": 20,
+   "trae": [
+    "10 lb de carne de cerdo deshuesada",
+    "10 lb de pollo",
+    "2 kg de arroz",
+    "1 pomo de aceite",
+    "sal marina",
+    "1 paquete de frijoles negros",
+    "1 pomo de ajo troceado",
+    "1 sazón completo",
+    "1 Nutella",
+    "1 lata de leche condensada",
+    "1 caja de 24 cervezas importadas",
+    "1 botella de whisky Chanceler",
+    "1 botella de vino Frontera"
+   ]
+  }
+ ]
+}

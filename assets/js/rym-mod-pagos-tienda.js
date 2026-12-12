@@ -826,7 +826,7 @@
   function formEntrega(c, cot, dirs, franjas) {
     return '<section class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 sm:p-5 shadow-nivel-1">' +
         '<p data-tipo-entrega class="flex items-center gap-2 mb-4 font-body-md text-body-md font-bold text-on-surface">' + ic('local_shipping', 'text-[24px] text-primary shrink-0') +
-          'Entrega a domicilio en toda Cuba, de 8:00 a 20:00</p>' +
+          'Entrega a domicilio en ' + esc(RYM.cuba.soloEn ? (RYM.cuba.soloEn() || 'toda Cuba') : 'toda Cuba') + ', de 8:00 a 20:00</p>' +
         '<h2 class="font-headline-sm text-headline-sm text-on-surface">¿Quién recibe en Cuba?</h2>' +
         '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Su teléfono (de Cuba o de otro país) y la dirección: el repartidor lo llama antes de llegar.</p>' +
         '<div data-chk-destinatarios>' + tarjetasDestinatario(dirs, c.dir) + '</div>' + htmlDestino(cot) + '</section>' +

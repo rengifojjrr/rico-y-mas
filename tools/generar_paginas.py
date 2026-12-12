@@ -43,6 +43,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import aterrizajes  # noqa: E402  (páginas de aterrizaje para buscadores)
+
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO_POR_OMISION = 'https://ricoymass.com'
 SITIO = (os.environ.get('RYM_SITIO_URL') or SITIO_POR_OMISION).rstrip('/')
@@ -143,20 +146,20 @@ DINAMICAS = {'tienda/producto', 'tienda/seller', 'tienda/resultados'}
 
 # Título y descripción de cada página (lo que ve un buscador o una vista
 # previa que no ejecuta JavaScript; la vista los afina al pintarse).
-DESCRIPCION = ('Rico y Más: compra desde fuera comida y cosas del hogar, paga en dólares y entregamos a tu '
-               'familia en Cuba, a domicilio y con foto de la entrega.')
+DESCRIPCION = ('Rico y Más: envía comida a tu familia en Cuba. Compra desde fuera pollo, cerdo, despensa y combos '
+               'familiares, paga en dólares con tarjeta y entregamos a domicilio en La Habana en 24 a 48 horas.')
 PAGINAS = {
-    'tienda/inicio': ('Rico y Más: sabor que une a la familia', DESCRIPCION),
+    'tienda/inicio': ('Rico y Más: comida y combos a domicilio en La Habana, Cuba', DESCRIPCION),
     'tienda/resultados': ('Buscar productos', 'Busca comida, bebidas y cosas del hogar en Rico y Más: precios en '
-                          'dólares y entrega a domicilio en tu municipio de Cuba.'),
+                          'dólares y entrega a domicilio en La Habana.'),
     'tienda/producto': ('Producto', 'Ficha del producto en Rico y Más: precio en dólares, si llega a tu municipio, '
                         'plazo de entrega y pago protegido.'),
     'tienda/seller': ('Tienda del comercio', 'Tienda de un comercio homologado por Rico y Más: sus productos, '
                       'horario y políticas.'),
     'tienda/categorias': ('Categorías', 'Despensa, carnes, lácteos, frutas, bebidas, café, limpieza y hogar: '
                           'todo lo que tu familia en Cuba necesita, con entrega a domicilio.'),
-    'tienda/combos': ('Combos familiares', 'Combos de despensa, desayuno y limpieza para tu familia en Cuba: '
-                      'lo básico de la casa en una sola compra, más barato que por separado.'),
+    'tienda/combos': ('Combos de comida para Cuba', 'Combos familiares para tu familia en Cuba: pollo, cerdo, arroz, '
+                      'aceite y más en una sola compra, con entrega a domicilio en La Habana en 24 a 48 horas.'),
     'tienda/carrito': ('Carrito', None), 'tienda/checkout': ('Pagar', None), 'tienda/confirmacion': ('Pedido recibido', None),
     'tienda/pedidos': ('Mis pedidos', None), 'tienda/pedido': ('Pedido', None), 'tienda/reclamo': ('Reclamo', None),
     'tienda/cuenta': ('Mi cuenta', None), 'tienda/direcciones': ('Direcciones', None), 'tienda/favoritos': ('Favoritos', None),
@@ -169,7 +172,7 @@ PAGINAS = {
                       'elige la dirección de entrega, paga en dólares y sigue tu pedido paso a paso.'),
     'ayuda/pagar': ('Cómo pagar', 'Formas de pago en Rico y Más, todas en dólares: tarjeta de crédito o débito, Zelle, '
                     'transferencia bancaria, Tropipay o efectivo en Miami. Cómo reportar tu pago.'),
-    'ayuda/envios': ('Envíos y entregas en Cuba', 'Cómo entrega Rico y Más: reparto a domicilio en Cuba de 8:00 a 20:00, '
+    'ayuda/envios': ('Envíos y entregas en Cuba', 'Cómo entrega Rico y Más: reparto a domicilio en La Habana de 8:00 a 20:00, '
                      'costo del envío por comercio, plazos y seguimiento del pedido.'),
     'ayuda/devoluciones': ('Devoluciones y reembolsos', 'Qué hacer si tu pedido de Rico y Más llegó dañado, incompleto '
                            'o no llegó: cómo reclamar, plazos y cómo te devolvemos el dinero.'),
@@ -300,7 +303,8 @@ def datos_portada():
         '@graph': [
             {'@type': 'Organization', '@id': SITIO + '/#organizacion', 'name': 'Rico y Más', 'url': SITIO + '/',
              'logo': SITIO + '/assets/img/app/icono-512.png', 'slogan': 'Sabor que une a la familia',
-             'description': DESCRIPCION, 'areaServed': {'@type': 'Country', 'name': 'Cuba'}},
+             'description': DESCRIPCION,
+             'areaServed': {'@type': 'City', 'name': 'La Habana', 'containedInPlace': {'@type': 'Country', 'name': 'Cuba'}}},
             {'@type': 'WebSite', '@id': SITIO + '/#sitio', 'name': 'Rico y Más', 'url': SITIO + '/',
              'inLanguage': 'es', 'publisher': {'@id': SITIO + '/#organizacion'},
              'potentialAction': {'@type': 'SearchAction',
@@ -567,8 +571,8 @@ def huella(archivos_html, sustitutos=None):
     return h.hexdigest()[:16]
 
 
-def sitemap(paginas):
-    urls = []
+def sitemap(paginas, extra=()):
+    urls = list(extra)
     for area, nombres in paginas.items():
         for n in nombres:
             vista = area + '/' + n
@@ -652,7 +656,10 @@ def generar():
     salida['sw.js'] = SW % {'version': version, 'cacheable': json.dumps(CACHEABLE), 'red_primero': json.dumps(RED_PRIMERO),
                             'precache': json.dumps(precache(paginas, mods), indent=2, ensure_ascii=False)}
     salida.update(a_mano)
-    salida['sitemap.xml'] = sitemap(paginas)
+    # páginas de aterrizaje para buscadores (tools/aterrizajes.py): estáticas, sin JavaScript
+    aterr, urls_aterr = aterrizajes.generar(SITIO, meta_politica)
+    salida.update(aterr)
+    salida['sitemap.xml'] = sitemap(paginas, urls_aterr)
     salida['robots.txt'] = robots()
     return salida, version, len(mods)
 

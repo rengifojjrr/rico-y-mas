@@ -44,13 +44,20 @@
 
   function actual() {
     var s = comprador(), l = leer();
-    if (s && s.ubicacion && CU.municipio(s.ubicacion)) {
+    if (s && s.ubicacion && CU.municipio(s.ubicacion) && CU.atiende(s.ubicacion)) {
       if (!l || l.id !== s.ubicacion) escribir(s.ubicacion);
       return s.ubicacion;
     }
-    return l && CU.municipio(l.id) ? l.id : CU.porOmision;
+    /* una ubicación de una provincia donde (todavía) no entregamos no cuenta */
+    if (l && CU.municipio(l.id) && CU.atiende(l.id)) return l.id;
+    if (CU.atiende(CU.porOmision)) return CU.porOmision;
+    var a = CU.activas()[0];
+    return a ? a.municipios[0].id : CU.porOmision;
   }
-  function propuesta() { var s = comprador(); return !leer() && !(s && s.ubicacion); }
+  function propuesta() {
+    var s = comprador(), l = leer();
+    return !(l && CU.atiende(l.id)) && !(s && s.ubicacion && CU.atiende(s.ubicacion));
+  }
   /* ¿La eligió el comprador en la tienda (y no el checkout al seguir a una casa)? */
   function elegidaEnTienda() { var l = leer(); return !propuesta() && !(l && l.o === 'dir' && l.id === actual()); }
   /* Sin ubicación elegida no se nombra un municipio (Sandy, 11/12/2026: nada
@@ -171,6 +178,7 @@
   function elegir(id, silencio) {
     var m = CU.municipio(id);
     if (!m) return Promise.reject({ error: 'Elige un municipio de la lista.' });
+    if (!CU.atiende(id)) return Promise.reject({ error: 'Por ahora entregamos solo en ' + CU.soloEn() + '.' });
     escribir(id, silencio ? 'dir' : null);
     var s = comprador();
     var guardar = s && remoto() && s.ubicacion !== id
@@ -198,7 +206,9 @@
   function abrir(o) {
     o = o && o.target ? {} : (o || {});
     var m = municipio(), elegido = false;
-    var dirs = guardadas(), D = RYM.direcciones;
+    var D = RYM.direcciones;
+    var dirs = guardadas().filter(function (d) { return CU.atiende(D.campos(d).municipioId); });
+    var provs = CU.activas(), una = provs.length === 1 ? provs[0] : null, solo = CU.soloEn();
     var conDirs = dirs.length ? '<p class="mt-1 mb-1 font-label-md text-label-md text-on-surface-variant">Tus direcciones</p>' +
       lista(dirs.map(function (d) {
         var c = D.campos(d);
@@ -207,20 +217,23 @@
       }), propuesta() ? null : m.id) +
       '<p class="mt-3 mb-1 font-label-md text-label-md text-on-surface-variant">Otro lugar</p>' : '';
     UI.modal('<h3 class="font-headline-sm text-headline-sm text-primary-container mb-1">¿A dónde enviamos?</h3>' +
-      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">' + esc(o.motivo || 'Dinos dónde recibe tu familia en Cuba: te mostramos solo lo que llega ahí, con el plazo y el envío.') + '</p>' +
+      (solo ? '<p data-ub-solo class="flex items-start gap-1.5 mb-2 px-3 py-2 rounded-btn bg-secondary/10 font-body-sm text-body-sm text-on-surface">' +
+        ic('info', 'text-[18px] text-secondary shrink-0') + '<span>Por ahora entregamos solo en <strong>' + esc(solo) + '</strong>. Pronto llegaremos a más provincias.</span></p>' : '') +
+      '<p class="font-body-sm text-body-sm text-on-surface-variant mb-3">' + esc(o.motivo || (una ? 'Elige el municipio donde recibe tu familia: te mostramos lo que llega, con el plazo y el envío.'
+        : 'Dinos dónde recibe tu familia en Cuba: te mostramos solo lo que llega ahí, con el plazo y el envío.')) + '</p>' +
       conDirs +
       '<button type="button" data-ub-gps class="' + CLASE_ITEM + ' text-secondary font-semibold mb-1">' +
         '<span class="flex items-center gap-2">' + ic('my_location', 'text-[20px]') + 'Usar mi ubicación (si estás en Cuba)</span>' + ic('chevron_right', 'text-[20px] shrink-0') + '</button>' +
       '<p data-ub-estado role="status" class="hidden mb-2 font-body-sm text-body-sm text-on-surface-variant"></p>' +
       '<label class="sr-only" for="ub-buscar">Busca tu municipio</label>' +
-      '<input id="ub-buscar" data-ub-buscar type="search" autocomplete="off" enterkeyhint="search" placeholder="Busca el municipio (por ejemplo, Baracoa)" ' +
+      '<input id="ub-buscar" data-ub-buscar type="search" autocomplete="off" enterkeyhint="search" placeholder="Busca el municipio (por ejemplo, ' + (una ? esc(una.municipios[Math.min(5, una.municipios.length - 1)].nombre) : 'Baracoa') + ')" ' +
         'class="w-full h-11 px-3 mb-2 rounded-btn border border-outline-variant bg-surface-container-low font-body-md text-body-md focus:border-secondary focus:ring-2 focus:ring-secondary/30 outline-none"/>' +
       '<div data-ub-lista class="max-h-[45vh] overflow-y-auto overscroll-contain -mx-1 px-1" aria-live="polite"></div>' +
       '<div class="rym-acciones mt-3">' + btn(propuesta() ? 'Ahora no' : 'Cerrar', { attr: 'data-cerrar' }) + '</div>',
       function (velo, cerrar) {
         var caja = velo.querySelector('[data-ub-lista]'), buscar = velo.querySelector('[data-ub-buscar]');
         var estado = velo.querySelector('[data-ub-estado]');
-        var prov = propuesta() ? null : m.provincia_id;
+        var prov = una ? una.id : (propuesta() ? null : m.provincia_id);
         function decir(t) { estado.textContent = t; estado.classList.toggle('hidden', !t); }
         function tomar(boton, id) {
           UI.accion(boton, function () { return elegir(id); }, function () {
@@ -243,20 +256,28 @@
           var q = CU.clave(buscar.value);
           if (q) {
             var hallados = [];
-            CU.provincias.forEach(function (p) {
+            provs.forEach(function (p) {
               p.municipios.forEach(function (x) { if (CU.clave(x.nombre).indexOf(q) >= 0 || CU.clave(p.nombre).indexOf(q) === 0) hallados.push(x); });
             });
-            caja.innerHTML = lista(hallados.slice(0, 40).map(function (x) {
-              return { id: x.id, nombre: x.nombre, sub: x.provincia, attr: 'data-ub-municipio="' + x.id + '"' };
-            }), m.id);
+            var otro = null;
+            if (!hallados.length && solo) {
+              CU.provincias.some(function (p) {
+                return p.municipios.some(function (x) { if (CU.clave(x.nombre).indexOf(q) >= 0 || CU.clave(p.nombre).indexOf(q) === 0) { otro = x; return true; } return false; });
+              });
+            }
+            caja.innerHTML = otro ? '<p data-ub-fuera class="py-4 font-body-sm text-body-sm text-on-surface-variant">Todavía no entregamos en ' + esc(otro.nombre) + ', ' + esc(otro.provincia) +
+                ': por ahora solo en ' + esc(solo) + '. Pronto llegaremos a más lugares.</p>'
+              : lista(hallados.slice(0, 40).map(function (x) {
+                return { id: x.id, nombre: x.nombre, sub: x.provincia, attr: 'data-ub-municipio="' + x.id + '"' };
+              }), m.id);
           } else if (prov) {
             var p = CU.provincia(prov);
-            caja.innerHTML = '<button type="button" data-ub-volver class="inline-flex items-center gap-1 min-h-[44px] px-2 mb-1 font-label-md text-label-md text-secondary hover:underline">' +
-              ic('chevron_left', 'text-[18px]') + 'Provincias</button>' +
+            caja.innerHTML = (una ? '' : '<button type="button" data-ub-volver class="inline-flex items-center gap-1 min-h-[44px] px-2 mb-1 font-label-md text-label-md text-secondary hover:underline">' +
+              ic('chevron_left', 'text-[18px]') + 'Provincias</button>') +
               '<p class="px-3 pb-1 font-label-md text-label-md text-on-surface-variant">' + esc(p.nombre) + '</p>' +
               lista(p.municipios.map(function (x) { return { id: x.id, nombre: x.nombre, attr: 'data-ub-municipio="' + x.id + '"' }; }), m.id);
           } else {
-            caja.innerHTML = lista(CU.provincias.map(function (p) {
+            caja.innerHTML = lista(provs.map(function (p) {
               return { id: p.id, nombre: p.nombre, sub: p.municipios.length + ' municipios', attr: 'data-ub-provincia="' + p.id + '"' };
             }), propuesta() ? null : m.provincia_id);
           }
@@ -278,6 +299,7 @@
             M.inverso(lat, lng).then(function (info) {
               var mu = M.municipio(info, lat, lng);
               if (!mu) { decir('No reconocimos el municipio de tu ubicación: búscalo abajo.'); return; }
+              if (!CU.atiende(mu.id)) { decir('Estás en ' + mu.provincia + ': por ahora entregamos solo en ' + solo + '. Elige abajo dónde recibe tu familia.'); return; }
               decir('');
               tomar(gps, mu.id);
             });

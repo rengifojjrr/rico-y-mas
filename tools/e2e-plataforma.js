@@ -160,7 +160,7 @@ function servidor(sitio) {
       if (/og:title/.test(h)) throw new Error(r + ' trae Open Graph');
     }
     const ini = await leer('app/tienda/inicio.html');
-    if (!/<title>Rico y Más: sabor que une a la familia<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
+    if (!/<title>Rico y Más: comida y combos a domicilio en La Habana, Cuba<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
     if (!/<meta name="description" content="[^"]*Cuba[^"]*"/.test(ini) || /Venezuela|bolívar/i.test(ini)) throw new Error('la descripción del inicio no habla de Cuba');
     if (/rel="canonical"/.test(await leer('app/tienda/producto.html'))) throw new Error('la ficha trae una canónica fija (juntaría todos los productos)');
     if (!/<title>Mis pedidos · Rico y Más<\/title>/.test(await leer('app/tienda/pedidos.html'))) throw new Error('título de Mis pedidos');
@@ -168,6 +168,15 @@ function servidor(sitio) {
     const robots = await leer('robots.txt');
     if (!/\/app\/tienda\/inicio\.html<\/loc>/.test(mapa) || /seller\/|admin\/|carrito/.test(mapa)) throw new Error('sitemap: ' + mapa);
     if (!/Disallow: .*\/app\/admin\//.test(robots) || !/Sitemap: https?:\/\/\S+\/sitemap\.xml/.test(robots)) throw new Error('robots: ' + robots);
+    /* páginas de aterrizaje (tools/aterrizajes.py): texto sin JavaScript, solo La Habana, preguntas frecuentes y en el sitemap */
+    for (const slug of ['enviar-comida-a-cuba', 'combos-de-comida-para-cuba', 'delivery-la-habana', 'regalos-a-cuba', 'mercado-online-cuba', 'envios-a-cuba-desde-miami']) {
+      const h = await leer(slug + '/');
+      if (!/<meta name="robots" content="index, follow"\/>/.test(h) || !/<h1>[^<]{10,}<\/h1>/.test(h)) throw new Error(slug + ': no es indexable o no tiene h1');
+      if (!new RegExp('rel="canonical" href="https?://[^"]+/' + slug + '/"').test(h) || !mapa.includes('/' + slug + '/</loc>')) throw new Error(slug + ': canónica o sitemap');
+      if (!/solo en La Habana/.test(h) || /<script(?![^>]*application\/ld\+json)/.test(h)) throw new Error(slug + ': no dice «solo La Habana» o trae scripts');
+      const ld = JSON.parse(h.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      if (!ld['@graph'].some((x) => x['@type'] === 'FAQPage' && x.mainEntity.length >= 6)) throw new Error(slug + ': sin FAQPage');
+    }
   });
 
   await prueba('la ficha dice de qué producto se trata: título, Open Graph, canónica con su SKU y datos estructurados con su precio en dólares', async () => {

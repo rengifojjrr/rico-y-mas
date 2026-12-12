@@ -129,7 +129,7 @@
     return RYM.cuentas.titulo('Mis direcciones', btn('Agregar dirección', { estilo: 'primario', icono: 'person_add', attr: 'data-nueva' })) +
       (dirs.length ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-4xl">' + dirs.map(function (d) { return tarjeta(d, m); }).join('') + '</div>'
         : UI.vacio('person_pin_circle', 'Sin direcciones guardadas', 'Agrega a la persona que recibe en Cuba y su dirección: el checkout la propone.')) +
-      '<p class="mt-4 max-w-4xl font-body-sm text-body-sm text-on-surface-variant">Hasta 20 direcciones. Entregamos a domicilio en toda Cuba, a quien recibe o a la persona autorizada, siempre mayor de edad. ' +
+      '<p class="mt-4 max-w-4xl font-body-sm text-body-sm text-on-surface-variant">Hasta 20 direcciones. Entregamos a domicilio en ' + esc(CU.soloEn && CU.soloEn() ? CU.soloEn() + ' (pronto en más provincias)' : 'toda Cuba') + ', a quien recibe o a la persona autorizada, siempre mayor de edad. ' +
       'El pedido guarda una copia de la dirección al crearse: editarla después no cambia los pedidos en curso.</p>';
   }
 
@@ -139,7 +139,12 @@
     var E = RYM.cuentas.entrada, CAMPO = RYM.cuentas.CAMPO;
     var obligatorio = carnetObligatorio();
     var conCarnet = !o.sinEtiqueta && (obligatorio || o.carnet);
+    /* solo las provincias donde entregamos (y la de la dirección que se edita) */
+    var activas = CU.activas ? CU.activas() : CU.provincias;
+    if (!c.provinciaId && activas.length === 1 && !o.fijo) c = Object.assign({}, c, { provinciaId: activas[0].id });
     var prov = CU.provincia(c.provinciaId);
+    var provsDir = activas.slice();
+    if (prov && provsDir.indexOf(prov) < 0) provsDir.push(prov);
     var tel = partir(c.telefono);
     var marcado = c.lat !== null && c.lat !== undefined;
     var sel = function (id, nombre, etiqueta, opciones, attr) {
@@ -163,7 +168,7 @@
         '<div data-dir-mapa class="mb-1"></div>' +
         '<input type="hidden" name="lat" value="' + (marcado ? esc(String(c.lat)) : '') + '"/><input type="hidden" name="lng" value="' + (marcado ? esc(String(c.lng)) : '') + '"/>' +
       '</fieldset>' +
-      sel('dir-provincia', 'provincia_id', 'Provincia', '<option value="">Elige la provincia…</option>' + CU.provincias.map(function (p) {
+      sel('dir-provincia', 'provincia_id', 'Provincia', '<option value="">Elige la provincia…</option>' + provsDir.map(function (p) {
         return '<option value="' + p.id + '"' + (p.id === c.provinciaId ? ' selected' : '') + '>' + esc(p.nombre) + '</option>';
       }).join(''), o.fijo ? ' disabled' : '') +
       sel('dir-municipio', 'municipio_id', 'Municipio', opcionesMunicipio(prov, c.municipioId), o.fijo ? ' disabled' : (prov ? '' : ' disabled')) +
@@ -237,7 +242,13 @@
         },
         alDireccion: function (info, pt) {
           if (!info) return;
-          elegirMunicipio(RYM.mapa.municipio(info, pt.lat, pt.lng));
+          var mu = RYM.mapa.municipio(info, pt.lat, pt.lng);
+          if (mu && CU.atiende && !CU.atiende(mu.id)) {
+            mostrarError(form, 'municipio_id', 'Ese punto está en ' + mu.provincia + ': por ahora entregamos solo en ' + CU.soloEn() + '.');
+            return;
+          }
+          limpiarError(form, 'municipio_id');
+          elegirMunicipio(mu);
           /* la calle y el reparto se proponen si están vacíos o los puso el mapa */
           [['linea', info.linea], ['reparto', info.reparto]].forEach(function (x) {
             var i = form.querySelector('[name=' + x[0] + ']');
@@ -320,6 +331,7 @@
     if (!persona(v.destinatario)) return falla('destinatario', 'Escribe el nombre y los apellidos de quien recibe.');
     if (!tel) return falla('telefono_destinatario', 'Escribe el teléfono de quien recibe: de Cuba (8 dígitos) o de otro país con su código (elige el país).');
     if (!v.municipio_id) return falla('municipio_id', 'Elige la provincia y el municipio de la lista (o marca la casa en el mapa).');
+    if (CU.atiende && !CU.atiende(v.municipio_id)) return falla('municipio_id', 'Por ahora entregamos solo en ' + CU.soloEn() + ': elige un municipio de ahí o mueve el pin.');
     if (v.linea.length < 3) return falla('linea', 'Escribe la calle y el número (por ejemplo, Calle 23 #1054, apto 4).');
     if (!v.entre_calles && !punto) return falla('entre_calles', 'Escribe entre qué calles queda (por ejemplo, entre 10 y 12) o marca la casa en el mapa.');
     if (v.entre_calles.length > 120) return falla('entre_calles', 'Entre calles: hasta 120 caracteres.');
