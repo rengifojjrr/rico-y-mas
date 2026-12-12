@@ -445,8 +445,13 @@ function psql(consulta) {
       sinLista: RYM.compra.loQueTrae({ descripcion: 'Un producto.' }).length,
       deCategoria: RYM.compra.esComboTienda({ categoria: 'combos', esCombo: false }),
       otro: RYM.compra.esComboTienda({ categoria: 'despensa', esCombo: false }),
-      barra: Array.from(document.querySelectorAll('[data-barra]')).map((a) => a.getAttribute('data-barra')).join(',')
+      barra: Array.from(document.querySelectorAll('[data-barra]')).map((a) => a.getAttribute('data-barra')).join(','),
+      pestanas: Array.from(document.querySelectorAll('[data-pestana-combo]')).map((a) => a.getAttribute('data-pestana-combo')).join(','),
+      titulos: Array.from(document.querySelectorAll('[data-combo] h2')).map((h) => h.textContent.trim())
     }));
+    /* la demo tiene combos de los tres tipos: salen las cuatro pestañas; ningún título empieza en minúscula («familiar …») */
+    if (r.pestanas !== 'todos,despensa,desayunos,limpieza') throw new Error('pestañas: ' + r.pestanas);
+    if (r.titulos.some((x) => /^[a-zá-ú]/.test(x))) throw new Error('títulos cortados: ' + r.titulos.join(' | '));
     if (r.trae !== '10 lb de pollo|2 latas de atún|1 kg de arroz') throw new Error('«Trae:» mal leído: ' + r.trae);
     if (r.armado !== 'Arroz' || r.sinLista !== 0) throw new Error('el combo armado o el producto sin lista: ' + JSON.stringify(r));
     if (!r.deCategoria || r.otro) throw new Error('esComboTienda: ' + JSON.stringify(r));
