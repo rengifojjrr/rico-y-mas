@@ -251,7 +251,5 @@ begin
   end loop;
   drop schema rym cascade;
   drop schema rym_privado cascade;
-  -- el respaldo del lanzamiento con el catálogo real (tools/catalogo-real.sql), si existe
-  drop schema if exists rym_respaldo_20261212 cascade;
   raise notice 'Rico y Más retirado.';
 end $$;

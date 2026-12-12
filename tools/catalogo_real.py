@@ -33,8 +33,8 @@ CABECERA = """-- ===============================================================
 -- la pila local usan la semilla de la demo). Va entero en una transacción y
 -- termina con sus comprobaciones: si una falla, no cambia nada.
 -- Pedido de Juan (11/12/2026):
---   1. Respaldo de todo lo que se toca en el esquema rym_respaldo_20261212
---      (sin acceso desde la API).
+--   1. Respaldo de todo lo que se toca en rym_privado.respaldo_20261212_<tabla>
+--      (dentro de lo nuestro y sin acceso desde la API).
 --   2. Fuera todo lo de prueba: las 9 cuentas demo y lo suyo (21 pedidos,
 --      21 pagos, la disputa DSP-0098, el reembolso R-1, sus asientos), los
 --      comercios SEL-009, SEL-017, SEL-021 y SEL-022, las 4 liquidaciones,
@@ -75,9 +75,9 @@ def sql(productos):
     skus = ', '.join(lit(p['sku']) for p in productos)
     partes = [CABECERA, """
 -- 1. Respaldo ---------------------------------------------------------------
-create schema rym_respaldo_20261212;
-revoke all on schema rym_respaldo_20261212 from public, anon, authenticated;
-""", ''.join('create table rym_respaldo_20261212.%s as table rym.%s;\n' % (t, t) for t in RESPALDO), """revoke all on all tables in schema rym_respaldo_20261212 from public, anon, authenticated;
+""", ''.join('create table rym_privado.respaldo_20261212_%s as table rym.%s;\n'
+              'revoke all on rym_privado.respaldo_20261212_%s from public, anon, authenticated;\n' % (t, t, t)
+              for t in RESPALDO), """
 
 -- 2. Fuera lo de prueba -------------------------------------------------------
 do $$
@@ -245,7 +245,7 @@ begin
     raise exception 'FALLA: una categoría vacía se ve';
   end if;
   perform rym_privado.auditar(null::rym.usuarios, 'Catálogo real',
-    'Sin datos de prueba (respaldo en rym_respaldo_20261212), tienda «Rico y Más» con """ + str(n) + """ productos y combos de Jesús, solo La Habana');
+    'Sin datos de prueba (respaldo en rym_privado.respaldo_20261212_*), tienda «Rico y Más» con """ + str(n) + """ productos y combos de Jesús, solo La Habana');
   raise notice 'catálogo real: todo en verde';
 end $$;
 """]

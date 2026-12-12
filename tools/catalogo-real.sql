@@ -6,8 +6,8 @@
 -- la pila local usan la semilla de la demo). Va entero en una transacción y
 -- termina con sus comprobaciones: si una falla, no cambia nada.
 -- Pedido de Juan (11/12/2026):
---   1. Respaldo de todo lo que se toca en el esquema rym_respaldo_20261212
---      (sin acceso desde la API).
+--   1. Respaldo de todo lo que se toca en rym_privado.respaldo_20261212_<tabla>
+--      (dentro de lo nuestro y sin acceso desde la API).
 --   2. Fuera todo lo de prueba: las 9 cuentas demo y lo suyo (21 pedidos,
 --      21 pagos, la disputa DSP-0098, el reembolso R-1, sus asientos), los
 --      comercios SEL-009, SEL-017, SEL-021 y SEL-022, las 4 liquidaciones,
@@ -23,56 +23,101 @@
 -- =========================================================================
 
 -- 1. Respaldo ---------------------------------------------------------------
-create schema rym_respaldo_20261212;
-revoke all on schema rym_respaldo_20261212 from public, anon, authenticated;
-create table rym_respaldo_20261212.usuarios as table rym.usuarios;
-create table rym_respaldo_20261212.sellers as table rym.sellers;
-create table rym_respaldo_20261212.sellers_kyc as table rym.sellers_kyc;
-create table rym_respaldo_20261212.seller_documentos as table rym.seller_documentos;
-create table rym_respaldo_20261212.cuentas_liquidacion as table rym.cuentas_liquidacion;
-create table rym_respaldo_20261212.envio_config as table rym.envio_config;
-create table rym_respaldo_20261212.coberturas as table rym.coberturas;
-create table rym_respaldo_20261212.productos as table rym.productos;
-create table rym_respaldo_20261212.combos as table rym.combos;
-create table rym_respaldo_20261212.combo_items as table rym.combo_items;
-create table rym_respaldo_20261212.movimientos_stock as table rym.movimientos_stock;
-create table rym_respaldo_20261212.precio_referencia as table rym.precio_referencia;
-create table rym_respaldo_20261212.pedidos as table rym.pedidos;
-create table rym_respaldo_20261212.pedido_items as table rym.pedido_items;
-create table rym_respaldo_20261212.pedido_eventos as table rym.pedido_eventos;
-create table rym_respaldo_20261212.pagos as table rym.pagos;
-create table rym_respaldo_20261212.pago_eventos as table rym.pago_eventos;
-create table rym_respaldo_20261212.square_cobros as table rym.square_cobros;
-create table rym_respaldo_20261212.riesgo_pagos as table rym.riesgo_pagos;
-create table rym_respaldo_20261212.asientos as table rym.asientos;
-create table rym_respaldo_20261212.asiento_lineas as table rym.asiento_lineas;
-create table rym_respaldo_20261212.disputas as table rym.disputas;
-create table rym_respaldo_20261212.disputa_casos as table rym.disputa_casos;
-create table rym_respaldo_20261212.disputa_mensajes as table rym.disputa_mensajes;
-create table rym_respaldo_20261212.reembolsos as table rym.reembolsos;
-create table rym_respaldo_20261212.liquidaciones as table rym.liquidaciones;
-create table rym_respaldo_20261212.liquidacion_eventos as table rym.liquidacion_eventos;
-create table rym_respaldo_20261212.ajustes_seller as table rym.ajustes_seller;
-create table rym_respaldo_20261212.niveles_seller as table rym.niveles_seller;
-create table rym_respaldo_20261212.envios as table rym.envios;
-create table rym_respaldo_20261212.notificaciones as table rym.notificaciones;
-create table rym_respaldo_20261212.salida as table rym.salida;
-create table rym_respaldo_20261212.archivos as table rym.archivos;
-create table rym_respaldo_20261212.direcciones as table rym.direcciones;
-create table rym_respaldo_20261212.aceptaciones_legales as table rym.aceptaciones_legales;
-create table rym_respaldo_20261212.carrito_items as table rym.carrito_items;
-create table rym_respaldo_20261212.preferencias_aviso as table rym.preferencias_aviso;
-create table rym_respaldo_20261212.eventos_analitica as table rym.eventos_analitica;
-create table rym_respaldo_20261212.banners as table rym.banners;
-create table rym_respaldo_20261212.campanas as table rym.campanas;
-create table rym_respaldo_20261212.cupones as table rym.cupones;
-create table rym_respaldo_20261212.colecciones as table rym.colecciones;
-create table rym_respaldo_20261212.ofertas as table rym.ofertas;
-create table rym_respaldo_20261212.listas_negras as table rym.listas_negras;
-create table rym_respaldo_20261212.categorias as table rym.categorias;
-create table rym_respaldo_20261212.zonas_entrega as table rym.zonas_entrega;
-create table rym_respaldo_20261212.ajustes as table rym.ajustes;
-revoke all on all tables in schema rym_respaldo_20261212 from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_usuarios as table rym.usuarios;
+revoke all on rym_privado.respaldo_20261212_usuarios from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_sellers as table rym.sellers;
+revoke all on rym_privado.respaldo_20261212_sellers from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_sellers_kyc as table rym.sellers_kyc;
+revoke all on rym_privado.respaldo_20261212_sellers_kyc from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_seller_documentos as table rym.seller_documentos;
+revoke all on rym_privado.respaldo_20261212_seller_documentos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_cuentas_liquidacion as table rym.cuentas_liquidacion;
+revoke all on rym_privado.respaldo_20261212_cuentas_liquidacion from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_envio_config as table rym.envio_config;
+revoke all on rym_privado.respaldo_20261212_envio_config from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_coberturas as table rym.coberturas;
+revoke all on rym_privado.respaldo_20261212_coberturas from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_productos as table rym.productos;
+revoke all on rym_privado.respaldo_20261212_productos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_combos as table rym.combos;
+revoke all on rym_privado.respaldo_20261212_combos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_combo_items as table rym.combo_items;
+revoke all on rym_privado.respaldo_20261212_combo_items from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_movimientos_stock as table rym.movimientos_stock;
+revoke all on rym_privado.respaldo_20261212_movimientos_stock from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_precio_referencia as table rym.precio_referencia;
+revoke all on rym_privado.respaldo_20261212_precio_referencia from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_pedidos as table rym.pedidos;
+revoke all on rym_privado.respaldo_20261212_pedidos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_pedido_items as table rym.pedido_items;
+revoke all on rym_privado.respaldo_20261212_pedido_items from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_pedido_eventos as table rym.pedido_eventos;
+revoke all on rym_privado.respaldo_20261212_pedido_eventos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_pagos as table rym.pagos;
+revoke all on rym_privado.respaldo_20261212_pagos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_pago_eventos as table rym.pago_eventos;
+revoke all on rym_privado.respaldo_20261212_pago_eventos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_square_cobros as table rym.square_cobros;
+revoke all on rym_privado.respaldo_20261212_square_cobros from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_riesgo_pagos as table rym.riesgo_pagos;
+revoke all on rym_privado.respaldo_20261212_riesgo_pagos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_asientos as table rym.asientos;
+revoke all on rym_privado.respaldo_20261212_asientos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_asiento_lineas as table rym.asiento_lineas;
+revoke all on rym_privado.respaldo_20261212_asiento_lineas from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_disputas as table rym.disputas;
+revoke all on rym_privado.respaldo_20261212_disputas from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_disputa_casos as table rym.disputa_casos;
+revoke all on rym_privado.respaldo_20261212_disputa_casos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_disputa_mensajes as table rym.disputa_mensajes;
+revoke all on rym_privado.respaldo_20261212_disputa_mensajes from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_reembolsos as table rym.reembolsos;
+revoke all on rym_privado.respaldo_20261212_reembolsos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_liquidaciones as table rym.liquidaciones;
+revoke all on rym_privado.respaldo_20261212_liquidaciones from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_liquidacion_eventos as table rym.liquidacion_eventos;
+revoke all on rym_privado.respaldo_20261212_liquidacion_eventos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_ajustes_seller as table rym.ajustes_seller;
+revoke all on rym_privado.respaldo_20261212_ajustes_seller from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_niveles_seller as table rym.niveles_seller;
+revoke all on rym_privado.respaldo_20261212_niveles_seller from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_envios as table rym.envios;
+revoke all on rym_privado.respaldo_20261212_envios from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_notificaciones as table rym.notificaciones;
+revoke all on rym_privado.respaldo_20261212_notificaciones from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_salida as table rym.salida;
+revoke all on rym_privado.respaldo_20261212_salida from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_archivos as table rym.archivos;
+revoke all on rym_privado.respaldo_20261212_archivos from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_direcciones as table rym.direcciones;
+revoke all on rym_privado.respaldo_20261212_direcciones from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_aceptaciones_legales as table rym.aceptaciones_legales;
+revoke all on rym_privado.respaldo_20261212_aceptaciones_legales from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_carrito_items as table rym.carrito_items;
+revoke all on rym_privado.respaldo_20261212_carrito_items from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_preferencias_aviso as table rym.preferencias_aviso;
+revoke all on rym_privado.respaldo_20261212_preferencias_aviso from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_eventos_analitica as table rym.eventos_analitica;
+revoke all on rym_privado.respaldo_20261212_eventos_analitica from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_banners as table rym.banners;
+revoke all on rym_privado.respaldo_20261212_banners from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_campanas as table rym.campanas;
+revoke all on rym_privado.respaldo_20261212_campanas from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_cupones as table rym.cupones;
+revoke all on rym_privado.respaldo_20261212_cupones from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_colecciones as table rym.colecciones;
+revoke all on rym_privado.respaldo_20261212_colecciones from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_ofertas as table rym.ofertas;
+revoke all on rym_privado.respaldo_20261212_ofertas from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_listas_negras as table rym.listas_negras;
+revoke all on rym_privado.respaldo_20261212_listas_negras from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_categorias as table rym.categorias;
+revoke all on rym_privado.respaldo_20261212_categorias from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_zonas_entrega as table rym.zonas_entrega;
+revoke all on rym_privado.respaldo_20261212_zonas_entrega from public, anon, authenticated;
+create table rym_privado.respaldo_20261212_ajustes as table rym.ajustes;
+revoke all on rym_privado.respaldo_20261212_ajustes from public, anon, authenticated;
+
 
 -- 2. Fuera lo de prueba -------------------------------------------------------
 do $$
@@ -321,6 +366,6 @@ begin
     raise exception 'FALLA: una categoría vacía se ve';
   end if;
   perform rym_privado.auditar(null::rym.usuarios, 'Catálogo real',
-    'Sin datos de prueba (respaldo en rym_respaldo_20261212), tienda «Rico y Más» con 66 productos y combos de Jesús, solo La Habana');
+    'Sin datos de prueba (respaldo en rym_privado.respaldo_20261212_*), tienda «Rico y Más» con 66 productos y combos de Jesús, solo La Habana');
   raise notice 'catálogo real: todo en verde';
 end $$;
