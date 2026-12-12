@@ -434,6 +434,26 @@ function psql(consulta) {
     process.stdout.write(t.amarillo('– ') + 'cuenta real: aviso de incidencia, categoría en pausa y campaña' + t.amarillo('  (sin RYM_PGDATABASE)') + '\n');
   }
 
+  await prueba('combos que son productos de la categoría «combos» (los de Jesús): salen en Combos familiares con lo que traen', async () => {
+    await p.evaluate(() => localStorage.clear());
+    await abrir('tienda/combos');
+    await esperar('[data-combo]');
+    const r = await p.evaluate(() => ({
+      trae: RYM.compra.loQueTrae({ descripcion: 'Lo básico de la casa.\n\nTrae: 10 lb de pollo; 2 latas de atún; 1 kg de arroz.\n\nEntrega en La Habana.' })
+        .map((x) => x.nombre).join('|'),
+      armado: RYM.compra.loQueTrae({ comboContenido: [{ nombre: 'Arroz', cant: 2 }], descripcion: 'Trae: otra cosa.' }).map((x) => x.nombre).join('|'),
+      sinLista: RYM.compra.loQueTrae({ descripcion: 'Un producto.' }).length,
+      deCategoria: RYM.compra.esComboTienda({ categoria: 'combos', esCombo: false }),
+      otro: RYM.compra.esComboTienda({ categoria: 'despensa', esCombo: false }),
+      barra: Array.from(document.querySelectorAll('[data-barra]')).map((a) => a.getAttribute('data-barra')).join(',')
+    }));
+    if (r.trae !== '10 lb de pollo|2 latas de atún|1 kg de arroz') throw new Error('«Trae:» mal leído: ' + r.trae);
+    if (r.armado !== 'Arroz' || r.sinLista !== 0) throw new Error('el combo armado o el producto sin lista: ' + JSON.stringify(r));
+    if (!r.deCategoria || r.otro) throw new Error('esComboTienda: ' + JSON.stringify(r));
+    /* con la demo hay ofertas y productos de hogar: el menú los enseña */
+    if (!/ofertas/.test(r.barra) || !/hogar/.test(r.barra)) throw new Error('el menú escondió Ofertas u Hogar con productos detrás: ' + r.barra);
+  });
+
   await t.reset();
   await t.resumen('pruebas E2E de backoffice y crecimiento en verde.');
 })();

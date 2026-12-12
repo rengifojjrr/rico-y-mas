@@ -192,6 +192,12 @@
     var cat = params().get('cat') || '';
     var id = params().get('id') || '';
     var raiz = RYM.cat && cat ? RYM.cat.raizDe(cat) : cat;
+    /* «Ofertas» y «Hogar» solo si hay algo detrás (con el catálogo de Jesús,
+       12/12/2026, no hay ni lo uno ni lo otro); mientras el catálogo llega, se ven. */
+    var cat0 = RYM.catalogoPublico ? RYM.catalogoPublico() : [];
+    var hay = function (fn) { return !cat0.length || cat0.some(fn); };
+    var conOfertas = hay(function (p) { return p.precioAnteriorUsd && p.precioAnteriorUsd > p.precioUsd; });
+    var conHogar = hay(function (p) { return ['hogar', 'limpieza', 'aseo'].indexOf(RYM.cat ? RYM.cat.raizDe(p.categoria) : p.categoria) >= 0; });
     return [
       { id: 'categorias', texto: 'Categorías', icono: 'menu', href: 'app/tienda/categorias.html', activo: vista === 'tienda/categorias' },
       { id: 'ofertas', texto: 'Ofertas', href: 'app/tienda/coleccion.html?id=ofertas', activo: vista === 'tienda/coleccion' && id === 'ofertas' },
@@ -200,7 +206,7 @@
       { id: 'bebidas', texto: 'Bebidas', href: 'app/tienda/resultados.html?cat=bebidas', activo: vista === 'tienda/resultados' && raiz === 'bebidas' },
       { id: 'hogar', texto: 'Hogar', href: 'app/tienda/resultados.html?cat=hogar', activo: vista === 'tienda/resultados' && ['hogar', 'limpieza', 'aseo'].indexOf(raiz) >= 0 },
       { id: 'de-nuevo', texto: 'Comprar de nuevo', href: 'app/tienda/cuenta.html#vuelve-a-comprar', activo: false }
-    ];
+    ].filter(function (x) { return (x.id !== 'ofertas' || conOfertas) && (x.id !== 'hogar' || conHogar); });
   }
   /* Búsquedas rápidas bajo la cabecera (ajuste público chips_rapidos; sin
      servidor o mientras llega, las del concepto). Solo en la tienda. */
