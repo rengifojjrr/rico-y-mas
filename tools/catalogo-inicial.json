@@ -1,5 +1,5 @@
 {
- "nota": "Catálogo inicial de Rico y Más (12/12/2026): precio de venta en USD. Lo escribe un script privado; lo carga en producción tools/catalogo-real.sql.",
+ "nota": "Catálogo inicial de Rico y Más (12/12/2026; +12 productos del inventario de Jesús el 15/12/2026): precio de venta en USD. Lo escribe un script privado; lo carga en producción tools/catalogo-real.sql.",
  "productos": [
   {
    "sku": "RYM-GRA-1001",
@@ -1148,6 +1148,201 @@
     "1 botella de whisky Chanceler",
     "1 botella de vino Frontera"
    ]
+  },
+  {
+   "sku": "RYM-ENL-1009",
+   "nombre": "Luncheon meat de cerdo Iberia 12 oz",
+   "marca": "Iberia",
+   "categoria": "despensa-conservas",
+   "precio_usd": 3.3,
+   "img": "iberia-luncheon-340",
+   "contenido_neto": 12,
+   "contenido_unidad": "oz",
+   "descripcion": "Luncheon meat de cerdo Iberia, lata de 12 oz (340 g). Para bocaditos, con arroz o frito con huevo; no necesita nevera hasta que se abre.",
+   "specs": {
+    "Presentación": "Lata de 12 oz (340 g)"
+   },
+   "es_combo": false,
+   "stock": 3
+  },
+  {
+   "sku": "RYM-ENL-1010",
+   "nombre": "Leche condensada Fresko 390 g",
+   "marca": "Fresko",
+   "categoria": "lacteos",
+   "precio_usd": 1.1,
+   "img": "fresko-leche-condensada-390",
+   "contenido_neto": 390,
+   "contenido_unidad": "g",
+   "descripcion": "Leche condensada azucarada Fresko, lata de 390 g. Para el flan, el dulce de leche y el café. Es rellenada: lleva grasa vegetal.",
+   "specs": {
+    "Presentación": "Lata de 390 g",
+    "Tipo": "Rellenada (con grasa vegetal)"
+   },
+   "es_combo": false,
+   "stock": 15
+  },
+  {
+   "sku": "RYM-BAS-1012",
+   "nombre": "Mayonesa Yummy 32 oz",
+   "marca": "Yummy",
+   "categoria": "despensa-aceites",
+   "precio_usd": 3.8,
+   "img": "yummy-mayonesa-946",
+   "contenido_neto": 32,
+   "contenido_unidad": "oz",
+   "descripcion": "Mayonesa Yummy, pomo grande de 32 oz (946 ml). Para la ensalada fría, los bocaditos y las papas.",
+   "specs": {
+    "Presentación": "Pomo de 32 oz (946 ml)"
+   },
+   "es_combo": false,
+   "stock": 7
+  },
+  {
+   "sku": "RYM-DUL-1005",
+   "nombre": "Caramelos duros Fresko de café o de menta 600 g",
+   "marca": "Fresko",
+   "categoria": "cafe-dulces",
+   "precio_usd": 3.03,
+   "img": "caramelos-cafe-menta-600",
+   "contenido_neto": 600,
+   "contenido_unidad": "g",
+   "descripcion": "Caramelos duros Fresko, bolsa de 600 g, envueltos uno a uno. De café o de menta, según lo que haya.",
+   "specs": {
+    "Presentación": "Bolsa de 600 g",
+    "Sabor": "Café o menta"
+   },
+   "es_combo": false,
+   "stock": 4
+  },
+  {
+   "sku": "RYM-PAS-1005",
+   "nombre": "Pasta tornillo tricolor Doria 16 oz",
+   "marca": "Doria",
+   "categoria": "despensa-granos",
+   "precio_usd": 1.27,
+   "img": "doria-tornillo-tricolor-454",
+   "contenido_neto": 16,
+   "contenido_unidad": "oz",
+   "descripcion": "Pasta tornillo tricolor Doria, paquete de 16 oz (454 g). Para la ensalada fría o con salsa.",
+   "specs": {
+    "Presentación": "Paquete de 16 oz (454 g)"
+   },
+   "es_combo": false,
+   "stock": 19
+  },
+  {
+   "sku": "RYM-GRA-1007",
+   "nombre": "Arroz Canilla 20 lb",
+   "marca": "Canilla",
+   "categoria": "despensa-granos",
+   "precio_usd": 12.65,
+   "img": "canilla-arroz-20-lb",
+   "contenido_neto": 20,
+   "contenido_unidad": "lb",
+   "descripcion": "Arroz Canilla, saco de 20 lb (9,07 kg). Para el arroz de todos los días de toda la familia.",
+   "specs": {
+    "Presentación": "Saco de 20 lb (9,07 kg)"
+   },
+   "es_combo": false,
+   "stock": 7
+  },
+  {
+   "sku": "RYM-ENL-1012",
+   "nombre": "Tomate frito Celorrio en caja",
+   "marca": "Celorrio",
+   "categoria": "despensa-conservas",
+   "precio_usd": 1.27,
+   "img": "celorrio-tomate-frito",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Tomate frito Celorrio, hecho en España, en caja de cartón y listo para usar. Para el picadillo, el arroz con pollo o la pasta.",
+   "specs": {
+    "Presentación": "Caja de cartón",
+    "Origen": "España"
+   },
+   "es_combo": false,
+   "stock": 10
+  },
+  {
+   "sku": "RYM-DUL-1006",
+   "nombre": "Galletas María Iberia rellenas de chocolate 500 g",
+   "marca": "Iberia",
+   "categoria": "cafe-dulces",
+   "precio_usd": 2.81,
+   "img": "iberia-maria-chocolate-500",
+   "contenido_neto": 500,
+   "contenido_unidad": "g",
+   "descripcion": "Galletas María Iberia con relleno sabor chocolate, paquete de 500 g. Para la merienda y el café con leche.",
+   "specs": {
+    "Presentación": "Paquete de 500 g"
+   },
+   "es_combo": false,
+   "stock": 7
+  },
+  {
+   "sku": "RYM-PAS-1006",
+   "nombre": "Espaguetis Doria 16 oz",
+   "marca": "Doria",
+   "categoria": "despensa-granos",
+   "precio_usd": 1.27,
+   "img": "doria-espaguetis-454",
+   "contenido_neto": 16,
+   "contenido_unidad": "oz",
+   "descripcion": "Espaguetis Doria, paquete de 16 oz (454 g).",
+   "specs": {
+    "Presentación": "Paquete de 16 oz (454 g)"
+   },
+   "es_combo": false,
+   "stock": 33
+  },
+  {
+   "sku": "RYM-SAZ-1005",
+   "nombre": "Comino molido Badia 7 oz",
+   "marca": "Badia",
+   "categoria": "despensa-aceites",
+   "precio_usd": 3.08,
+   "img": "badia-comino-7oz",
+   "contenido_neto": 7,
+   "contenido_unidad": "oz",
+   "descripcion": "Comino molido Badia, pomo grande de 7 oz (198,5 g). Para los frijoles, el picadillo y el adobo.",
+   "specs": {
+    "Presentación": "Pomo de 7 oz (198,5 g)"
+   },
+   "es_combo": false,
+   "stock": 12
+  },
+  {
+   "sku": "RYM-BAS-1013",
+   "nombre": "Aceite de canola Kirkland 2,84 L",
+   "marca": "Kirkland",
+   "categoria": "despensa-aceites",
+   "precio_usd": 9.35,
+   "img": "kirkland-aceite-canola",
+   "contenido_neto": 2.84,
+   "contenido_unidad": "L",
+   "descripcion": "Aceite de canola Kirkland, garrafa de 2,84 L. Para freír y cocinar todos los días.",
+   "specs": {
+    "Presentación": "Garrafa de 2,84 L"
+   },
+   "es_combo": false,
+   "stock": 26
+  },
+  {
+   "sku": "RYM-GRA-1008",
+   "nombre": "Frijoles colorados pequeños Pipo 12 oz",
+   "marca": "Pipo",
+   "categoria": "despensa-granos",
+   "precio_usd": 1.05,
+   "img": "pipo-frijol-colorado-340",
+   "contenido_neto": 12,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijoles colorados pequeños Pipo, paquete de 12 oz (340 g). Para el congrí y los frijoles colorados.",
+   "specs": {
+    "Presentación": "Paquete de 12 oz (340 g)"
+   },
+   "es_combo": false,
+   "stock": 38
   }
  ]
 }
