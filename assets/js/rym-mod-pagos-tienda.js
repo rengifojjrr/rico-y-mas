@@ -1542,6 +1542,8 @@
         return '<div class="max-w-5xl mx-auto">' + heroConfirmacion(ids, pago, gp.estado === 'verificado'
             ? 'Tu pago está confirmado y el comercio ya prepara tu pedido. Te avisamos cuando esté en camino.'
             : 'Recibimos tu reporte de pago: Finanzas lo verifica y te avisamos cuando el comercio empiece a preparar.') +
+          /* «Mamá, el jueves te llega una compra» (rym-mod-tarjeta.js): solo con el pago confirmado */
+          (gp.estado === 'verificado' && RYM.tarjeta ? '<div class="mb-6 empty:hidden">' + RYM.tarjeta.deCompra(ids, RYM.sesion()) + '</div>' : '') +
           '<div class="max-w-3xl mx-auto">' + seccionPago + '</div>' + bandaSabor() + '</div>';
       }
       /* por pagar (o vencido, rechazado, cancelado): el pago arriba, sin «gracias» todavía */

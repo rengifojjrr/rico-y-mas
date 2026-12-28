@@ -455,6 +455,9 @@
             '<h2 class="font-headline-sm text-headline-sm text-primary-container mb-1">Acciones</h2>' + acciones + '</section>' : '') +
         '</div></div>' +
 
+      /* «Mamá, el jueves te llega una compra» (rym-mod-tarjeta.js) */
+      '<div class="mb-6 empty:hidden">' + (RYM.tarjeta ? RYM.tarjeta.dePedido(p, d, s) : '') + '</div>' +
+
       /* el detalle (importes, quién recibe, la franja y el pago) y la línea de tiempo completa */
       '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6 items-start">' +
         '<aside id="detalle-pedido" class="rounded-card border border-outline-variant bg-surface-container-lowest p-4 min-w-0 scroll-mt-4 lg:col-start-2 lg:row-start-1">' +
