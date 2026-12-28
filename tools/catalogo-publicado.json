@@ -1,0 +1,1343 @@
+{
+ "actualizado": "2026-12-28",
+ "categorias": [
+  {
+   "id": "combos",
+   "nombre": "Combos",
+   "orden": 1,
+   "padre": null
+  },
+  {
+   "id": "despensa",
+   "nombre": "Despensa",
+   "orden": 2,
+   "padre": null
+  },
+  {
+   "id": "carnes",
+   "nombre": "Carnes y aves",
+   "orden": 3,
+   "padre": null
+  },
+  {
+   "id": "congelados",
+   "nombre": "Congelados",
+   "orden": 3,
+   "padre": null
+  },
+  {
+   "id": "lacteos",
+   "nombre": "Lácteos y huevos",
+   "orden": 4,
+   "padre": null
+  },
+  {
+   "id": "bebidas",
+   "nombre": "Bebidas",
+   "orden": 6,
+   "padre": null
+  },
+  {
+   "id": "cafe-dulces",
+   "nombre": "Café y dulces",
+   "orden": 7,
+   "padre": null
+  },
+  {
+   "id": "despensa-granos",
+   "nombre": "Arroz, granos y pastas",
+   "orden": 21,
+   "padre": "despensa"
+  },
+  {
+   "id": "despensa-aceites",
+   "nombre": "Aceites, azúcar y condimentos",
+   "orden": 22,
+   "padre": "despensa"
+  },
+  {
+   "id": "despensa-conservas",
+   "nombre": "Conservas",
+   "orden": 23,
+   "padre": "despensa"
+  },
+  {
+   "id": "carnes-pollo",
+   "nombre": "Pollo",
+   "orden": 31,
+   "padre": "carnes"
+  },
+  {
+   "id": "carnes-cerdo",
+   "nombre": "Cerdo y embutidos",
+   "orden": 32,
+   "padre": "carnes"
+  }
+ ],
+ "envio": {
+  "gratis_desde_usd": 100.0,
+  "tarifa_usd": 6.0
+ },
+ "productos": [
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "kg",
+   "descripcion": "Azúcar blanca refino, 1 kg.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "azucar-blanca-1kg",
+   "marca": "",
+   "nombre": "Azúcar blanca 1 kg",
+   "precio_usd": 2.81,
+   "sku": "RYM-BAS-1001",
+   "specs": {
+    "Presentación": "1 kg"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 250.0,
+   "contenido_unidad": "ml",
+   "descripcion": "Vinagre blanco San Jorge, 250 ml.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "vinagre-san-jorge",
+   "marca": "San Jorge",
+   "nombre": "Vinagre blanco San Jorge 250 ml",
+   "precio_usd": 1.1,
+   "sku": "RYM-BAS-1002",
+   "specs": {
+    "Presentación": "250 ml"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 12.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Avena instantánea Goya, 12 oz. Para el desayuno de los niños.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "goya-avena",
+   "marca": "Goya",
+   "nombre": "Avena instantánea Goya 12 oz",
+   "precio_usd": 2.42,
+   "sku": "RYM-BAS-1003",
+   "specs": {
+    "Presentación": "12 oz"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "g",
+   "descripcion": "Sal marina de mesa, 500 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "sal-marina-500",
+   "marca": "",
+   "nombre": "Sal marina de mesa 500 g",
+   "precio_usd": 1.71,
+   "sku": "RYM-BAS-1004",
+   "specs": {
+    "Presentación": "500 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 425.0,
+   "contenido_unidad": "g",
+   "descripcion": "Margarina Manicera, 425 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "margarina-manicera",
+   "marca": "Manicera",
+   "nombre": "Margarina Manicera 425 g",
+   "precio_usd": 2.75,
+   "sku": "RYM-BAS-1005",
+   "specs": {
+    "Presentación": "425 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "L",
+   "descripcion": "Aceite vegetal, pomo de 1 litro.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "aceite-vegetal-1l",
+   "marca": "",
+   "nombre": "Aceite vegetal 1 L",
+   "precio_usd": 4.95,
+   "sku": "RYM-BAS-1006",
+   "specs": {
+    "Presentación": "1 L"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 160.0,
+   "contenido_unidad": "g",
+   "descripcion": "Puré de papas instantáneo, 160 g (varios sabores, según haya).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pure-papas-160",
+   "marca": "",
+   "nombre": "Puré de papas 160 g",
+   "precio_usd": 2.2,
+   "sku": "RYM-BAS-1007",
+   "specs": {
+    "Presentación": "160 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "ml",
+   "descripcion": "Mayonesa Celorrio, pomo de 500 ml.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "mayonesa-celorrio",
+   "marca": "Celorrio",
+   "nombre": "Mayonesa Celorrio 500 ml",
+   "precio_usd": 4.4,
+   "sku": "RYM-BAS-1008",
+   "specs": {
+    "Presentación": "500 ml"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 450.0,
+   "contenido_unidad": "ml",
+   "descripcion": "Pasta de bocadito, 450 ml. Para los panes de la fiesta.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pasta-bocadito",
+   "marca": "",
+   "nombre": "Pasta de bocadito 450 ml",
+   "precio_usd": 7.7,
+   "sku": "RYM-BAS-1009",
+   "specs": {
+    "Presentación": "450 ml"
+   }
+  },
+  {
+   "categoria": "lacteos",
+   "contenido_neto": 2.5,
+   "contenido_unidad": "kg",
+   "descripcion": "Leche entera en polvo, 2,5 kg.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "leche-polvo-2500",
+   "marca": "",
+   "nombre": "Leche entera en polvo 2,5 kg",
+   "precio_usd": 8.25,
+   "sku": "RYM-BAS-1010",
+   "specs": {
+    "Presentación": "2,5 kg"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 200.0,
+   "contenido_unidad": "g",
+   "descripcion": "Aceitunas sin hueso, 200 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "aceitunas-sin-hueso",
+   "marca": "",
+   "nombre": "Aceitunas sin hueso 200 g",
+   "precio_usd": 5.5,
+   "sku": "RYM-BAS-1011",
+   "specs": {
+    "Presentación": "200 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 32.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Mayonesa Yummy, pomo grande de 32 oz (946 ml). Para la ensalada fría, los bocaditos y las papas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "yummy-mayonesa-946",
+   "marca": "Yummy",
+   "nombre": "Mayonesa Yummy 32 oz",
+   "precio_usd": 3.8,
+   "sku": "RYM-BAS-1012",
+   "specs": {
+    "Presentación": "Pomo de 32 oz (946 ml)"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 2.84,
+   "contenido_unidad": "L",
+   "descripcion": "Aceite de canola Kirkland, garrafa de 2,84 L. Para freír y cocinar todos los días.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "kirkland-aceite-canola",
+   "marca": "Kirkland",
+   "nombre": "Aceite de canola Kirkland 2,84 L",
+   "precio_usd": 9.35,
+   "sku": "RYM-BAS-1013",
+   "specs": {
+    "Presentación": "Garrafa de 2,84 L"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "L",
+   "descripcion": "Jugo Goliat de piña, 1 litro.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "jugo-goliat-pina",
+   "marca": "Goliat",
+   "nombre": "Jugo Goliat de piña 1 L",
+   "precio_usd": 2.2,
+   "sku": "RYM-BEB-1001",
+   "specs": {
+    "Presentación": "1 L"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "L",
+   "descripcion": "Jugo Goliat de manzana, 1 litro.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "jugo-goliat-manzana",
+   "marca": "Goliat",
+   "nombre": "Jugo Goliat de manzana 1 L",
+   "precio_usd": 2.2,
+   "sku": "RYM-BEB-1002",
+   "specs": {
+    "Presentación": "1 L"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 maltas 3 Horses.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "malta-3-horses-24",
+   "marca": "3 Horses",
+   "nombre": "Malta 3 Horses (caja de 24)",
+   "precio_usd": 20.57,
+   "sku": "RYM-BEB-1003",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas importadas (la marca según haya). Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "cerveza-importada-24",
+   "marca": "",
+   "nombre": "Cerveza importada (caja de 24)",
+   "precio_usd": 20.57,
+   "sku": "RYM-BEB-1004",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas Cristal en botella. Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "cerveza-cristal-botella-24",
+   "marca": "Cristal",
+   "nombre": "Cerveza Cristal en botella (caja de 24)",
+   "precio_usd": 24.2,
+   "sku": "RYM-BEB-1005",
+   "specs": {
+    "Presentación": "Caja de 24 botellas"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 cervezas Cristal en lata. Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "cerveza-cristal-lata-24",
+   "marca": "Cristal",
+   "nombre": "Cerveza Cristal en lata (caja de 24)",
+   "precio_usd": 26.4,
+   "sku": "RYM-BEB-1006",
+   "specs": {
+    "Presentación": "Caja de 24 latas"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de cola.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "refresco-cola-24",
+   "marca": "",
+   "nombre": "Refresco de cola (caja de 24)",
+   "precio_usd": 18.37,
+   "sku": "RYM-BEB-1007",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de limón.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "refresco-limon-24",
+   "marca": "",
+   "nombre": "Refresco de limón (caja de 24)",
+   "precio_usd": 18.37,
+   "sku": "RYM-BEB-1008",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de naranja.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "refresco-naranja-24",
+   "marca": "",
+   "nombre": "Refresco de naranja (caja de 24)",
+   "precio_usd": 18.37,
+   "sku": "RYM-BEB-1009",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 24.0,
+   "contenido_unidad": "u",
+   "descripcion": "Caja de 24 refrescos de piña.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "refresco-pina-24",
+   "marca": "",
+   "nombre": "Refresco de piña (caja de 24)",
+   "precio_usd": 18.37,
+   "sku": "RYM-BEB-1010",
+   "specs": {
+    "Presentación": "Caja de 24"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "L",
+   "descripcion": "Whisky Chanceler, botella de 1 litro. Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "whisky-chanceler",
+   "marca": "Chanceler",
+   "nombre": "Whisky Chanceler 1 L",
+   "precio_usd": 16.17,
+   "sku": "RYM-BEB-1011",
+   "specs": {
+    "Presentación": "1 L"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Vino tinto Frontera Merlot. Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "vino-frontera-merlot",
+   "marca": "Frontera",
+   "nombre": "Vino Frontera Merlot",
+   "precio_usd": 9.9,
+   "sku": "RYM-BEB-1012",
+   "specs": {
+    "Variedad": "Merlot"
+   }
+  },
+  {
+   "categoria": "bebidas",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Vino tinto Casillero del Diablo Cabernet Sauvignon. Solo para mayores de 18 años.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "vino-casillero-cabernet",
+   "marca": "Casillero del Diablo",
+   "nombre": "Vino Casillero del Diablo Cabernet Sauvignon",
+   "precio_usd": 15.4,
+   "sku": "RYM-BEB-1013",
+   "specs": {
+    "Variedad": "Cabernet Sauvignon"
+   }
+  },
+  {
+   "categoria": "carnes-pollo",
+   "contenido_neto": 10.0,
+   "contenido_unidad": "lb",
+   "descripcion": "Paquete de pollo congelado de 10 libras.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pollo-10-lb",
+   "marca": "",
+   "nombre": "Pollo (paquete de 10 lb)",
+   "precio_usd": 11.55,
+   "sku": "RYM-CAR-1001",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "10 lb"
+   }
+  },
+  {
+   "categoria": "carnes-pollo",
+   "contenido_neto": 2.0,
+   "contenido_unidad": "kg",
+   "descripcion": "Paquete de pechuga de pollo congelada de 2 kg.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pechuga-pollo-2kg",
+   "marca": "",
+   "nombre": "Pechuga de pollo 2 kg",
+   "precio_usd": 13.75,
+   "sku": "RYM-CAR-1002",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "2 kg"
+   }
+  },
+  {
+   "categoria": "carnes-pollo",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "kg",
+   "descripcion": "Hígado de pollo congelado, 1 kg.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "higado-pollo-1kg",
+   "marca": "",
+   "nombre": "Hígado de pollo 1 kg",
+   "precio_usd": 3.3,
+   "sku": "RYM-CAR-1003",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "1 kg"
+   }
+  },
+  {
+   "categoria": "carnes-pollo",
+   "contenido_neto": 40.0,
+   "contenido_unidad": "lb",
+   "descripcion": "Caja de 40 libras de encuentro de pollo (muslo y contramuslo) congelado. Para toda la familia o para guardar.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pollo-encuentro-40lb",
+   "marca": "",
+   "nombre": "Caja de pollo encuentro 40 lb",
+   "precio_usd": 38.5,
+   "sku": "RYM-CAR-1004",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "Caja de 40 lb"
+   }
+  },
+  {
+   "categoria": "carnes-cerdo",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Bandeja de chuletas de cerdo congeladas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "chuleta-cerdo-bandeja",
+   "marca": "",
+   "nombre": "Bandeja de chuleta de cerdo",
+   "precio_usd": 8.25,
+   "sku": "RYM-CAR-1005",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "Bandeja"
+   }
+  },
+  {
+   "categoria": "carnes-cerdo",
+   "contenido_neto": 23.5,
+   "contenido_unidad": "lb",
+   "descripcion": "Pierna de cerdo deshuesada congelada, una pieza de 22 a 25 libras. Ideal para fiestas y fin de año.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pierna-cerdo",
+   "marca": "",
+   "nombre": "Pierna de cerdo deshuesada (22 a 25 lb)",
+   "precio_usd": 103.4,
+   "sku": "RYM-CAR-1006",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "Pieza de 22 a 25 lb"
+   }
+  },
+  {
+   "categoria": "carnes-cerdo",
+   "contenido_neto": 7.5,
+   "contenido_unidad": "lb",
+   "descripcion": "Ribeye de cerdo deshuesado congelado, una pieza de 5 a 10 libras.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "ribeye-cerdo",
+   "marca": "",
+   "nombre": "Ribeye de cerdo deshuesado (5 a 10 lb)",
+   "precio_usd": 37.13,
+   "sku": "RYM-CAR-1007",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "Pieza de 5 a 10 lb"
+   }
+  },
+  {
+   "categoria": "combos",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Lo básico de la casa para el mes: pollo, cerdo, arroz, aceite, pastas y leche, en una sola compra.\n\nTrae: 10 lb de pollo; 2 bandejas de chuletas de cerdo; 2 kg de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 1 kg de arroz; 1 kg de azúcar; 1 kg de sal marina; 2 paquetes de espaguetis; 2 paquetes de coditos; 2 latas de pasta de tomate de 400 g; 1 pomo de aceite; 1 kg de leche en polvo; 1 lata de leche condensada.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "combo-familiar-estandar",
+   "marca": "Rico y Más",
+   "nombre": "Combo familiar Estándar",
+   "precio_usd": 110.0,
+   "sku": "RYM-COM-1001",
+   "specs": {
+    "Productos": "14"
+   }
+  },
+  {
+   "categoria": "combos",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Más carne y más despensa: pollo y pechuga, cerdo, enlatados, café, detergente y hasta Nutella.\n\nTrae: 10 lb de pollo; 2 kg de pechuga de pollo; 2 bandejas de chuletas de cerdo; 2 kg de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 2 latas de sardinas en tomate; 2 kg de arroz; 1 kg de azúcar; 1 kg de sal marina; 2 paquetes de espaguetis; 4 paquetes de coditos; 2 latas de pasta de tomate; 2 pomos de aceite; 1 pomo de mayonesa; 1 lata de leche condensada; 1 kg de leche en polvo; 1 paquete de café de 250 g; 1 paquete de detergente en polvo; 1 pomo de Nutella de 200 g.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "combo-familiar-regular",
+   "marca": "Rico y Más",
+   "nombre": "Combo familiar Regular",
+   "precio_usd": 165.0,
+   "sku": "RYM-COM-1002",
+   "specs": {
+    "Productos": "20"
+   }
+  },
+  {
+   "categoria": "combos",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "El más completo: 10 lb de cerdo deshuesado, 15 lb de pollo, granos, pastas, enlatados y café para toda la familia.\n\nTrae: 10 lb de carne de cerdo deshuesada; 10 lb de pollo; 5 lb de pechuga de pollo; 2 bandejas de chuletas de cerdo; 2 paquetes de hígado de pollo; 2 paquetes de salchichas; 2 latas de atún; 2 latas de sardinas en tomate; 4 kg de arroz; 2 kg de azúcar; 1 kg de sal marina; 1 paquete de frijoles negros; 1 paquete de frijoles colorados; 1 paquete de alubias; 1 paquete de chícharo; 1 paquete de garbanzos; 4 paquetes de espaguetis; 4 paquetes de coditos; 2 latas de pasta de tomate; 2 pomos de aceite; 1 pomo de ajo molido; 1 pomo de mayonesa; 1 pasta de bocadito; 1 kg de leche en polvo; 2 Nutella; 2 paquetes de café; 2 paquetes de detergente; 2 sazón completo.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "combo-familiar-premium",
+   "marca": "Rico y Más",
+   "nombre": "Combo familiar Premium",
+   "precio_usd": 220.0,
+   "sku": "RYM-COM-1003",
+   "specs": {
+    "Productos": "28"
+   }
+  },
+  {
+   "categoria": "combos",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Para celebrar: cerdo y pollo para la mesa, congrí, y cerveza, whisky y vino para la fiesta. Solo para mayores de 18 años.\n\nTrae: 10 lb de carne de cerdo deshuesada; 10 lb de pollo; 2 kg de arroz; 1 pomo de aceite; sal marina; 1 paquete de frijoles negros; 1 pomo de ajo troceado; 1 sazón completo; 1 Nutella; 1 lata de leche condensada; 1 caja de 24 cervezas importadas; 1 botella de whisky Chanceler; 1 botella de vino Frontera.\n\nEntrega a domicilio en La Habana en 24 a 48 horas.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "combo-familiar-festivo",
+   "marca": "Rico y Más",
+   "nombre": "Combo familiar Festivo",
+   "precio_usd": 110.0,
+   "sku": "RYM-COM-1004",
+   "specs": {
+    "Productos": "13"
+   }
+  },
+  {
+   "categoria": "congelados",
+   "contenido_neto": 2.5,
+   "contenido_unidad": "kg",
+   "descripcion": "Papas prefritas congeladas, bolsa de 2,5 kg. Listas para freír u hornear.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "papas-prefritas",
+   "marca": "",
+   "nombre": "Papas prefritas 2,5 kg",
+   "precio_usd": 9.35,
+   "sku": "RYM-CON-1001",
+   "specs": {
+    "Conservación": "Congelado",
+    "Presentación": "2,5 kg"
+   }
+  },
+  {
+   "categoria": "congelados",
+   "contenido_neto": 480.0,
+   "contenido_unidad": "g",
+   "descripcion": "Paquete de salchichas de 480 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "salchichas-480",
+   "marca": "",
+   "nombre": "Salchichas 480 g",
+   "precio_usd": 1.71,
+   "sku": "RYM-CON-1002",
+   "specs": {
+    "Conservación": "Refrigerado",
+    "Presentación": "480 g"
+   }
+  },
+  {
+   "categoria": "carnes-cerdo",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "lb",
+   "descripcion": "Jamón ahumado, una libra.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "jamon-ahumado",
+   "marca": "",
+   "nombre": "Jamón ahumado (1 lb)",
+   "precio_usd": 2.75,
+   "sku": "RYM-CON-1003",
+   "specs": {
+    "Conservación": "Refrigerado",
+    "Presentación": "1 lb"
+   }
+  },
+  {
+   "categoria": "carnes-cerdo",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "lb",
+   "descripcion": "Chorizo en barra, una libra.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "chorizo-barra",
+   "marca": "",
+   "nombre": "Chorizo en barra (1 lb)",
+   "precio_usd": 3.3,
+   "sku": "RYM-CON-1004",
+   "specs": {
+    "Conservación": "Refrigerado",
+    "Presentación": "1 lb"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 1.0,
+   "contenido_unidad": "kg",
+   "descripcion": "Arroz blanco, paquete de 1 kg.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "arroz-blanco-1kg",
+   "marca": "",
+   "nombre": "Arroz blanco 1 kg",
+   "precio_usd": 2.75,
+   "sku": "RYM-DES-0001",
+   "specs": {
+    "Presentación": "1 kg"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 9.0,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas de sal Dux, caja de 9 paquetes.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "galletas-sal-dux",
+   "marca": "Dux",
+   "nombre": "Galletas de sal Dux (9 paquetes)",
+   "precio_usd": 2.75,
+   "sku": "RYM-DUL-1001",
+   "specs": {
+    "Presentación": "9 paquetes"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 9.0,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas de sal Dux sabor queso y mantequilla, caja de 9 paquetes.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "galletas-sal-dux-queso",
+   "marca": "Dux",
+   "nombre": "Galletas de sal Dux queso y mantequilla (9 paquetes)",
+   "precio_usd": 2.75,
+   "sku": "RYM-DUL-1002",
+   "specs": {
+    "Presentación": "9 paquetes"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 10.0,
+   "contenido_unidad": "u",
+   "descripcion": "Galletas dulces, 10 paquetes.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "galletas-dulces-10",
+   "marca": "",
+   "nombre": "Galletas dulces (10 paquetes)",
+   "precio_usd": 3.85,
+   "sku": "RYM-DUL-1003",
+   "specs": {
+    "Presentación": "10 paquetes"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Gelatina en polvo (varios sabores, según haya).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "gelatina-polvo",
+   "marca": "",
+   "nombre": "Gelatina en polvo",
+   "precio_usd": 1.1,
+   "sku": "RYM-DUL-1004",
+   "specs": {}
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 600.0,
+   "contenido_unidad": "g",
+   "descripcion": "Caramelos duros Fresko, bolsa de 600 g, envueltos uno a uno. De café o de menta, según lo que haya.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "caramelos-cafe-menta-600",
+   "marca": "Fresko",
+   "nombre": "Caramelos duros Fresko de café o de menta 600 g",
+   "precio_usd": 3.03,
+   "sku": "RYM-DUL-1005",
+   "specs": {
+    "Presentación": "Bolsa de 600 g",
+    "Sabor": "Café o menta"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "g",
+   "descripcion": "Galletas María Iberia con relleno sabor chocolate, paquete de 500 g. Para la merienda y el café con leche.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "iberia-maria-chocolate-500",
+   "marca": "Iberia",
+   "nombre": "Galletas María Iberia rellenas de chocolate 500 g",
+   "precio_usd": 2.81,
+   "sku": "RYM-DUL-1006",
+   "specs": {
+    "Presentación": "Paquete de 500 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 400.0,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta de tomate Vima, lata de 400 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pasta-tomate-vima",
+   "marca": "Vima",
+   "nombre": "Pasta de tomate Vima 400 g",
+   "precio_usd": 2.2,
+   "sku": "RYM-ENL-1001",
+   "specs": {
+    "Presentación": "Lata de 400 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 400.0,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta de tomate Silverfoods, lata de 400 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pasta-tomate-silverfoods",
+   "marca": "Silverfoods",
+   "nombre": "Pasta de tomate Silverfoods 400 g",
+   "precio_usd": 2.2,
+   "sku": "RYM-ENL-1002",
+   "specs": {
+    "Presentación": "Lata de 400 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 425.0,
+   "contenido_unidad": "g",
+   "descripcion": "Maíz dulce en grano, lata de 425 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "maiz-dulce-425",
+   "marca": "",
+   "nombre": "Maíz dulce en grano 425 g",
+   "precio_usd": 1.65,
+   "sku": "RYM-ENL-1003",
+   "specs": {
+    "Presentación": "Lata de 425 g"
+   }
+  },
+  {
+   "categoria": "lacteos",
+   "contenido_neto": 390.0,
+   "contenido_unidad": "g",
+   "descripcion": "Leche condensada, lata de 390 g. Para el flan y el café.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "leche-condensada-390",
+   "marca": "",
+   "nombre": "Leche condensada 390 g",
+   "precio_usd": 1.71,
+   "sku": "RYM-ENL-1004",
+   "specs": {
+    "Presentación": "Lata de 390 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 142.0,
+   "contenido_unidad": "g",
+   "descripcion": "Atún en aceite, lata de 142 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "atun-aceite-142",
+   "marca": "",
+   "nombre": "Atún en aceite 142 g",
+   "precio_usd": 2.2,
+   "sku": "RYM-ENL-1005",
+   "specs": {
+    "Presentación": "Lata de 142 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 125.0,
+   "contenido_unidad": "g",
+   "descripcion": "Sardinas en salsa de tomate, lata de 125 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "sardinas-tomate-125",
+   "marca": "",
+   "nombre": "Sardinas en tomate 125 g",
+   "precio_usd": 1.65,
+   "sku": "RYM-ENL-1006",
+   "specs": {
+    "Presentación": "Lata de 125 g"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 350.0,
+   "contenido_unidad": "g",
+   "descripcion": "Crema de avellanas con cacao Nutella, pomo de 350 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "nutella-350",
+   "marca": "Nutella",
+   "nombre": "Nutella 350 g",
+   "precio_usd": 5.5,
+   "sku": "RYM-ENL-1007",
+   "specs": {
+    "Presentación": "Pomo de 350 g"
+   }
+  },
+  {
+   "categoria": "cafe-dulces",
+   "contenido_neto": 200.0,
+   "contenido_unidad": "g",
+   "descripcion": "Crema de avellanas con cacao Nutella, pomo de 200 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "nutella-200",
+   "marca": "Nutella",
+   "nombre": "Nutella 200 g",
+   "precio_usd": 4.4,
+   "sku": "RYM-ENL-1008",
+   "specs": {
+    "Presentación": "Pomo de 200 g"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": 12.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Luncheon meat de cerdo Iberia, lata de 12 oz (340 g). Para bocaditos, con arroz o frito con huevo; no necesita nevera hasta que se abre.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "iberia-luncheon-340",
+   "marca": "Iberia",
+   "nombre": "Luncheon meat de cerdo Iberia 12 oz",
+   "precio_usd": 3.3,
+   "sku": "RYM-ENL-1009",
+   "specs": {
+    "Presentación": "Lata de 12 oz (340 g)"
+   }
+  },
+  {
+   "categoria": "lacteos",
+   "contenido_neto": 390.0,
+   "contenido_unidad": "g",
+   "descripcion": "Leche condensada azucarada Fresko, lata de 390 g. Para el flan, el dulce de leche y el café. Es rellenada: lleva grasa vegetal.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "fresko-leche-condensada-390",
+   "marca": "Fresko",
+   "nombre": "Leche condensada Fresko 390 g",
+   "precio_usd": 1.1,
+   "sku": "RYM-ENL-1010",
+   "specs": {
+    "Presentación": "Lata de 390 g",
+    "Tipo": "Rellenada (con grasa vegetal)"
+   }
+  },
+  {
+   "categoria": "despensa-conservas",
+   "contenido_neto": null,
+   "contenido_unidad": null,
+   "descripcion": "Tomate frito Celorrio, hecho en España, en caja de cartón y listo para usar. Para el picadillo, el arroz con pollo o la pasta.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "celorrio-tomate-frito",
+   "marca": "Celorrio",
+   "nombre": "Tomate frito Celorrio en caja",
+   "precio_usd": 1.27,
+   "sku": "RYM-ENL-1012",
+   "specs": {
+    "Origen": "España",
+    "Presentación": "Caja de cartón"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 14.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol negro Goya, 14 oz. El de siempre para el congrí y los frijoles dormidos.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "goya-frijol-negro",
+   "marca": "Goya",
+   "nombre": "Frijol negro Goya 14 oz",
+   "precio_usd": 2.48,
+   "sku": "RYM-GRA-1001",
+   "specs": {
+    "Presentación": "14 oz"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 14.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol colorado Goya, 14 oz.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "goya-frijol-colorado",
+   "marca": "Goya",
+   "nombre": "Frijol colorado Goya 14 oz",
+   "precio_usd": 2.75,
+   "sku": "RYM-GRA-1002",
+   "specs": {
+    "Presentación": "14 oz"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 14.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijol blanco (alubias) Goya, 14 oz.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "goya-frijol-blanco",
+   "marca": "Goya",
+   "nombre": "Frijol blanco Goya 14 oz",
+   "precio_usd": 3.3,
+   "sku": "RYM-GRA-1003",
+   "specs": {
+    "Presentación": "14 oz"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 14.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Lentejas Goya, 14 oz.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "goya-lentejas",
+   "marca": "Goya",
+   "nombre": "Lentejas Goya 14 oz",
+   "precio_usd": 2.48,
+   "sku": "RYM-GRA-1004",
+   "specs": {
+    "Presentación": "14 oz"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "g",
+   "descripcion": "Garbanzos, paquete de 500 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "garbanzos-500",
+   "marca": "",
+   "nombre": "Garbanzos 500 g",
+   "precio_usd": 2.75,
+   "sku": "RYM-GRA-1005",
+   "specs": {
+    "Presentación": "500 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "g",
+   "descripcion": "Chícharo verde partido, paquete de 500 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "chicharo-verde-500",
+   "marca": "",
+   "nombre": "Chícharo verde 500 g",
+   "precio_usd": 2.48,
+   "sku": "RYM-GRA-1006",
+   "specs": {
+    "Presentación": "500 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 20.0,
+   "contenido_unidad": "lb",
+   "descripcion": "Arroz Canilla, saco de 20 lb (9,07 kg). Para el arroz de todos los días de toda la familia.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "canilla-arroz-20-lb",
+   "marca": "Canilla",
+   "nombre": "Arroz Canilla 20 lb",
+   "precio_usd": 12.65,
+   "sku": "RYM-GRA-1007",
+   "specs": {
+    "Presentación": "Saco de 20 lb (9,07 kg)"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 12.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Frijoles colorados pequeños Pipo, paquete de 12 oz (340 g). Para el congrí y los frijoles colorados.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pipo-frijol-colorado-340",
+   "marca": "Pipo",
+   "nombre": "Frijoles colorados pequeños Pipo 12 oz",
+   "precio_usd": 1.05,
+   "sku": "RYM-GRA-1008",
+   "specs": {
+    "Presentación": "Paquete de 12 oz (340 g)"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 500.0,
+   "contenido_unidad": "g",
+   "descripcion": "Paquete de espaguetis de 500 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "espaguetis-500",
+   "marca": "",
+   "nombre": "Espaguetis 500 g",
+   "precio_usd": 1.32,
+   "sku": "RYM-PAS-1001",
+   "specs": {
+    "Presentación": "500 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 250.0,
+   "contenido_unidad": "g",
+   "descripcion": "Pasta tornillo, paquete de 250 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "pasta-tornillo-250",
+   "marca": "",
+   "nombre": "Pasta tornillo 250 g",
+   "precio_usd": 0.94,
+   "sku": "RYM-PAS-1002",
+   "specs": {
+    "Presentación": "250 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 250.0,
+   "contenido_unidad": "g",
+   "descripcion": "Fideos, paquete de 250 g. Para la sopa.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "fideos-250",
+   "marca": "",
+   "nombre": "Fideos 250 g",
+   "precio_usd": 0.94,
+   "sku": "RYM-PAS-1003",
+   "specs": {
+    "Presentación": "250 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 250.0,
+   "contenido_unidad": "g",
+   "descripcion": "Macarrón corto (coditos), paquete de 250 g.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "macarron-corto-250",
+   "marca": "",
+   "nombre": "Macarrón corto (coditos) 250 g",
+   "precio_usd": 0.94,
+   "sku": "RYM-PAS-1004",
+   "specs": {
+    "Presentación": "250 g"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 16.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Pasta tornillo tricolor Doria, paquete de 16 oz (454 g). Para la ensalada fría o con salsa.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "doria-tornillo-tricolor-454",
+   "marca": "Doria",
+   "nombre": "Pasta tornillo tricolor Doria 16 oz",
+   "precio_usd": 1.27,
+   "sku": "RYM-PAS-1005",
+   "specs": {
+    "Presentación": "Paquete de 16 oz (454 g)"
+   }
+  },
+  {
+   "categoria": "despensa-granos",
+   "contenido_neto": 16.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Espaguetis Doria, paquete de 16 oz (454 g).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "doria-espaguetis-454",
+   "marca": "Doria",
+   "nombre": "Espaguetis Doria 16 oz",
+   "precio_usd": 1.27,
+   "sku": "RYM-PAS-1006",
+   "specs": {
+    "Presentación": "Paquete de 16 oz (454 g)"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 226.7,
+   "contenido_unidad": "g",
+   "descripcion": "Ajo finamente picado en pomo, 226,7 g (8 oz).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "ajo-picado",
+   "marca": "",
+   "nombre": "Ajo finamente picado 226,7 g",
+   "precio_usd": 2.75,
+   "sku": "RYM-SAZ-1001",
+   "specs": {
+    "Presentación": "226,7 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 56.7,
+   "contenido_unidad": "g",
+   "descripcion": "Comino molido Badia, 56,7 g (2 oz).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "badia-comino",
+   "marca": "Badia",
+   "nombre": "Comino molido Badia 56,7 g",
+   "precio_usd": 2.75,
+   "sku": "RYM-SAZ-1002",
+   "specs": {
+    "Presentación": "56,7 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 99.2,
+   "contenido_unidad": "g",
+   "descripcion": "Sazón completo Badia, 99,2 g (3,5 oz).",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "badia-sazon-completo",
+   "marca": "Badia",
+   "nombre": "Sazón completo Badia 99,2 g",
+   "precio_usd": 2.75,
+   "sku": "RYM-SAZ-1003",
+   "specs": {
+    "Presentación": "99,2 g"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 150.0,
+   "contenido_unidad": "ml",
+   "descripcion": "Salsa de soja, 150 ml.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "salsa-soja-150",
+   "marca": "",
+   "nombre": "Salsa de soja 150 ml",
+   "precio_usd": 1.98,
+   "sku": "RYM-SAZ-1004",
+   "specs": {
+    "Presentación": "150 ml"
+   }
+  },
+  {
+   "categoria": "despensa-aceites",
+   "contenido_neto": 7.0,
+   "contenido_unidad": "oz",
+   "descripcion": "Comino molido Badia, pomo grande de 7 oz (198,5 g). Para los frijoles, el picadillo y el adobo.",
+   "desde": "2026-12-28",
+   "disponible": true,
+   "img": "badia-comino-7oz",
+   "marca": "Badia",
+   "nombre": "Comino molido Badia 7 oz",
+   "precio_usd": 3.08,
+   "sku": "RYM-SAZ-1005",
+   "specs": {
+    "Presentación": "Pomo de 7 oz (198,5 g)"
+   }
+  }
+ ]
+}

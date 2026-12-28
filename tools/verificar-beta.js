@@ -457,9 +457,10 @@ const PAGINAS = {
     await aviso('Producto publicado');
   });
 
-  await prueba('la raíz del sitio abre la tienda; el acceso vive en entrar.html; un enlace viejo al acceso sigue funcionando', async () => {
+  await prueba('la raíz del sitio es la tienda; el acceso vive en entrar.html; un enlace viejo al acceso sigue funcionando', async () => {
     await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForURL('**/app/tienda/inicio.html', { timeout: 15000 });
+    await p.locator('main a[href*="producto.html?sku="]').first().waitFor({ timeout: 15000 });
+    if (new URL(p.url()).pathname !== '/') throw new Error('la raíz salta a ' + p.url());
     await p.goto(`${BASE}/entrar.html`, { waitUntil: 'domcontentloaded' });
     if (!await p.locator('#ac-correo').count()) throw new Error('entrar.html no muestra el acceso');
     await p.goto(`${BASE}/index.html?registro=1`, { waitUntil: 'domcontentloaded' });

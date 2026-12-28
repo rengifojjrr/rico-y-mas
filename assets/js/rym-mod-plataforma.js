@@ -58,11 +58,19 @@
     document.head.appendChild(s);
   }
 
+  /* Su página para buscadores y para compartir (/comida/…/, con su foto y su
+     precio sin abrir la app): assets/js/rym-comida.js. Un producto recién
+     publicado todavía no la tiene (se hacen cada noche): su ficha. */
+  function direccion(p) {
+    var d = RYM.modo === 'remoto' && (RYM.comida || {})[p.sku];
+    return href(d ? 'comida/' + d + '/' : 'app/tienda/producto.html?sku=' + encodeURIComponent(p.sku));
+  }
+
   function seoProducto(q) {
     var p = RYM.producto(q.get('sku') || '');
     if (!p || p.estado !== 'publicado') { datosEstructurados(null); return; }
     var vend = RYM.seller(p.sellerId);
-    var url = absoluta(href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)));
+    var url = absoluta(direccion(p));
     var disp = (p.stockFis || 0) - (p.stockRes || 0);
     APP.meta({
       titulo: p.nombre,
@@ -118,7 +126,7 @@
   }
   function textoProducto(p) {
     return p.nombre + '\n' + RYM.fmtUsd(p.precioUsd) + ', precio del ' + hoy() +
-      ' en Rico y Más\n' + absoluta(href('app/tienda/producto.html?sku=' + encodeURIComponent(p.sku)));
+      ' en Rico y Más\n' + absoluta(direccion(p));
   }
   function textoTienda(x) {
     return 'Mira la tienda de ' + x.nombre + ' en Rico y Más: precios en dólares y entrega a tu familia en Cuba.\n' +

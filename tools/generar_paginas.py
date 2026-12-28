@@ -26,10 +26,18 @@ Lo que genera (plataforma, ola 2):
         nuevo de un dominio funciona sin tocar este archivo).
   · sw.js: el service worker, con la versión (huella de todo lo que puede
     guardar) y la lista que guarda al instalarse (el armazón de la tienda).
-  · sitemap.xml y robots.txt con la dirección pública del sitio
-    (RYM_SITIO_URL o SITIO_POR_OMISION, la misma que el ajuste sitio_url).
+  · index.html: la tienda de verdad en la raíz (ricoymass.com), con sus
+    enlaces y su texto legibles sin JavaScript; app/tienda/inicio.html es la
+    misma página (la de la app instalada) y declara la raíz como canónica.
+  · Las páginas para buscadores, sin JavaScript y con los precios de
+    tools/catalogo-publicado.json (lo que hay en la base, al día cada noche:
+    tools/catalogo_publicado.py): una por producto y combo (/comida/…/), una
+    por categoría (/categoria/…/) y las de aterrizaje.
+  · sitemap.xml (solo lo que contesta una búsqueda y se lee sin JavaScript) y
+    robots.txt con la dirección pública del sitio (RYM_SITIO_URL o
+    SITIO_POR_OMISION, la misma que el ajuste sitio_url).
   · La política de contenido (CSP) de cada página, en una etiqueta meta
-    antes del primer script (POLITICA): también la de index.html, entrar.html
+    antes del primer script (POLITICA): también la de entrar.html
     y sin-conexion.html, que se editan a mano pero cuya etiqueta mantiene este
     script. Solo corren scripts del propio sitio y el «APP.montar();» del
     cascarón, por su huella: ni scripts en línea, ni atributos on…=, ni eval.
@@ -45,6 +53,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aterrizajes  # noqa: E402  (páginas de aterrizaje para buscadores)
+import maqueta  # noqa: E402  (el catálogo publicado y la maqueta de las páginas para buscadores)
+import paginas_comida  # noqa: E402  (una página por producto y por categoría)
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITIO_POR_OMISION = 'https://ricoymass.com'
@@ -236,6 +246,8 @@ MODULOS_SUPERFICIE = {
     'rym-mod-pagos-seller.js': ['seller'],
     # la portada de la tienda: el carrusel de fotos y los banners de la casa
     'rym-mod-portada-tienda.js': ['tienda/inicio'],
+    # la dirección de cada comida (/comida/…/): la ficha la usa de canónica y para compartir
+    'rym-comida.js': ['tienda/producto'],
     # carrito, checkout, pago, reembolsos y recibo: solo registra esas páginas
     'rym-mod-pagos-tienda.js': ['tienda/carrito', 'tienda/checkout', 'tienda/confirmacion', 'tienda/pago', 'tienda/reembolsos', 'tienda/recibo'],
     'rym-mod-plataforma-admin.js': ['admin'],
@@ -247,7 +259,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-qr.js': ['seller', 'admin', 'reparto', 'tienda/cuenta'],
 }
 NUCLEO = ['rym-datos.js', 'rym-store.js', 'rym-remoto.js', 'rym-cuba.js', 'rym-ui.js', 'rym-app.js',
-          'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js']
+          'rym-vistas-tienda.js', 'rym-vistas-seller.js', 'rym-vistas-admin.js', 'vendor/qrcode-generator/qrcode.js', 'rym-comida.js']
 
 PLANTILLA = """<!DOCTYPE html>
 <html lang="es">
@@ -303,7 +315,7 @@ def datos_portada():
     return {
         '@context': 'https://schema.org',
         '@graph': [
-            {'@type': 'Organization', '@id': SITIO + '/#organizacion', 'name': 'Rico y Más', 'url': SITIO + '/',
+            {'@type': 'OnlineStore', '@id': SITIO + '/#organizacion', 'name': 'Rico y Más', 'url': SITIO + '/',
              'logo': SITIO + '/assets/img/app/icono-512.png', 'slogan': 'Sabor que une a la familia',
              'description': DESCRIPCION,
              'areaServed': {'@type': 'City', 'name': 'La Habana', 'containedInPlace': {'@type': 'Country', 'name': 'Cuba'}}},
@@ -385,13 +397,14 @@ def pagina(area, n, mods, version):
         # La ficha, la tienda y los resultados dependen de su consulta (?sku=,
         # ?id=, ?q=): su dirección canónica la pone la vista (APP.meta); una
         # fija aquí juntaría todos los productos en una sola página.
-        url = esc(SITIO + '/app/' + vista + '.html')
+        # La portada de la app es la misma página que la raíz del sitio.
+        url = esc(SITIO + ('/' if vista == 'tienda/inicio' else '/app/' + vista + '.html'))
         fija = vista not in DINAMICAS
         social = SOCIAL % {'canonica': '<link rel="canonical" href="%s"/>\n' % url if fija else '',
                            'og_url': '<meta property="og:url" content="%s"/>\n' % url if fija else '',
                            'titulo': esc(titulo_completo), 'descripcion': esc(desc), 'sitio': esc(SITIO)}
     if vista == 'tienda/inicio':
-        social += ORGANIZACION % {'ld': json.dumps(datos_portada(), ensure_ascii=False).replace('</', '<\\/')}
+        social += ORGANIZACION % {'ld': maqueta.ld_json(datos_portada())}
     scripts = ''.join('<script src="../../assets/js/%s"></script>\n' % s for s in scripts_de(area, mods, vista))
     return PLANTILLA % {
         'robots': 'index, follow' if indexable else 'noindex, nofollow',
@@ -399,6 +412,41 @@ def pagina(area, n, mods, version):
         'version': version, 'social': social, 'vista': vista, 'scripts': scripts,
         'csp': meta_politica([MONTAR], vista), 'montar': MONTAR,
     }
+
+
+# --- La raíz del sitio -----------------------------------------------------------
+def texto_portada(cat, dirs):
+    """Lo que la portada dice antes de que cargue la app (y a quien no corre
+    JavaScript): qué es, dónde entrega y los enlaces a cada categoría, combo y
+    producto. La app lo reemplaza al pintarse. Sin precios a propósito: van en
+    cada página, y así un cambio de precio no obliga a bajar la app de nuevo."""
+    ruta = paginas_comida.Sitio(cat, dirs, SITIO, '').ruta_cat
+    con_algo = {p['categoria'] for p in cat['productos']}
+    enlace = '<a href="%s" style="display:inline-block;padding:10px 12px 10px 0;color:#b10b16;font-weight:700">%s</a>'
+    h2 = '<h2 style="font-size:20px;margin:18px 0 4px;color:#5c060b">%s</h2>'
+    p = '<p style="margin:0 0 10px;max-width:760px">%s</p>'
+    partes = ['<header style="background:#b10b16;color:#fff;padding:18px 16px;font-size:20px;font-weight:800">Rico y Más</header>',
+              '<main id="contenido" style="max-width:1280px;margin:0 auto;padding:16px">',
+              '<h1 style="font-size:30px;line-height:1.15;margin:0 0 10px;color:#b10b16;font-weight:800">Comida a domicilio para tu familia en La Habana</h1>',
+              p % 'Compras desde donde estés, pagas en dólares con tu tarjeta y lo llevamos a su casa %s.' % maqueta.PLAZO,
+              p % esc(maqueta.DONDE + ' ' + maqueta.texto_envio(cat) + '.'),
+              '<noscript>' + p % 'Para armar el carrito y pagar, activa JavaScript en tu navegador. Los precios de todo están en las páginas de abajo.' + '</noscript>',
+              h2 % 'Categorías',
+              ''.join(enlace % (ruta(c['id']), esc(c['nombre'])) for c in cat['categorias']
+                      if c['id'] in con_algo or any(x['padre'] == c['id'] and x['id'] in con_algo for x in cat['categorias'])),
+              h2 % 'Para tu familia en Cuba', ''.join(enlace % (a['slug'] + '/', esc(a['h1'])) for a in aterrizajes.PAGINAS),
+              h2 % 'Todo lo que hay', ''.join(enlace % ('comida/%s/' % dirs['productos'][x['sku']]['dir'], esc(x['nombre']))
+                                             for x in sorted(cat['productos'], key=lambda x: (x['categoria'] != 'combos', x['nombre']))),
+              '</main>']
+    return '\n'.join(partes)
+
+
+def portada(mods, version, cat, dirs):
+    """index.html: la misma página que app/tienda/inicio.html, servida en la raíz."""
+    s = pagina('tienda', 'inicio', mods, version).replace('../../', '')
+    # los enlaces viejos a la raíz con consulta de acceso (?volver=, ?registro=1…) siguen yendo a entrar.html
+    s = s.replace('<script src="assets/js/rym-config.js"></script>', '<script src="assets/js/rym-raiz.js"></script>\n<script src="assets/js/rym-config.js"></script>', 1)
+    return s.replace('<div id="raiz"></div>', '<div id="raiz">\n%s\n</div>' % texto_portada(cat, dirs), 1)
 
 
 # --- Service worker --------------------------------------------------------------
@@ -558,6 +606,7 @@ def huella(archivos_html, sustitutos=None):
                 r = rel(os.path.join(carpeta, f))
                 if patron.match(r):
                     rutas.add(r)
+    rutas |= {r for r in sustitutos or {} if patron.match(r)}   # lo generado que aún no está en el disco
     for r in ('index.html', 'entrar.html', 'sin-conexion.html', 'manifest.webmanifest'):
         if os.path.exists(os.path.join(RAIZ, r)):
             rutas.add(r)
@@ -573,19 +622,13 @@ def huella(archivos_html, sustitutos=None):
     return h.hexdigest()[:16]
 
 
-def sitemap(paginas, extra=()):
-    urls = list(extra)
-    for area, nombres in paginas.items():
-        for n in nombres:
-            vista = area + '/' + n
-            # la ficha y la tienda necesitan su producto o su comercio (?sku=, ?id=)
-            if vista in ('tienda/producto', 'tienda/seller'):
-                continue
-            if vista in INDEXABLES or area in AREAS_INDEXABLES:
-                urls.append(SITIO + '/app/' + vista + '.html')
-    cuerpo = ''.join('  <url><loc>%s</loc></url>\n' % esc(u) for u in sorted(urls, key=lambda u: (not u.endswith('/inicio.html'), u)))
+def sitemap(urls):
+    """urls: [(dirección, fecha del último cambio)]. Solo páginas que contestan
+    una búsqueda y se leen sin JavaScript: ni los resultados, ni el carrito, ni
+    la ayuda (se indexa por sus enlaces, pero la pinta la app)."""
+    cuerpo = ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (esc(u), d) for u, d in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<!-- Rico y Más: lo genera tools/generar_paginas.py (las páginas estáticas que se pueden indexar). -->\n'
+            '<!-- Rico y Más: lo genera tools/generar_paginas.py (las páginas que contestan una búsqueda). -->\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + cuerpo + '</urlset>\n')
 
 
@@ -623,7 +666,7 @@ def imagenes_sin_archivo():
                   and not os.path.exists(os.path.join(RAIZ, 'assets/img/%s.svg' % n)))
 
 
-A_MANO = ('index.html', 'entrar.html', 'sin-conexion.html')
+A_MANO = ('entrar.html', 'sin-conexion.html')
 
 
 def con_politica(r):
@@ -649,19 +692,23 @@ def generar():
     for area, nombres in paginas.items():
         for n in nombres:
             salida['app/%s/%s.html' % (area, n)] = pagina(area, n, mods, '__VERSION__')
-    ui = ui_con_fotos()
+    cat, dirs = maqueta.catalogo(), maqueta.direcciones()
+    sueltos = {'assets/js/rym-ui.js': ui_con_fotos(), 'assets/js/rym-comida.js': paginas_comida.modulo(cat, dirs),
+               'index.html': portada(mods, '__VERSION__', cat, dirs)}
     a_mano = {r: con_politica(r) for r in A_MANO}
-    version = huella(salida, dict(a_mano, **{'assets/js/rym-ui.js': ui}))
-    salida['assets/js/rym-ui.js'] = ui
+    version = huella(salida, dict(a_mano, **sueltos))
+    salida.update(sueltos)
     for r in list(salida):
         salida[r] = salida[r].replace('__VERSION__', version)
     salida['sw.js'] = SW % {'version': version, 'cacheable': json.dumps(CACHEABLE), 'red_primero': json.dumps(RED_PRIMERO),
                             'precache': json.dumps(precache(paginas, mods), indent=2, ensure_ascii=False)}
     salida.update(a_mano)
-    # páginas de aterrizaje para buscadores (tools/aterrizajes.py): estáticas, sin JavaScript
+    # páginas para buscadores (sin JavaScript): cada comida, cada categoría y las de aterrizaje
+    comida, urls_comida, _ = paginas_comida.generar(SITIO, meta_politica, cat, dirs)
     aterr, urls_aterr = aterrizajes.generar(SITIO, meta_politica)
+    salida.update(comida)
     salida.update(aterr)
-    salida['sitemap.xml'] = sitemap(paginas, urls_aterr)
+    salida['sitemap.xml'] = sitemap([(SITIO + '/', cat['actualizado'])] + sorted(urls_aterr) + sorted(urls_comida))
     salida['robots.txt'] = robots()
     return salida, version, len(mods)
 
@@ -688,7 +735,7 @@ def principal():
             os.makedirs(os.path.dirname(destino), exist_ok=True)
             with open(destino, 'w', encoding='utf-8') as f:
                 f.write(contenido)
-    n_paginas = sum(1 for r in salida if r.startswith('app/'))
+    n_paginas = sum(1 for r in salida if r.endswith('.html'))
     if comprobar:
         if distintos:
             print('generar_paginas: %d archivos generados no están al día (corre python3 tools/generar_paginas.py): %s'
