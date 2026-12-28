@@ -64,7 +64,8 @@ function psql(consulta) {
     const caja = await texto('[data-entrega-ubicacion]');
     if (/Recíbelo el|Llega el \d/.test(caja)) throw new Error('sigue la fecha fija: ' + caja.slice(0, 200));
     /* sin ubicación elegida no se nombra un municipio: «El Capitolio» (pedido de Sandy, 11/12) */
-    if (!/Entrega en El Capitolio/.test(caja) || /Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
+    /* (el lugar se dice una vez, en la cabecera; la caja lo lleva solo para el lector de pantalla) */
+    if (!/El Capitolio/.test(await texto('[data-ubicacion-cabecera]')) || /Plaza de la Revolución/.test(caja)) throw new Error('falta a dónde entrega: ' + caja.slice(0, 200));
     if (!/Llega a El Capitolio en \d+–\d+ días/.test(await texto('[data-promesa-texto]'))) throw new Error('falta el plazo en días: ' + caja.slice(0, 200));
   });
 

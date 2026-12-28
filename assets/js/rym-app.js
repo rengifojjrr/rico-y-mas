@@ -215,14 +215,14 @@
     var a = RYM.crec && RYM.crec.ajustesPublicos ? RYM.crec.ajustesPublicos() : null;
     var lista = a && Array.isArray(a.chips_rapidos) ? a.chips_rapidos.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 12) : CHIPS;
     if (!lista.length) return '';
-    var buscado = document.body.getAttribute('data-vista') === 'tienda/resultados' ? (params().get('q') || '').toLowerCase() : '';
+    var vista = document.body.getAttribute('data-vista');
+    /* sin atajos donde estorban: la ficha (primero el producto), el carrito y el pago (primero terminar);
+       los resultados llevan ahí sus filtros con número */
+    if (/^tienda\/(producto|resultados|carrito|checkout|pago|confirmacion)$/.test(vista || '')) return '';
     return '<div class="bg-surface-container-lowest border-b border-outline-variant" data-chips-rapidos><div class="max-w-[1280px] mx-auto px-4">' +
       '<div class="rym-tira gap-2 py-2 -mx-3 px-3" aria-label="Búsquedas rápidas">' +
       lista.map(function (t) {
-        var activo = buscado === t.toLowerCase();
-        return '<a class="inline-flex items-center min-h-[36px] px-4 rounded-full border font-label-md text-[14px] font-semibold whitespace-nowrap ' +
-          (activo ? 'bg-primary border-primary text-on-primary' : 'border-primary/40 text-primary bg-white hover:bg-primary/5') + '"' + (activo ? ' aria-current="true"' : '') +
-          ' href="' + href('app/tienda/resultados.html?q=' + encodeURIComponent(t)) + '">' + esc(t) + '</a>';
+        return '<a class="inline-flex items-center min-h-[36px] px-4 rounded-full border font-label-md text-[14px] font-semibold whitespace-nowrap border-primary/40 text-primary bg-white hover:bg-primary/5" href="' + href('app/tienda/resultados.html?q=' + encodeURIComponent(t)) + '">' + esc(t) + '</a>';
       }).join('') + '</div></div></div>';
   }
 
@@ -237,6 +237,11 @@
     var item = ITEM_MENU;
     var ub = RYM.ubicacion ? { m: RYM.ubicacion.municipio(), propuesta: RYM.ubicacion.propuesta() } : null;
     var lugar = ub ? 'Elige tu ubicación: entregar en ' + ub.m.nombre + ', ' + ub.m.provincia : '';
+    /* En la ficha, en el teléfono, la cabecera es de una sola fila: logo,
+       ubicación, lupa (abre el buscador) y carrito. La cuenta ya está en la
+       barra de abajo. Así la foto, el precio y el botón caben sin bajar. */
+    var ficha = document.body.getAttribute('data-vista') === 'tienda/producto' && !vuelta;
+    var ubFila = ub && ficha;
     return '' +
     '<header class="bg-primary-container text-on-primary">' +
       '<div class="relative max-w-[1280px] mx-auto px-4 py-2 lg:py-0 lg:h-[72px] flex flex-wrap lg:flex-nowrap items-center gap-x-1 gap-y-2 sm:gap-x-2 lg:gap-x-4">' +
@@ -244,15 +249,17 @@
         '<a class="flex items-center min-h-[44px] pr-1 rounded-full shrink-0" href="' + href('app/tienda/inicio.html') + '" aria-label="Rico y Más, inicio">' +
           '<img src="' + href('assets/img/marca/logo-128.webp') + '" width="64" height="64" alt="Rico y Más" class="w-12 h-12 lg:w-16 lg:h-16 block"/></a>' +
         /* «Elige tu ubicación» (rym-mod-cuba-tienda.js): en el teléfono, la tira bajo la cabecera */
-        (ub ? '<button type="button" data-ubicacion-abrir data-ubicacion-cabecera class="hidden lg:flex items-center gap-1 min-h-[44px] max-w-[190px] pl-3 pr-2 border-l border-white/40 rounded-r text-left leading-tight shrink-0 hover:bg-white/10" aria-label="' +
-          esc(lugar) + '">' + ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0"><span class="block text-[12px] text-white/90">' + (ub.propuesta ? 'Elige tu ubicación' : 'Entregar en') + '</span>' +
+        (ub ? '<button type="button" data-ubicacion-abrir data-ubicacion-cabecera class="' + (ubFila ? 'flex flex-1 min-w-0 lg:flex-none' : 'hidden lg:flex shrink-0') + ' items-center gap-1 min-h-[44px] lg:max-w-[190px] pl-3 pr-2 border-l border-white/40 rounded-r text-left leading-tight hover:bg-white/10" aria-label="' +
+          esc(lugar) + '">' + ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0"><span class="block text-[12px] text-white/90 truncate">' + (ub.propuesta ? 'Elige tu ubicación' : 'Entregar en') + '</span>' +
           '<span class="block text-[13px] font-bold truncate">' + esc(ub.m.nombre) + '</span></span></button>' : '') +
-        '<span class="flex-1 lg:hidden"></span>' +
-        '<form data-buscar class="order-last basis-full lg:order-none lg:basis-auto flex-1 flex items-center min-w-0 lg:min-w-[240px] h-11 pl-4 pr-1 rounded-full bg-white focus-within:ring-2 focus-within:ring-marfil" role="search" aria-label="Buscar en Rico y Más">' +
+        (ubFila ? '' : '<span class="flex-1 lg:hidden"></span>') +
+        (ficha ? '<button type="button" data-buscar-abrir aria-expanded="false" aria-controls="rym-buscar-ficha" class="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded hover:bg-white/10 shrink-0" aria-label="Abrir el buscador">' +
+          ic('search', 'text-[26px]') + '</button>' : '') +
+        '<form data-buscar' + (ficha ? ' id="rym-buscar-ficha"' : '') + ' class="' + (ficha ? 'hidden lg:flex' : 'flex') + ' order-last basis-full lg:order-none lg:basis-auto flex-1 items-center min-w-0 lg:min-w-[240px] h-11 pl-4 pr-1 rounded-full bg-white focus-within:ring-2 focus-within:ring-marfil" role="search" aria-label="Buscar en Rico y Más">' +
           '<input name="q" type="search" enterkeyhint="search" autocomplete="off" value="' + esc(buscado) + '" placeholder="Buscar productos y marcas…" aria-label="Buscar en Rico y Más" ' +
             'class="w-full min-w-0 h-10 px-0 border-0 bg-transparent text-on-surface font-body-md text-body-md outline-none focus:ring-0"/>' +
           '<button class="inline-flex items-center justify-center h-9 w-9 shrink-0 rounded-full bg-primary text-on-primary" aria-label="Buscar">' + ic('search', 'text-[20px]') + '</button></form>' +
-        '<div class="sm:relative shrink-0" data-menu-cuenta>' +
+        '<div class="sm:relative shrink-0' + (ficha ? ' hidden lg:block' : '') + '" data-menu-cuenta>' +
           '<button class="flex items-center gap-1 min-h-[44px] leading-tight px-2 rounded hover:bg-white/10" data-cuenta-btn aria-expanded="false" aria-controls="rym-panel-cuenta">' +
             ic('person', 'text-[26px] shrink-0') + '<span class="flex flex-col items-start">' +
             '<span class="text-[12px] text-white/90">' + (s || vuelta ? 'Hola, ' + esc((s || panel).nombre.split(' ')[0]) : 'Hola, identifícate') + '</span>' +
@@ -289,13 +296,13 @@
           '<span class="absolute -top-1.5 -right-2.5 min-w-[20px] h-5 inline-flex items-center justify-center px-1 rounded-full bg-marfil text-primary text-[12px] leading-none font-bold"' + (nCarrito ? '' : ' hidden') + '>' + nCarrito + '</span></span>' +
           '<span class="hidden sm:inline text-[13px] font-bold">Carrito</span></a>') +
       '</div>' +
-      (ub ? '<div class="lg:hidden border-t border-white/20"><button type="button" data-ubicacion-abrir class="w-full flex items-center gap-1.5 min-h-[44px] px-4 text-left font-label-md text-[14px] text-on-primary" aria-label="' + esc(lugar) + '">' +
+      (ub && !ficha ? '<div class="lg:hidden border-t border-white/20"><button type="button" data-ubicacion-abrir class="w-full flex items-center gap-1.5 min-h-[44px] px-4 text-left font-label-md text-[14px] text-on-primary" aria-label="' + esc(lugar) + '">' +
         ic('location_on', 'text-[20px] shrink-0') + '<span class="min-w-0 truncate">' + (ub.propuesta ? 'Elige tu ubicación · ' : 'Entregar en ') + '<strong>' + esc(ub.m.nombre + ', ' + ub.m.provincia) + '</strong></span>' +
         ic('expand_more', 'text-[18px] ml-auto shrink-0') + '</button></div>' : '') +
       /* la barra del concepto: Categorías, Ofertas, Combos familiares,
          Alimentos, Bebidas, Hogar y Comprar de nuevo; se desplaza a lo ancho
          en el teléfono (data-desborda) */
-      '<nav class="bg-marfil" aria-label="Secciones de la tienda"><div class="max-w-[1280px] mx-auto px-4">' +
+      '<nav class="bg-marfil' + (ficha ? ' hidden lg:block' : '') + '" aria-label="Secciones de la tienda"><div class="max-w-[1280px] mx-auto px-4">' +
         '<div class="rym-tira gap-1 -mx-3 lg:justify-center">' +
         barraTienda().map(function (x, i) {
           var activo = x.activo ? ' aria-current="page"' : '';
@@ -668,12 +675,39 @@
       var q = buscar.querySelector('input[name=q]').value.trim();
       location.href = href('app/tienda/resultados.html' + (q ? '?q=' + encodeURIComponent(q) : ''));
     });
+    /* la lupa de la ficha en el teléfono */
+    var lupa = raiz.querySelector('[data-buscar-abrir]');
+    if (lupa && buscar) lupa.addEventListener('click', function () {
+      var abierto = buscar.classList.toggle('hidden') === false;
+      buscar.classList.toggle('flex', abierto);
+      lupa.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+      lupa.setAttribute('aria-label', abierto ? 'Cerrar el buscador' : 'Abrir el buscador');
+      if (abierto) buscar.querySelector('input[name=q]').focus();
+    });
   }
 
   /* ---------------------------------------------------------------------
      Montaje
      ------------------------------------------------------------------- */
   function params() { return new URLSearchParams(location.search); }
+
+  /* Sin internet: una tira sobre el menú de abajo (tapa a propósito la barra
+     de comprar, que sin conexión no serviría) que se va sola al volver. */
+  function tiraSinRed() {
+    var t = document.querySelector('.rym-sin-red');
+    if (navigator.onLine !== false) { if (t) t.remove(); return; }
+    if (t) return;
+    t = document.createElement('div');
+    t.className = 'rym-sin-red';
+    t.setAttribute('role', 'status');
+    var tienda = /^tienda\//.test(document.body.getAttribute('data-vista') || '');
+    t.innerHTML = ic('cloud_off', 'text-[20px]') + '<span><strong>Estás sin conexión.</strong> ' +
+      (tienda ? 'Tu carrito está guardado: seguimos en cuanto vuelva el internet.' : 'Seguimos en cuanto vuelva el internet.') + '</span>';
+    document.body.appendChild(t);
+  }
+  window.addEventListener('offline', tiraSinRed);
+  window.addEventListener('online', tiraSinRed);
+  if (navigator.onLine === false) tiraSinRed();
 
   /* Indicador de carga fuera de #raiz: #raiz solo recibe la vista ya lista. */
   function indicadorCarga(mostrar) {
@@ -1021,7 +1055,7 @@
       var contenido = def.render(params(), s);
       if (armazonDe(def, vista) === 'tienda') {
         raiz.innerHTML = saltar() + cabeceraTienda(s && s.rol === 'comprador' ? s : null, s && s.rol !== 'comprador' ? s : null) +
-          '<main id="contenido" tabindex="-1" class="max-w-[1280px] mx-auto px-4 py-5 min-h-[60vh] focus:outline-none">' + contenido + '</main>' +
+          '<main id="contenido" tabindex="-1" class="max-w-[1280px] mx-auto px-4 ' + (vista === 'tienda/producto' ? 'pt-2 pb-5 lg:pt-5' : 'py-5') + ' min-h-[60vh] focus:outline-none">' + contenido + '</main>' +
           pieTienda(s && s.rol === 'comprador' ? s : null);
       } else {
         raiz.innerHTML = armazonPanel(s, contenido, vista);

@@ -34,7 +34,7 @@ const ETIQUETAS = {
 
 /* El mapa de la dirección (OpenStreetMap) sin salir a la red: teselas en
    blanco y un buscador de mentira que responde un punto de Santiago de Cuba.
-   Y sin la hoja «¿A dónde enviamos?» al entrar (las suites eligen la
+   Y sin la hoja «¿A dónde enviamos?» al agregar (las suites eligen la
    ubicación cuando la necesitan; tools/e2e-ubicacion.js prueba la hoja). */
 const PNG_BLANCO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 async function prepararContexto(ctx, o) {

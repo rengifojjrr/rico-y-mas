@@ -303,10 +303,9 @@
         estrellasReales(p.rating, p.resenas) +
         (variantes > 1 ? '<span class="font-body-sm text-body-sm text-secondary">' + variantes + ' opciones</span>' : '') +
         (p.condicion && p.condicion !== 'nuevo' ? '<span class="font-label-sm text-label-sm text-on-surface-variant">' + esc(CONDICION[p.condicion] || p.condicion) + '</span>' : '') +
-        /* sin fecha fija: el plazo depende del municipio (la ficha lo promete); lo que no llega a la ubicación, se dice */
+        /* a dónde llega ya lo dice la cabecera: aquí solo lo que cambia la compra (no llega, quedan pocos, agotado) */
         (nl ? '<span data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error">' + ic('block', 'text-[16px] mt-0.5 shrink-0') + 'No llega a ' + esc(nl) + '</span>'
-          : '<span class="font-body-sm text-[13px] leading-tight ' + (disp > 3 ? 'text-tertiary' : 'text-error') + '">' +
-            (disp > 3 ? (ub ? 'Llega a ' + esc(ub.municipio().nombre) : 'Entrega a domicilio en Cuba') : disp > 0 ? 'Solo quedan ' + disp : 'Agotado') + '</span>') +
+          : disp > 3 ? '' : '<span class="font-body-sm text-[13px] leading-tight text-error">' + (disp > 1 ? 'Solo quedan ' + disp : disp > 0 ? 'Solo queda 1' : 'Agotado') + '</span>') +
         /* el precio abajo, a la izquierda del botón «+» */
         '<span class="mt-auto pt-1 pr-12 min-h-[44px] flex items-end">' + (desde ? '<span class="block"><span class="font-body-sm text-body-sm text-on-surface-variant">desde </span>' +
                  '<span class="text-[20px] leading-7 font-bold text-primary">' + esc(RYM.fmtUsd(o.min)) + '</span></span>'
@@ -392,9 +391,9 @@
     var fotos = imagenesDe(p);
     /* sin fotos subidas, la foto de la demo también se amplía */
     if (!fotos.length && UI.conFoto(p.img)) fotos = [{ url: UI.srcImg(p.img) }];
-    if (!fotos.length) return UI.imgProducto(p, 'w-full aspect-square object-cover');
+    if (!fotos.length) return UI.imgProducto(p, 'w-full h-[34svh] min-h-[180px] md:h-auto md:aspect-square object-contain');
     return '<div data-galeria>' +
-      '<div data-zoom class="relative overflow-hidden rounded-lg bg-white border border-outline-variant aspect-square">' +
+      '<div data-zoom class="relative overflow-hidden rounded-lg bg-white border border-outline-variant h-[34svh] min-h-[180px] md:h-auto md:aspect-square">' +
         '<img data-foto-principal src="' + esc(fotos[0].url) + '" alt="' + esc(p.nombre) + '" class="w-full h-full object-contain"/>' +
         '<button type="button" data-ampliar class="absolute right-2 bottom-2 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface-container-lowest/95 border border-outline-variant font-label-sm text-label-sm text-on-surface shadow-sm" aria-label="Ver las fotos en grande">' +
         ic('zoom_in', 'text-[18px]') + 'Ampliar</button></div>' +
@@ -550,6 +549,13 @@
       imagenes: [], condicion: r.condicion, estado: 'publicado', resenas: 0 };
   }
 
+  /* Rangos de precio a un toque (los de la tira del teléfono y la columna del
+     escritorio), pensados para lo que cuesta hoy el catálogo. */
+  var RANGOS = [[null, 5], [5, 15], [15, 50], [50, null]];
+  function nombreRango(r) {
+    return r[0] == null ? 'Hasta $' + r[1] : r[1] == null ? 'Más de $' + r[0] : '$' + r[0] + ' a $' + r[1];
+  }
+
   /* El bloque de resultados con filtros (resultados y tienda del seller). */
   function bloqueBusqueda(q, opciones) {
     opciones = opciones || {};
@@ -626,6 +632,21 @@
     var catActual = o.filtros.categoria || '';
     var catsN = {};
     (fa.categorias || []).forEach(function (c) { catsN[c.id] = c.n; });
+    /* Cuántos productos tiene cada rango de precio. El servidor no los
+       cuenta: se cuentan aquí con el catálogo cargado, y solo si ese filtro
+       local da lo mismo que él (si no, el rango sale sin número: nunca uno
+       inventado). */
+    var fijarCuentas = !remoto() || buscarLocal(o).total === datos.total;
+    var rangos = RANGOS.map(function (g) {
+      var f = {};
+      Object.keys(o.filtros).forEach(function (k) { if (k !== 'precio_min' && k !== 'precio_max') f[k] = o.filtros[k]; });
+      if (g[0] != null) f.precio_min = String(g[0]);
+      if (g[1] != null) f.precio_max = String(g[1]);
+      var act = String(o.filtros.precio_min || '') === String(g[0] == null ? '' : g[0]) && String(o.filtros.precio_max || '') === String(g[1] == null ? '' : g[1]);
+      return { nombre: nombreRango(g), activo: act, n: fijarCuentas ? buscarLocal({ texto: o.texto, filtros: f, orden: 'relevancia', pagina: 1 }).total : null,
+        enlace: act ? url({ pmin: null, pmax: null }) : url({ pmin: g[0] == null ? null : String(g[0]), pmax: g[1] == null ? null : String(g[1]) }) };
+    }).filter(function (g) { return g.activo || g.n !== 0; });
+    if (rangos.length < 2 && !rangos.some(function (g) { return g.activo; })) rangos = [];
     var filtros = '';
     if (opciones.tienda) {
       /* la tienda del concepto: «Filtrar por categoría» con mosaicos grandes y chevrón */
@@ -694,6 +715,7 @@
       (remoto() && (!opciones.fijos || !opciones.fijos.seller) ? opcion(!!o.filtros.verificados, url({ verif: o.filtros.verificados ? null : '1' }), 'Vendedores verificados por Rico y Más') : '') + '</div>';
     /* (el bloque de filtros va dos veces —teléfono y escritorio—: etiquetas que envuelven el campo, sin id) */
     filtros += '<form data-precio-filtro class="mb-2"><p class="font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">Precio (USD)</p>' +
+      rangos.map(function (g) { return opcion(g.activo, g.enlace, g.nombre, g.n); }).join('') +
       '<div class="grid grid-cols-[1fr_1fr_auto] items-end gap-2">' +
       '<label class="block min-w-0"><span class="block font-body-sm text-body-sm text-on-surface-variant mb-0.5">Desde</span>' +
         '<input name="pmin" inputmode="decimal" value="' + esc(o.filtros.precio_min || '') + '" placeholder="' + esc(fa.precio && fa.precio.min != null ? Math.floor(fa.precio.min) : 'mín.') + '" class="w-full min-w-0 h-9 px-2 rounded-btn border border-outline-variant bg-surface-container-low font-body-sm text-body-sm"/></label>' +
@@ -749,7 +771,28 @@
       }).join('') +
       (datos.pagina < datos.paginas ? '<a class="' + claseFlecha + '" href="' + url({ pag: String(datos.pagina + 1) }) + '" aria-label="Página siguiente">' + ic('chevron_right', 'text-[22px]') + '</a>' : '') +
       '</nav>' : '';
-    var chipsActivos = activos.length ? '<div data-filtros-activos class="flex flex-wrap items-center gap-2 mb-4 rym-tira-movil" aria-label="Filtros aplicados">' +
+    /* Teléfono: los filtros que más se usan, a la vista y con su número (la
+       categoría y el precio). Los demás siguen en «Filtros». */
+    function tira(nombre, atributo, lista) {
+      return lista.length < 2 ? '' : '<div class="rym-tira gap-2 -mx-4 px-4 mb-2" role="group" aria-label="' + nombre + '" ' + atributo + '>' + lista.map(function (x) {
+        return '<a class="rym-chip border font-label-md text-[14px] font-semibold ' + (x.activo ? 'bg-primary border-primary text-on-primary' : 'bg-white border-primary/40 text-primary') + '" href="' + esc(x.enlace) + '"' +
+          (x.activo ? ' aria-current="true"' : '') + '>' + esc(x.nombre) + (x.n != null ? '<span class="font-normal">· ' + x.n + '</span>' : '') + '</a>';
+      }).join('') + '</div>';
+    }
+    var tiras = '';
+    if (!opciones.tienda && !opciones.sinCategorias) {
+      var sinAt = Array.from(q.keys()).filter(function (k) { return /^at_/.test(k); });
+      var raizVe = catActual ? raizDe(catActual) : '';
+      var hijasVe = raizVe ? hijas(raizVe).filter(function (h) { return catsN[h.id] || h.id === catActual; }) : [];
+      var lista = [{ nombre: 'Todo', enlace: url({ cat: null }, sinAt), activo: !catActual }];
+      (raizVe && hijasVe.length ? raices().filter(function (c) { return c.id === raizVe; }).concat(hijasVe) : raices()).forEach(function (c) {
+        if (catsN[c.id] || c.id === catActual) lista.push({ nombre: c.nombre, enlace: url({ cat: c.id }, sinAt), activo: c.id === catActual, n: catsN[c.id] || 0 });
+      });
+      tiras = '<div data-filtros-vista class="lg:hidden mb-1">' + tira('Categoría', 'data-tira-categorias', lista) + tira('Precio', 'data-tira-precio', rangos) + '</div>';
+    }
+    /* los que ya se ven marcados en las tiras no se repiten debajo en el teléfono */
+    var fueraDeTiras = tiras ? activos.filter(function (a) { return a.texto !== nombreCategoria(catActual) && !(/^Precio /.test(a.texto) && rangos.some(function (g) { return g.activo; })); }).length : activos.length;
+    var chipsActivos = activos.length ? '<div data-filtros-activos class="' + (fueraDeTiras ? 'flex' : 'hidden lg:flex') + ' flex-wrap items-center gap-2 mb-4 rym-tira-movil" aria-label="Filtros aplicados">' +
       activos.map(function (a) {
         return '<a class="rym-chip bg-marfil text-primary font-label-md text-label-md font-bold" href="' + esc(a.enlace) + '"' +
           ' aria-label="Quitar el filtro ' + esc(a.texto) + '">' + esc(a.texto) + ic('close', 'text-[16px]') + '</a>';
@@ -766,13 +809,10 @@
       (aviso ? '<p class="font-body-sm text-body-sm text-on-warning-container bg-warning-container rounded-btn px-3 py-2 mb-3">' + esc(aviso) + '</p>' : '') +
       (datos.aproximado ? '<p data-aproximado class="flex items-start gap-1.5 font-body-sm text-body-sm text-on-secondary-container bg-secondary-container rounded-btn px-3 py-2 mb-3">' +
         ic('info', 'text-[16px] mt-0.5') + 'No encontramos productos con todas las palabras: estos coinciden con parte de tu búsqueda.</p>' : '') +
-      chipsActivos +
+      tiras + chipsActivos +
       '<div class="grid grid-cols-1 ' + (opciones.tienda ? 'lg:grid-cols-[272px_1fr]' : 'lg:grid-cols-[240px_1fr]') + ' gap-4 lg:gap-6 items-start">' +
-        '<aside class="min-w-0">' +
-          /* teléfono: «Filtros» abre una hoja desde abajo */
-          '<button type="button" data-abrir-filtros aria-haspopup="dialog" aria-controls="rym-hoja-filtros" class="lg:hidden w-full flex items-center gap-2 min-h-[48px] px-4 rounded-card border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
-            ic('tune', 'text-[20px] text-primary') + '<span class="flex-1 text-left">Filtrar productos' + (activos.length ? ' (' + activos.length + ')' : '') + '</span>' +
-            ic('expand_less', 'text-[20px] text-on-surface-variant') + '</button>' +
+        '<aside class="contents lg:block min-w-0">' +
+          /* teléfono: «Filtros» (junto a «Ordenar por») abre esta hoja desde abajo */
           '<div id="rym-hoja-filtros" data-hoja-filtros hidden class="lg:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="rym-hoja-filtros-t">' +
             '<div data-cerrar-filtros class="absolute inset-0 bg-carbon/50"></div>' +
             '<div class="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto overscroll-contain rounded-t-[24px] bg-surface-container-lowest shadow-nivel-3" style="padding-bottom: env(safe-area-inset-bottom)">' +
@@ -787,10 +827,12 @@
         '<div class="hidden lg:block rounded-card bg-marfil p-4"><h2 class="font-headline-sm text-headline-sm font-bold text-primary mb-3 pb-2 border-b border-primary/20">' +
           (opciones.tienda ? 'Filtrar por categoría' : 'Filtrar productos') + '</h2>' + filtros + '</div></aside>' +
         '<div class="min-w-0">' +
-          '<div class="flex flex-wrap items-center ' + (opciones.tituloResultados ? 'justify-between' : 'justify-end') + ' gap-3 mb-4 min-w-0">' +
-          (opciones.tituloResultados ? '<h2 class="font-titular font-extrabold text-[26px] sm:text-[32px] leading-tight text-primary">' + esc(opciones.tituloResultados) + '</h2>' : '') +
-          '<label class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">Ordenar por' +
-          '<select data-orden class="h-11 pl-3 pr-8 rounded-btn border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
+          '<div class="flex flex-wrap items-center justify-between ' + (opciones.tituloResultados ? '' : 'lg:justify-end ') + 'gap-x-3 gap-y-2 mb-3 lg:mb-4 min-w-0">' +
+          (opciones.tituloResultados ? '<h2 class="basis-full lg:basis-auto font-titular font-extrabold text-[26px] sm:text-[32px] leading-tight text-primary">' + esc(opciones.tituloResultados) + '</h2>' : '') +
+          '<button type="button" data-abrir-filtros aria-haspopup="dialog" aria-controls="rym-hoja-filtros" class="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-4 rounded-btn border border-outline-variant bg-surface-container-lowest font-label-md text-label-md font-bold text-on-surface">' +
+            ic('tune', 'text-[20px] text-primary') + 'Filtros' + (activos.length ? ' (' + activos.length + ')' : '') + '</button>' +
+          '<label class="flex items-center gap-2 min-w-0 font-body-sm text-body-sm text-on-surface-variant"><span class="sr-only sm:not-sr-only">Ordenar por</span>' +
+          '<select data-orden class="min-w-0 h-11 pl-3 pr-8 rounded-btn border border-outline-variant bg-surface-container-lowest font-label-md text-label-md text-on-surface">' +
           [['relevancia', q.get('q') ? 'Más relevantes' : 'Recomendados'], ['precio_asc', 'Menor precio'], ['precio_desc', 'Mayor precio'], ['novedades', 'Novedades'], ['vendidos', 'Más vendidos']].map(function (x) {
             return '<option value="' + x[0] + '"' + (o.orden === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
           }).join('') + '</select></label></div>' +
@@ -840,6 +882,16 @@
         var f = hoja.querySelector('h2'); if (f && enfocar) { f.setAttribute('tabindex', '-1'); f.focus(); }
       };
       abrir.addEventListener('click', function () { mostrar(true); });
+      /* un filtro tocado dentro de la hoja recarga la página: se vuelve con
+         la hoja abierta para seguir filtrando y ver «Ver N productos» */
+      var CLAVE_HOJA = 'rym.filtros.abiertos';
+      try {
+        if (Date.now() - Number(sessionStorage.getItem(CLAVE_HOJA) || 0) < 15000) hojaAbierta = true;
+        sessionStorage.removeItem(CLAVE_HOJA);
+      } catch (e) { /* sin almacenamiento, se vuelve con la hoja cerrada */ }
+      hoja.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('a[href]')) try { sessionStorage.setItem(CLAVE_HOJA, String(Date.now())); } catch (e) { /* igual */ }
+      });
       if (hojaAbierta) mostrar(false);
       hoja.querySelectorAll('[data-cerrar-filtros]').forEach(function (b) { b.addEventListener('click', cerrar); });
       hoja.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cerrar(); });
@@ -954,7 +1006,7 @@
       encabezado: function (d) {
         return '<nav aria-label="Ruta" class="font-body-sm text-body-sm text-on-surface-variant mb-1"><a class="text-primary font-semibold underline underline-offset-2" href="' + href('app/tienda/inicio.html') + '">Inicio</a> / ' +
           (texto || cat ? '<a class="underline underline-offset-2" href="' + href('app/tienda/resultados.html') + '">Catálogo</a>' : '<span>Catálogo</span>') + '</nav>' +
-          '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-4">' +
+          '<div class="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 mb-3 lg:mb-4">' +
           '<h1 class="min-w-0 break-words font-titular italic font-extrabold text-[32px] sm:text-[44px] leading-tight text-primary">' + esc(titulo) + '</h1>' +
           '<span class="font-body-sm text-body-sm text-on-surface-variant">' + d.total + ' resultado' + (d.total === 1 ? '' : 's') + '</span></div>' +
           (cat && rutaCategoria(cat).length > 1 ? '<nav class="font-body-sm text-body-sm text-on-surface-variant -mt-2 mb-4"><a class="hover:text-secondary" href="' +
@@ -1005,7 +1057,9 @@
     Object.keys(p.specs || {}).forEach(function (k) {
       if (!filas.some(function (f) { return f[0] === k; })) filas.push([k, p.specs[k]]);
     });
+    if (p.marca && !filas.some(function (f) { return f[0] === 'Marca'; })) filas.unshift(['Marca', p.marca]);
     filas.push(['Condición', CONDICION[p.condicion || 'nuevo']]);
+    filas.push(['Código', p.sku]);
     if (p.garantiaMeses) filas.push(['Garantía', textoGarantia(p)]);
     if (p.origen) filas.push(['Origen', p.origen]);
     if (p.pesoKg) filas.push(['Peso', numero(p.pesoKg) + ' kg']);
@@ -1018,25 +1072,53 @@
       '<p class="font-body-sm text-body-sm text-on-surface whitespace-pre-line">' + esc(p.contenidoCaja) + '</p>' : '');
   }
 
-  function avisosProducto(p, s, disp) {
+  function avisoStock(p, s, disp) {
     if (s && s.rol !== 'comprador') return '';
     var html = '';
     var aStock = alertaDe(p.sku, 'stock');
-    var aPrecio = alertaDe(p.sku, 'precio');
     if (disp <= 0) {
       html += aStock
         ? '<p data-alerta-activa="stock" class="flex flex-wrap items-center gap-x-2 font-body-sm text-body-sm text-tertiary mb-2">' + ic('notifications_active', 'text-[18px]') +
           'Te avisaremos cuando vuelva. <button type="button" data-quitar-alerta="stock" class="rym-tocable px-1 text-secondary hover:underline">Quitar aviso</button></p>'
-        : btn('Avisarme cuando vuelva', { attr: 'data-avisar', clase: 'w-full mb-2', icono: 'notifications' });
+        : btn('Avisarme cuando vuelva', { attr: 'data-avisar', clase: 'w-full mb-2 min-h-[48px]', icono: 'notifications' });
     }
+    return html;
+  }
+  /* El aviso de precio va abajo, lejos de los botones de comprar (los dos parecían lo mismo). */
+  function avisoPrecio(p, s) {
+    if (s && s.rol !== 'comprador') return '';
+    var html = '';
+    var aPrecio = alertaDe(p.sku, 'precio');
     if (remoto()) {
       html += aPrecio
         ? '<p data-alerta-activa="precio" class="flex flex-wrap items-center gap-x-2 font-body-sm text-body-sm text-tertiary">' + ic('trending_down', 'text-[18px]') +
           'Te avisaremos si baja de ' + esc(RYM.fmtUsd(aPrecio.precioRef)) + '. <button type="button" data-quitar-alerta="precio" class="rym-tocable px-1 text-secondary hover:underline">Quitar aviso</button></p>'
-        : '<button type="button" data-alerta-precio class="inline-flex items-center gap-1.5 font-label-md text-label-md text-secondary hover:underline">' +
+        : '<button type="button" data-alerta-precio class="inline-flex items-center gap-1.5 min-h-[44px] font-label-md text-label-md text-secondary hover:underline">' +
           ic('trending_down', 'text-[18px]') + 'Avísame si baja de precio</button>';
     }
     return html;
+  }
+
+  /* La cantidad elegida de cada producto en esta página y los atajos 1 · 2 · 4. */
+  var CANT = {};
+  var CLASE_ATAJO = 'inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full border border-primary/40 bg-white text-primary font-label-md text-[17px] font-bold hover:bg-primary/5 ' +
+    'aria-pressed:bg-primary aria-pressed:border-primary aria-pressed:text-on-primary';
+  /* Agotado: se dice claro, se ofrece el aviso y lo que sí hay de lo mismo. */
+  function agotadoHtml(p, s, disp) {
+    /* lo mismo primero (otro arroz antes que unos frijoles) y luego lo de precio más cercano */
+    var palabra = norm(p.nombre).split(' ')[0];
+    function lejos(x) { return (norm(x.nombre).split(' ')[0] === palabra ? 0 : 10000) + Math.abs(x.precioUsd - p.precioUsd); }
+    var otros = agruparFamilias(RYM.catalogoPublico().filter(function (x) {
+      return x.sku !== p.sku && x.categoria === p.categoria && disponible(x) > 0 && !(RYM.ubicacion && RYM.ubicacion.noLlega(x));
+    }).sort(function (a, b) { return lejos(a) - lejos(b); })).slice(0, 2);
+    return '<div data-agotado class="mb-3 rounded-card border border-outline-variant p-3">' +
+      '<p class="font-body-md text-body-md text-on-surface mb-2"><strong>Ahora mismo no nos queda.</strong> ' +
+        (otros.length ? 'Puedes pedir que te avisemos o llevar algo parecido:' : 'Puedes pedir que te avisemos cuando vuelva.') + '</p>' +
+      otros.map(function (f) {
+        return '<a class="flex items-center gap-3 min-h-[56px] py-1 font-body-md text-body-md text-on-surface hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(f.rep.sku)) + '">' +
+          '<span class="shrink-0 w-12 h-12 rounded-lg bg-white overflow-hidden">' + UI.imgProducto(f.rep, 'w-12 h-12 object-contain') + '</span>' +
+          '<span class="flex-1 min-w-0">' + esc(f.rep.nombre) + '</span><strong class="text-primary rym-num">' + esc(RYM.fmtUsd(f.rep.precioUsd)) + '</strong></a>';
+      }).join('') + (otros.length ? '<div class="h-2"></div>' : '') + avisoStock(p, s, disp) + '</div>';
   }
 
   function vProducto(q, s) {
@@ -1060,74 +1142,79 @@
 
     var cont = contenidoTexto(p), ppu = precioPorUnidad(p);
     var tope = Math.max(1, Math.min(disp, p.topePedido || 10, 10));
+    var cant0 = Math.max(1, Math.min(tope, CANT[p.sku] || 1));   /* lo elegido sobrevive a un repintado */
+    /* solo lo que hay: sin marca no queda un punto suelto */
+    var trae = !(p.comboContenido || []).length && RYM.compra && RYM.compra.esComboTienda(p) ? RYM.compra.loQueTrae(p) : [];
+    var detalle = [cont, ppu, p.marca && p.marca !== vend.nombre ? p.marca : '', p.condicion && p.condicion !== 'nuevo' ? CONDICION[p.condicion] : ''].filter(Boolean).map(esc).join(' · ');
+    var estrellas = estrellasReales(p.rating, p.resenas);
     var acordeon = function (id, titulo, cuerpo, abierto) {
       return '<details data-acordeon="' + id + '" class="group rounded-card bg-marfil"' + (abierto ? ' open' : '') + '>' +
         '<summary class="flex items-center justify-between gap-2 min-h-[48px] px-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-headline-sm text-[17px] font-bold text-on-surface">' +
         esc(titulo) + ic('expand_more', 'text-[22px] text-primary transition group-open:rotate-180') + '</summary>' +
         '<div class="px-4 pb-4">' + cuerpo + '</div></details>';
     };
-    var ub = RYM.ubicacion ? RYM.ubicacion.municipio() : null;
 
     return '' +
-    '<nav class="flex flex-wrap items-center gap-x-1.5 min-w-0 font-body-sm text-body-sm text-on-surface-variant mb-3" aria-label="Ruta">' +
+    '<nav class="flex lg:flex-wrap items-center gap-x-1.5 min-w-0 font-body-sm text-body-sm text-on-surface-variant mb-2 lg:mb-3" aria-label="Ruta">' +
       '<a class="shrink-0 text-primary font-semibold hover:underline" href="' + href('app/tienda/inicio.html') + '">Inicio</a>' +
       (ruta.length ? '<span aria-hidden="true">/</span><a class="shrink-0 text-primary font-semibold hover:underline" href="' + href('app/tienda/resultados.html?cat=' + ruta[0].id) + '">' + esc(ruta[0].nombre) + '</a>' : '') +
       '<span aria-hidden="true">/</span><span class="min-w-0 truncate text-on-surface">' + esc(p.nombre) + '</span></nav>' +
 
-    /* Galería a la izquierda; a la derecha, todo lo que decide la compra
-       (en el teléfono, uno debajo del otro). */
-    '<div class="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-8 items-start">' +
-      '<div class="relative min-w-0 rounded-card bg-marfil p-2">' + (galeria || galeriaHtml(p)) + '</div>' +
+    /* Galería a la izquierda; a la derecha, todo lo que decide la compra. En
+       el teléfono, uno debajo del otro y medido para que la foto, el nombre,
+       el precio y el botón quepan sin bajar (360 × 740 y 375 × 812). */
+    '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 lg:gap-8 items-start">' +
+      '<div class="relative min-w-0 rounded-card bg-marfil p-1.5 md:p-2">' + (galeria || galeriaHtml(p)) + corazon(p.sku, 'absolute top-2 right-2 md:top-4 md:right-4') + '</div>' +
 
       '<aside data-caja-compra class="min-w-0">' +
-        '<h1 class="font-titular font-extrabold text-[32px] sm:text-[42px] leading-[1.05] text-primary mb-1 break-words">' + esc(p.nombre) + '</h1>' +
-        '<p class="font-body-md text-body-md text-on-surface mb-1">' + (cont ? esc(cont) + ' · ' : '') + esc(p.marca) +
-          (p.condicion && p.condicion !== 'nuevo' ? ' · <strong>' + esc(CONDICION[p.condicion]) + '</strong>' : '') + '</p>' +
-        '<p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 font-body-sm text-body-sm text-on-surface-variant">' +
-          (estrellasReales(p.rating, p.resenas) || 'Sin reseñas todavía') + '<span class="font-data-mono text-data-mono rym-id">' + esc(p.sku) + '</span></p>' +
-        '<div class="flex flex-wrap items-center gap-2 mb-2">' +
-          '<span data-disponibilidad class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full font-label-md text-label-md font-bold ' +
+        '<h1 class="font-titular font-extrabold text-[28px] sm:text-[42px] leading-[1.05] text-primary mb-1 break-words">' + esc(p.nombre) + '</h1>' +
+        (detalle ? '<p data-detalle class="font-body-md text-body-md text-on-surface mb-1">' + detalle + '</p>' : '') +
+        (estrellas ? '<p class="flex items-center gap-2 mb-1 font-body-sm text-body-sm text-on-surface-variant">' + estrellas + '</p>' : '') +
+        '<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">' +
+          '<span class="[&_span.font-headline-md]:text-[34px] sm:[&_span.font-headline-md]:text-[40px] [&_span.font-headline-md]:leading-tight">' + precioConAnterior(p, true) + '</span>' +
+          '<span data-disponibilidad class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full font-label-md text-label-md font-bold ' +
             (disp > 3 ? 'bg-tertiary-container text-on-tertiary-container' : disp > 0 ? 'bg-warning-container text-on-warning-container' : 'bg-error-container text-on-error-container') + '">' +
             '<span class="w-2 h-2 rounded-full ' + (disp > 3 ? 'bg-tertiary' : disp > 0 ? 'bg-warning' : 'bg-error') + '" aria-hidden="true"></span>' +
-            (disp > 3 ? 'Disponible' : disp > 0 ? 'Solo quedan ' + disp + ' unidades' : 'Agotado') + '</span>' +
+            (disp > 3 ? 'Disponible' : disp > 1 ? 'Solo quedan ' + disp + ' unidades' : disp > 0 ? 'Solo queda 1' : 'Agotado') + '</span>' +
           etiquetas(p, true) + '</div>' +
-        '<div class="mb-1 [&_span.font-headline-md]:text-[40px] [&_span.font-headline-md]:leading-tight">' + precioConAnterior(p, true) + '</div>' +
-        (ppu ? '<p class="font-body-sm text-body-sm text-on-surface-variant -mt-1 mb-2">' + esc(ppu) + '</p>' : '') +
         (variantes ? '<div class="my-3">' + variantes + '</div>' : '') +
-        '<p class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4 font-body-md text-body-md text-on-surface">' +
-          '<span>Vendido por <strong>' + esc(vend.nombre) + '</strong></span>' + (insignia(vend) || '') +
-          '<span class="w-px h-5 bg-outline-variant" aria-hidden="true"></span>' +
-          '<a data-vendido-por class="inline-flex items-center min-h-[44px] font-bold text-primary underline underline-offset-2" href="' + href('app/tienda/seller.html?id=' + encodeURIComponent(vend.id)) + '">Ver tienda</a></p>' +
         (disp > 0
-          ? '<div class="flex items-stretch gap-2 sm:gap-3 mb-2">' +
-              '<div class="shrink-0 inline-flex items-center rounded-btn border border-outline-variant bg-surface-container-lowest" data-cantidad>' +
-                '<button type="button" data-cant-menos class="inline-flex items-center justify-center w-11 h-12 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
+          /* cuántos: los atajos 1 · 2 · 4 y, al lado, − y + */
+          ? '<div class="flex items-center gap-2 mb-2" role="group" aria-label="Cantidad">' +
+              [1, 2, 4].filter(function (n) { return n <= tope; }).map(function (n) {
+                return '<button type="button" data-cant-atajo="' + n + '" aria-pressed="' + (n === cant0) + '" aria-label="' + n + (n === 1 ? ' unidad' : ' unidades') + '" class="' + CLASE_ATAJO + '">' + n + '</button>';
+              }).join('') +
+              '<div class="shrink-0 ml-auto sm:ml-2 inline-flex items-center rounded-btn border border-outline-variant bg-surface-container-lowest" data-cantidad>' +
+                '<button type="button" data-cant-menos class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
                 '<label class="sr-only" for="rym-cant">Cantidad</label>' +
-                '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="1" class="w-11 sm:w-12 h-12 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
-                '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-11 h-12 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
-              '<button type="button" data-agregar aria-label="Agregar al carrito" class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[48px] px-3 rounded-full bg-primary text-on-primary font-label-md text-[16px] font-bold whitespace-nowrap hover:bg-primary-container transition">' +
-                ic('shopping_cart', 'text-[20px]') + '<span class="sm:hidden">Agregar</span><span class="hidden sm:inline">Agregar al carrito</span></button>' +
-              (corazon(p.sku, '') ? '<span class="shrink-0 inline-flex items-center">' + corazon(p.sku, '') + '</span>' : '') +
+                '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="' + cant0 + '" class="w-10 sm:w-12 h-11 px-0 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
+                '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
             '</div>' +
-            (p.topePedido ? '<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Máximo ' + p.topePedido + ' por pedido.</p>' : '') +
-            '<div class="flex flex-wrap items-center gap-x-6 gap-y-1 mb-3"><button type="button" data-comprar class="inline-flex items-center gap-1 min-h-[44px] font-label-md text-label-md font-bold text-primary hover:underline">' + ic('bolt', 'text-[18px]') + 'Comprar ahora</button>' +
-            avisosProducto(p, s, disp) + '</div>'
-          : avisosProducto(p, s, disp)) +
-        /* la entrega en la ubicación elegida (la promesa del gancho sube aquí) */
-        '<div data-entrega-ubicacion class="rounded-card bg-marfil px-4 py-3 mb-3">' +
-          '<div class="flex flex-wrap items-center justify-between gap-2">' +
-            '<p class="flex items-center gap-2 font-label-md text-label-md font-bold text-on-surface">' + ic('location_on', 'text-[22px] text-primary') +
-              (ub ? 'Entrega en ' + esc(ub.nombre) : 'Consulta la entrega en tu ubicación') + '</p>' +
-            '<button type="button" data-ubicacion-abrir class="inline-flex items-center min-h-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2">' +
-              (ub ? 'Cambiar ubicación' : 'Seleccionar ubicación') + ic('chevron_right', 'text-[18px]') + '</button></div>' +
-          '<div data-compra-arriba></div></div>' +
+            '<p data-tope class="font-body-sm text-body-sm text-on-surface-variant mb-2"' + (cant0 >= tope ? '' : ' hidden') + '>' +
+              (disp < (p.topePedido || 10) ? (tope === 1 ? 'Es la última que queda.' : 'Son las últimas ' + tope + ' que quedan.') : 'Máximo ' + tope + ' por pedido.') + '</p>' +
+            '<div class="flex flex-col sm:flex-row gap-2 mb-2">' +
+              /* el total es un cartel: lo que se cobra lo calcula el servidor al cotizar */
+              '<button type="button" data-agregar class="flex-1 min-w-0 inline-flex items-center justify-center gap-2 min-h-[50px] px-4 rounded-full bg-primary text-on-primary font-label-md text-[17px] font-bold whitespace-nowrap hover:bg-primary-container transition">' +
+                ic('shopping_cart', 'text-[20px]') + '<span>Agregar <span class="sr-only">al carrito </span>· <span data-total-cartel class="rym-num">' + esc(RYM.fmtUsd(p.precioUsd * cant0)) + '</span></span></button>' +
+              '<button type="button" data-comprar class="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 min-h-[50px] px-4 rounded-full border-2 border-primary text-primary bg-surface-container-lowest font-label-md text-[16px] font-bold whitespace-nowrap hover:bg-primary/5 transition">' +
+                'Comprar ahora</button>' +
+            '</div>' +
+            '<p data-cant-voz role="status" class="sr-only"></p>' +
+            '<p data-envio-gratis class="flex items-center gap-1.5 mb-3 font-body-sm text-body-sm text-on-surface" hidden></p>'
+          : agotadoHtml(p, s, disp)) +
+        /* la entrega (la promesa del gancho sube aquí); el lugar lo dice la cabecera */
+        '<div data-entrega-ubicacion class="rounded-card bg-marfil px-4 py-3 mb-3"><div data-compra-arriba></div></div>' +
         '<div class="space-y-2">' +
           (p.esCombo && (p.comboContenido || []).length ? acordeon('contenido', 'Lo que trae este combo',
             '<ul data-combo-trae class="divide-y divide-outline-variant font-body-md text-body-md text-on-surface">' + p.comboContenido.map(function (x) {
               return '<li class="flex items-center gap-3 py-2"><span class="shrink-0 w-10 text-right font-data-mono text-data-mono font-bold text-primary">' + esc(String(x.cant)) + ' ×</span>' +
                 '<a class="flex-1 min-w-0 min-h-[44px] inline-flex items-center hover:underline" href="' + href('app/tienda/producto.html?sku=' + encodeURIComponent(x.sku)) + '">' + esc(x.nombre) + '</a></li>';
             }).join('') + '</ul>', true) : '') +
-          acordeon('descripcion', 'Descripción', '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line break-words">' + esc(p.descripcion) + '</p>', true) +
+          acordeon('descripcion', 'Descripción', '<p class="font-body-md text-body-md text-on-surface whitespace-pre-line break-words">' + esc(trae.length ? p.descripcion.replace(/\s*Trae:[^\n]*/, '').trim() : p.descripcion) + '</p>', true) +
+          /* los combos que cuentan lo que traen en la descripción («Trae: a; b; c.»): en lista, no en un párrafo */
+          (trae.length ? acordeon('contenido', 'Lo que trae (' + trae.length + ' cosas)', '<ul data-combo-trae class="sm:columns-2 gap-x-6 font-body-md text-body-md text-on-surface">' + trae.map(function (x) {
+            return '<li class="flex items-start gap-2 py-1 break-inside-avoid">' + ic('check', 'text-[18px] text-primary shrink-0 mt-0.5') + '<span>' + esc(x.nombre) + '</span></li>';
+          }).join('') + '</ul>', true) : '') +
           acordeon('caracteristicas', 'Características', fichaTecnica(p)) +
           acordeon('entrega', 'Entrega y devoluciones',
             '<ul class="space-y-2 font-body-sm text-body-sm text-on-surface">' +
@@ -1136,8 +1223,14 @@
             '<li class="flex items-start gap-2">' + ic('verified_user', 'text-[18px] text-primary mt-0.5') + 'Pago protegido: pagas en dólares y Rico y Más lo verifica antes de preparar tu pedido.</li></ul>' +
             '<p class="mt-2">' + UI.enlace('Cómo funcionan las entregas', href('app/ayuda/envios.html')) + '</p>') +
         '</div>' +
+        /* quién vende, sin reseñas inventadas, y el aviso de precio */
+        '<p class="flex flex-wrap items-center gap-x-3 mt-3 font-body-md text-body-md text-on-surface">' +
+          '<span>Vendido por <strong>' + esc(vend.nombre) + '</strong></span>' + (insignia(vend) || '') +
+          '<a data-vendido-por class="inline-flex items-center min-h-[44px] font-bold text-primary underline underline-offset-2" href="' + href('app/tienda/seller.html?id=' + encodeURIComponent(vend.id)) + '">Ver tienda</a>' +
+          (estrellas ? '' : '<span class="font-body-sm text-body-sm text-on-surface-variant">Sin reseñas todavía</span>') + '</p>' +
+        avisoPrecio(p, s) +
         /* Compra Protegida, compartir… (de los ganchos) */
-        '<div data-compra-ganchos class="mt-3">' + APP.ganchos('producto.compra', ctx) + '</div>' +
+        '<div data-compra-ganchos class="mt-1">' + APP.ganchos('producto.compra', ctx) + '</div>' +
       '</aside>' +
     '</div>' +
 
@@ -1147,6 +1240,35 @@
     (!RYM.compra && relacionados.length ? '<section class="mt-10"><div class="flex flex-wrap items-end justify-between gap-2 mb-4"><h2 class="font-headline-md text-headline-md text-primary-container">Relacionados en ' +
       esc(nombreCategoria(raizCat)) + '</h2></div>' +
       '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + relacionados.map(tarjetaFamilia).join('') + '</div></section>' : '');
+  }
+
+  /* En el teléfono, cuando el botón de agregar sale de la pantalla, una barra
+     fija sobre el menú de abajo con la cantidad y el mismo botón (como la del
+     carrito). Se esconde al volver a verse el de verdad. */
+  function barraCompra(raiz, boton, fijar, agregar) {
+    raiz.insertAdjacentHTML('beforeend',
+      '<div class="h-20 lg:hidden" aria-hidden="true"></div>' +
+      '<div data-barra-compra hidden class="lg:hidden fixed inset-x-0 z-30 px-4 py-2 bg-surface-container-lowest border-t border-outline-variant shadow-nivel-3" style="bottom: calc(3.5rem + env(safe-area-inset-bottom))">' +
+        '<div class="flex items-center gap-2 max-w-screen-sm mx-auto">' +
+          '<div class="shrink-0 inline-flex items-center rounded-btn border border-outline-variant" role="group" aria-label="Cantidad">' +
+            '<button type="button" data-barra-menos class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Uno menos">' + ic('remove', 'text-[22px]') + '</button>' +
+            '<span data-barra-cant class="min-w-[1.5rem] text-center font-label-md text-[18px] font-bold">1</span>' +
+            '<button type="button" data-barra-mas class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
+          '<button type="button" data-barra-agregar class="flex-1 min-w-0 inline-flex items-center justify-center min-h-[48px] px-3 rounded-full bg-primary text-on-primary font-label-md text-[16px] font-bold whitespace-nowrap">' +
+            '<span>Agregar <span class="sr-only">al carrito </span>· <span data-total-cartel class="rym-num"></span></span></button></div></div>');
+    var barra = raiz.querySelector('[data-barra-compra]');
+    var campo = raiz.querySelector('[data-cant]');
+    var b = barra.querySelector('[data-barra-agregar]');
+    barra.querySelector('[data-barra-menos]').addEventListener('click', function () { fijar(parseInt(campo.value, 10) - 1); });
+    barra.querySelector('[data-barra-mas]').addEventListener('click', function () { fijar(parseInt(campo.value, 10) + 1); });
+    b.addEventListener('click', function () { if (!boton.disabled) agregar(b); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) {
+        var v = e[e.length - 1];
+        /* solo al pasarlo hacia abajo (y si se puede comprar: lo que no llega apaga el botón) */
+        barra.hidden = v.isIntersecting || v.boundingClientRect.top > 0 || boton.disabled;
+      }).observe(boton);
+    }
   }
 
   function despuesProducto(raiz, q, s) {
@@ -1163,26 +1285,58 @@
       ganchos.querySelectorAll('[data-categoria-pausa], [data-oferta], [data-rym-envio-promesa]').forEach(function (n) { arriba.appendChild(n); });
     }
     var campo = raiz.querySelector('[data-cant]');
-    function fijar(n) {
-      if (!campo) return;
+    /* La cantidad manda en un solo sitio: el campo, los atajos, la barra
+       fija, el total de los botones y lo que falta para el envío gratis. */
+    function fijar(n, callado) {
+      if (!campo || !p) return;
       var max = parseInt(campo.max, 10) || 10;
-      campo.value = String(Math.max(1, Math.min(max, n || 1)));
+      n = Math.max(1, Math.min(max, n || 1));
+      campo.value = campo.defaultValue = String(n);
+      CANT[sku] = n;
+      var total = RYM.fmtUsd(p.precioUsd * n);
+      raiz.querySelectorAll('[data-cant-atajo]').forEach(function (b) { b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-cant-atajo'), 10) === n)); });
+      raiz.querySelectorAll('[data-total-cartel]').forEach(function (x) { x.textContent = total; });
+      var enBarra = raiz.querySelector('[data-barra-cant]');
+      if (enBarra) enBarra.textContent = String(n);
+      var tope = raiz.querySelector('[data-tope]');
+      if (tope) tope.hidden = n < max;
+      var voz = raiz.querySelector('[data-cant-voz]');
+      if (voz && !callado) voz.textContent = n + (n === 1 ? ' unidad' : ' unidades') + ', ' + total;
+      var eg = raiz.querySelector('[data-envio-gratis]');
+      if (eg) {
+        var enCarrito = RYM.carrito().filter(function (i) { return i.sku !== sku; });
+        var ya = RYM.carrito().find(function (i) { return i.sku === sku; });
+        var g = RYM.ubicacion && RYM.ubicacion.envioGratis ? RYM.ubicacion.envioGratis(enCarrito.concat([{ sku: sku, cant: n + (ya ? ya.cant : 0) }])) : null;
+        eg.hidden = !g;
+        if (g) eg.innerHTML = ic('local_shipping', 'text-[18px] text-primary shrink-0') + '<span>' + (g.falta
+          ? 'Con esto te faltan <strong class="rym-num">' + esc(RYM.fmtUsd(g.falta)) + '</strong> para el envío gratis.'
+          : '<strong>Con esto el envío te sale gratis.</strong>') + '</span>';
+      }
     }
     var menos = raiz.querySelector('[data-cant-menos]'), masUno = raiz.querySelector('[data-cant-mas]');
     if (menos) menos.addEventListener('click', function () { fijar(parseInt(campo.value, 10) - 1); });
     if (masUno) masUno.addEventListener('click', function () { fijar(parseInt(campo.value, 10) + 1); });
     if (campo) campo.addEventListener('change', function () { fijar(parseInt(campo.value, 10)); });
+    raiz.querySelectorAll('[data-cant-atajo]').forEach(function (b) {
+      b.addEventListener('click', function () { fijar(parseInt(b.getAttribute('data-cant-atajo'), 10)); });
+    });
     function agregar(boton, cb) {
       var sel = raiz.querySelector('[data-cant]');
       var cant = sel ? Math.max(1, parseInt(sel.value, 10) || 1) : 1;
-      UI.accion(boton, function () { return RYM.carritoAgregar(sku, cant); }, cb, 'No se pudo agregar');
+      UI.accion(boton, function () {
+        delete CANT[sku];   /* agregado: la próxima vez se empieza en 1 */
+        return Promise.resolve(RYM.carritoAgregar(sku, cant)).catch(function (e) { CANT[sku] = cant; throw e; });
+      }, cb, 'No se pudo agregar');
     }
-    var a = raiz.querySelector('[data-agregar]');
-    if (a) a.addEventListener('click', function () {
-      agregar(a, function () {
+    function agregarYDecir(boton) {
+      agregar(boton, function () {
         UI.toast('Agregado al carrito', RYM.producto(sku).nombre, 'shopping_cart', { accion: { texto: 'Ver carrito', href: href('app/tienda/carrito.html') } });
       });
-    });
+    }
+    var a = raiz.querySelector('[data-agregar]');
+    if (a) a.addEventListener('click', function () { agregarYDecir(a); });
+    if (a && p) barraCompra(raiz, a, fijar, agregarYDecir);
+    fijar(campo ? parseInt(campo.value, 10) : 1, true);
     var c = raiz.querySelector('[data-comprar]');
     if (c) c.addEventListener('click', function () {
       agregar(c, function () {

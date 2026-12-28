@@ -164,13 +164,13 @@
       return raices.indexOf(CAT() ? CAT().raizDe(p.categoria) : '') >= 0 && CAT().disponible(p) > 0 && !p.padreSku;
     }).map(function (p) { return p.sku; });
   }
-  function seccionSugeridos(titulo, skusFuente, n, atributo) {
+  function seccionSugeridos(titulo, skusFuente, n, atributo, primero) {
     var d = remoto() ? sugerencias(skusFuente) : { completa: [], interes: [] };
     if (!d) return '';
     var ya = {};
     skusFuente.forEach(function (sku) { ya[sku] = true; });
     var ub = RYM.ubicacion;
-    var prods = [].concat(d.completa || [], d.interes || [], relleno(skusFuente)).filter(function (sku) {
+    var prods = [].concat(primero || [], d.completa || [], d.interes || [], relleno(skusFuente)).filter(function (sku) {
       if (ya[sku]) return false; ya[sku] = true; return true;
     }).map(function (sku) { return RYM.producto(sku); }).filter(function (p) {
       return p && p.estado === 'publicado' && !(ub && ub.noLlega(p));
@@ -179,10 +179,55 @@
     return '<section class="mt-8" ' + atributo + '><h2 class="font-headline-md text-headline-md text-primary-container mb-3">' + esc(titulo) + '</h2>' +
       CAT().grilla(prods.map(function (p) { return CAT().tarjeta(p); })) + '</section>';
   }
+  /* «Completa tu compra»: lo que falta para poner la mesa, no más de lo mismo.
+     Con una carne se propone el arroz, los frijoles, el aceite y el sazón; con
+     un grano, el resto; con el café, el azúcar y la leche. Son productos de
+     verdad del catálogo (los que hay y llegan), el más económico de cada
+     cosa; lo que falte lo ponen las sugerencias del servidor. */
+  var PIEZAS = {
+    arroz: { cat: /^despensa/, nombre: /^arroz\b/i },
+    frijol: { cat: /^despensa/, nombre: /^(frijol|lenteja|garbanzo|ch[ií]charo)/i },
+    aceite: { cat: /^despensa/, nombre: /^aceite (vegetal|de canola|de girasol|de soya)/i },
+    sazon: { cat: /^despensa/, nombre: /^(saz[oó]n|ajo|comino)/i },
+    carne: { cat: /^carnes/, nombre: /pollo|cerdo|pechuga|pierna|chuleta/i },
+    pasta: { cat: /^despensa/, nombre: /^(espagueti|coditos|tornillo|fideos)/i },
+    tomate: { cat: /^despensa/, nombre: /tomate/i },
+    azucar: { cat: /^despensa/, nombre: /^az[uú]car/i },
+    leche: { cat: /^lacteos/, nombre: /^leche/i },
+    galletas: { cat: /^cafe-dulces/, nombre: /^galletas/i }
+  };
+  var MESA = [
+    ['carne', ['arroz', 'frijol', 'aceite', 'sazon']],
+    ['arroz', ['frijol', 'carne', 'aceite', 'sazon']],
+    ['frijol', ['arroz', 'carne', 'sazon', 'aceite']],
+    ['pasta', ['tomate', 'carne', 'aceite', 'sazon']],
+    ['tomate', ['pasta', 'carne', 'aceite', 'sazon']],
+    ['aceite', ['arroz', 'frijol', 'carne', 'sazon']],
+    ['sazon', ['carne', 'arroz', 'frijol', 'aceite']],
+    ['leche', ['azucar', 'galletas']],
+    ['galletas', ['leche', 'azucar']],
+    ['azucar', ['leche', 'galletas']]
+  ];
+  function esPieza(p, k) { return PIEZAS[k].cat.test(p.categoria || '') && PIEZAS[k].nombre.test(p.nombre || ''); }
+  function paraLaMesa(p) {
+    var regla = MESA.find(function (m) { return esPieza(p, m[0]); });
+    /* cualquier otra carne o embutido también pide arroz y frijoles */
+    var faltan = regla ? regla[1] : /^(carnes|congelados)/.test(p.categoria || '') ? MESA[0][1] : [];
+    var ya = {}, ub = RYM.ubicacion;
+    RYM.carrito().forEach(function (i) { ya[i.sku] = true; });
+    var hay = RYM.catalogoPublico().filter(function (x) {
+      return x.sku !== p.sku && !x.padreSku && CAT().disponible(x) > 0 && !(ub && ub.noLlega(x));
+    }).sort(function (a, b) { return a.precioUsd - b.precioUsd; });
+    return faltan.map(function (k) {
+      var deEsto = hay.filter(function (x) { return esPieza(x, k); });
+      if (deEsto.some(function (x) { return ya[x.sku]; })) return null;   /* ya lo lleva */
+      return deEsto[0] ? deEsto[0].sku : null;
+    }).filter(Boolean);
+  }
   APP.gancho('producto.secciones', function (ctx) {
     var p = ctx && (ctx.producto || ctx.p);
     if (!p) return '';
-    return seccionSugeridos('Completa tu compra', [p.sku], 4, 'data-completa-compra');
+    return seccionSugeridos('Completa tu compra', [p.sku], 4, 'data-completa-compra', paraLaMesa(p));
   });
   /* En el carrito (vista de Pagos): al final del contenido, tras pintar. */
   APP.trasPintar(function (raiz) {

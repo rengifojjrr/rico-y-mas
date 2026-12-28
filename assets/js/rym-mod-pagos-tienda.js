@@ -115,6 +115,26 @@
     });
     return falta ? null : { usd: Math.round(total * 100) / 100, entregas: Object.keys(grupos).length };
   }
+  /* Lo que falta para el envío gratis, con el monto de la zona de entrega
+     (el mismo que aplica el servidor). Sin esa regla no se dice nada; la
+     barra es la cuenta de verdad, sin empujones. */
+  function avanceEnvioGratis(items) {
+    var g = RYM.ubicacion && RYM.ubicacion.envioGratis ? RYM.ubicacion.envioGratis(items.map(function (i) {
+      var p = RYM.producto(i.sku);
+      return { sku: i.sku, cant: Math.max(0, Math.min(i.cant, p.stockFis - p.stockRes)) };   /* lo que de verdad se puede llevar */
+    })) : null;
+    if (!g) return '';
+    var pct = g.falta ? Math.min(99, Math.floor(g.sub / g.desde * 100)) : 100;
+    return '<div data-avance-envio class="rounded-card bg-marfil px-4 py-3 mb-4">' +
+      '<p class="flex items-center gap-2 font-body-md text-body-md text-on-surface">' + ic('local_shipping', 'text-[22px] text-primary shrink-0') + '<span>' +
+        (g.falta ? 'Te faltan <strong class="rym-num">' + esc(RYM.fmtUsd(g.falta)) + '</strong> para el envío gratis.' : '<strong>El envío te sale gratis.</strong>') + '</span></p>' +
+      '<div class="mt-2 h-2 rounded-full bg-surface-container-lowest overflow-hidden" role="progressbar" aria-label="Avance hacia el envío gratis" aria-valuemin="0" aria-valuemax="' + g.desde + '" aria-valuenow="' + Math.min(g.sub, g.desde) + '" aria-valuetext="' +
+        esc(g.falta ? RYM.fmtUsd(g.sub) + ' de ' + RYM.fmtUsd(g.desde) : 'Envío gratis') + '"><div class="h-full rounded-full bg-primary" style="width: ' + pct + '%"></div></div></div>';
+  }
+  /* Lo que ya no alcanza (se agotó o quedan menos de las que pediste). */
+  function sinAlcanzar(items) {
+    return items.filter(function (i) { var p = RYM.producto(i.sku); return p.stockFis - p.stockRes < i.cant; });
+  }
   var CUPON_GUARDADO = 'rym.cupon';
   function cuponGuardado() { try { return sessionStorage.getItem(CUPON_GUARDADO) || ''; } catch (e) { return ''; } }
 
@@ -141,6 +161,9 @@
         ic('block', 'text-[18px]') + '<span class="flex-1 min-w-[12rem]"><strong>' + (fuera.length === 1 ? 'Un producto no llega' : fuera.length + ' productos no llegan') + ' a ' +
         esc(RYM.ubicacion.municipio().nombre) + '.</strong> Quítalos del carrito o elige otra ubicación para pagar.</span>' +
         '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar ubicación</button></div>' : '') +
+      (sinAlcanzar(items).length ? '<p data-carrito-sin-stock role="status" class="flex items-start gap-2 rounded-card border border-error bg-error-container/40 px-4 py-3 mb-4 font-body-sm text-body-sm text-on-error-container">' +
+        ic('info', 'text-[18px] shrink-0 mt-0.5') + '<span><strong>Mientras comprabas se vendió algo de tu carrito.</strong> Ajusta lo que está en rojo y sigue: lo demás está guardado.</span></p>' : '') +
+      avanceEnvioGratis(items) +
       '<div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 lg:gap-6 items-start">' +
       '<div class="rounded-card border border-outline-variant bg-surface-container-lowest overflow-hidden">' +
       '<p data-carrito-cuenta class="px-4 py-3 bg-marfil font-headline-sm text-[18px] font-bold text-on-surface">' + items.length + ' producto' + (items.length === 1 ? '' : 's') + ' · ' + unidades + ' unidad' + (unidades === 1 ? '' : 'es') + '</p>' +
@@ -158,6 +181,10 @@
             (cont ? '<span class="block font-body-sm text-body-sm text-on-surface-variant">' + esc(cont) + '</span>' : '') +
             (noLlega(p) ? '<p data-no-llega class="flex items-start gap-1 font-body-sm text-body-sm font-semibold text-error mt-0.5">' + ic('block', 'text-[16px] mt-0.5 shrink-0') +
               'No llega a ' + esc(noLlega(p)) + '</p>'
+            : disponible < i.cant ? '<p data-sin-stock class="flex flex-wrap items-center gap-x-3 font-body-sm text-body-sm font-semibold text-error mt-0.5"><span>' +
+                (disponible > 1 ? 'Solo quedan ' + disponible : disponible > 0 ? 'Solo queda 1' : 'Se agotó') + '</span>' +
+                (disponible > 0 ? '<button type="button" data-ajustar="' + esc(p.sku) + '" data-hasta="' + disponible + '" class="inline-flex items-center min-h-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2">Dejar ' + disponible + '</button>'
+                  : '<button type="button" data-quitar="' + esc(p.sku) + '" class="inline-flex items-center min-h-[44px] font-label-md text-label-md font-bold text-primary underline underline-offset-2">Quitarlo</button>') + '</p>'
             : '<p class="font-body-sm text-body-sm ' + (disponible >= i.cant + 1 ? 'text-tertiary' : 'text-warning') + ' mt-0.5">' +
               (disponible >= i.cant + 1 ? 'Disponible' : 'Quedan pocas unidades') + '</p>') + '</div>' +
           '<div class="col-start-2 sm:col-start-auto flex flex-wrap items-end gap-x-5 gap-y-2 sm:contents">' +
@@ -216,6 +243,11 @@
         UI.accion(b, function () { return RYM.carritoQuitar(b.getAttribute('data-quitar')); });
       });
     });
+    raiz.querySelectorAll('[data-ajustar]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        UI.accion(b, function () { return RYM.carritoCambiar(b.getAttribute('data-ajustar'), parseInt(b.getAttribute('data-hasta'), 10)); });
+      });
+    });
     var fc = raiz.querySelector('form[data-cupon-carrito]');
     if (fc) fc.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -226,9 +258,10 @@
     });
     var rail = raiz.querySelector('[data-rail-accion]');
     if (rail) {
-      var bloqueado = RYM.carrito().some(function (i) { return noLlega(RYM.producto(i.sku)); });
+      var noVa = RYM.carrito().some(function (i) { return noLlega(RYM.producto(i.sku)); });
+      var bloqueado = noVa || sinAlcanzar(RYM.carrito()).length > 0;
       rail.innerHTML = '<button type="button" data-checkout' + (bloqueado ? ' disabled' : '') + ' class="w-full inline-flex items-center justify-center gap-2 min-h-[52px] px-5 rounded-full bg-primary text-on-primary font-label-md text-[18px] font-bold hover:bg-primary-container disabled:opacity-50 disabled:cursor-not-allowed">Continuar con la entrega</button>' +
-        (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">Quita lo que no llega a ' + esc(RYM.ubicacion.municipio().nombre) + ' para continuar.</p>' : '');
+        (bloqueado ? '<p class="mt-2 font-body-sm text-body-sm text-error">' + (noVa ? 'Quita lo que no llega a ' + esc(RYM.ubicacion.municipio().nombre) : 'Ajusta lo que está en rojo') + ' para continuar.</p>' : '');
       rail.querySelector('[data-checkout]').addEventListener('click', function () {
         if (s && s.rol === 'comprador') location.href = href('app/tienda/checkout.html');
         else location.href = href('entrar.html') + '?volver=' + encodeURIComponent('app/tienda/checkout.html');
@@ -255,7 +288,7 @@
     barra.querySelector('button').addEventListener('click', function () { boton.click(); });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (e) {
-        barra.hidden = e[0].isIntersecting;
+        barra.hidden = e[e.length - 1].isIntersecting;
       }).observe(boton);
     }
   }
@@ -1078,6 +1111,10 @@
     }
     if (!cotizacionVigente() && !c.error) cotizar();
     else if (c.error && c.clave !== claveCot()) cotizar();
+    /* si el error fue por quedarse sin internet, se reintenta solo al volver */
+    if (c.error && navigator.onLine === false) window.addEventListener('online', function () {
+      if (document.body.contains(raiz.querySelector('[data-recotizar]'))) { c.clave = null; c.error = null; cotizar(); }
+    }, { once: true });
   }
 
   function vCheckout(q, s) { return P().remoto() ? vCheckoutRemoto(q, s) : vCheckoutLocal(q, s); }
@@ -1237,8 +1274,8 @@
         'Rico y Más nunca ve ni guarda los datos de tu tarjeta: los procesa Square.</p>' +
       '<div data-sq-tarjeta class="min-h-[96px]"><p data-sq-cargando class="font-body-sm text-body-sm text-on-surface-variant">' +
         ic('hourglass_top', 'text-[16px] align-middle') + ' Cargando el formulario seguro…</p></div>' +
-      '<p data-sq-error role="alert" class="hidden mt-2 font-body-sm text-body-sm text-error"></p>' +
-      '<p data-sq-aviso role="status" class="hidden mt-2 rounded-btn bg-secondary-container text-on-secondary-container px-3 py-2 font-body-sm text-body-sm"></p>' +
+      '<div data-sq-error role="alert" class="hidden mt-3 rounded-btn border border-error bg-error-container/40 text-on-error-container px-3 py-2 font-body-sm text-body-sm"></div>' +
+      '<div data-sq-aviso role="status" class="hidden mt-3 rounded-btn bg-secondary-container text-on-secondary-container px-3 py-2 font-body-sm text-body-sm"></div>' +
       '<div class="rym-acciones mt-4">' + btn('Pagar ' + P().monto(esp.esperado_usd, 'USD'),
         { estilo: 'primario', icono: 'lock', attr: 'data-sq-pagar data-monto="' + esc(monto) + '" disabled' }) + '</div>', 'rym-no-imprimir');
   }
@@ -1251,6 +1288,11 @@
       method: 'POST',
       headers: { 'content-type': 'application/json', apikey: C.supabaseKey, 'x-rym-sesion': RYM._sesionToken() || '' },
       body: JSON.stringify(cuerpo)
+    }).catch(function () {
+      /* sin respuesta: no se sabe si el servidor llegó a recibirlo */
+      var e = new Error('No hay conexión con el servidor. Revisa tu internet.');
+      e.sinRed = true;
+      throw e;
     }).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (d) {
         if (r.ok && d && !d.error) return d;
@@ -1290,7 +1332,26 @@
     var aviso = c.querySelector('[data-sq-aviso]');
     var id = c.getAttribute('data-pago');
     var tarjeta = null;
-    function decir(el, t) { el.textContent = t || ''; el.classList.toggle('hidden', !t); }
+    /* título en negrita, la explicación y, si hace falta, un botón */
+    function decir(el, t, titulo, boton) {
+      el.innerHTML = t ? (titulo ? '<strong class="block">' + esc(titulo) + '</strong>' : '') + esc(t) +
+        (boton ? '<span class="block mt-2">' + btn(boton.texto, { icono: 'refresh', attr: 'data-sq-accion', clase: 'min-h-[44px]' }) + '</span>' : '') : '';
+      el.classList.toggle('hidden', !t);
+      var b = boton && el.querySelector('[data-sq-accion]');
+      if (b) b.addEventListener('click', boton.hacer);
+    }
+    /* Se cortó internet justo al cobrar: puede haber pasado o no. Se mira
+       cómo quedó el pago antes de dejar pagar otra vez (el servidor tampoco
+       cobra dos veces el mismo pago). */
+    function comprobar() {
+      P().invalidar('pago');
+      return RYM.refrescar().catch(function () {
+        UI.toast('Sigues sin conexión', 'Lo comprobamos solos en cuanto vuelva el internet.', 'cloud_off');
+      });
+    }
+    function montar() {
+    zona.innerHTML = '<p data-sq-cargando class="font-body-sm text-body-sm text-on-surface-variant">' + ic('hourglass_top', 'text-[16px] align-middle') + ' Cargando el formulario seguro…</p>';
+    decir(err, '');
     sqLlamar({ accion: 'config' }).then(function (cfg) {
       if (!cfg.disponible) throw new Error('El pago con tarjeta todavía no está disponible. Escríbenos y te ayudamos a pagar por otro método.');
       return sqCargarSdk(cfg.entorno).then(function (Sq) {
@@ -1303,8 +1364,13 @@
       return card.attach(zona).then(function () { boton.disabled = false; });
     }).catch(function (e) {
       zona.innerHTML = '';
-      decir(err, (e && e.message) || 'No se pudo cargar el formulario de pago.');
+      var corte = (e && e.sinRed) || navigator.onLine === false;
+      decir(err, corte ? 'Tu pedido está guardado. En cuanto vuelva el internet seguimos donde ibas.' : (e && e.message) || 'No se pudo cargar el formulario de pago.',
+        corte ? 'Estás sin conexión' : '', { texto: 'Reintentar', hacer: montar });
+      if (corte) window.addEventListener('online', function () { if (document.body.contains(zona) && !tarjeta) montar(); }, { once: true });
     });
+    }
+    montar();
 
     boton.addEventListener('click', function () {
       if (!tarjeta || boton.disabled) return;
@@ -1319,10 +1385,10 @@
           var motivo = t && t.errors && t.errors[0] && t.errors[0].message;
           throw new Error(motivo ? 'Revisa los datos de la tarjeta: ' + motivo : 'Revisa los datos de la tarjeta.');
         }
-        return sqLlamar({ accion: 'pagar', pago: id, token: t.token });
+        return sqLlamar({ accion: 'pagar', pago: id, token: t.token }).catch(function (e) { if (e.sinRed) e.alCobrar = true; throw e; });
       }).then(function (r) {
         if (r.estado === 'fallido') {
-          decir(err, r.mensaje || 'No pudimos cobrar con esta tarjeta. Prueba con otra.');
+          decir(err, (r.mensaje || 'No pudimos cobrar con esta tarjeta. Prueba con otra.') + ' Tu pedido sigue guardado: puedes intentarlo otra vez aquí mismo.', 'El pago no pasó y no se te cobró');
           boton.disabled = false;
           return;
         }
@@ -1332,6 +1398,13 @@
         /* aprobado: la página pasa a «¡Gracias por tu compra!», que va arriba */
         return RYM.refrescar().then(function () { if (r.estado === 'completado') window.scrollTo(0, 0); });
       }).catch(function (e) {
+        if (e && e.alCobrar) {
+          /* el botón de pagar se queda apagado hasta saber qué pasó */
+          decir(aviso, 'No sabemos todavía si el pago pasó. No vuelvas a pagar: comprueba primero cómo quedó.', 'Se cortó la conexión mientras cobrábamos',
+            { texto: 'Comprobar el pago', hacer: comprobar });
+          window.addEventListener('online', function () { if (document.body.contains(zona)) comprobar(); }, { once: true });
+          return;
+        }
         decir(err, (e && e.message) || 'No pudimos cobrar con esta tarjeta.');
         boton.disabled = false;
       }).then(function () { boton.removeAttribute('aria-busy'); });
