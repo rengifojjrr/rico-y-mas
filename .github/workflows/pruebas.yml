@@ -69,6 +69,7 @@ jobs:
           python3 tools/fuentes.py --comprobar
           python3 tools/generar_cuba.py --comprobar
           python3 tools/generar_imagenes.py --comprobar
+          python3 tools/armar_sitio.py
 
       - name: Caché de Chromium
         id: cache-chromium

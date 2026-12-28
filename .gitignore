@@ -16,3 +16,5 @@ id_rsa*
 id_ed25519*
 credentials.json
 service-account*.json
+# lo que se publica en Cloudflare Pages: lo arma tools/armar_sitio.py
+sitio/

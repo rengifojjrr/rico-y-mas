@@ -711,6 +711,7 @@ def generar():
     salida.update(aterr)
     salida['sitemap.xml'] = sitemap([(SITIO + '/', cat['actualizado'])] + sorted(urls_aterr) + sorted(urls_comida))
     salida['robots.txt'] = robots()
+    salida['404.html'] = maqueta.no_encontrada(meta_politica(), SITIO)
     return salida, version, len(mods)
 
 

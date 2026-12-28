@@ -369,6 +369,17 @@ antes y después en `docs/capturas/2812/`. Prueba: `tools/e2e-ficha.js`.
 - **Lo que sale mal:** agotado en la ficha y a mitad de compra, sin resultados, sin conexión, tarjeta rechazada y corte al
   cobrar (no deja pagar dos veces: primero «Comprobar el pago»).
 
+## Todo listo para mudar el sitio a Cloudflare Pages (28/12/2026)
+
+- `tools/armar_sitio.py` deja en `sitio/` (fuera de git) solo lo que se
+  publica, por lista blanca, con `_headers` y `_redirects`.
+- `tools/comprobar-sitio.js` revisa el sitio ya servido: cada página en su
+  dirección, lo que no es del sitio en 404, cabeceras, service worker y la
+  tienda sin señal.
+- `404.html` propia (también para GitHub Pages).
+- Los pasos, con lo que se toca en Cloudflare y en GoDaddy y cómo volver
+  atrás: [CLOUDFLARE.md](CLOUDFLARE.md). El DNS no se ha tocado.
+
 ## La tarjeta «te llega una compra» (28/12/2026)
 
 - `assets/js/rym-mod-tarjeta.js`: en las gracias (con el pago confirmado) y en

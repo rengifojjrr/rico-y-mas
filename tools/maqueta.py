@@ -9,6 +9,7 @@ el catálogo, sale de tools/catalogo-publicado.json (tools/catalogo_publicado.py
 import html
 import json
 import os
+import re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -149,6 +150,17 @@ def pagina(csp, sitio, ruta, titulo, desc, cuerpo, grafo, imagen=None, tipo='web
         'csp': csp, 'titulo': esc(titulo), 'desc': esc(desc), 'url': esc(sitio + '/' + ruta + '/'), 'tipo': tipo, 'base': base,
         'og_titulo': esc(og_titulo or titulo), 'imagen': esc(imagen or sitio + '/assets/img/app/compartir.jpg'), 'clase': clase,
         'ld': ld_json({'@context': 'https://schema.org', '@graph': grafo}), 'cuerpo': cuerpo, 'cesta': ic('carrito')}
+
+
+def no_encontrada(csp, sitio):
+    """404.html: lo que se ve en una dirección que no existe (a cualquier profundidad: todo desde la raíz)."""
+    cuerpo = ('<section class="hero"><div class="c"><h1>Esa página no está</h1>'
+              '<p class="guia-corta">Puede que el enlace esté incompleto o que el producto ya no se venda.</p>'
+              '<p><a class="btn" href="../">Ir a la tienda</a></p>'
+              '<p><a href="../%s">Ver todos los productos y precios</a></p></div></section>' % 'mercado-online-cuba/')
+    s = pagina(csp, sitio, '404', 'Esa página no está · Rico y Más', 'La dirección que buscas no existe en Rico y Más.', cuerpo, [])
+    s = s.replace('content="index, follow"', 'content="noindex"').replace('"../', '"/')
+    return re.sub(r'<link rel="canonical"[^>]*>\n|<meta property="og:[^>]*>\n|<meta name="twitter:[^>]*>\n|<script type="application/ld\+json">.*?</script>\n', '', s)
 
 
 REDIRECCION = """<!DOCTYPE html>
