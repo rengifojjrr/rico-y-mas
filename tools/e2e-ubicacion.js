@@ -2,8 +2,8 @@
 /**
  * Pruebas en navegador de «primero la ubicación» y del mapa de la dirección
  * (como en Rappi, 11/12/2026):
- *   · la primera vez que se entra a la tienda se pregunta «¿A dónde
- *     enviamos?», una sola vez por pestaña;
+ *   · al entrar no se pregunta nada (28/12/2026): la ventana «¿A dónde
+ *     enviamos?» sale al tocar la ubicación de la cabecera;
  *   · sin ubicación elegida, agregar al carrito la pide antes;
  *   · las listas esconden lo que no llega (con «Verlos igual»);
  *   · la dirección nueva se marca en el mapa con «Usar mi ubicación»: llena
@@ -37,9 +37,12 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
     await hoja.waitFor({ state: 'detached', timeout: 15000 });
   }
 
-  await prueba('al entrar por primera vez la tienda pregunta «¿A dónde enviamos?» (una vez por pestaña)', async () => {
+  await prueba('al entrar no sale ninguna ventana; tocando la ubicación de la cabecera se elige', async () => {
     await limpio();
     await abrir('tienda/inicio');
+    await p.waitForTimeout(900);
+    if (await hoja.count()) throw new Error('la tienda pregunta la ubicación nada más entrar');
+    await p.locator('[data-ubicacion-cabecera]').click();
     await hoja.waitFor({ timeout: 8000 });
     if (!(await hoja.locator('[data-ub-gps]').count())) throw new Error('falta «Usar mi ubicación»');
     await elegirEnHoja('MAY', GUINES);
@@ -54,22 +57,22 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
     if (await hoja.count()) throw new Error('volvió a preguntar con la ubicación ya elegida');
   });
 
-  await prueba('con «Ahora no», no insiste al navegar, pero agregar al carrito pide la ubicación antes', async () => {
+  await prueba('la ventana sale al agregar el primer producto (diciendo por qué) y no vuelve a salir con el segundo', async () => {
     await limpio();
-    await abrir('tienda/inicio');
-    await hoja.waitFor({ timeout: 8000 });
-    await hoja.locator('[data-cerrar]').click();
-    await hoja.waitFor({ state: 'detached' });
     await abrir('tienda/resultados');
     await p.waitForTimeout(700);
-    if (await hoja.count()) throw new Error('volvió a preguntar en la misma pestaña');
-    const mas = p.locator('[data-anadir]').first();
-    await mas.waitFor({ timeout: 15000 });
-    await mas.click();
+    if (await hoja.count()) throw new Error('la lista pregunta la ubicación al entrar');
+    const mas = p.locator('[data-anadir]');
+    await mas.first().waitFor({ timeout: 15000 });
+    await mas.first().click();
     await hoja.waitFor({ timeout: 8000 });
     if (!/Antes de agregar/.test(await hoja.innerText())) throw new Error('la hoja no dice por qué la pide');
     await elegirEnHoja('HAB', 'HAB-plaza-de-la-revolucion');
     await aviso('Agregado al carrito');
+    await p.waitForTimeout(400);
+    await mas.nth(1).click();
+    await p.waitForFunction(() => RYM.carrito().reduce((n, i) => n + i.cant, 0) >= 2, null, { timeout: 10000 });
+    if (await hoja.count()) throw new Error('volvió a preguntar con la ubicación ya elegida');
   });
 
   await pruebaSolo('local', 'las listas esconden lo que no llega a la ubicación, con «Verlos igual»', async () => {
@@ -90,7 +93,6 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
   await prueba('dirección nueva con el pin del mapa: llena el municipio, la calle y el reparto; sin «entre calles» y con un teléfono de EE. UU.', async () => {
     await limpio();
     await login('comprador');
-    await p.evaluate(() => sessionStorage.setItem('rym.ubicacion.preguntada', '1'));
     await ctx.grantPermissions(['geolocation']);
     await ctx.setGeolocation({ latitude: 20.0217, longitude: -75.8294 });
     await abrir('tienda/direcciones');
@@ -129,6 +131,7 @@ const SANTIAGO = 'SCU-santiago-de-cuba';
       /* una ubicación vieja de Baracoa no vale: se vuelve a proponer La Habana */
       await p.evaluate((id) => localStorage.setItem('rym.ubicacion.v1', JSON.stringify({ id: id, t: Date.now() })), BARACOA);
       await abrir('tienda/inicio');
+      await p.locator('[data-ubicacion-cabecera]').click();
       await hoja.waitFor({ timeout: 8000 });
       if (!/solo en\s+La Habana/.test(await hoja.locator('[data-ub-solo]').innerText())) throw new Error('la hoja no dice que es solo La Habana');
       if (await hoja.locator('[data-ub-volver], [data-ub-provincia]').count()) throw new Error('la hoja ofrece otras provincias');

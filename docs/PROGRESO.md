@@ -349,6 +349,26 @@ y solo las dos de pago admiten Square. Las 45 suites, en verde contra la base lo
 - Prueba: `tools/e2e-catalogo.js` («portada: carrusel accesible…»). El presupuesto de peso de la tienda sube 5 KB por
   la portada (`tools/e2e-plataforma.js`).
 
+## Ficha de producto y compra (28/12/2026)
+
+La ficha, las listas y el pago, para que se compre sin buscar el botón. Mismo diseño, letra y colores; capturas de
+antes y después en `docs/capturas/2812/`. Prueba: `tools/e2e-ficha.js`.
+
+- **Ficha:** cabecera de una fila en el celular (el buscador, detrás de su lupa), foto que cede sitio, y nombre, precio,
+  cantidad (atajos 1 · 2 · 4 y − +) y «Agregar · $23,10» sin bajar en 360 × 740 y 375 × 812. Medido con los 78
+  productos del catálogo real. Al bajar, barra fija con la cantidad y el mismo botón. El total del botón es un cartel:
+  el que cobra es el del servidor (`rym_pedido_cotizar` y `rym_pedido_crear`).
+- **Ubicación, una vez:** arriba. La ventana ya no sale al entrar: al agregar el primer producto o al tocarla. El aviso
+  es de una línea y con «Entendido» no vuelve.
+- **Filtros a la vista:** categoría y precio, cada uno con su número. No hay «llega hoy o mañana»: todo el catálogo tiene
+  el mismo plazo (1–2 días) y el filtro no filtraría nada.
+- **Envío gratis:** «te faltan $X» sale de la regla de la zona (`rym.zonas_entrega.gratis_desde_usd`), solo cuenta lo que
+  de verdad se puede llevar y sin regla no se dice.
+- **Completa tu compra:** primero lo que falta para la comida (arroz, frijoles, aceite…). No dice «con esto comen 4»: el
+  catálogo no trae raciones y no se inventan.
+- **Lo que sale mal:** agotado en la ficha y a mitad de compra, sin resultados, sin conexión, tarjeta rechazada y corte al
+  cobrar (no deja pagar dos veces: primero «Comprobar el pago»).
+
 ## Siguiente
 
 Lo que depende de Juan (ver el informe del PR): logo vectorial, tarifas, catálogo y comercios reales, datos de pago,

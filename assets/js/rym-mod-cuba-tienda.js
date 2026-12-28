@@ -16,13 +16,18 @@
    días · envío $…, gratis desde $…» con la tarifa de la zona y el tipo de
    envío real del producto (rym_envio_promesa, que también dice si el
    comercio está de vacaciones).
-   Primero la ubicación (como Rappi, 11/12/2026): la primera vez que se
-   entra a la tienda se pregunta «¿A dónde enviamos?» (las direcciones
-   guardadas, «Usar mi ubicación» o el municipio de la lista); con una
-   dirección predeterminada se usa esa sin preguntar. Agregar al carrito sin
-   ubicación elegida la pide antes (pedir()). Las listas esconden lo que no
-   llega (verNoLlegan() lo muestra igual). Las pruebas lo saltan con
-   window.RYM_SIN_PREGUNTAR_UBICACION.
+   La ubicación se dice una vez, en la cabecera, y no se pregunta al entrar
+   (28/12/2026; antes salía una ventana nada más llegar): la ventana «¿A
+   dónde enviamos?» sale al agregar el primer producto (pedir()) o cuando la
+   persona toca la ubicación. Con una dirección predeterminada se usa esa sin
+   preguntar. El aviso de la propuesta se va para siempre con «Entendido»
+   (rym.ubicacion.aviso) y solo sale donde se
+   mira el catálogo (nunca en la ficha ni al pagar). Las listas esconden lo que no
+   llega (verNoLlegan() lo muestra igual). Las pruebas se saltan la ventana
+   con window.RYM_SIN_PREGUNTAR_UBICACION.
+     · envioGratis(items) → {desde, sub, falta} con el monto de envío gratis
+       de la zona (rym.zonas_entrega, el mismo que cobra el servidor), o null
+       si la zona no lo tiene o la compra va en varias entregas.
    Sin servidor, la cobertura se emula: el comercio de la demo (SEL-014)
    llega a La Habana, Artemisa y Mayabeque; los demás, a todo el país en
    envío regular; las tarifas son las de ejemplo de la tarifa plana.
@@ -329,15 +334,40 @@
     }
     return c.dato;
   }
+  /* Cuánto falta para el envío gratis. La regla es la de la zona de entrega
+     en la base (gratis_desde_usd); si no existe, no se dice nada. Con más de
+     una entrega (varios comercios o tipos de envío) cada una tiene su cuenta
+     y un solo número mentiría: tampoco se dice. */
+  function envioGratis(items, cob) {
+    var c = cob || cobertura();
+    if (!c || !c.zonas || !items || !items.length) return null;
+    var grupo = null, sub = 0, todos = true, varios = false;
+    items.forEach(function (i) {
+      var p = RYM.producto(i.sku);
+      if (!p) return;
+      var k = p.sellerId + '|' + tipoDe(p);
+      if (grupo && grupo !== k) varios = true;
+      grupo = k;
+      sub += p.precioUsd * i.cant;
+      if (!p.envioGratis) todos = false;
+    });
+    var z = grupo && c.zonas[grupo.split('|')[1]];
+    var desde = z ? Number(z.gratis_desde_usd) : 0;
+    if (varios || !desde) return null;
+    sub = Math.round(sub * 100) / 100;
+    return { desde: desde, sub: sub, falta: todos ? 0 : Math.max(0, Math.round((desde - sub) * 100) / 100) };
+  }
   function zonaTexto(z) {
     return 'envío ' + RYM.fmtUsd(z.tarifa_usd) + (z.gratis_desde_usd ? ', gratis desde ' + RYM.fmtUsd(z.gratis_desde_usd) : '');
   }
   function promesaHtml(p) {
     var m = municipio(), c = cobertura(), r = promesa(p);
-    var cambiar = '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar ubicación</button>';
+    var cambiar = '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md font-bold text-primary underline underline-offset-2">Cambiar ubicación</button>';
+    /* el lugar ya está a la vista en la cabecera: aquí lo lee el lector de pantalla */
+    var lugar = '<span class="sr-only"> a ' + esc(m.nombre) + '</span>';
     if (!c || (remoto() && !r)) {
       return '<p class="flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant">' + ic('progress_activity', 'text-[18px] animate-spin') +
-        'Calculando la entrega a ' + esc(m.nombre) + '…</p>';
+        'Calculando la entrega' + lugar + '…</p>';
     }
     var t = tipoDe(p), z = (c.zonas || {})[t];
     if (llega(p) === false || (r && r.no_llega)) {
@@ -356,7 +386,7 @@
     var o = r && r.opciones && r.opciones[0];
     var dias = o ? { min: o.dias_min, max: o.dias_max } : { min: z && z.dias_min, max: z && z.dias_max };
     return '<p class="flex items-start gap-1.5 font-body-sm text-body-sm text-tertiary font-semibold" data-promesa-texto>' + ic('local_shipping', 'text-[18px] shrink-0') +
-      '<span>Llega a ' + esc(m.nombre) + (z ? ' en ' + dias.min + '–' + dias.max + ' días · ' + zonaTexto(z) : '') + '</span></p>' +
+      '<span>Llega' + lugar + (z ? ' en ' + dias.min + '–' + dias.max + ' días · ' + zonaTexto(z) : '') + '</span></p>' +
       '<p class="ml-6 font-body-sm text-body-sm text-on-surface-variant">' + (t !== 'regular' ? 'Envío ' + esc(TIPOS[t].toLowerCase()) + ' · ' : '') +
         'A domicilio de 8:00 a 20:00. ' + (z && z.ejemplo ? '<span class="text-[12px]">Tarifa de ejemplo.</span> ' : '') + cambiar + '</p>';
   }
@@ -368,33 +398,38 @@
   /* ---------------------------------------------------------------------
      Tras pintar: botones de la cabecera, aviso de la propuesta y la ficha
      ------------------------------------------------------------------- */
-  var VISTAS_PREGUNTA = /^tienda\/(inicio|resultados|categorias|coleccion|combos|producto|seller|carrito|favoritos)$/;
-  var preguntada = false;
-  function yaPreguntada() { try { return preguntada || sessionStorage.getItem('rym.ubicacion.preguntada') === '1'; } catch (e) { return preguntada; } }
-  function marcarPreguntada() { preguntada = true; try { sessionStorage.setItem('rym.ubicacion.preguntada', '1'); } catch (e) { } }
-  function preguntarAlEntrar(vista) {
-    if (!propuesta() || sinPreguntar() || yaPreguntada() || !VISTAS_PREGUNTA.test(vista || '')) return;
-    if (RYM.sesion() && !comprador()) return;
-    if (document.querySelector('.rym-velo')) return;
-    marcarPreguntada();
+  /* Al entrar no se pregunta nada: si la cuenta tiene una dirección de
+     siempre (la predeterminada, o la única), se usa esa en silencio. */
+  var VISTAS_TIENDA = /^tienda\/(inicio|resultados|categorias|coleccion|combos|producto|seller|carrito|favoritos)$/;
+  var usada = false;
+  function usarLaDeSiempre(vista) {
+    if (usada || !propuesta() || sinPreguntar() || !VISTAS_TIENDA.test(vista || '') || !comprador()) return;
     var g = guardadas(), pre = g.find(function (d) { return d.predeterminada; }) || (g.length === 1 ? g[0] : null);
-    if (pre) { elegir(RYM.direcciones.campos(pre).municipioId, true).catch(function () { }); return; }   // la de siempre, sin preguntar
-    setTimeout(function () { if (propuesta() && !document.querySelector('.rym-velo')) abrir(); }, 300);
+    if (!pre) return;
+    usada = true;
+    elegir(RYM.direcciones.campos(pre).municipioId, true).catch(function () { });
+  }
+  var CLAVE_AVISO = 'rym.ubicacion.aviso';
+  function avisoVisto(v) {
+    try {
+      if (v) localStorage.setItem(CLAVE_AVISO, '1');
+      return localStorage.getItem(CLAVE_AVISO) === '1';
+    } catch (e) { return !!v; }
   }
 
   APP.trasPintar(function (raiz, vista) {
     raiz.querySelectorAll('[data-ubicacion-abrir]').forEach(function (b) { b.addEventListener('click', function () { abrir(); }); });
-    preguntarAlEntrar(vista);
+    usarLaDeSiempre(vista);
     var main = raiz.querySelector('main');
-    if (main && propuesta() && !main.querySelector('[data-ubicacion-propuesta]') && /^tienda\//.test(vista || '')) {
-      var m = municipio();
-      main.insertAdjacentHTML('afterbegin', '<p data-ubicacion-propuesta class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4 px-3 py-1 rounded-btn bg-marfil font-body-sm text-body-sm text-on-surface">' +
-        ic('location_on', 'text-[18px] text-primary') + '<span>Te mostramos lo que llega a <strong>' + esc(m.nombre + ', ' + m.provincia) + '</strong>. ¿Tu familia vive en otro lugar?</span>' +
+    if (main && propuesta() && !avisoVisto() && !main.querySelector('[data-ubicacion-propuesta]') && /^tienda\/(inicio|resultados|categorias|coleccion|combos)$/.test(vista || '')) {
+      /* una línea: el lugar ya está escrito en la cabecera */
+      main.insertAdjacentHTML('afterbegin', '<p data-ubicacion-propuesta class="flex items-center gap-x-3 mb-3 lg:mb-4 px-3 rounded-btn bg-marfil font-body-sm text-body-sm text-on-surface">' +
+        ic('location_on', 'text-[18px] text-primary hidden sm:inline-block') + '<span>¿Envías a otro lugar?</span>' +
         '<button type="button" data-ubicacion-abrir class="rym-tocable font-label-md text-label-md text-secondary hover:underline">Cambiar</button>' +
         '<button type="button" data-ubicacion-ok class="rym-tocable ml-auto font-label-md text-label-md text-on-surface-variant hover:underline">Entendido</button></p>');
       var aviso = main.querySelector('[data-ubicacion-propuesta]');
       aviso.querySelector('[data-ubicacion-abrir]').addEventListener('click', function () { abrir(); });
-      aviso.querySelector('[data-ubicacion-ok]').addEventListener('click', function () { escribir(actual()); aviso.remove(); });
+      aviso.querySelector('[data-ubicacion-ok]').addEventListener('click', function () { avisoVisto(true); aviso.remove(); });
     }
     if (vista === 'tienda/producto') {
       var caja = raiz.querySelector('[data-rym-envio-promesa]');
@@ -420,5 +455,5 @@
   });
 
   RYM.ubicacion = { actual: actual, municipio: municipio, propuesta: propuesta, elegidaEnTienda: elegidaEnTienda, elegir: elegir, abrir: abrir, pedir: pedir, verNoLlegan: verNoLlegan,
-    cobertura: cobertura, cargar: cargar, llega: llega, noLlega: noLlega, tipo: tipoDe, TIPOS: TIPOS, emulada: emulada };
+    cobertura: cobertura, cargar: cargar, llega: llega, noLlega: noLlega, envioGratis: envioGratis, tipo: tipoDe, TIPOS: TIPOS, emulada: emulada };
 })();

@@ -356,8 +356,10 @@ function servidor(sitio) {
     /* KB con gzip. Seller y admin suben 10 KB (9/12/2026) por el catálogo de demo de 112 productos de
        rym-datos.js, que va en el núcleo de todas las páginas; lo pendiente es cargarlo solo en modo local.
        La tienda sube 5 KB (12/12/2026) por el carrusel de la portada y los banners de la casa
-       (rym-mod-portada-tienda.js, solo en tienda/inicio: el Seller Center y el Backoffice no lo bajan) */
-    const PRESUPUESTO = { tienda: 365, seller: 410, admin: 460 };
+       (rym-mod-portada-tienda.js, solo en tienda/inicio: el Seller Center y el Backoffice no lo bajan).
+       Las tres suben 5 KB (28/12/2026) por la ficha nueva: barra fija de compra, atajos, filtros con su número y los
+       avisos de sin conexión, que viven en rym-mod-catalogo.js, rym-app.js y rym.css (los cargan las tres) */
+    const PRESUPUESTO = { tienda: 370, seller: 415, admin: 465 };
     const FUENTES = ['opensans.woff2', 'opensans-condensada.woff2', 'material-symbols-subset.woff2', 'jetbrains-500.woff2'].map((f) => path.join(RAIZ, 'assets', 'fuentes', f));
     const medidas = {};
     for (const [sup, pagina] of [['tienda', 'app/tienda/inicio.html'], ['seller', 'app/seller/panel.html'], ['admin', 'app/admin/panel.html']]) {
