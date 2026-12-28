@@ -748,7 +748,8 @@ Realtime: en un proyecto compartido delataría la actividad de Rico y Más.
    node tools/verificar-beta.js http://127.0.0.1:8099` (las llamadas a la API
    salen por el proceso de la prueba). Sin variables y con el sitio en local,
    `npm test` usa el modo local y no toca la nube.
-7. Publicar el sitio: GitHub Pages lo reconstruye desde `main`. Los push
+7. Publicar el sitio: Cloudflare Pages lo reconstruye desde `main` (docs/CLOUDFLARE.md). Lo que
+   sigue vale para GitHub Pages, que queda de respaldo. Los push
    hechos con la credencial de una integración (como la de una sesión de
    Claude) no siempre disparan la publicación: si no aparece un nuevo
    «pages-build-deployment» en Actions, un commit hecho desde la web de
