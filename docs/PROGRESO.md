@@ -369,6 +369,21 @@ antes y después en `docs/capturas/2812/`. Prueba: `tools/e2e-ficha.js`.
 - **Lo que sale mal:** agotado en la ficha y a mitad de compra, sin resultados, sin conexión, tarjeta rechazada y corte al
   cobrar (no deja pagar dos veces: primero «Comprobar el pago»).
 
+## La tarjeta «te llega una compra» (28/12/2026)
+
+- `assets/js/rym-mod-tarjeta.js`: en las gracias (con el pago confirmado) y en
+  el pedido mientras va en camino, una imagen para la familia: «Mamá, el jueves
+  te llega una compra», con las fotos de lo que va y quién la manda.
+- Se dibuja en el teléfono de quien compra (un `canvas`): no pasa por el
+  servidor. Sin precios, sin la dirección y sin el número del pedido.
+- El día es el que ya promete el pedido (`rym_pedido_envio`), en hora de Cuba;
+  sin fecha, no se dice ninguna.
+- No se manda sola: el botón abre la lista de compartir del teléfono; en la
+  computadora guarda la imagen y abre WhatsApp con el mensaje escrito.
+- No sale en pedidos por pagar, cancelados, entregados, con reclamo, con la
+  dirección mal o con la cancelación pedida.
+- Pruebas: `tools/e2e-tarjeta.js`.
+
 ## Buscadores: la raíz, una página por comida y precios al día (28/12/2026)
 
 - **La raíz es la tienda.** `ricoymass.com/` ya no salta: `index.html` es la

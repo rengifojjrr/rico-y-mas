@@ -243,6 +243,7 @@ MODULOS_SUPERFICIE = {
     'rym-mod-logistica-tienda.js': ['tienda'],
     'rym-mod-mapa.js': ['tienda'],
     'rym-mod-pagos-admin.js': ['admin'],
+    'rym-mod-tarjeta.js': ['tienda/confirmacion', 'tienda/pedido'],
     'rym-mod-pagos-seller.js': ['seller'],
     # la portada de la tienda: el carrusel de fotos y los banners de la casa
     'rym-mod-portada-tienda.js': ['tienda/inicio'],
