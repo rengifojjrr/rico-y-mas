@@ -1142,6 +1142,7 @@
 
     var cont = contenidoTexto(p), ppu = precioPorUnidad(p);
     var tope = Math.max(1, Math.min(disp, p.topePedido || 10, 10));
+    var topeFijo = p.topePedido > 0 && p.topePedido < 10 && disp >= p.topePedido;
     var cant0 = Math.max(1, Math.min(tope, CANT[p.sku] || 1));   /* lo elegido sobrevive a un repintado */
     /* solo lo que hay: sin marca no queda un punto suelto */
     var trae = !(p.comboContenido || []).length && RYM.compra && RYM.compra.esComboTienda(p) ? RYM.compra.loQueTrae(p) : [];
@@ -1190,7 +1191,9 @@
                 '<input id="rym-cant" data-cant type="number" inputmode="numeric" min="1" max="' + tope + '" value="' + cant0 + '" class="w-10 sm:w-12 h-11 px-0 text-center border-0 bg-transparent font-label-md text-[18px] font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"/>' +
                 '<button type="button" data-cant-mas class="inline-flex items-center justify-center w-11 h-11 text-primary" aria-label="Uno más">' + ic('add', 'text-[22px]') + '</button></div>' +
             '</div>' +
-            '<p data-tope class="font-body-sm text-body-sm text-on-surface-variant mb-2"' + (cant0 >= tope ? '' : ' hidden') + '>' +
+            /* el máximo que puso el comercio (menos de los 10 de la casa) se dice siempre; el de la casa o las últimas que quedan, al llegar */
+            '<p data-tope' + (topeFijo ? ' data-tope-fijo' : '') + ' class="font-body-sm text-body-sm text-on-surface-variant mb-2"' +
+              (cant0 >= tope || topeFijo ? '' : ' hidden') + '>' +
               (disp < (p.topePedido || 10) ? (tope === 1 ? 'Es la última que queda.' : 'Son las últimas ' + tope + ' que quedan.') : 'Máximo ' + tope + ' por pedido.') + '</p>' +
             '<div class="flex flex-col sm:flex-row gap-2 mb-2">' +
               /* el total es un cartel: lo que se cobra lo calcula el servidor al cotizar */
@@ -1299,7 +1302,7 @@
       var enBarra = raiz.querySelector('[data-barra-cant]');
       if (enBarra) enBarra.textContent = String(n);
       var tope = raiz.querySelector('[data-tope]');
-      if (tope) tope.hidden = n < max;
+      if (tope) tope.hidden = n < max && !tope.hasAttribute('data-tope-fijo');
       var voz = raiz.querySelector('[data-cant-voz]');
       if (voz && !callado) voz.textContent = n + (n === 1 ? ' unidad' : ' unidades') + ', ' + total;
       var eg = raiz.querySelector('[data-envio-gratis]');

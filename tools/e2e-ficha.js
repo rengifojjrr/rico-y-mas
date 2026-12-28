@@ -106,6 +106,24 @@ const SDK_FALSO = `window.Square = { payments: function () { return { card: func
     await barra.waitFor({ state: 'hidden', timeout: 5000 });
   });
 
+  await prueba('el máximo que puso el comercio se dice desde el principio (y el botón sigue a la vista); el de la casa, al llegar', async () => {
+    await p.setViewportSize({ width: 360, height: 740 });
+    try {
+      await abrir('tienda/producto?sku=' + P1.sku);
+      await p.locator('[data-agregar]').waitFor({ timeout: 15000 });
+      const ver = async (tope) => {
+        await p.evaluate(([s, n]) => { RYM.producto(s).topePedido = n; RYM._avisar('propio'); }, [P1.sku, tope]);
+        await p.waitForTimeout(200);
+        return p.evaluate(() => {
+          const t = document.querySelector('[data-tope]'), b = document.querySelector('[data-agregar]').getBoundingClientRect(), n = document.querySelector('[data-barra-inferior]').getBoundingClientRect();
+          return { dice: t.hidden ? '' : t.textContent, cabe: b.top >= 0 && b.bottom <= n.top };
+        });
+      };
+      const comercio = await ver(4), casa = await ver(null);
+      if (comercio.dice !== 'Máximo 4 por pedido.' || !comercio.cabe || casa.dice) falla(JSON.stringify({ comercio, casa }));
+    } finally { await p.setViewportSize({ width: 1440, height: 950 }); }
+  });
+
   await prueba('el total del botón es un cartel: cambiarlo en el navegador no cambia el carrito', async () => {
     await limpio();
     await abrir('tienda/producto?sku=' + P1.sku);
@@ -210,12 +228,22 @@ const SDK_FALSO = `window.Square = { payments: function () { return { card: func
     await p.waitForTimeout(300);
     const g = await p.evaluate(() => {
       const i = RYM.carrito()[0], q = RYM.producto(i.sku), z = RYM.ubicacion.cobertura().zonas[RYM.ubicacion.tipo(q)];
-      return { desde: z ? Number(z.gratis_desde_usd) : 0, sub: q.precioUsd * i.cant };
+      return { desde: z ? Number(z.gratis_desde_usd) : 0, sub: q.precioUsd * i.cant, etiqueta: !!q.envioGratis };
     });
     const avance = p.locator('[data-avance-envio]');
     if (!g.desde) { if (await avance.count()) falla('promete un envío gratis que la zona no tiene'); return; }
-    const tx = await avance.innerText();
-    if (g.sub >= g.desde ? !/gratis/.test(tx) : !cerca(dolares(tx), g.desde - g.sub)) falla('la cuenta no cuadra: «' + tx + '» con ' + JSON.stringify(g));
+    /* gratis por el monto o porque el comercio lo regala (la misma regla del servidor); si no, lo que falta */
+    const decir = async (gratis) => {
+      const tx = (await avance.innerText()).replace(/\s+/g, ' ');
+      if (gratis ? !/te sale gratis/.test(tx) || /faltan/.test(tx) : !cerca(dolares(tx), g.desde - g.sub)) falla('la cuenta no cuadra: «' + tx + '» con ' + JSON.stringify(g));
+    };
+    await decir(g.etiqueta || g.sub >= g.desde);
+    /* y con la etiqueta al revés, lo contrario */
+    const etiqueta = (v) => p.evaluate(([s, x]) => { RYM.producto(s).envioGratis = x; RYM._avisar('propio'); }, [P1.sku, v]);
+    await etiqueta(!g.etiqueta);
+    await p.waitForTimeout(200);
+    await decir(!g.etiqueta || g.sub >= g.desde);
+    await etiqueta(g.etiqueta);
     /* sin el monto en la zona no se inventa */
     const sin = await p.evaluate(() => {
       const c = JSON.parse(JSON.stringify(RYM.ubicacion.cobertura()));
