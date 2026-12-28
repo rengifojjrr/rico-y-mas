@@ -24,7 +24,9 @@ ENVIO, GRATIS = CAT['envio']['tarifa_usd'], CAT['envio'].get('gratis_desde_usd')
 EN_LB = {'lb': 1.0, 'oz': 1 / 16.0, 'kg': 2.2046226, 'g': 2.2046226 / 1000}
 
 FUENTES = {
-    'cdc': ('CDC, «Keep Food Safe After a Disaster or Emergency» (24 de noviembre de 2025, en inglés)',
+    'cdc': ('CDC, «Desechar alimentos después de un apagón» (26 de agosto de 2026)',
+            'https://www.cdc.gov/natural-disasters/es/psa-toolkit/desechar-alimentos-despues-de-un-apagon.html'),
+    'cdc2': ('CDC, «Keep Food Safe After a Disaster or Emergency» (24 de noviembre de 2025, en inglés)',
             'https://www.cdc.gov/food-safety/foods/keep-food-safe-after-emergency.html'),
     'fda': ('FDA, «Food and Water Safety During Power Outages and Floods» (5 de marzo de 2024, en inglés)',
             'https://www.fda.gov/food/buy-store-serve-safe-food/food-and-water-safety-during-power-outages-and-floods'),
@@ -277,7 +279,7 @@ def sin_refrigerador(dirs):
             'Si está inflada, si pierde líquido, si tiene un hueco o mucho óxido, a la basura. Ready.gov tampoco recomienda las abolladas, aunque la comida se vea bien.'),
            ('¿La leche en polvo necesita refrigerador?',
             'El polvo no, mientras esté cerrado y seco. Una vez preparada es leche: fuera del frío, 2 horas.')]
-    return {'corta': corta, 'cuerpo': ''.join(cuerpo), 'faq': faq, 'fuentes': ['cdc', 'fda', 'fda2', 'ready'],
+    return {'corta': corta, 'cuerpo': ''.join(cuerpo), 'faq': faq, 'fuentes': ['cdc', 'cdc2', 'fda', 'fda2', 'ready'],
             'llamada': ('Ver enlatados y conservas', 'categoria/despensa-conservas/', 'Lo que se guarda fuera del frío, con el precio de hoy.')}
 
 
