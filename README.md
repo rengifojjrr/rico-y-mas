@@ -19,10 +19,10 @@ aparece en la tienda — para todos los usuarios a la vez.
 
 ## Enlace
 
-**https://rengifojjrr.github.io/rico-y-mas/**
+**https://ricoymass.com**
 
 La raíz es el acceso: eliges una cuenta de prueba y entras. Publicado con
-GitHub Pages desde `main`; cada `git push` lo actualiza. Los datos viven en
+Cloudflare Pages desde `main`; cada `git push` lo actualiza ([docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)). Los datos viven en
 Supabase, en un espacio aislado dentro de un proyecto compartido (ver
 [docs/BACKEND.md](docs/BACKEND.md)): lo que hace una cuenta lo ven las demás
 al instante o en el siguiente sondeo de 20 segundos.

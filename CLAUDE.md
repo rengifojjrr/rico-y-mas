@@ -12,12 +12,12 @@ Nace de una copia de Tumbo Market (`rengifojjrr/Marketplace`, commit `b95edf5`) 
   inicio y `municipios-cuba.json`.
 - **Decisiones de Juan, que no se discuten ni se preguntan:**
   - el mismo Supabase compartido, con prefijo `rym`;
-  - GitHub Pages como Tumbo;
+  - Cloudflare Pages (desde el 28/12/2026; antes GitHub Pages como Tumbo; ver `docs/CLOUDFLARE.md`);
   - la copia del código;
   - pagos como Tumbo (reportados y conciliados);
   - lo legal y OFAC ya está cubierto;
-  - cada entrega se fusiona en `main` sin preguntar (Juan, 9/12/2026), con la CI en verde: GitHub Pages publica
-    desde `main`;
+  - cada entrega se fusiona en `main` sin preguntar (Juan, 9/12/2026), con la CI en verde: Cloudflare Pages
+    publica desde `main`;
   - la demo debe verse como la real: fotos reales y **bonitas** de producto (de bancos de fotos libres, con calidad
     de tienda; nada de fotos de aficionado) aunque no sean del producto exacto, sin marcas a la vista y con crédito
     en `CREDITS.md`.

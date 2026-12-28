@@ -1,6 +1,7 @@
 # Mudar ricoymass.com a Cloudflare Pages
 
-Hoy el sitio lo publica GitHub Pages desde `main` y el dominio está en GoDaddy.
+Desde el 28/12/2026 el sitio lo publica Cloudflare Pages desde `main`; el dominio se renueva en
+GoDaddy y su DNS está en Cloudflare. GitHub Pages queda de respaldo hasta el paso 16.
 La base, el acceso y los cobros viven en Supabase y Square: **no se mudan**.
 Durante la mudanza los dos sitios sirven lo mismo, así que no hay corte.
 
@@ -80,11 +81,20 @@ probar, pero un proyecto creado así no se conecta después a GitHub y la acció
     Redirect Rules → plantilla «Redirect from WWW to root»**, 301.
 14. Comprobar: `node tools/comprobar-sitio.js https://ricoymass.com`, y en un
     teléfono que ya tuviera la app instalada, abrirla.
-15. **Caching**: dejarlo como viene. No encender *Rocket Loader*, *Email
-    Address Obfuscation* ni la analítica que inyecta un script: la política de
+15. **Caching → Configuration → Browser Cache TTL**: *Respect Existing Headers*.
+    Viene en 4 horas y pisa el `no-cache` de `sw.js` y de los archivos de la
+    tienda: un arreglo tardaría 4 horas en llegar. (28/12: lo cazó
+    `comprobar-sitio.js`; en `*.pages.dev` no pasa, solo en el dominio.)
+    **Speed → Real user monitoring → Disable completely**: en el plan gratis la
+    analítica viene encendida sola aunque *Speed → Settings* diga *Disabled*.
+    No encender *Rocket Loader* ni *Email Address Obfuscation*: la política de
     contenido los bloquea.
 16. Con uno o dos días bien: en GitHub, **Settings → Pages → Unpublish**. Hasta
     entonces, GitHub queda de respaldo.
+
+**Estado (28/12/2026):** pasos 1 a 15 hechos. `ricoymass.com` y `www` salen de
+Cloudflare Pages desde las 14:05 (Houston). Falta el 16: retirar GitHub Pages
+con uno o dos días bien. En el paso 12 hubo menos de un minuto de error 522.
 
 ### Volver atrás
 
