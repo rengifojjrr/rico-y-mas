@@ -134,6 +134,10 @@ function servidor(sitio) {
     return { sku: x.sku, nombre: x.nombre, precio: RYM.fmtPrecio(x.precioUsd), usd: x.precioUsd, seller: x.sellerId };
   });
 
+  /* su página para buscadores (/comida/…/) si la tiene; si no (los datos de demostración), la ficha con su SKU */
+  const comida = JSON.parse(fs.readFileSync(path.join(RAIZ, 'tools', 'direcciones-comida.json'), 'utf8')).productos[producto.sku];
+  const suDireccion = (x) => x.includes(remoto && comida ? '/comida/' + comida.dir + '/' : 'producto.html?sku=' + producto.sku);
+
   /* ================= Lo generado ================= */
   await prueba('lo generado está al día (páginas, service worker, sitemap y robots) y el recorte de iconos tiene todos los usados', async () => {
     const g = spawnSync('python3', [path.join(RAIZ, 'tools', 'generar_paginas.py'), '--comprobar'], { encoding: 'utf8' });
@@ -145,8 +149,8 @@ function servidor(sitio) {
   /* ================= SEO ================= */
   await prueba('index solo en lo público de la tienda; el resto con noindex; cada página con su título y descripción', async () => {
     const leer = async (r) => (await fetch(t.BASE + '/' + r)).text();
-    const publicas = ['app/tienda/inicio.html', 'app/tienda/resultados.html', 'app/tienda/producto.html', 'app/tienda/seller.html'];
-    const privadas = ['index.html', 'entrar.html', 'app/tienda/carrito.html', 'app/tienda/checkout.html', 'app/tienda/pedidos.html', 'app/tienda/cuenta.html',
+    const publicas = ['index.html', 'app/tienda/inicio.html', 'app/tienda/resultados.html', 'app/tienda/producto.html', 'app/tienda/seller.html'];
+    const privadas = ['entrar.html', 'app/tienda/carrito.html', 'app/tienda/checkout.html', 'app/tienda/pedidos.html', 'app/tienda/cuenta.html',
       'app/seller/panel.html', 'app/admin/panel.html', 'app/admin/sistema.html', 'app/acceso/clave.html', 'sin-conexion.html'];
     for (const r of publicas) {
       const h = await leer(r);
@@ -160,13 +164,14 @@ function servidor(sitio) {
       if (/og:title/.test(h)) throw new Error(r + ' trae Open Graph');
     }
     const ini = await leer('app/tienda/inicio.html');
-    if (!/<title>Rico y Más: comida y combos a domicilio en La Habana, Cuba<\/title>/.test(ini) || !/rel="canonical"/.test(ini)) throw new Error('inicio sin título o canónica');
+    if (!/<title>Rico y Más: comida y combos a domicilio en La Habana, Cuba<\/title>/.test(ini) || !/rel="canonical" href="https?:\/\/[^/"]+\/"/.test(ini)) throw new Error('inicio sin título o canónica');
     if (!/<meta name="description" content="[^"]*Cuba[^"]*"/.test(ini) || /Venezuela|bolívar/i.test(ini)) throw new Error('la descripción del inicio no habla de Cuba');
     if (/rel="canonical"/.test(await leer('app/tienda/producto.html'))) throw new Error('la ficha trae una canónica fija (juntaría todos los productos)');
     if (!/<title>Mis pedidos · Rico y Más<\/title>/.test(await leer('app/tienda/pedidos.html'))) throw new Error('título de Mis pedidos');
     const mapa = await leer('sitemap.xml');
     const robots = await leer('robots.txt');
-    if (!/\/app\/tienda\/inicio\.html<\/loc>/.test(mapa) || /seller\/|admin\/|carrito/.test(mapa)) throw new Error('sitemap: ' + mapa);
+    /* el mapa solo trae páginas que contestan una búsqueda (tools/e2e-buscadores.js las revisa una por una) */
+    if (!/<loc>https?:\/\/[^/<]+\/<\/loc>/.test(mapa) || !/\/comida\//.test(mapa) || /\/app\/|carrito/.test(mapa)) throw new Error('sitemap: ' + mapa.slice(0, 600));
     if (!/Disallow: .*\/app\/admin\//.test(robots) || !/Sitemap: https?:\/\/\S+\/sitemap\.xml/.test(robots)) throw new Error('robots: ' + robots);
     /* páginas de aterrizaje (tools/aterrizajes.py): texto sin JavaScript, solo La Habana, preguntas frecuentes y en el sitemap */
     for (const slug of ['enviar-comida-a-cuba', 'combos-de-comida-para-cuba', 'delivery-la-habana', 'regalos-a-cuba', 'mercado-online-cuba', 'envios-a-cuba-desde-miami']) {
@@ -179,7 +184,7 @@ function servidor(sitio) {
     }
   });
 
-  await prueba('la ficha dice de qué producto se trata: título, Open Graph, canónica con su SKU y datos estructurados con su precio en dólares', async () => {
+  await prueba('la ficha dice de qué producto se trata: título, Open Graph, canónica propia y datos estructurados con su precio en dólares', async () => {
     await abrir('tienda/producto?sku=' + producto.sku);
     const m = await p.evaluate(() => ({
       titulo: document.title,
@@ -191,7 +196,7 @@ function servidor(sitio) {
     }));
     const ld = JSON.parse(m.ld || '{}');
     if (!m.titulo.startsWith(producto.nombre) || m.og !== producto.nombre || !m.desc.includes(producto.precio)) throw new Error(JSON.stringify(m).slice(0, 300));
-    if (!m.url.includes('sku=' + producto.sku) || m.canon !== m.url) throw new Error('canónica: ' + m.url + ' / ' + m.canon);
+    if (!suDireccion(m.url) || m.canon !== m.url) throw new Error('canónica: ' + m.url + ' / ' + m.canon);
     /* Rico y Más vende solo en dólares: la oferta va en USD con el precio de la ficha */
     if (ld['@type'] !== 'Product' || ld.sku !== producto.sku || ld.offers.priceCurrency !== 'USD' || !(Number(ld.offers.price) > 0) ||
         Number(ld.offers.price) !== Math.round(producto.usd * 100) / 100 ||
@@ -203,7 +208,7 @@ function servidor(sitio) {
     const enlace = await a.getAttribute('href');
     const texto = decodeURIComponent(enlace.replace(/^https:\/\/wa\.me\/\?text=/, ''));
     if (!/^https:\/\/wa\.me\/\?text=/.test(enlace) || !texto.includes(producto.nombre) || !texto.includes(producto.precio) ||
-        !texto.includes('precio del ' + hoyCuba()) || !texto.includes('producto.html?sku=' + producto.sku) || /Bs\.|bolívar|tasa/i.test(texto)) throw new Error(texto);
+        !texto.includes('precio del ' + hoyCuba()) || !suDireccion(texto) || /Bs\.|bolívar|tasa/i.test(texto)) throw new Error(texto);
     if (await a.getAttribute('target') !== '_blank' || !/noopener/.test(await a.getAttribute('rel'))) throw new Error('el enlace no abre aparte');
   });
 

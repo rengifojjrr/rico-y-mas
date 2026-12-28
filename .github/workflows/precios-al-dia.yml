@@ -1,0 +1,54 @@
+# Cada seis horas vuelve a leer el catálogo (lo mismo que ve quien entra sin
+# cuenta: la clave es la publicable del sitio, solo lectura) y rehace las
+# páginas para buscadores: precios, agotados, productos nuevos y retirados.
+# Si nada cambió, no deja rastro. Si la base no contesta o contesta algo raro,
+# falla sin tocar nada: se quedan los precios de la vuelta anterior.
+name: Precios al día
+
+on:
+  schedule:
+    - cron: '20 3,9,15,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: precios-al-dia
+
+jobs:
+  precios:
+    name: Catálogo, páginas y mapa
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Leer el catálogo publicado
+        run: python3 tools/catalogo_publicado.py
+
+      - name: Rehacer las páginas y revisarlas
+        run: |
+          python3 tools/generar_paginas.py
+          python3 tools/generar_paginas.py --comprobar
+          node tools/e2e-buscadores.js --solo-archivos
+
+      - name: Publicar si algo cambió
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then echo "Nada cambió desde la última vuelta."; exit 0; fi
+          git config user.name "Rico y Más (precios al día)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Precios al día: páginas para buscadores con el catálogo de hoy"
+          git push origin HEAD:main
+          # lo que empuja una acción no dispara la publicación de GitHub Pages: se pide aquí
+          # (cuando el sitio viva en Cloudflare esta línea sobra, por eso no hace fallar)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "GitHub Pages no está publicando este sitio."

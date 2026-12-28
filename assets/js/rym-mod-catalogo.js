@@ -1336,6 +1336,13 @@
     var a = raiz.querySelector('[data-agregar]');
     if (a) a.addEventListener('click', function () { agregarYDecir(a); });
     if (a && p) barraCompra(raiz, a, fijar, agregarYDecir);
+    /* viene del botón «Agregar al carrito» de su página (/comida/…/): se agrega
+       una sola vez, por el mismo camino, y la dirección queda limpia (recargar o
+       volver atrás no agrega otro) */
+    if (/[?&]agregar=1(&|$)/.test(location.search) && history.replaceState) {
+      history.replaceState(null, '', location.pathname + '?sku=' + encodeURIComponent(sku) + location.hash);
+      if (a && !a.disabled) agregarYDecir(a);
+    }
     fijar(campo ? parseInt(campo.value, 10) : 1, true);
     var c = raiz.querySelector('[data-comprar]');
     if (c) c.addEventListener('click', function () {

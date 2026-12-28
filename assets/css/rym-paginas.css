@@ -1,0 +1,86 @@
+/* Rico y Más — páginas para buscadores (tools/maqueta.py): comida, categorías,
+   aterrizajes y guías. Sin JavaScript y con el aspecto de la tienda. */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:'Open Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.55;color:#272321;background:#fff}
+a{color:#b10b16}a:hover{color:#8c0911}
+:focus-visible{outline:3px solid #b10b16;outline-offset:2px;border-radius:4px}
+.c{max-width:1280px;margin:0 auto;padding:0 16px}
+.saltar{position:absolute;left:-9999px}.saltar:focus{left:8px;top:8px;z-index:9;background:#fff;padding:10px 14px}
+header{background:#b10b16;color:#fff}
+header .c{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px}
+header a{color:#fff;text-decoration:none;font-weight:700}header a:hover{color:#f8f2db}
+header :focus-visible{outline-color:#fff}
+.logo{display:flex;align-items:center;gap:10px;min-height:48px;min-width:0}.logo img{border-radius:50%;flex:none}
+.logo span{white-space:nowrap;overflow:hidden;padding-right:3px;font-family:'Open Sans Condensed','Open Sans',sans-serif;font-style:italic;font-weight:800;font-size:22px}
+header nav{display:flex;flex:none;align-items:center;white-space:nowrap}
+header nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px}
+header nav .cesta{padding-right:4px}
+header nav .ancho{display:none}
+.migas{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;font-size:14px;padding:4px 0}
+.migas a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}.migas i{color:#6d645f;font-style:normal}.hero .migas{margin-top:-20px}
+.migas span{overflow:hidden;text-overflow:ellipsis}
+h1,h2{font-family:'Open Sans Condensed','Open Sans',sans-serif;font-weight:700;color:#b10b16;line-height:1.12}
+h1{font-size:clamp(30px,5vw,46px);margin:0 0 12px}h2{font-size:27px;margin:0 0 14px}
+h3{font-size:16px;line-height:1.35;margin:0}
+section{padding:26px 0}
+.hero{background:#f8f2db;padding:26px 0}.hero p{font-size:17px;max-width:760px;margin:0 0 12px}
+.aviso{margin:0;background:#fff;border-bottom:1px solid #eadfb9;color:#5c060b;padding:10px 0;font-size:15px}.aviso span{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;border:2px solid #b10b16;background:#b10b16;color:#fff;font-weight:700;font-size:17px;text-decoration:none;margin:8px 10px 0 0}
+.btn:hover{background:#8c0911;border-color:#8c0911;color:#fff}
+.btn.sec{background:#fff;color:#b10b16}.btn.sec:hover{background:#fbe3e4;color:#8c0911}
+.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tarjeta{display:flex;flex-direction:column;gap:6px;border:1px solid #eadfb9;border-radius:14px;padding:12px;background:#fff;text-decoration:none;color:inherit}
+.tarjeta:hover{border-color:#b10b16;color:inherit;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.tarjeta img{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.tarjeta .detalle{font-size:14px;color:#5f5a55}
+.precio{margin-top:auto;font-size:20px;font-weight:800;color:#b10b16}.precio em{font-style:normal;font-size:14px;font-weight:700;color:#5f5a55}
+.combo .precio{margin-top:0}.combo ul{margin:0;padding-left:18px;font-size:14px}
+.pasos{display:grid;gap:12px;counter-reset:p}.paso{background:#f8f2db;border-radius:14px;padding:16px}.paso p{margin:6px 0 0}
+.paso h3{font-size:18px}.paso h3:before{counter-increment:p;content:counter(p) ". ";color:#b10b16}
+details{border-bottom:1px solid #eadfb9}summary{font-weight:700;cursor:pointer;min-height:44px;padding:10px 0}details p{margin:0 0 14px}
+.tabla{overflow-x:auto;max-width:820px}table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid #eadfb9;padding:9px 8px 9px 0;text-align:left;vertical-align:top}th{color:#5c060b}
+td.n,th.n{text-align:right;white-space:nowrap;padding-right:0;padding-left:8px}td.n{font-weight:700}
+tfoot td{border-top:2px solid #b10b16;border-bottom:0;font-weight:800}
+.otras{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.otras a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid #b10b16;border-radius:999px;font-weight:700;text-decoration:none}
+.otras a:hover{background:#fbe3e4}
+footer{background:#f8f2db;margin-top:26px;padding:24px 0 28px;font-size:14px}
+.enlaces{display:flex;flex-wrap:wrap;gap:0 18px}.enlaces a{display:inline-flex;align-items:center;min-height:44px}
+.nota{font-size:14px;color:#5f5a55}
+/* la ficha de una comida */
+.ficha{display:grid;gap:14px}
+.foto{border:6px solid #f8f2db;border-radius:16px;background:#fff;display:flex;justify-content:center}
+.foto img{display:block;max-width:100%;width:auto;height:34vh;min-height:180px;object-fit:contain}
+.ficha h1{margin:0}.ficha .detalle{margin:2px 0 0}
+.valor{display:flex;align-items:center;gap:12px;margin:4px 0 0}.valor strong{font-size:36px;line-height:1.1;color:#b10b16;font-weight:800}
+.hay{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#e2f3e4;color:#165b20;font-weight:700;font-size:14px}
+.hay.no{background:#fbe3e4;color:#8c0911}
+.entrega{display:flex;gap:10px;background:#f8f2db;border-radius:14px;padding:14px 16px;margin:14px 0 0}.entrega .ic{flex:none;color:#165b20;margin-top:2px}
+.entrega strong{color:#165b20}
+.trae{margin:0;padding:0;list-style:none;columns:2;column-gap:24px}.trae li{break-inside:avoid;padding:4px 0;display:flex;gap:8px}.trae .ic{flex:none;color:#b10b16;width:18px;height:18px;margin-top:3px}
+.datos th{width:44%;font-weight:600;color:#5f5a55}
+.dos{display:grid;gap:26px}
+/* las guías */
+.guia .c{max-width:760px}.guia h2{margin-top:8px}.guia .corta{background:#f8f2db;border-left:5px solid #b10b16;border-radius:0 14px 14px 0;padding:16px 18px;font-size:18px;margin:0 0 6px}
+.guia section{padding:14px 0}.guia li{margin:6px 0}.guia .firma{border-top:1px solid #eadfb9;padding-top:16px;font-size:15px;color:#5f5a55}
+.guia .c.ancha{max-width:1000px}
+@media (max-width:389px){header .c{gap:4px}.logo{gap:8px}.logo span{font-size:18px}header nav a{padding:0 7px}}
+@media (max-width:767px){
+  .combo ul{display:none}
+  .con-compra .compra{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid #eadfb9;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .con-compra .compra .btn{width:100%;margin:0}
+  .con-compra footer{padding-bottom:104px}
+  .trae{columns:1}
+}
+@media (min-width:768px){
+  header nav .ancho{display:inline-flex}
+  .rejilla{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+  .pasos{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .ficha{grid-template-columns:1fr 1fr;gap:32px;align-items:start}.foto img{height:auto;width:100%;max-height:560px}
+  .valor strong{font-size:42px}.compra .btn{min-width:320px;margin-left:0}
+  .dos{grid-template-columns:1fr 1fr}
+  section{padding:32px 0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

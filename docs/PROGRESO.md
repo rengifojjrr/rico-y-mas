@@ -369,6 +369,40 @@ antes y después en `docs/capturas/2812/`. Prueba: `tools/e2e-ficha.js`.
 - **Lo que sale mal:** agotado en la ficha y a mitad de compra, sin resultados, sin conexión, tarjeta rechazada y corte al
   cobrar (no deja pagar dos veces: primero «Comprobar el pago»).
 
+## Buscadores: la raíz, una página por comida y precios al día (28/12/2026)
+
+- **La raíz es la tienda.** `ricoymass.com/` ya no salta: `index.html` es la
+  misma página que `app/tienda/inicio.html` (que la declara canónica), con sus
+  enlaces y su texto legibles sin JavaScript. Los enlaces viejos con consulta
+  de acceso (`?volver=`, `?registro=1`…) siguen yendo a `entrar.html`
+  (`assets/js/rym-raiz.js`).
+- **Una página por producto y combo** (`/comida/<nombre>/`) y una por
+  categoría (`/categoria/<id>/`), quietas, sin JavaScript y con el aspecto de
+  la tienda (`tools/maqueta.py`, `tools/paginas_comida.py`,
+  `assets/css/rym-paginas.css`). El botón abre la ficha con `?agregar=1`, que
+  mete **uno** en el carrito por el camino de siempre y limpia la dirección.
+  Agotado: sigue y lo dice. Retirado: manda a su categoría. La dirección se
+  pone una vez (`tools/direcciones-comida.json`) y no cambia aunque se corrija
+  el nombre.
+- **Los precios salen de la base**, no de `catalogo-inicial.json`:
+  `tools/catalogo_publicado.py` lee lo que ve un visitante (clave publicable,
+  solo lectura) y guarda `tools/catalogo-publicado.json`; de ahí salen también
+  las seis páginas de aterrizaje. Con una respuesta vacía, un precio imposible
+  o medio catálogo menos no guarda nada.
+- **Acción «Precios al día»** (`.github/workflows/precios-al-dia.yml`): cada
+  seis horas lee, rehace, revisa (`tools/e2e-buscadores.js --solo-archivos`) y
+  publica solo si algo cambió. También a mano: Actions → Precios al día → Run.
+- **Mapa del sitio limpio**: solo páginas que contestan una búsqueda, con la
+  fecha de su último cambio. Fuera los resultados, las vistas de la app y la
+  ayuda (se indexan por sus enlaces, pero las pinta la app).
+- La ficha de la tienda y «Compartir por WhatsApp» apuntan a `/comida/…/`: el
+  enlace llega con la foto y el precio del producto.
+- Pruebas: `tools/e2e-buscadores.js` (precio por precio contra el catálogo,
+  datos estructurados, títulos sin repetir, cero enlaces rotos, sin JavaScript,
+  peso, 360 × 740 y 375 × 812, accesibilidad).
+- Excepción anotada: la raíz pesa lo que la tienda (tope de 370 KB, no 300):
+  es la app entera. Las páginas para buscadores pesan menos de 300 KB.
+
 ## Siguiente
 
 Lo que depende de Juan (ver el informe del PR): logo vectorial, tarifas, catálogo y comercios reales, datos de pago,

@@ -1,0 +1,330 @@
+{
+ "categorias": [
+  "bebidas",
+  "cafe-dulces",
+  "carnes",
+  "carnes-cerdo",
+  "carnes-pollo",
+  "combos",
+  "congelados",
+  "despensa",
+  "despensa-aceites",
+  "despensa-conservas",
+  "despensa-granos",
+  "lacteos"
+ ],
+ "productos": {
+  "RYM-BAS-1001": {
+   "categoria": "despensa-aceites",
+   "dir": "azucar-blanca-1-kg"
+  },
+  "RYM-BAS-1002": {
+   "categoria": "despensa-aceites",
+   "dir": "vinagre-blanco-san-jorge-250-ml"
+  },
+  "RYM-BAS-1003": {
+   "categoria": "despensa-granos",
+   "dir": "avena-instantanea-goya-12-oz"
+  },
+  "RYM-BAS-1004": {
+   "categoria": "despensa-aceites",
+   "dir": "sal-marina-de-mesa-500-g"
+  },
+  "RYM-BAS-1005": {
+   "categoria": "despensa-aceites",
+   "dir": "margarina-manicera-425-g"
+  },
+  "RYM-BAS-1006": {
+   "categoria": "despensa-aceites",
+   "dir": "aceite-vegetal-1-l"
+  },
+  "RYM-BAS-1007": {
+   "categoria": "despensa-granos",
+   "dir": "pure-de-papas-160-g"
+  },
+  "RYM-BAS-1008": {
+   "categoria": "despensa-aceites",
+   "dir": "mayonesa-celorrio-500-ml"
+  },
+  "RYM-BAS-1009": {
+   "categoria": "despensa-conservas",
+   "dir": "pasta-de-bocadito-450-ml"
+  },
+  "RYM-BAS-1010": {
+   "categoria": "lacteos",
+   "dir": "leche-entera-en-polvo-2-5-kg"
+  },
+  "RYM-BAS-1011": {
+   "categoria": "despensa-conservas",
+   "dir": "aceitunas-sin-hueso-200-g"
+  },
+  "RYM-BAS-1012": {
+   "categoria": "despensa-aceites",
+   "dir": "mayonesa-yummy-32-oz"
+  },
+  "RYM-BAS-1013": {
+   "categoria": "despensa-aceites",
+   "dir": "aceite-de-canola-kirkland-2-84-l"
+  },
+  "RYM-BEB-1001": {
+   "categoria": "bebidas",
+   "dir": "jugo-goliat-de-pina-1-l"
+  },
+  "RYM-BEB-1002": {
+   "categoria": "bebidas",
+   "dir": "jugo-goliat-de-manzana-1-l"
+  },
+  "RYM-BEB-1003": {
+   "categoria": "bebidas",
+   "dir": "malta-3-horses-caja-de-24"
+  },
+  "RYM-BEB-1004": {
+   "categoria": "bebidas",
+   "dir": "cerveza-importada-caja-de-24"
+  },
+  "RYM-BEB-1005": {
+   "categoria": "bebidas",
+   "dir": "cerveza-cristal-en-botella-caja-de-24"
+  },
+  "RYM-BEB-1006": {
+   "categoria": "bebidas",
+   "dir": "cerveza-cristal-en-lata-caja-de-24"
+  },
+  "RYM-BEB-1007": {
+   "categoria": "bebidas",
+   "dir": "refresco-de-cola-caja-de-24"
+  },
+  "RYM-BEB-1008": {
+   "categoria": "bebidas",
+   "dir": "refresco-de-limon-caja-de-24"
+  },
+  "RYM-BEB-1009": {
+   "categoria": "bebidas",
+   "dir": "refresco-de-naranja-caja-de-24"
+  },
+  "RYM-BEB-1010": {
+   "categoria": "bebidas",
+   "dir": "refresco-de-pina-caja-de-24"
+  },
+  "RYM-BEB-1011": {
+   "categoria": "bebidas",
+   "dir": "whisky-chanceler-1-l"
+  },
+  "RYM-BEB-1012": {
+   "categoria": "bebidas",
+   "dir": "vino-frontera-merlot"
+  },
+  "RYM-BEB-1013": {
+   "categoria": "bebidas",
+   "dir": "vino-casillero-del-diablo-cabernet-sauvignon"
+  },
+  "RYM-CAR-1001": {
+   "categoria": "carnes-pollo",
+   "dir": "pollo-paquete-de-10-lb"
+  },
+  "RYM-CAR-1002": {
+   "categoria": "carnes-pollo",
+   "dir": "pechuga-de-pollo-2-kg"
+  },
+  "RYM-CAR-1003": {
+   "categoria": "carnes-pollo",
+   "dir": "higado-de-pollo-1-kg"
+  },
+  "RYM-CAR-1004": {
+   "categoria": "carnes-pollo",
+   "dir": "caja-de-pollo-encuentro-40-lb"
+  },
+  "RYM-CAR-1005": {
+   "categoria": "carnes-cerdo",
+   "dir": "bandeja-de-chuleta-de-cerdo"
+  },
+  "RYM-CAR-1006": {
+   "categoria": "carnes-cerdo",
+   "dir": "pierna-de-cerdo-deshuesada-22-a-25-lb"
+  },
+  "RYM-CAR-1007": {
+   "categoria": "carnes-cerdo",
+   "dir": "ribeye-de-cerdo-deshuesado-5-a-10-lb"
+  },
+  "RYM-COM-1001": {
+   "categoria": "combos",
+   "dir": "combo-familiar-estandar"
+  },
+  "RYM-COM-1002": {
+   "categoria": "combos",
+   "dir": "combo-familiar-regular"
+  },
+  "RYM-COM-1003": {
+   "categoria": "combos",
+   "dir": "combo-familiar-premium"
+  },
+  "RYM-COM-1004": {
+   "categoria": "combos",
+   "dir": "combo-familiar-festivo"
+  },
+  "RYM-CON-1001": {
+   "categoria": "congelados",
+   "dir": "papas-prefritas-2-5-kg"
+  },
+  "RYM-CON-1002": {
+   "categoria": "congelados",
+   "dir": "salchichas-480-g"
+  },
+  "RYM-CON-1003": {
+   "categoria": "carnes-cerdo",
+   "dir": "jamon-ahumado-1-lb"
+  },
+  "RYM-CON-1004": {
+   "categoria": "carnes-cerdo",
+   "dir": "chorizo-en-barra-1-lb"
+  },
+  "RYM-DES-0001": {
+   "categoria": "despensa-granos",
+   "dir": "arroz-blanco-1-kg"
+  },
+  "RYM-DUL-1001": {
+   "categoria": "cafe-dulces",
+   "dir": "galletas-de-sal-dux-9-paquetes"
+  },
+  "RYM-DUL-1002": {
+   "categoria": "cafe-dulces",
+   "dir": "galletas-de-sal-dux-queso-y-mantequilla-9-paquetes"
+  },
+  "RYM-DUL-1003": {
+   "categoria": "cafe-dulces",
+   "dir": "galletas-dulces-10-paquetes"
+  },
+  "RYM-DUL-1004": {
+   "categoria": "cafe-dulces",
+   "dir": "gelatina-en-polvo"
+  },
+  "RYM-DUL-1005": {
+   "categoria": "cafe-dulces",
+   "dir": "caramelos-duros-fresko-de-cafe-o-de-menta-600-g"
+  },
+  "RYM-DUL-1006": {
+   "categoria": "cafe-dulces",
+   "dir": "galletas-maria-iberia-rellenas-de-chocolate-500-g"
+  },
+  "RYM-ENL-1001": {
+   "categoria": "despensa-conservas",
+   "dir": "pasta-de-tomate-vima-400-g"
+  },
+  "RYM-ENL-1002": {
+   "categoria": "despensa-conservas",
+   "dir": "pasta-de-tomate-silverfoods-400-g"
+  },
+  "RYM-ENL-1003": {
+   "categoria": "despensa-conservas",
+   "dir": "maiz-dulce-en-grano-425-g"
+  },
+  "RYM-ENL-1004": {
+   "categoria": "lacteos",
+   "dir": "leche-condensada-390-g"
+  },
+  "RYM-ENL-1005": {
+   "categoria": "despensa-conservas",
+   "dir": "atun-en-aceite-142-g"
+  },
+  "RYM-ENL-1006": {
+   "categoria": "despensa-conservas",
+   "dir": "sardinas-en-tomate-125-g"
+  },
+  "RYM-ENL-1007": {
+   "categoria": "cafe-dulces",
+   "dir": "nutella-350-g"
+  },
+  "RYM-ENL-1008": {
+   "categoria": "cafe-dulces",
+   "dir": "nutella-200-g"
+  },
+  "RYM-ENL-1009": {
+   "categoria": "despensa-conservas",
+   "dir": "luncheon-meat-de-cerdo-iberia-12-oz"
+  },
+  "RYM-ENL-1010": {
+   "categoria": "lacteos",
+   "dir": "leche-condensada-fresko-390-g"
+  },
+  "RYM-ENL-1012": {
+   "categoria": "despensa-conservas",
+   "dir": "tomate-frito-celorrio-en-caja"
+  },
+  "RYM-GRA-1001": {
+   "categoria": "despensa-granos",
+   "dir": "frijol-negro-goya-14-oz"
+  },
+  "RYM-GRA-1002": {
+   "categoria": "despensa-granos",
+   "dir": "frijol-colorado-goya-14-oz"
+  },
+  "RYM-GRA-1003": {
+   "categoria": "despensa-granos",
+   "dir": "frijol-blanco-goya-14-oz"
+  },
+  "RYM-GRA-1004": {
+   "categoria": "despensa-granos",
+   "dir": "lentejas-goya-14-oz"
+  },
+  "RYM-GRA-1005": {
+   "categoria": "despensa-granos",
+   "dir": "garbanzos-500-g"
+  },
+  "RYM-GRA-1006": {
+   "categoria": "despensa-granos",
+   "dir": "chicharo-verde-500-g"
+  },
+  "RYM-GRA-1007": {
+   "categoria": "despensa-granos",
+   "dir": "arroz-canilla-20-lb"
+  },
+  "RYM-GRA-1008": {
+   "categoria": "despensa-granos",
+   "dir": "frijoles-colorados-pequenos-pipo-12-oz"
+  },
+  "RYM-PAS-1001": {
+   "categoria": "despensa-granos",
+   "dir": "espaguetis-500-g"
+  },
+  "RYM-PAS-1002": {
+   "categoria": "despensa-granos",
+   "dir": "pasta-tornillo-250-g"
+  },
+  "RYM-PAS-1003": {
+   "categoria": "despensa-granos",
+   "dir": "fideos-250-g"
+  },
+  "RYM-PAS-1004": {
+   "categoria": "despensa-granos",
+   "dir": "macarron-corto-coditos-250-g"
+  },
+  "RYM-PAS-1005": {
+   "categoria": "despensa-granos",
+   "dir": "pasta-tornillo-tricolor-doria-16-oz"
+  },
+  "RYM-PAS-1006": {
+   "categoria": "despensa-granos",
+   "dir": "espaguetis-doria-16-oz"
+  },
+  "RYM-SAZ-1001": {
+   "categoria": "despensa-aceites",
+   "dir": "ajo-finamente-picado-226-7-g"
+  },
+  "RYM-SAZ-1002": {
+   "categoria": "despensa-aceites",
+   "dir": "comino-molido-badia-56-7-g"
+  },
+  "RYM-SAZ-1003": {
+   "categoria": "despensa-aceites",
+   "dir": "sazon-completo-badia-99-2-g"
+  },
+  "RYM-SAZ-1004": {
+   "categoria": "despensa-aceites",
+   "dir": "salsa-de-soja-150-ml"
+  },
+  "RYM-SAZ-1005": {
+   "categoria": "despensa-aceites",
+   "dir": "comino-molido-badia-7-oz"
+  }
+ }
+}
