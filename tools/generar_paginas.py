@@ -53,6 +53,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aterrizajes  # noqa: E402  (páginas de aterrizaje para buscadores)
+import guias  # noqa: E402  (las guías y su índice)
 import maqueta  # noqa: E402  (el catálogo publicado y la maqueta de las páginas para buscadores)
 import paginas_comida  # noqa: E402  (una página por producto y por categoría)
 
@@ -709,7 +710,9 @@ def generar():
     aterr, urls_aterr = aterrizajes.generar(SITIO, meta_politica)
     salida.update(comida)
     salida.update(aterr)
-    salida['sitemap.xml'] = sitemap([(SITIO + '/', cat['actualizado'])] + sorted(urls_aterr) + sorted(urls_comida))
+    textos, urls_guias = guias.generar(SITIO, meta_politica, dirs)
+    salida.update(textos)
+    salida['sitemap.xml'] = sitemap([(SITIO + '/', cat['actualizado'])] + sorted(urls_aterr) + sorted(urls_guias) + sorted(urls_comida))
     salida['robots.txt'] = robots()
     salida['404.html'] = maqueta.no_encontrada(meta_politica(), SITIO)
     return salida, version, len(mods)

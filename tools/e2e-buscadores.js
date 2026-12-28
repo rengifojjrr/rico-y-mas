@@ -119,6 +119,48 @@ const deArchivos = [
     const tienda = datos(leer('index.html')).find((y) => y['@type'] === 'OnlineStore');
     if (!tienda || tienda.areaServed.name !== 'La Habana' || !tienda.logo) falla('la portada no dice quién vende y dónde');
   }],
+  ['las guías: respuesta arriba, «cuándo no te conviene», una sola llamada, firma, fecha, fuentes y las cuentas bien hechas', () => {
+    const rutas = MAPA.map((x) => x.ruta).filter((r) => /^\/guias\/./.test(r));
+    if (rutas.length < 3) falla('solo ' + rutas.length + ' guías en el mapa');
+    const llano = (x) => x.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const n = (t) => Number(t.replace('$', '').replace(',', '.')), porDir = {}, trozos = {};
+    for (const p of CAT.productos) porDir[DIRS.productos[p.sku].dir] = p;
+    for (const r of rutas) {
+      const h = leer(archivoDe(r)), a = h.match(/<article>([\s\S]*?)<\/article>/)[1], t = llano(a), palabras = t.match(/[\wáéíóúñü]+/gi) || [];
+      /* se escriben con 600 o más; con productos agotados las tablas se encogen y eso no debe frenar los precios al día */
+      if (palabras.length < 400 || palabras.length > 1800) falla(r + ' tiene ' + palabras.length + ' palabras');
+      if (!/<p class="corta">/.test(a) || !/Cuándo no te conviene/.test(t)) falla(r + ' sin la respuesta arriba o sin «cuándo no te conviene»');
+      if ((a.match(/class="btn/g) || []).length !== 1) falla(r + ' debe tener una sola llamada');
+      if ((a.match(/<details>/g) || []).length !== 3) falla(r + ' debe tener tres preguntas');
+      if (!/con ayuda de IA/.test(t) || !/Última revisión del texto: \d+ de/.test(t)) falla(r + ' sin firma o sin fecha de revisión');
+      if (/\b(CDC|FDA|Ready\.gov)\b/.test(t) && !/Fuentes: /.test(t)) falla(r + ' nombra una fuente y no la enlaza');
+      /* cada fila: el precio del catálogo por la cantidad; y cada total, la suma con su envío */
+      for (const tabla of a.match(/<table>[\s\S]*?<\/table>/g)) {
+        let suma = 0;
+        const cabeza = llano(tabla.match(/<thead>[\s\S]*?<\/thead>/)[0]);
+        for (const f of tabla.match(/<tbody>[\s\S]*<\/tbody>/)[0].match(/<tr>[\s\S]*?<\/tr>/g)) {
+          const d = f.match(/comida\/([a-z0-9-]+)\//);
+          if (!d || !/Precio/.test(cabeza)) continue;
+          const p = porDir[d[1]], celdas = f.match(/<td[^>]*>[\s\S]*?<\/td>/g).map((c) => llano(c).trim());
+          if (!p.disponible) falla(r + ' ofrece ' + p.nombre + ', que está agotado');
+          const cant = /Cant/.test(cabeza) ? Number(celdas[1]) : 1, dice = n(/La libra/.test(cabeza) ? celdas[1] : celdas[celdas.length - 1]);
+          if (Math.abs(dice - p.precio_usd * cant) > 0.005) falla(r + ': ' + p.nombre + ' × ' + cant + ' dice ' + dice);
+          suma += p.precio_usd * cant;
+        }
+        const pie = (tabla.match(/<tfoot>[\s\S]*<\/tfoot>/) || [''])[0];
+        if (!pie) continue;
+        const [comida, envio, total] = pie.match(/<td class="n">[^<]*/g).map((c) => c.replace(/.*>/, ''));
+        const debe = suma >= CAT.envio.gratis_desde_usd ? 0 : CAT.envio.tarifa_usd;
+        if (Math.abs(n(comida) - suma) > 0.005 || (envio === 'Gratis' ? 0 : n(envio)) !== debe || Math.abs(n(total) - suma - debe) > 0.005) falla(r + ': la compra no suma: ' + [comida, envio, total].join(' '));
+        if (debe && suma + debe >= CAT.envio.gratis_desde_usd) falla(r + ': una compra de ' + comida + ' cuesta más que una con envío gratis');
+      }
+      trozos[r] = new Set(palabras.map((x, i) => palabras.slice(i, i + 5).join(' ').toLowerCase()));
+    }
+    for (const a of rutas) for (const b of rutas) if (a < b) {
+      const igual = [...trozos[a]].filter((x) => trozos[b].has(x)).length / Math.min(trozos[a].size, trozos[b].size);
+      if (igual > 0.3) falla(a + ' y ' + b + ' se parecen un ' + Math.round(igual * 100) + ' %');
+    }
+  }],
   ['se leen sin JavaScript: qué es, cuánto cuesta, dónde se entrega y en cuánto tiempo; ni un script', () => {
     for (const x of MAPA) {
       const h = leer(archivoDe(x.ruta)), t = texto(h);

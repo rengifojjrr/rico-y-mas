@@ -10,6 +10,7 @@ por ahora entregamos solo en La Habana, sus preguntas frecuentes (FAQPage) y
 enlaza a la página de cada producto. Las escribe tools/generar_paginas.py en
 <slug>/index.html con la maqueta de tools/maqueta.py y van al sitemap.
 """
+import guias
 import maqueta as m
 import paginas_comida
 from maqueta import DONDE, MUNICIPIOS, PLAZO, esc
@@ -188,8 +189,8 @@ def cuerpo(pg, todos, dirs):
                           % ''.join('<details><summary>%s</summary><p>%s</p></details>' % (esc(q), esc(a)) for q, a in faq))
         elif b == 'otras':
             otras = [o for o in PAGINAS if o['slug'] != pg['slug']]
-            partes.append('<section><div class="c"><h2>También te puede servir</h2><ul class="otras">%s</ul></div></section>'
-                          % ''.join('<li><a href="../%s/">%s</a></li>' % (o['slug'], esc(o['h1'])) for o in otras))
+            partes.append('<section><div class="c"><h2>También te puede servir</h2><ul class="otras">%s%s</ul></div></section>'
+                          % (''.join('<li><a href="../%s/">%s</a></li>' % (o['slug'], esc(o['h1'])) for o in otras), guias.otras('../')))
     return '\n'.join(partes)
 
 
