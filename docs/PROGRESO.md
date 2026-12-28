@@ -369,6 +369,19 @@ antes y después en `docs/capturas/2812/`. Prueba: `tools/e2e-ficha.js`.
 - **Lo que sale mal:** agotado en la ficha y a mitad de compra, sin resultados, sin conexión, tarjeta rechazada y corte al
   cobrar (no deja pagar dos veces: primero «Comprobar el pago»).
 
+## Tres guías, esperando el «publica» de Juan (28/12/2026)
+
+- `/guias/` y tres guías que escribe `tools/guias.py`: la compra del mes con
+  50, 100 y 150 dólares; qué comida aguanta sin refrigerador; la carne por
+  libra. Ni un precio a mano: salen del catálogo publicado y se rehacen con
+  «Precios al día»; lo agotado se cae solo de las listas.
+- Los tiempos de comida sin frío son de los CDC y la FDA, enlazados.
+- `REVISADA` (en `tools/guias.py`) es la fecha de la última revisión del texto:
+  se cambia a mano.
+- Pendiente: quién las firma, y medir cuántos tocan el botón. La tienda ya
+  cuenta sus pasos (`rym_analitica_registrar`), pero no conoce `guia_boton`:
+  pide una migración y un script en las guías, que hoy no llevan ninguno.
+
 ## Todo listo para mudar el sitio a Cloudflare Pages (28/12/2026)
 
 - `tools/armar_sitio.py` deja en `sitio/` (fuera de git) solo lo que se
